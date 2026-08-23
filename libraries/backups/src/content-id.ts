@@ -1,8 +1,14 @@
+import { ROOT_KEY_BYTES } from './constants'
+import {
+  bytesToHex,
+  hexToBytes,
+  toFreshBuffer,
+} from './encoding'
+
 // A content ID is the name of an immutable blob. Both modes emit 64 lowercase hex characters, so
 // storage paths look identical whether or not end-to-end encryption is on.
 
 const SHA256_HEX_LENGTH = 64
-const ROOT_KEY_BYTES = 32
 const HEX_DIGEST = /^[0-9a-f]{64}$/
 
 // Plain backups: the blob is named by the file's own sha256.
@@ -40,24 +46,4 @@ function normalizeDigestHex(sha256Hex: string, label: string): string {
     throw new RangeError(`${label}: sha256Hex must be ${SHA256_HEX_LENGTH} hex characters`)
   }
   return lower
-}
-
-function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(hex.length / 2)
-  for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16)
-  return out
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  let hex = ''
-  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0')
-  return hex
-}
-
-// Copy any Uint8Array into a fresh ArrayBuffer-backed view so the result is BufferSource-compatible
-// under TS 5.x's stricter typed-array generics.
-function toFreshBuffer(src: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(src.length)
-  out.set(src)
-  return out
 }

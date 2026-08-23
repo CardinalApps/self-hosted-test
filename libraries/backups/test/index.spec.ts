@@ -19,11 +19,23 @@ describe('@cardinalapps/backups barrel exports', () => {
       'blobPath',
       'manifestPath',
       'keyPath',
+      'CHUNK_SIZE',
+      'FILE_CIPHER_FORMAT_VERSION',
+      'WRAPPED_KEY_FORMAT_VERSION',
+      'RECOVERY_KIT_FORMAT_VERSION',
+      'FILE_KEY_INFO',
+      'ROOT_KEY_BYTES',
+      'ARGON2ID_SALT_BYTES',
+      'DEFAULT_ARGON2ID_PARAMS',
 
       // Errors
       'BackupsError',
       'ManifestFormatError',
       'ManifestTruncatedError',
+      'KeyUnwrapError',
+      'ChunkAuthenticationError',
+      'CiphertextTruncatedError',
+      'RecoveryKitFormatError',
 
       // Content IDs
       'deriveContentId',
@@ -32,6 +44,20 @@ describe('@cardinalapps/backups barrel exports', () => {
       // Manifests
       'writeManifest',
       'openManifest',
+
+      // Crypto
+      'deriveKek',
+      'generateArgon2idSalt',
+      'defaultArgon2idParams',
+      'generateRootKey',
+      'wrapRootKey',
+      'unwrapRootKey',
+      'deriveFileKey',
+      'encryptFile',
+      'decryptFile',
+      'ciphertextLength',
+      'createRecoveryKit',
+      'parseRecoveryKit',
     ]
 
     for (const name of expected) {

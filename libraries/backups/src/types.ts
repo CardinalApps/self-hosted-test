@@ -34,6 +34,14 @@ export type ManifestReader = {
   entries: AsyncIterableIterator<ManifestEntry>,
 }
 
+// Argon2id cost, without the salt. Kept separate from Argon2idParams so a default cost can be
+// declared as a constant and paired with a freshly generated salt at setup.
+export type Argon2idCost = {
+  memoryKiB: number,
+  iterations: number,
+  parallelism: number,
+}
+
 export type ByteSource = AsyncIterable<Uint8Array> | Iterable<Uint8Array>
 
 export type EntrySource = AsyncIterable<ManifestEntry> | Iterable<ManifestEntry>

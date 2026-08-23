@@ -6,8 +6,12 @@ import {
 
 import {
   BackupsError,
+  ChunkAuthenticationError,
+  CiphertextTruncatedError,
+  KeyUnwrapError,
   ManifestFormatError,
   ManifestTruncatedError,
+  RecoveryKitFormatError,
 } from '../src'
 
 // Every Secure Backups error class must behave like a regular Error so consumers
@@ -15,6 +19,10 @@ import {
 const cases = [
   { ctor: ManifestFormatError, name: 'ManifestFormatError' },
   { ctor: ManifestTruncatedError, name: 'ManifestTruncatedError' },
+  { ctor: KeyUnwrapError, name: 'KeyUnwrapError' },
+  { ctor: ChunkAuthenticationError, name: 'ChunkAuthenticationError' },
+  { ctor: CiphertextTruncatedError, name: 'CiphertextTruncatedError' },
+  { ctor: RecoveryKitFormatError, name: 'RecoveryKitFormatError' },
 ] as const
 
 describe.each(cases)('$name', ({ ctor, name }) => {
@@ -46,7 +54,18 @@ describe.each(cases)('$name', ({ ctor, name }) => {
 
 describe('BackupsError', () => {
   test('subclasses do not cross-match each other', () => {
-    expect(new ManifestFormatError('x')).not.toBeInstanceOf(ManifestTruncatedError)
-    expect(new ManifestTruncatedError('x')).not.toBeInstanceOf(ManifestFormatError)
+    for (const { ctor } of cases) {
+      for (const other of cases) {
+        if (other.ctor === ctor) continue
+        expect(new ctor('x')).not.toBeInstanceOf(other.ctor)
+      }
+    }
+  })
+
+  // A tampered chunk and a short stream mean different things to a restore job, so the two
+  // ciphertext errors must never be confused for one another.
+  test('the two ciphertext failures are distinct classes', () => {
+    expect(new ChunkAuthenticationError('x')).not.toBeInstanceOf(CiphertextTruncatedError)
+    expect(new CiphertextTruncatedError('x')).not.toBeInstanceOf(ChunkAuthenticationError)
   })
 })
