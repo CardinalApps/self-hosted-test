@@ -20,6 +20,7 @@ export enum InfrastructureProvider {
 export enum CloudService {
   ACCOUNT = "account",
   AUTH = "auth",
+  BACKUPS = "backups",
   BEV = "bev",
   CMS = "cms",
   FEEDBACK = "feedback",
@@ -53,6 +54,14 @@ export const CloudEdge = {
       prod: 'https://auth.cardinalcloud.io',
     },
   },
+  backups: {
+    provider: InfrastructureProvider.AZURE,
+    name: 'Secure Backups',
+    entry: {
+      dev: 'http://localhost:4046',
+      prod: 'https://backups.cardinalcloud.io',
+    },
+  },
   feedback: {
     provider: InfrastructureProvider.AZURE,
     name: 'Feedback',
@@ -78,6 +87,11 @@ export const CloudEdge = {
     },
   },
 } as const
+
+// Data-plane hostname for the Backups Gateway Worker. NOT a CloudEdge entry: clients never
+// hardcode it — sessions return gatewayUrl at runtime; this seeds the Backup Server's config.
+// Naming TBD (design open question) — confirm before the first gateway deploy.
+export const BACKUPS_GATEWAY_HOSTNAME = 'backups-data.cardinalapps.host'
 
 /**
  * Returns the URL of a Cardinal Cloud service.

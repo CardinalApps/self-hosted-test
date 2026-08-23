@@ -221,6 +221,24 @@ export default {
   "settings.enable-remote-access-upnp.desc": {
     "en": "Ask your router to forward a port to this Media Server so direct connections can reach it.",
   },
+  "settings.enable-cloud-backups.label": {
+    "en": "Enable Secure Backups",
+  },
+  "settings.enable-cloud-backups.desc": {
+    "en": "Back up this Media Server to Cardinal's encrypted cloud storage.",
+  },
+  "settings.enable-cloud-backups-music.label": {
+    "en": "Back up music libraries",
+  },
+  "settings.enable-cloud-backups-music.desc": {
+    "en": "Include this server's music libraries in Secure Backups.",
+  },
+  "settings.enable-cloud-backups-photos.label": {
+    "en": "Back up photo libraries",
+  },
+  "settings.enable-cloud-backups-photos.desc": {
+    "en": "Include this server's photo libraries in Secure Backups.",
+  },
   "settings.inactive-session-timeout.label": {
     "en": "Session timeout",
   },

@@ -6,7 +6,14 @@ import {
   describe,
 } from '@jest/globals'
 
-import { hasCapability, hasCapabilities, CapabilityAssignments } from '../src'
+import {
+  hasCapability,
+  hasCapabilities,
+  CapabilityAssignments,
+  MediaServerAspects,
+  MediaServerCapabilities,
+  MediaServerRoles,
+} from '../src'
 
 describe('hasCapability()', () => {
   const userWithValidStaticAssignments: CapabilityAssignments = [
@@ -103,5 +110,36 @@ describe('hasAllCapabilities()', () => {
 
     expect(hasCapabilities(['AdminApp.Login', 'MusicArtists.List', 'MusicReleases.invalid'], userWithWildcardAssignments)).toEqual(false)
     expect(hasCapabilities(['CinemaApp.List'], userWithWildcardAssignments)).toEqual(false)
+  })
+})
+
+describe('Backups capabilities', () => {
+  test('Satisfied by the wildcards the admin roles hold', () => {
+    expect(hasCapability('Backups.Operate', ['*.*'])).toEqual(true)
+    expect(hasCapability('Backups.Read', ['Backups.*'])).toEqual(true)
+  })
+
+  test('Registered in the master lists', () => {
+    expect(MediaServerAspects).toContain('Backups')
+
+    for (const capability of [
+      'Backups.Create',
+      'Backups.Read',
+      'Backups.Update',
+      'Backups.Delete',
+      'Backups.Operate',
+    ]) {
+      expect(MediaServerCapabilities).toContain(capability)
+    }
+  })
+
+  // Backups are a server-administration surface, so only the roles holding `*.*` reach them
+  test.each([
+    'media_apps_user',
+    'music_user',
+    'photos_user',
+    'newcomer',
+  ])('Not granted to the %s role', (role) => {
+    expect(hasCapability('Backups.Read', MediaServerRoles[role].capabilities)).toEqual(false)
   })
 })

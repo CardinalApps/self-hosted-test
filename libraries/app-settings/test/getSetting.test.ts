@@ -26,3 +26,18 @@ test('get a setting slug', () => {
 test('get a music setting', () => {
   expect(settingSlug('max_concurrent_audio_streams')).toEqual('max_concurrent_audio_streams')
 })
+
+test.each([
+  'enable_cloud_backups',
+  'enable_cloud_backups_music',
+  'enable_cloud_backups_photos',
+])('get the %s setting', (slug) => {
+  const field = getSetting(slug)?.('admin', 'en')
+
+  expect(field?.slug).toEqual(slug)
+  expect(field?.type).toEqual('toggle')
+  expect(field?.storage).toEqual('home_server')
+  expect(field?.defaultValue).toEqual(false)
+  expect(field?.label).toBeTruthy()
+  expect(field?.description).toBeTruthy()
+})

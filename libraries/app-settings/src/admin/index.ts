@@ -7,6 +7,9 @@ import { ENABLE_REMOTE_ACCESS_SLUG, enableRemoteAccessFactory } from './enable_r
 import { ENABLE_REMOTE_ACCESS_DIRECT_SLUG, enableRemoteAccessDirectFactory } from './enable_remote_access_direct'
 import { ENABLE_REMOTE_ACCESS_RELAY_SLUG, enableRemoteAccessRelayFactory } from './enable_remote_access_relay'
 import { ENABLE_REMOTE_ACCESS_UPNP_SLUG, enableRemoteAccessUpnpFactory } from './enable_remote_access_upnp'
+import { ENABLE_CLOUD_BACKUPS_SLUG, enableCloudBackupsFactory } from './enable_cloud_backups'
+import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG, enableCloudBackupsMusicFactory } from './enable_cloud_backups_music'
+import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG, enableCloudBackupsPhotosFactory } from './enable_cloud_backups_photos'
 
 export const adminFields = {
   [SERVER_NAME_SLUG]: serverNameFactory,
@@ -18,4 +21,7 @@ export const adminFields = {
   [ENABLE_REMOTE_ACCESS_DIRECT_SLUG]: enableRemoteAccessDirectFactory,
   [ENABLE_REMOTE_ACCESS_RELAY_SLUG]: enableRemoteAccessRelayFactory,
   [ENABLE_REMOTE_ACCESS_UPNP_SLUG]: enableRemoteAccessUpnpFactory,
+  [ENABLE_CLOUD_BACKUPS_SLUG]: enableCloudBackupsFactory,
+  [ENABLE_CLOUD_BACKUPS_MUSIC_SLUG]: enableCloudBackupsMusicFactory,
+  [ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG]: enableCloudBackupsPhotosFactory,
 }
