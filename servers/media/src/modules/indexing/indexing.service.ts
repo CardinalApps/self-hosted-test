@@ -24,6 +24,7 @@ import { RunStates, RunType, IndexingStates, FileOnDiskIndexingOperation, RunLog
 import { InMemoryRun, InMemoryRunMediaCounts, FileToIndexInQueue, NewRunOptions, InMemoryRunPublic, RunWithCounts } from './types'
 
 import { ScannerService, ScanResults } from './scanner.service'
+import { fileBytesChanged } from './file-hasher.service'
 import { PhotoIndexingService } from './media/indexing.photos.service'
 import { MusicIndexingService } from './media/music/indexing.music.service'
 
@@ -990,6 +991,8 @@ export class IndexingService {
         size,
         mtime,
         lastSeen: new Date(),
+        // A cached content hash describes bytes that no longer exist once the size or mtime moves
+        ...(fileBytesChanged(file, size, mtime) ? { contentHash: null, hashedAt: null } : {}),
       })
 
       switch (mediaType) {

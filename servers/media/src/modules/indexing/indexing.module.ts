@@ -8,6 +8,7 @@ import { IndexingSeedLargeService } from './indexing-seed.service'
 import { IndexingSeedFsService } from './indexing-seed-fs.service'
 import { IndexingSeedDemoService } from './indexing-seed-demo.service'
 import { ScannerService } from './scanner.service'
+import { FileHasherService } from './file-hasher.service'
 import { PhotoIndexingService } from './media/indexing.photos.service'
 import { MusicIndexingService } from './media/music/indexing.music.service'
 
@@ -40,6 +41,7 @@ import { LibraryModule } from '../library/library.module'
     TypeOrmModule,
     IndexingService,
     ScannerService,
+    FileHasherService,
     MusicIndexingService,
     PhotoIndexingService,
   ],
@@ -49,6 +51,7 @@ import { LibraryModule } from '../library/library.module'
     IndexingSeedFsService,
     IndexingSeedDemoService,
     ScannerService,
+    FileHasherService,
     MusicIndexingService,
     PhotoIndexingService,
   ],

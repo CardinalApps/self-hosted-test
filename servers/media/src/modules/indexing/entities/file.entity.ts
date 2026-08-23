@@ -77,6 +77,17 @@ export class File extends BaseEntity {
   @IsOptional()
   mtime?: Date
 
+  // sha256 of the file's bytes, lowercase hex. Filled in lazily, and cleared whenever the bytes
+  // behind it change. Indexed because restoring resolves every manifest entry by hash.
+  @Index()
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  @IsOptional()
+  contentHash?: string
+
+  @Column({ nullable: true })
+  @IsOptional()
+  hashedAt?: Date
+
   @Column()
   lastSeen: Date
 }
