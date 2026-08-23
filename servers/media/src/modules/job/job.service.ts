@@ -16,6 +16,7 @@ import { Pagination } from '../../dtos/pagination.dto'
 import { JobStatus, JobTaskType, JobType } from './enums'
 import { JobEvents } from './events'
 import { log, LogModule, LogLevel } from '../../utils/logging'
+import { isRowId } from '../../utils/identifiers'
 
 @Injectable()
 export class JobService {
@@ -95,13 +96,17 @@ export class JobService {
   }
 
   /**
-   * Returns a job.
+   * Returns a job by either of its identifiers: the numeric row ID (given as a
+   * number, or as the all-digits string that arrives in a URL param) or the
+   * UUID job ID.
    */
-  async getJob(id: number, relations?: FindOptionsRelations<Job>): Promise<Job> {
+  async getJob(id: number | string, relations?: FindOptionsRelations<Job>): Promise<Job> {
+    const where = isRowId(id)
+      ? { id: Number(id) }
+      : { jobId: String(id) }
+
     return await this.jobRepository.findOne({
-      where: {
-        id,
-      },
+      where,
       relations: {
         tasks: relations?.tasks || false,
       },

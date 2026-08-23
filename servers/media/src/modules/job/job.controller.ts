@@ -8,11 +8,13 @@ import {
   Param,
   ParseArrayPipe,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import {
   ApiTags,
   ApiQuery,
+  ApiParam,
 } from '@nestjs/swagger'
 import { Repository } from 'typeorm'
 
@@ -28,6 +30,12 @@ import { GetJobsDto } from './dtos/GetJobs.dto'
 import { GetJobTasksDto } from './dtos/GetJobTasks.dto'
 import { JobQueueService } from './job-queue.service'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
+
+const jobIdParam = {
+  name: 'id',
+  type: String,
+  description: 'The job to address, given as either its numeric row ID or its UUID job ID.',
+}
 
 @Controller()
 @ApiTags('Jobs')
@@ -79,20 +87,24 @@ export class JobController {
   }
 
   /**
-   * Get a single job by ID.
+   * Get a single job. Accepts the numeric row ID or the jobId.
    */
   @Get('/job/:id')
   @StandardEndpoint({
     summary: 'Get a single job.',
     capabilities: ['Jobs.Read'],
   })
-  async getJob(@Param('id') id: number) {
+  @ApiParam(jobIdParam)
+  async getJob(@Param('id') id: string) {
     const job = await this.jobService.getJob(id, { tasks: false })
+
+    if (!job) throw new NotFoundException()
+
     return job
   }
 
   /**
-   * Control a job.
+   * Control a job. Accepts the numeric row ID or the jobId.
    */
   @Patch('/job/:id')
   @StandardEndpoint({
@@ -100,8 +112,13 @@ export class JobController {
     description: `Control a job by updating its status. Pausing will only kick in between the next job tasks, resuming is instant.`,
     capabilities: ['Jobs.Operate'],
   })
-  async updateJob(@Param('id') id: number, @Body() updateJobDto: UpdateJobDto): Promise<Job> {
-    const result = await this.jobService.updateJob(id, { ...updateJobDto })
+  @ApiParam(jobIdParam)
+  async updateJob(@Param('id') id: string, @Body() updateJobDto: UpdateJobDto): Promise<Job> {
+    const job = await this.jobService.getJob(id)
+
+    if (!job) throw new NotFoundException()
+
+    const result = await this.jobService.updateJob(job.id, { ...updateJobDto })
     if (!result) {
       throw new InternalServerErrorException()
     }
@@ -109,16 +126,21 @@ export class JobController {
   }
 
   /**
-   * Get all the tasks of a job.
+   * Get all the tasks of a job. Accepts the numeric row ID or the jobId.
    */
   @Get('/job/:id/tasks')
   @StandardEndpoint({
     summary: "Get a job's tasks.",
     capabilities: ['Jobs.Read'],
   })
-  async getJobTasks(@Param('id') id: number, @Query() query: GetJobTasksDto): Promise<[JobTask[], number]> {
+  @ApiParam(jobIdParam)
+  async getJobTasks(@Param('id') id: string, @Query() query: GetJobTasksDto): Promise<[JobTask[], number]> {
+    const job = await this.jobService.getJob(id)
+
+    if (!job) throw new NotFoundException()
+
     const pagination = { take: query.take, skip: query.skip }
-    return await this.jobService.getJobTasks(id, query.type, pagination)
+    return await this.jobService.getJobTasks(job.id, query.type, pagination)
   }
 
   /**
