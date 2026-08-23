@@ -39,6 +39,11 @@ export const serviceAccessFeatures: ServiceAccessFeatureDefinition[] = [
     name: 'Remote Access (Relay)',
     defaultMode: 'gated',
   },
+  {
+    slug: 'cloud_backups',
+    name: 'Secure Backups',
+    defaultMode: 'gated',
+  },
   /* Registered so it has a row to render and a mode to flip, but the Popularity Data Pool
      enforces participation on its own terms and never consults these grants. */
   {
@@ -78,6 +83,12 @@ export function hasServerSlots(slug: string): boolean {
    Remote Access features, but bandwidth is only ever spent on the relay path. */
 export function hasRelayQuota(slug: string): boolean {
   return slug === 'remote_access_relay'
+}
+
+/* True when the feature carries a per-account backup storage override. Unlike relay bandwidth this
+   is a stored level rather than a per-period allowance, so nothing about it resets. */
+export function hasBackupQuota(slug: string): boolean {
+  return slug === 'cloud_backups'
 }
 
 // Folds a feature's mode together with an account's grant into the one answer callers need.
