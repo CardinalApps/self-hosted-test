@@ -15,10 +15,9 @@ import {
   getMetadataType,
   serializeMetadataValue,
 } from '../../../utils/file'
-import { getDateFromGPSFormat } from '../../../utils/gps'
 import { flattenObject } from '../../../utils/object'
-import { sanitizeDateString } from '../../../utils/date'
 import { log, LogModule, LogLevel } from '../../../utils/logging'
+import { findFirstMetadataValue, findTakenAtCandidate, parseTakenAt } from '../../photo/utils/taken-at'
 
 /**
  * Handles everything needed to index a photo, from Exif data to thumbnails.
@@ -148,75 +147,37 @@ export class PhotoIndexingService {
     fileMetadata: FileMetadata,
     googlePhotosMetadata: Partial<PhotoMetadata>[],
   ): string | number | null {
-    /**
-     * Find the first metadata instance, from all metadata sources, whose key is
-     * one of the args and has a truthy value, and return that value, else
-     * return null.
-     */
-    const findFirstKeyWithValue = (...args): string => {
-      const lookingFor = [...args].map((key: string) => key.toLowerCase())
-      let matched
-
-      // Priority 1: check the Google Photos metadata
-      matched = googlePhotosMetadata.find((meta) => {
-        return lookingFor.includes(meta.metaKey?.toLowerCase()) && meta?.metaValue
-      })
-
-      // Priority 2: check the Exif metadata
-      if (!matched) {
-        matched = exifMetadata.find((meta) => {
-          return lookingFor.includes(meta.metaKey?.toLowerCase()) && meta?.metaValue
-        })
-      }
-
-      return matched?.metaValue || null
-    }
+    const findFirstKeyWithValue = (...args: string[]): string => findFirstMetadataValue(googlePhotosMetadata, exifMetadata, args)
 
     /**
      * Determine the day the photo was taken. This is the most important
      * metadata field for photos, so this function is guarenteed to return a
      * date string. If one cannot be determined, it will use the current time.
-     * 
-     * Update these docs after updating this function: https://cardinalapps.io/guides/cardinal-media-server/indexing/photos#determining-the-time-a-photo-was-taken
      */
     const getTakenAt = (): string => {
-      // 1. Try and find creation time.
-      // From Google Photos JSON
-      let found = findFirstKeyWithValue('photoTakenTime.formatted')
-      // From Exif
-      if (!found) found = findFirstKeyWithValue('createdate', 'datetimeoriginal')
-      // From GPS in Exif
-      if (!found) found = getDateFromGPSFormat(findFirstKeyWithValue('gpsdatestamp') as string, findFirstKeyWithValue('gpstimestamp') as string)?.toString()
-      // From file path
-      if (!found) found = this.photoService.getDateFromFilePath(absolutePath)
+      const found = findTakenAtCandidate({
+        googlePhotosMetadata,
+        exifMetadata,
+        dateFromFilePath: this.photoService.getDateFromFilePath(absolutePath),
+        fileCreatedAt: fileMetadata?.createdAt,
+        fileModifiedAt: fileMetadata?.modifiedAt,
+      })
+      const parsed = parseTakenAt(found)
 
-      // 2. Fall back to modified time.
-      // From file info
-      if (!found) found = findFirstKeyWithValue('modifydate')
-      if (!found) found = findFirstKeyWithValue('creationTime.formatted')
-      if (!found) found = fileMetadata?.createdAt
-      if (!found) found = fileMetadata?.modifiedAt
+      if (parsed) {
+        const takenAt = parsed.toString()
+        log(LogModule.INDEXING, LogLevel.DEBUG, `Evaluated takenAt time ${takenAt} for photo: ${absolutePath}`)
+        return takenAt
+      }
 
-      found = sanitizeDateString(found)
-
-      // 3. We found a date of some sort
       if (found) {
-        // Try to parse it
-        if (isNaN(Date.parse(found))) {
-          log(LogModule.INDEXING, LogLevel.INFO, `Could not parse date for photo, falling back to current time: ${absolutePath}`)
-          log(LogModule.INDEXING, LogLevel.DEBUG, `Found: ${found}, parsed ${Date.parse(found)}`)
-          return new Date().toString()
-        } else {
-          const takenAt = new Date(found).toString()
-          log(LogModule.INDEXING, LogLevel.DEBUG, `Evaluated takenAt time ${takenAt} for photo: ${absolutePath}`)
-          return takenAt
-        }
-      }
-      // 4. Worst case scenario - if we can't find a value, use the current time
-      else {
+        log(LogModule.INDEXING, LogLevel.INFO, `Could not parse date for photo, falling back to current time: ${absolutePath}`)
+        log(LogModule.INDEXING, LogLevel.DEBUG, `Found: ${found}, parsed ${Date.parse(found)}`)
+      } else {
         log(LogModule.INDEXING, LogLevel.DEBUG, `Could not find a takenAt time for photo, falling back to current time: ${absolutePath}`)
-        return new Date().toString()
       }
+
+      return new Date().toString()
     }
 
     switch (name) {

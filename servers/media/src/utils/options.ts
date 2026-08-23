@@ -26,6 +26,13 @@ export const OPTIONS = {
     name: 'first_time_setup_done',
     default: false,
   },
+  // Marks the one-shot backfill of photo dates that the timezone offset bug
+  // skewed. Set once the backfill has finished, and never cleared, so the scan
+  // costs one pass over the photo table across the life of the install
+  PHOTO_TAKEN_AT_TIMEZONE_REPAIR_DONE: <Option>{
+    name: 'photo_taken_at_timezone_repair_done',
+    default: false,
+  },
   // This assumes the user is running the stable release
   CURRENT_CONTAINER_VERSION: <Option>{
     name: 'current_container_released_at',
