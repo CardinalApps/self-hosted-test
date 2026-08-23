@@ -72,7 +72,6 @@ export type PhotoViewerProps = {
   onImageLoad?: (img, entity) => void,
   onImageError?: (img, entity, ...other) => void,
   onOpenExternalMap?: () => void,
-  mapIconImagePath?: string,
   usePortal?: boolean,
   photoErrorMessage?: string,
 }
@@ -110,7 +109,6 @@ const PhotoViewer = ({
   onImageLoad,
   onImageError,
   onOpenExternalMap,
-  mapIconImagePath,
   usePortal,
   photoErrorMessage,
 }: PropsWithChildren<PhotoViewerProps>) => {
@@ -426,7 +424,6 @@ const PhotoViewer = ({
           convertedFrom={convertedFrom}
           convertedTo={convertedTo}
           onOpenExternalMap={onOpenExternalMap}
-          mapIconImagePath={mapIconImagePath}
           reloadPhotoEntity={digestPhoto}
         />
       </div>
