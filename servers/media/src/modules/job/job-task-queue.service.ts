@@ -17,6 +17,7 @@ import { JobEvents } from './events'
 import { JobStatus, JobTaskStatus, JobType } from './enums'
 
 import { JobService } from './job.service'
+import { getTaskConcurrency, jobTypeDefaults } from './job-type-registry'
 
 import { log, LogModule, LogLevel } from '../../utils/logging'
 
@@ -38,18 +39,18 @@ export class JobTaskQueueService implements QueueService {
     this.eventService.subscribePrivate(this, JobEvents.PAUSE, this.pause.bind(this))
     this.eventService.subscribePrivate(this, JobEvents.RESUME, this.resume.bind(this))
     this.eventService.subscribePrivate(this, JobEvents.CANCEL, this.cancel.bind(this))
-
-    this.queue = new Queue(this.tick.bind(this))
-    this.queue.on('task_finish', this.onTickSuccess.bind(this))
-    this.queue.on('task_failed', this.onTickFailed.bind(this))
-    this.queue.on('drain', this.finalize.bind(this))
   }
 
-  queue: Queue
+  // Built on the first push rather than here, because how many tasks it may run at once is a
+  // property of the job type, which only start() knows
+  queue: Queue = null
 
   // The number of tasks that will be inserted into each job's queue at a time.
   // Once the queue is depleted, another batch of this size will begin.
   private taskBatchSize = 1000
+
+  // Resolved from the job type in start(); the default is what every unregistered type gets
+  private taskConcurrency = jobTypeDefaults.taskConcurrency
 
   private jobTaskCountsLastCachedAt = 0
   private listeners: { [event: string]: (() => void)[] } = {}
@@ -84,6 +85,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async start(job: Job): Promise<void> {
     this.job = job
+    this.taskConcurrency = getTaskConcurrency(job.type)
 
     log(LogModule.JOBS, LogLevel.INFO, `Starting job ${this.job.id} (${this.job.type})`)
 
@@ -229,10 +231,12 @@ export class JobTaskQueueService implements QueueService {
       const toDispatch = nextBatch.filter((id) => !this.dispatchedTargets.has(String(id)))
 
       if (toDispatch.length) {
+        const queue = this.ensureQueue()
+
         toDispatch.forEach((id) => {
           this.dispatchedTargets.add(String(id))
           this.tasksInFlight++
-          this.queue.push(id)
+          queue.push(id)
         })
 
         return
@@ -246,6 +250,21 @@ export class JobTaskQueueService implements QueueService {
     this.noMoreWork = true
 
     await this.finalize()
+  }
+
+  /**
+   * Build the queue the first time there is something to put in it, by which point the job
+   * type that decides its concurrency is known.
+   */
+  private ensureQueue(): Queue {
+    if (!this.queue) {
+      this.queue = new Queue(this.tick.bind(this), { concurrent: this.taskConcurrency })
+      this.queue.on('task_finish', this.onTickSuccess.bind(this))
+      this.queue.on('task_failed', this.onTickFailed.bind(this))
+      this.queue.on('drain', this.finalize.bind(this))
+    }
+
+    return this.queue
   }
 
   /**
@@ -452,7 +471,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async pause(jobToPause): Promise<void> {
     if (this.job?.id == jobToPause.id) {
-      this.queue.pause()
+      this.queue?.pause()
       log(LogModule.JOBS, LogLevel.INFO, `Paused job ${this.job.id} (${this.job.type})`)
     }
   }
@@ -462,7 +481,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async resume(jobToResume): Promise<void> {
     if (this.job?.id == jobToResume.id) {
-      this.queue.resume()
+      this.queue?.resume()
       log(LogModule.JOBS, LogLevel.INFO, `Resumed job ${this.job.id} (${this.job.type})`)
     }
   }
@@ -477,8 +496,8 @@ export class JobTaskQueueService implements QueueService {
       this.noMoreWork = true
       this.finished = true
 
-      this.queue.pause()
-      this.queue.destroy(() => undefined)
+      this.queue?.pause()
+      this.queue?.destroy(() => undefined)
       this.trigger('cancel')
       log(LogModule.JOBS, LogLevel.INFO, `Canceled job ${this.job.id} (${this.job.type})`)
     }

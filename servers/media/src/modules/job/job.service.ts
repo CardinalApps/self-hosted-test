@@ -79,7 +79,7 @@ export class JobService {
     return await this.jobRepository.findAndCount({
       where: {
         ...(status && { status: In(status) }),
-        ...(type && { status: In(type) }),
+        ...(type && { type: In(type) }),
       },
       take,
       skip,

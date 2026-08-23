@@ -1,7 +1,7 @@
 import { ModuleRef } from '@nestjs/core'
 import { Injectable, Logger } from '@nestjs/common'
 import * as Queue from 'better-queue'
-//import * as ms from 'ms'
+import * as ms from 'ms'
 
 import { Job } from './job.entity'
 
@@ -12,6 +12,7 @@ import { JobService } from './job.service'
 import { JobTaskQueueService } from './job-task-queue.service'
 
 import { JobStatus } from './enums'
+import { getResumableJobTypes } from './job-type-registry'
 
 import { QueueProgress, QueueService } from '../../utils/queue'
 import { log, LogModule, LogLevel } from '../../utils/logging'
@@ -41,6 +42,7 @@ export class JobQueueService implements QueueService {
   readonly maxConcurrentJobs = envVar('MAX_CONCURRENT_JOBS', 3) as number
   readonly queue = null
   private progressInterval: NodeJS.Timeout
+  private resumeTimeout: NodeJS.Timeout
   private progressPromise: Promise<void> = Promise.resolve()
 
   /**
@@ -48,6 +50,7 @@ export class JobQueueService implements QueueService {
    */
   async onModuleDestroy(): Promise<void> {
     clearInterval(this.progressInterval)
+    clearTimeout(this.resumeTimeout)
     await this.progressPromise
   }
 
@@ -55,8 +58,8 @@ export class JobQueueService implements QueueService {
    * When Nest starts up.
    */
   async onModuleInit(): Promise<void> {
-    // Disabling this until it can be configured by the user
-    //setTimeout(() => this.resumeRunningJobs(), ms('3 seconds'))
+    // Let the rest of the modules finish starting before handing the queue any work
+    this.resumeTimeout = setTimeout(() => this.resumeRunningJobs(), ms('3 seconds'))
   }
 
   /**
@@ -87,10 +90,20 @@ export class JobQueueService implements QueueService {
   /**
    * Check the database for jobs left in the running state and resume them.
    * Happens when the server is shut down while jobs are running.
+   *
+   * Only job types registered as resumable are picked up. A job of any other type stays in the
+   * running state it was left in, because re-running its work is not free of consequence.
    */
   async resumeRunningJobs(): Promise<void> {
+    const resumableTypes = getResumableJobTypes()
+
+    if (!resumableTypes.length) {
+      return
+    }
+
     const [jobsInRunningState, numJobsInRunningState] = await this.jobService.getJobs({
       status: [JobStatus.RUNNING],
+      type: resumableTypes,
       getJobsDto: {
         order: 'ASC',
       },
