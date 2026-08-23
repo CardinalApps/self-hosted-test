@@ -205,8 +205,9 @@ export class PhotoController {
       throw new NotFoundException()
     }
 
-    // Update photo albums
-    if (body.photoAlbums.length) {
+    // Update photo albums. An empty array is a real instruction to leave every
+    // album, not a no-op.
+    if (Array.isArray(body.photoAlbums)) {
       try {
         const updated = await this.photoService.setPhotoAlbums(id, body.photoAlbums)
         this.eventService.emitPublic(PhotoEvents.UPDATED, updated as unknown as Record<string, unknown>)

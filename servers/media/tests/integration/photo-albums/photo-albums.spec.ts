@@ -542,7 +542,8 @@ describe('DELETE /api/v1/photo-album/:id', () => {
 // -------------------------------------------------------------------------
 // PhotoAlbumEntryService.removeEntriesFromPhotoAlbum()
 //
-// No route reaches this yet, so it is exercised straight off the service.
+// The canonical entry-ID removal path, exercised straight off the service.
+// The album-side route reaches it by photo ID.
 // -------------------------------------------------------------------------
 
 describe('PhotoAlbumEntryService.removeEntriesFromPhotoAlbum()', () => {
@@ -576,7 +577,7 @@ describe('PhotoAlbumEntryService.removeEntriesFromPhotoAlbum()', () => {
 
     const result = await entryService.removeEntriesFromPhotoAlbum(album.id, album.entryIds)
 
-    expect(result).toBe(true)
+    expect(result).toBe(album.entryIds.length)
     expect(await entryRepository.find({ where: { photoAlbum: { id: album.id } } })).toHaveLength(0)
     expect(await albumRepository.findOneBy({ id: album.id })).toBeTruthy()
   })
@@ -610,7 +611,7 @@ describe('PhotoAlbumEntryService.removeEntriesFromPhotoAlbum()', () => {
 
     const result = await entryService.removeEntriesFromPhotoAlbum(target.id, bystander.entryIds)
 
-    expect(result).toBe(false)
+    expect(result).toBe(0)
     expect(await entryRepository.find({ where: { photoAlbum: { id: bystander.id } } })).toHaveLength(1)
     expect(await entryRepository.find({ where: { photoAlbum: { id: target.id } } })).toHaveLength(1)
   })

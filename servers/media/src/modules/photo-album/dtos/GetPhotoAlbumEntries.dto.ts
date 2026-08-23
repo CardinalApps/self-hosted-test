@@ -1,9 +1,7 @@
 import { Transform } from 'class-transformer'
-import { IsBoolean, IsString, IsOptional, IsNumber, IsIn } from 'class-validator'
+import { IsBoolean, IsString, IsOptional, IsIn } from 'class-validator'
 
 import { Pagination } from '../../../dtos/pagination.dto'
-
-import { toNumber } from '../../../utils/transformers'
 
 enum AllowedPhotosOrderBy {
   'createdAt' = 'createdAt',
@@ -33,10 +31,4 @@ export class GetPhotoAlbumEntriesDto extends PhotoAlbumEntriesPagination {
   @IsOptional()
   @IsBoolean()
   featured?: boolean
-}
-
-export class GetPhotoAlbumEntriesParamsDto {
-  @Transform(toNumber)
-  @IsNumber()
-  id: number
 }
