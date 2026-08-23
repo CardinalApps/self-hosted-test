@@ -1,0 +1,8 @@
+{
+  "name": "@cardinalapps/backups",
+  "description": "Isomorphic library for Cardinal Secure Backups (types, constants, errors, content IDs, manifests).",
+  "license": "Licensed under the Freehold License (freeholdlicense.com)",
+  "version": "0.1.0",
+  "author": "Brian <brian@cardinalapps.io> (https://github.com/briiian)",
+  "private": true
+}
