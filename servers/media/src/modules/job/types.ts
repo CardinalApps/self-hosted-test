@@ -26,20 +26,26 @@ export interface JobProcessor {
   getWork: (exclude: number[], batchSize: number) => Promise<string[] | number[]>
 
   /**
-   * Prepares a job by analyzing the job parameters and the user's indexed
-   * files, and creates all the necessary tasks to complete the job.
-   * 
-   * @deprecated
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  prepareJob?: (job: Job) => any
-
-  /**
    * Does the work of a single task in the job. The JobTask that is returned
    * should be in its final, completed state, and should have already been
    * written to the database.
    */
   executeTask?: (task: JobTask) => Promise<JobTask>
+
+  /**
+   * Runs once before any work is counted or handed out, strictly to negotiate
+   * with a cloud service whose refusal must fail the job before the first
+   * task. Throwing here ends the job with the thrown message as its error.
+   * This is not a preparation stage: work discovery stays live in countWork so
+   * a run keeps seeing rows that appear mid-run.
+   */
+  cloudNegotiate?: (job: Job) => Promise<void>
+
+  /**
+   * Runs once after the last task settles and before the job is stamped, and
+   * only when every task succeeded. Throwing here errors the job.
+   */
+  finalizeRun?: (job: Job) => Promise<void>
 }
 
 /**

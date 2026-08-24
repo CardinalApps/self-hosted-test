@@ -56,6 +56,9 @@ export type BackupStatus = {
   lastRunAt: Date | null,
   nextRunAt: Date | null,
   lastSnapshotAt: Date | null,
+  /* Whether this server holds the key to its own encrypted backup. Only means anything for an
+     encrypted backup, where a restore without it has to ask for the passphrase instead. */
+  rootKeyPresent: boolean,
   currentJob: BackupJobSummary | null,
   lastJob: BackupJobSummary | null,
 }
@@ -276,6 +279,9 @@ export class BackupService {
 
     const currentJob = jobs.find((job) => ACTIVE_JOB_STATUSES.includes(job.status)) ?? null
 
+    // Deleting the last encrypted backup blanks this option rather than dropping the row
+    const rootKey = await this.databaseService.getOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name)
+
     return {
       backupConfigId: config.backupConfigId,
       enabled: config.enabled,
@@ -284,6 +290,7 @@ export class BackupService {
       lastRunAt: config.lastRunAt ?? null,
       nextRunAt: config.nextRunAt ?? null,
       lastSnapshotAt: config.lastSnapshotAt ?? null,
+      rootKeyPresent: !!rootKey,
       currentJob: currentJob ? summarizeJob(currentJob) : null,
       lastJob: jobs[0] ? summarizeJob(jobs[0]) : null,
     }

@@ -46,16 +46,19 @@ describe('GET /api/v1/jobs/types', () => {
     expect(res.body).toContain(JobType.PHOTO_THUMBNAILS)
     expect(res.body).toContain(JobType.PHOTO_VARIATIONS)
     expect(res.body).toContain(JobType.GENERATE_WAVEFORMS)
+    expect(res.body).toContain(JobType.CLOUD_BACKUP)
+    expect(res.body).toContain(JobType.CLOUD_RESTORE)
   })
 
-  it('does not advertise job types the dispatcher cannot run', async () => {
+  it('advertises only the job types the dispatcher can run', async () => {
+    const { RUNNABLE_JOB_TYPES } = await import('../../../src/modules/job/enums')
+
     const res = await request(testApp.app.getHttpServer())
       .get('/api/v1/jobs/types')
       .set('Authorization', `Bearer ${authToken}`)
       .expect(200)
 
-    expect(res.body).not.toContain(JobType.CLOUD_BACKUP)
-    expect(res.body).not.toContain(JobType.CLOUD_RESTORE)
+    expect([...res.body].sort()).toEqual([...RUNNABLE_JOB_TYPES].sort())
   })
 
   it('returns 403 without auth', () => {

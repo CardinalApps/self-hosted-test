@@ -599,4 +599,53 @@ describe('GET /api/v1/backups/:id/status', () => {
 
     expect(res.body.lastJob).toBeNull()
   })
+
+  /* Whether this server can open its own encrypted backup decides if a restore has to ask the user
+     for the passphrase, and only the server can answer it. */
+  describe('root key presence', () => {
+    afterEach(async () => {
+      await databaseService.saveOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name, '')
+    })
+
+    it('reports no root key when none is stored', async () => {
+      const config = await createConfig()
+
+      const res = await request(testApp.app.getHttpServer())
+        .get(`/api/v1/backups/${config.backupConfigId}/status`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200)
+
+      expect(res.body.rootKeyPresent).toBe(false)
+    })
+
+    it('reports the root key once one is stored', async () => {
+      const config = await createConfig()
+
+      await databaseService.saveOption(
+        OPTIONS.BACKUP_DATA_ROOT_KEY.name,
+        Buffer.alloc(32, 7).toString('base64'),
+      )
+
+      const res = await request(testApp.app.getHttpServer())
+        .get(`/api/v1/backups/${config.backupConfigId}/status`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200)
+
+      expect(res.body.rootKeyPresent).toBe(true)
+    })
+
+    // Deleting an encrypted backup blanks the option rather than dropping the row
+    it('reports no root key once the stored one is blanked', async () => {
+      const config = await createConfig()
+
+      await databaseService.saveOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name, '')
+
+      const res = await request(testApp.app.getHttpServer())
+        .get(`/api/v1/backups/${config.backupConfigId}/status`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200)
+
+      expect(res.body.rootKeyPresent).toBe(false)
+    })
+  })
 })

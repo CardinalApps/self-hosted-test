@@ -27,6 +27,14 @@ describe('task concurrency resolution', () => {
     expect(getTaskConcurrency(undefined)).toBe(1)
   })
 
+  it('runs a cloud backup several tasks at a time', () => {
+    expect(getTaskConcurrency(JobType.CLOUD_BACKUP)).toBeGreaterThan(1)
+  })
+
+  it('runs a cloud restore several tasks at a time', () => {
+    expect(getTaskConcurrency(JobType.CLOUD_RESTORE)).toBeGreaterThan(1)
+  })
+
   it('leaves the four job types that ship today serial', () => {
     const types = [
       JobType.ALBUM_ART_THUMBNAILS,
@@ -50,12 +58,13 @@ describe('resumable resolution', () => {
     expect(isJobTypeResumable(JobType.GENERATE_WAVEFORMS)).toBe(true)
   })
 
-  it('reports no resumable types until one is registered', () => {
-    expect(getResumableJobTypes()).toEqual([])
+  it('reports the registered resumable types, and only those', () => {
+    expect(getResumableJobTypes()).toEqual([JobType.CLOUD_BACKUP, JobType.CLOUD_RESTORE])
 
     jobTypeDescriptors[JobType.GENERATE_WAVEFORMS] = { resumable: true }
 
-    expect(getResumableJobTypes()).toEqual([JobType.GENERATE_WAVEFORMS])
+    expect(getResumableJobTypes()).toContain(JobType.GENERATE_WAVEFORMS)
+    expect(getResumableJobTypes()).toContain(JobType.CLOUD_BACKUP)
   })
 })
 

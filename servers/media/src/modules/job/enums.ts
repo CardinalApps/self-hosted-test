@@ -17,6 +17,8 @@ export const RUNNABLE_JOB_TYPES: readonly JobType[] = [
   JobType.PHOTO_VARIATIONS,
   JobType.PHOTO_THUMBNAILS,
   JobType.GENERATE_WAVEFORMS,
+  JobType.CLOUD_BACKUP,
+  JobType.CLOUD_RESTORE,
 ] as const
 
 export enum JobStatus {
@@ -35,6 +37,8 @@ export enum JobTaskType {
   CREATE_PHOTO_THUMBNAIL = 'create_photo_thumbnail',
   HEIC_TO_JEPG = 'heic_to_jpeg',
   GENERATE_TRACK_WAVEFORM = 'generate_track_waveform',
+  UPLOAD_FILE = 'upload_file',
+  RESTORE_FILE = 'restore_file',
 }
 
 export enum JobTaskStatus {

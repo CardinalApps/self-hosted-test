@@ -61,6 +61,10 @@ export class BackupConfig extends BaseEntity {
   @Column({ default: true })
   enabled: boolean
 
+  // Whether a run that came due while the server was off still happens once it comes back up.
+  @Column({ default: true })
+  catchUpMissedRuns: boolean
+
   @Column({ nullable: true })
   lastRunAt?: Date
 

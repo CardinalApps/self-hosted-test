@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { Module, forwardRef } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 
 import { JobController } from './job.controller'
@@ -11,6 +11,8 @@ import { AlbumArtThumbnailsJobService } from './jobs/album-art-thumbnails.servic
 import { PhotoThumbnailsJobService } from './jobs/photo-thumbnails.service'
 import { PhotoVariationsJobService } from './jobs/photo-variations.service'
 import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
+import { CloudBackupJobService } from './jobs/cloud-backup.service'
+import { CloudRestoreJobService } from './jobs/cloud-restore.service'
 
 import { Job } from './job.entity'
 import { JobTask } from './job-task.entity'
@@ -24,6 +26,8 @@ import { ThumbnailModule } from '../thumbnail/thumbnail.module'
 import { MusicReleaseModule } from '../music-release/music-release.module'
 import { MusicTrackModule } from '../music-track/music-track.module'
 import { WaveformModule } from '../waveform/waveform.module'
+import { LibraryModule } from '../library/library.module'
+import { BackupModule } from '../backup/backup.module'
 
 @Module({
   imports: [
@@ -37,6 +41,8 @@ import { WaveformModule } from '../waveform/waveform.module'
     MusicReleaseModule,
     MusicTrackModule,
     WaveformModule,
+    LibraryModule,
+    forwardRef(() => BackupModule),
   ],
   exports: [
     TypeOrmModule,
@@ -47,6 +53,8 @@ import { WaveformModule } from '../waveform/waveform.module'
     PhotoVariationsJobService,
     PhotoThumbnailsJobService,
     GenerateWaveformsJobService,
+    CloudBackupJobService,
+    CloudRestoreJobService,
   ],
   providers: [
     JobService,
@@ -56,6 +64,8 @@ import { WaveformModule } from '../waveform/waveform.module'
     PhotoVariationsJobService,
     PhotoThumbnailsJobService,
     GenerateWaveformsJobService,
+    CloudBackupJobService,
+    CloudRestoreJobService,
   ],
   controllers: [
     JobController,

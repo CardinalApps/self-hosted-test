@@ -11,12 +11,15 @@ import { AlbumArtThumbnailsJobService } from './jobs/album-art-thumbnails.servic
 import { PhotoThumbnailsJobService } from './jobs/photo-thumbnails.service'
 import { PhotoVariationsJobService } from './jobs/photo-variations.service'
 import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
+import { CloudBackupJobService } from './jobs/cloud-backup.service'
+import { CloudRestoreJobService } from './jobs/cloud-restore.service'
 
 import { EventService } from '../event/event.service'
 import { JobEvents } from './events'
 import { JobStatus, JobTaskStatus, JobType } from './enums'
 
 import { JobService } from './job.service'
+import { JobProcessor } from './types'
 import { getTaskConcurrency, jobTypeDefaults } from './job-type-registry'
 
 import { log, LogModule, LogLevel } from '../../utils/logging'
@@ -77,6 +80,8 @@ export class JobTaskQueueService implements QueueService {
     | PhotoThumbnailsJobService
     | PhotoVariationsJobService
     | GenerateWaveformsJobService
+    | CloudBackupJobService
+    | CloudRestoreJobService
     | undefined
 
   /**
@@ -110,10 +115,32 @@ export class JobTaskQueueService implements QueueService {
       case JobType.GENERATE_WAVEFORMS:
         this.jobWorkerService = await this.moduleRef.resolve(GenerateWaveformsJobService)
         break
+
+      case JobType.CLOUD_BACKUP:
+        this.jobWorkerService = await this.moduleRef.resolve(CloudBackupJobService)
+        break
+
+      case JobType.CLOUD_RESTORE:
+        this.jobWorkerService = await this.moduleRef.resolve(CloudRestoreJobService)
+        break
     }
 
     if (!this.jobWorkerService) {
       throw new Error('Could not initialize job worker service')
+    }
+
+    const worker = this.jobWorkerService as JobProcessor
+
+    // A worker the cloud refuses has no work to describe, so the job ends here rather than
+    // reading as a job with nothing to do
+    if (worker.cloudNegotiate) {
+      try {
+        await worker.cloudNegotiate(this.job)
+      } catch (error) {
+        await this.failJob(error.message)
+        this.trigger('done')
+        return
+      }
     }
 
     await this.updateCachedTaskCounts(true)
@@ -418,10 +445,27 @@ export class JobTaskQueueService implements QueueService {
     // however many of the tasks it did hand out came back completed
     const succeeded = !unfinished && !this.batchError
 
+    // Whatever the worker has to do once, after everything else, and only if there is a whole
+    // run to close out. A run that lost tasks has nothing complete to finalize.
+    let finalizeError: string = null
+    const worker = this.jobWorkerService as JobProcessor
+
+    if (succeeded && worker.finalizeRun) {
+      try {
+        await worker.finalizeRun(this.job)
+      } catch (error) {
+        Logger.error(`Could not finalize job ${this.job.id} (${this.job.type})`, 'Jobs')
+        Logger.error(error)
+        finalizeError = error.message
+      }
+    }
+
+    const completedCleanly = succeeded && !finalizeError
+
     const updated = await this.jobService.updateJob(this.job.id, {
-      status: succeeded ? JobStatus.COMPLETED : JobStatus.ERRORED,
+      status: completedCleanly ? JobStatus.COMPLETED : JobStatus.ERRORED,
       completedAt: new Date(),
-      errorMessage: succeeded ? null : await this.buildErrorSummary(unfinished, attempted),
+      errorMessage: completedCleanly ? null : finalizeError ?? await this.buildErrorSummary(unfinished, attempted),
     })
 
     this.eventService.emitAll(JobEvents.COMPLETED, { updated })
@@ -431,6 +475,24 @@ export class JobTaskQueueService implements QueueService {
     } else {
       log(LogModule.JOBS, LogLevel.INFO, `Completed job ${this.job.id} (${this.job.type})`)
     }
+  }
+
+  /**
+   * End a job that never got as far as having tasks.
+   */
+  private async failJob(errorMessage: string): Promise<void> {
+    this.noMoreWork = true
+    this.finished = true
+
+    Logger.error(`Job ${this.job.id} (${this.job.type}) could not start: ${errorMessage}`, 'Jobs')
+
+    const updated = await this.jobService.updateJob(this.job.id, {
+      status: JobStatus.ERRORED,
+      completedAt: new Date(),
+      errorMessage,
+    })
+
+    this.eventService.emitAll(JobEvents.COMPLETED, { updated })
   }
 
   /**
