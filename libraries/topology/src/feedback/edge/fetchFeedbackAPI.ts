@@ -57,26 +57,25 @@ export async function fetchFeedbackAPI<T>(
           const rateLimitReset = res.headers.get('RateLimit-Reset')
           const retryAfterSeconds = rateLimitReset ? parseInt(rateLimitReset, 10) : undefined
 
-          const textBackup = res.clone()
-          res.json()
-            .then((data) => {
-              if (data) {
-                reject({ message: data, retryAfterSeconds })
-              } else {
-                reject({ message: res.statusText, retryAfterSeconds })
+          /*
+           * Read the body once and parse it here. Cloning to hold a text fallback leaves the clone
+           * unread whenever the JSON parse succeeds, and an unread body keeps its connection
+           * checked out, so a server that answers enough refusals stops being able to call out.
+           */
+          res.text()
+            .then((body) => {
+              if (!body) {
+                return reject({ message: res.statusText, retryAfterSeconds })
+              }
+
+              try {
+                const parsed = JSON.parse(body)
+                reject({ message: parsed ? parsed : res.statusText, retryAfterSeconds })
+              } catch {
+                reject({ message: body, retryAfterSeconds })
               }
             })
-            .catch(() => {
-              textBackup.text()
-                .then((msg) => {
-                  if (msg) {
-                    reject({ message: msg, retryAfterSeconds })
-                  } else {
-                    reject({ message: res.statusText, retryAfterSeconds })
-                  }
-                })
-                .catch(() => reject({ message: res.statusText, retryAfterSeconds }))
-            })
+            .catch(() => reject({ message: res.statusText, retryAfterSeconds }))
         }
       })
       .catch((err) => {
