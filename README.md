@@ -27,6 +27,7 @@ These are the packages in this monorepo.
 | `app-settings`     | `/libraries` | -               | App settings and utils                                                               |
 | `e2e-helpers`      | `/libraries` | -               | Used for end-to-end testing                                                          |
 | `products`         | `/libraries` | -               | Data about Cardinal's products                                                       |
+| `remote-access`    | `/libraries` | -               | Supporting library for the Remote Access cloud service                               |
 | `topology`         | `/libraries` | -               | Infrastructure topology                                                              |
 | `ui`               | `/libraries` | `3099`          | UI layer & React component library with Storybook                                    |
 | `media`            | `/servers`   | `3080`, `24800` | Monolithic [Media Server](https://cardinalapps.io/cardinal-media-server)             |
