@@ -33,6 +33,7 @@
   "dependencies": {
     "@cardinalapps/access-control": "workspace:*",
     "@cardinalapps/app-settings": "workspace:*",
+    "@cardinalapps/backups": "workspace:*",
     "@cardinalapps/products": "workspace:*",
     "@cardinalapps/remote-access": "workspace:*",
     "@cardinalapps/topology": "workspace:*",

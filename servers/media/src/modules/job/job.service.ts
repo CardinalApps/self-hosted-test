@@ -59,6 +59,7 @@ export class JobService {
     const job = await this.jobRepository.save({
       type: createJobDto.type,
       status: JobStatus.IN_QUEUE,
+      ...(createJobDto.parameters ? { parameters: createJobDto.parameters } : {}),
     })
 
     return job

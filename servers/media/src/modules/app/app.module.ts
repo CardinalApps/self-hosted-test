@@ -27,6 +27,7 @@ import { PhotoModule } from '../photo/photo.module'
 import { PhotoAlbumModule } from '../photo-album/photo-album.module'
 import { ThumbnailModule } from '../thumbnail/thumbnail.module'
 import { JobModule } from '../job/job.module'
+import { BackupModule } from '../backup/backup.module'
 import { RBACModule } from '../rbac/rbac.module'
 import { LibraryModule } from '../library/library.module'
 import { MusicHistoryModule } from '../music-history/music-history.module'
@@ -153,6 +154,7 @@ const resolvePostgresHost = () => {
     PhotoAlbumModule,
     ThumbnailModule,
     JobModule,
+    BackupModule,
     RBACModule,
     LibraryModule,
     MusicHistoryModule,

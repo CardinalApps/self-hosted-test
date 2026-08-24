@@ -3,7 +3,21 @@ export enum JobType {
   PHOTO_VARIATIONS = 'photo_variations',
   PHOTO_THUMBNAILS = 'photo_thumbnails',
   GENERATE_WAVEFORMS = 'generate_waveforms',
+  CLOUD_BACKUP = 'cloud_backup',
+  CLOUD_RESTORE = 'cloud_restore',
 }
+
+/*
+ * The job types the dispatcher can actually run — must match the switch in
+ * job-task-queue.service.ts. Enum members for features whose processor hasn't shipped yet are
+ * deliberately absent, and the API advertises only this list.
+ */
+export const RUNNABLE_JOB_TYPES: readonly JobType[] = [
+  JobType.ALBUM_ART_THUMBNAILS,
+  JobType.PHOTO_VARIATIONS,
+  JobType.PHOTO_THUMBNAILS,
+  JobType.GENERATE_WAVEFORMS,
+] as const
 
 export enum JobStatus {
   DRAFT = 'draft',

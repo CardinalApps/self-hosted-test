@@ -119,6 +119,20 @@ export const OPTIONS = {
     name: 'connect_vanity_hostname',
     default: undefined,
   },
+  // Long-lived credential for the backup service, held separately from the
+  // Remote Access one: a scheduled run has no signed-in user to borrow a token
+  // from, and the two features are enabled and disabled independently
+  BACKUP_SERVER_TOKEN: <Option>{
+    name: 'backup_server_token',
+    default: undefined,
+  },
+  // base64 of the unwrapped 32-byte data root key, written only for encrypted
+  // backups. It protects the cloud copy; the files behind it are already in the
+  // clear on this machine, so storing it here concedes nothing the disk has not
+  BACKUP_DATA_ROOT_KEY: <Option>{
+    name: 'backup_data_root_key',
+    default: undefined,
+  },
   // UPnP/NAT-PMP automatic port mapping. Opt-in via the Admin app; only works
   // with host networking
   PORT_MAPPING_ENABLED: <Option>{

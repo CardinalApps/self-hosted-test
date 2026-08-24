@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger'
 import { Repository } from 'typeorm'
 
-import { JobStatus, JobType } from './enums'
+import { JobStatus, JobType, RUNNABLE_JOB_TYPES } from './enums'
 
 import { Job } from './job.entity'
 import { JobTask } from './job-task.entity'
@@ -174,6 +174,6 @@ export class JobController {
     capabilities: ['Jobs.Read'],
   })
   async getJobTypes() {
-    return Object.values(JobType)
+    return RUNNABLE_JOB_TYPES
   }
 }
