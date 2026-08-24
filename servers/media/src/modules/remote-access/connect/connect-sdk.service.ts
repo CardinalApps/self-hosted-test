@@ -228,7 +228,13 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     )
   }
 
-  // Asks the cloud IDP for a long-lived server token; raw so refusals keep their status and code
+  /*
+   * Asks the cloud IDP for a long-lived server token; raw so refusals keep their status and code.
+   *
+   * `purpose` names the credential the token is for. The cloud keys server tokens by
+   * (user, instance, purpose) and a mint only revokes its own purpose's predecessor, which is what
+   * lets this token and the backups token coexist on the same server.
+   */
   private async mintServerToken(cloudJwt: string): Promise<Response> {
     const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
 
@@ -237,7 +243,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
         ...outboundHeaders(),
         Authorization: `Bearer ${cloudJwt}`,
       },
-      body: { instanceId: instanceId as string },
+      body: { instanceId: instanceId as string, purpose: 'remote_access' },
       returnRawResponse: true,
     })
   }
@@ -311,7 +317,8 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     if (cloudJwt) {
       try {
         const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
-        await fetchAuthAPI(`/user/server-tokens/${instanceId}`, 'DELETE', getCurrentMode() as MixedAppEnv, {
+        // Purpose-scoped, so turning Remote Access off leaves the server's scheduled backups running
+        await fetchAuthAPI(`/user/server-tokens/${instanceId}?purpose=remote_access`, 'DELETE', getCurrentMode() as MixedAppEnv, {
           headers: {
             ...outboundHeaders(),
             Authorization: `Bearer ${cloudJwt}`,
