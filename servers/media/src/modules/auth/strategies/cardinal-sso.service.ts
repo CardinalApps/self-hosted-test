@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 import { getMediaServerRole, hasCapability, MediaServerCapability, MediaServerRoleName } from '@cardinalapps/access-control/dist/cjs'
 
 import { UserService } from '../../user/user.service'
-import { CloudUserService } from '../../user/cloud-user.service'
+import { CloudUserService, CloudUserLookupError } from '../../user/cloud-user.service'
 import { SeatsService } from '../../user/seats.service'
 
 import { LoginResponse } from '../dtos/LoginResponse.dto'
@@ -10,7 +10,7 @@ import { TokenService } from '../token.service'
 import { User } from '../../user/user.entity'
 import { CardinalApp } from '../../../utils/apps'
 
-import { APP_LOGIN_CAPABILITY } from '../types'
+import { APP_LOGIN_CAPABILITY, AUTH_ERROR_CODE } from '../types'
 
 /**
  * Logs a user into their media server using a Cardinal cloud account.
@@ -104,13 +104,24 @@ export class CardinalSSOStrategy {
     }
   }
 
-  /**
-   * Send the Cardinal JWT back to the cloud servers to check its authenticity.
+  /*
+   * Send the Cardinal JWT back to the cloud servers to check its authenticity. An outage is not a
+   * verdict on the token: reporting one as a rejection sends the user off to re-authenticate
+   * against a cloud that never refused them, and hides the fault on the server that could not call.
    */
   private async validateJWT(cardinalSSOJWT): Promise<Record<string, unknown>> {
     try {
       return await this.cloudUserService.getCardinalCloudUser(cardinalSSOJWT)
     } catch (error) {
+      if (error instanceof CloudUserLookupError && !error.cloudAnswered) {
+        Logger.warn(`Could not reach the cloud to verify a login: ${error.message}`, 'Auth')
+
+        throw new ServiceUnavailableException({
+          code: AUTH_ERROR_CODE.CLOUD_UNAVAILABLE,
+          message: 'The Cardinal cloud could not be reached.',
+        })
+      }
+
       throw new Error('Cannot log into online account - SSO token rejected')
     }
   }

@@ -2,6 +2,7 @@ import {
   Controller,
   Logger,
   ForbiddenException,
+  HttpException,
   ServiceUnavailableException,
   UnauthorizedException,
   Post,
@@ -52,6 +53,8 @@ Only the capability corresponding to the application that you are trying to log 
 
 const loginEndpointUnauthorizedDescription = 'Returns a 401 if there is an issue with the SSO token.'
 
+const loginEndpointUnavailableDescription = `The Cardinal cloud could not be reached to verify the SSO token (code <code>${AUTH_ERROR_CODE.CLOUD_UNAVAILABLE}</code>).`
+
 /**
  * When logging in, users do not send the JWT in the Authorization header like
  * they do when they are actually logged in, so RBAC is done manually.
@@ -80,6 +83,7 @@ export class LoginController {
   })
   @ApiHeader({ name: 'cardinal-app', enum: CardinalApp })
   @ApiUnauthorizedResponse({ description: loginEndpointUnauthorizedDescription })
+  @ApiServiceUnavailableResponse({ description: loginEndpointUnavailableDescription })
   async login(
     @Body() loginDetails: LoginDetails,
     @OriginApp() originApp,
@@ -109,6 +113,12 @@ export class LoginController {
       return loginResult
     } catch (error) {
       Logger.error(`Login error: ${error}`, 'Auth')
+
+      // A refusal that already carries a status and a code knows more than a blanket 403 does
+      if (error instanceof HttpException) {
+        throw error
+      }
+
       throw new ForbiddenException(error.toString())
     }
   }
