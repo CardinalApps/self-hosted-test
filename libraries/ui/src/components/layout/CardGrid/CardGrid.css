@@ -1,15 +1,17 @@
+:where(.card-grid .card .card-content) p {
+  font-size: 15px;
+}
+
+:where(.card-grid .card) .card-content .written-text {
+  margin-bottom: 20px;
+
+  p {
+    font-size: 15px;
+  }
+}
+
 .card-grid {
   margin-bottom: var(--gutter);
-
-  .card .card-content {
-    p {
-      font-size: 15px;
-    }
-
-    .written-text {
-      margin-bottom: 20px;
-    }
-  }
 
   &[data-layout="flex"] {
     
