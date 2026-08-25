@@ -1,6 +1,7 @@
 export * from './bearerToken'
 export * from './cloudEdge'
 export * from './auth/edge/fetchAuthAPI'
+export * from './backups/edge/fetchBackupsAPI'
 export * from './feedback/edge/fetchFeedbackAPI'
 export * from './popularity/edge/fetchPopularityAPI'
 export * from './remote-access/edge/fetchRemoteAccessAPI'
