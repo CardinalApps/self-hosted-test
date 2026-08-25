@@ -48,6 +48,8 @@ type ButtonProps = {
   // For the outer component to add conditional party-rendering logic
   partyTime?: boolean,
   partyRoom?: React.ReactNode,
+
+  'data-testid'?: string,
 }
 
 /**

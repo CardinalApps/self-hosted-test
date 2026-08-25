@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 export type ToolbarOrderByType =
   'createdAt'
   | 'updatedAt'
+  | 'modifiedAt'
+  | 'takenAt'
   | 'title'
   | 'name'
   | 'duration'
@@ -51,6 +53,12 @@ export interface ToolbarItemObject {
   title?: string,
   initialValue?: unknown,
   options?: unknown[],
+  /*
+    Namespaces an item's option labels, for directives that read differently
+    per app: an OrderBy in the `photo-albums` context looks up
+    `orderby.photo-albums.createdAt` before falling back to `orderby.createdAt`.
+  */
+  context?: string,
   extra?: BreadcrumbsExtra | unknown,
   render?: ToolbarItem | (({ toolbarName, onChange }) => ReactNode),
 }

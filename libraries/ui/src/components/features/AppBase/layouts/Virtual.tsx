@@ -45,6 +45,7 @@ type VirtualProps = {
   emptyTitle?: string,
   emptyMessage?: string,
   emptyButton?: boolean | React.ReactNode,
+  'data-testid'?: string,
 }
 
 /**
