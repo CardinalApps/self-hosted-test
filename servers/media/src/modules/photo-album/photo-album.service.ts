@@ -14,7 +14,7 @@ import { PhotoThumbnail } from '../photo/photo-thumbnail.entity'
 import { User } from '../user/user.entity'
 import { EventService } from '../event/event.service'
 
-import { GetPhotoAlbumsDto } from './dtos/GetPhotoAlbums.dto'
+import { AllowedPhotosOrderBy, GetPhotoAlbumsDto } from './dtos/GetPhotoAlbums.dto'
 
 import { isRowId } from '../../utils/identifiers'
 
@@ -22,7 +22,16 @@ import { isRowId } from '../../utils/identifiers'
  * How many of an album's photos are sampled for the thumbnails that the album
  * card renders.
  */
-export const SAMPLE_THUMBNAIL_PHOTOS = 4
+export const SAMPLE_THUMBNAIL_PHOTOS = 10
+
+/**
+ * The album column behind each order directive that doesn't share its name.
+ * An album has no file of its own to carry a modification time, so the
+ * client-facing `modifiedAt` resolves to the row's own `updatedAt`.
+ */
+const ORDER_BY_COLUMN: Partial<Record<AllowedPhotosOrderBy, string>> = {
+  [AllowedPhotosOrderBy.modifiedAt]: 'updatedAt',
+}
 
 @Injectable()
 export class PhotoAlbumService {
@@ -51,19 +60,21 @@ export class PhotoAlbumService {
   async getPhotoAlbums(getPhotoAlbumsDto: GetPhotoAlbumsDto, user?: User): Promise<[PhotoAlbumComputed[], number]> {
     const { take, skip, order, orderBy, metadata, thumbnails } = getPhotoAlbumsDto
 
-    const [albums, total] = await this.photoAlbumRepository.findAndCount({
-      take,
-      skip,
-      where: {
-        ...(user && { user: { id: user.id } }),
-      },
-      relations: {
-        metadata,
-      },
-      order: {
-        [orderBy]: order,
-      },
-    })
+    const [albums, total] = orderBy === AllowedPhotosOrderBy.takenAt
+      ? await this.findAlbumsByNewestPhoto(getPhotoAlbumsDto, user)
+      : await this.photoAlbumRepository.findAndCount({
+          take,
+          skip,
+          where: {
+            ...(user && { user: { id: user.id } }),
+          },
+          relations: {
+            metadata,
+          },
+          order: {
+            [ORDER_BY_COLUMN[orderBy] || orderBy]: order,
+          },
+        })
 
     const ids = albums.map((album) => album.id)
     const aggregates = await this.getAlbumAggregates(ids)
@@ -80,6 +91,53 @@ export class PhotoAlbumService {
     })
 
     return [computed, total]
+  }
+
+  /**
+   * Returns a page of albums ordered by the date the album's newest photo was
+   * taken. That date lives two tables away, so the page is resolved as an
+   * ordered list of album IDs first and the rows are then loaded and put back
+   * into that order.
+   *
+   * Albums with nothing to date — no photos at all, or no photo carrying a
+   * takenAt — land last in both directions. Neither engine gives that for
+   * free: SQLite sorts NULLs first ascending and Postgres sorts them last, so
+   * the "has a date at all" flag is sorted on ahead of the date itself.
+   */
+  private async findAlbumsByNewestPhoto(getPhotoAlbumsDto: GetPhotoAlbumsDto, user?: User): Promise<[PhotoAlbum[], number]> {
+    const { take, skip, order, metadata } = getPhotoAlbumsDto
+
+    const query = this.photoAlbumRepository
+      .createQueryBuilder('album')
+      .leftJoin('album.entries', 'entry')
+      .leftJoin('entry.photo', 'photo')
+      .select('album.id', 'albumId')
+      .groupBy('album.id')
+      .orderBy('CASE WHEN MAX(photo.takenAt) IS NULL THEN 1 ELSE 0 END', 'ASC')
+      .addOrderBy('MAX(photo.takenAt)', order)
+      .addOrderBy('album.id', 'ASC')
+      .limit(take)
+      .offset(skip)
+
+    if (user) {
+      query.innerJoin('album.user', 'user').where('user.id = :userId', { userId: user.id })
+    }
+
+    const rows = await query.getRawMany()
+    const total = await this.countPhotoAlbums(user)
+    const ids = rows.map((row) => Number(row.albumId))
+
+    if (!ids.length) {
+      return [[], total]
+    }
+
+    const albums = await this.photoAlbumRepository.find({
+      where: { id: In(ids) },
+      relations: { metadata },
+    })
+    const byId = new Map(albums.map((album) => [album.id, album]))
+
+    return [ids.map((id) => byId.get(id)).filter(Boolean), total]
   }
 
   /**

@@ -696,6 +696,41 @@ describe('GET /api/v1/photo-albums optional joins', () => {
     expect(String(thumbnails[0].relativeSrc)).toContain(photos[1].photoId)
   })
 
+  it('samples up to ten photos per album', async () => {
+    const album = await createAlbum('Thumbnails Sample Cap')
+
+    const photoRepository: Repository<Photo> = testApp.moduleRef.get(getRepositoryToken(Photo))
+    const thumbnailRepository: Repository<PhotoThumbnail> = testApp.moduleRef.get(getRepositoryToken(PhotoThumbnail))
+
+    const members: Photo[] = []
+
+    for (let i = 0; i < 12; i++) {
+      const photo = await photoRepository.save({ photoId: uuid() })
+
+      await thumbnailRepository.save({
+        thumbnailId: uuid(),
+        absolutePath: `/tmp/cap-${photo.photoId}.jpg`,
+        relativeSrc: `cap-${photo.photoId}.jpg`,
+        size: 'small_nocrop',
+        format: 'jpeg',
+        width: 100,
+        height: 100,
+        bytes: 100,
+        photo: { id: photo.id },
+      })
+
+      members.push(photo)
+    }
+
+    await addEntries(album.id, members)
+
+    const found = await albumFromList(album.id, '&thumbnails=true')
+    const thumbnails = found.thumbnails as { photo: { id: number } }[]
+    const sampledPhotoIds = new Set(thumbnails.map((thumbnail) => thumbnail.photo.id))
+
+    expect(sampledPhotoIds.size).toBe(10)
+  })
+
   it('reports zero sample thumbnails for an empty album', async () => {
     const album = await createAlbum('Thumbnails Empty Album')
 

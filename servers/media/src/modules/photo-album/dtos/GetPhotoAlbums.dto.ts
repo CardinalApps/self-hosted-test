@@ -3,9 +3,11 @@ import { IsBoolean, IsString, IsOptional, IsIn } from 'class-validator'
 
 import { Pagination } from '../../../dtos/pagination.dto'
 
-enum AllowedPhotosOrderBy {
+export enum AllowedPhotosOrderBy {
   'createdAt' = 'createdAt',
   'modifiedAt' = 'modifiedAt',
+  /** The album's newest photo, by the date that photo was taken. */
+  'takenAt' = 'takenAt',
 }
 
 class PhotoAlbumsPagination extends Pagination {
