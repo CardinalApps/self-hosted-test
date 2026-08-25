@@ -8,6 +8,6 @@ export const maxConcurrentPlayingAudioStreamsFactory: SettingsFieldFactory = (ap
   label: i18n?.['settings.max-concurrent-playing-audio-streams.label']?.[lang],
   description: i18n?.['settings.max-concurrent-playing-audio-streams.desc']?.[lang],
   type: 'number',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: 1,
 })

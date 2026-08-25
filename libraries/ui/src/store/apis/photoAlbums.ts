@@ -2,7 +2,7 @@ import { queryParams } from '../../lib/net/queryParams'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export const GET_PHOTO_ALBUMS_DEFAULT_OPTIONS = {
   take: 10000,
@@ -113,7 +113,7 @@ export type PhotoAlbumEntryType = {
 /** The entries endpoint orders on the entry row, not on the photo. */
 export type PhotoAlbumEntriesOrderBy = 'createdAt' | 'modifiedAt'
 
-export const photoAlbumsApi = baseHomeServerApi
+export const photoAlbumsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['PhotoAlbums'],
   })

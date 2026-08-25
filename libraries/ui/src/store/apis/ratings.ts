@@ -1,4 +1,4 @@
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type RatingType = {
   id: number,
@@ -10,7 +10,7 @@ export type RatingType = {
   updatedAt: string,
 }
 
-export const ratingsApi = baseHomeServerApi
+export const ratingsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['MusicTrackRatings', 'MusicTracks'],
   })

@@ -1,13 +1,13 @@
 import queryParams from '../../lib/net/queryParams'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type SeatLicensingType = {
   total: number,
   used: number,
 }
 
-export const licensingApi = baseHomeServerApi
+export const licensingApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['Licensing.Seats', 'Licensing.Subscription'],
   })

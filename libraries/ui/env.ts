@@ -14,7 +14,7 @@ export const ACCOUNT_APP_HOST = getCloudServiceURL(mode, CloudService.ACCOUNT)
   this transitively and renders on the server, where there is no origin to point at and no media
   server to call.
 */
-export const HOME_SERVER_HOST =
+export const MEDIA_SERVER_HOST =
   mode === MODE_DEV ? 'http://localhost:3080'
     : typeof window === 'undefined' ? ''
       : window.location.origin

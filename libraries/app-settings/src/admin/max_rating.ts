@@ -8,6 +8,6 @@ export const maxRatingFactory: SettingsFieldFactory = (app: SupportedCardinalApp
   label: i18n?.['settings.max-rating.label']?.[lang],
   description: i18n?.['settings.max-rating.desc']?.[lang],
   type: 'number',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: 1,
 })

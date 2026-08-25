@@ -11,7 +11,7 @@ import FormField from '@cardinalapps/ui/src/components/forms/FormField'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { UserType } from '@cardinalapps/ui/src/types/user'
-import { useUpdateUserMutation } from '@cardinalapps/ui/src/store/apis/homeServerUsers'
+import { useUpdateUserMutation } from '@cardinalapps/ui/src/store/apis/mediaServerUsers'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 
 import i18n from './i18n.json'

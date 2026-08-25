@@ -47,8 +47,8 @@ import {
   ServerHealthStateType,
   ServerInitType,
   ServerInitResultType,
-  HomeServerAge,
-  HomeServerReleaseChannels,
+  MediaServerAge,
+  MediaServerReleaseChannels,
   Versions,
   Instance,
 } from './types'
@@ -160,7 +160,7 @@ export class AppController {
     auth: false,
     summary: 'Get the current release channel.',
   })
-  async getCurrentReleaseChannel(): Promise<HomeServerReleaseChannels> {
+  async getCurrentReleaseChannel(): Promise<MediaServerReleaseChannels> {
     return {
       current: envVar('RELEASE_CHANNEL', null),
     }
@@ -183,11 +183,11 @@ export class AppController {
         daysBehindLatestVersion: 42,
         latestVersion: '0.0.1',
         latestVersionReleasedAt: 'Thu Jan 04 2024 21:28:00 GMT-0500 (Eastern Standard Time)',
-      } as HomeServerAge,
+      } as MediaServerAge,
     },
   })
   @ApiServiceUnavailableResponse({ description: 'Returns a 503 if the latest version cannot be fetched from the cloud, or if the server is running in development mode.' })
-  async getAvailableUpdates(): Promise<HomeServerAge> {
+  async getAvailableUpdates(): Promise<MediaServerAge> {
     const age = await this.appService.checkForUpdates()
 
     if (!age) {
@@ -289,8 +289,8 @@ export class AppController {
         nodejs: '0.0.0',
         openssl: '0.0.0',
         database: '0.0.0',
-        cardinal_home_server: '0.0.0',
-        cardinal_home_server_web_app: '0.0.0',
+        cardinal_media_server: '0.0.0',
+        cardinal_media_server_web_app: '0.0.0',
         cardinal_music_web_app: '0.0.0',
         cardinal_photos_web_app: '0.0.0',
         cardinal_cinema_web_app: '0.0.0',
@@ -303,7 +303,7 @@ export class AppController {
       nodejs: process.versions.node,
       openssl: process.versions.openssl,
       database: await this.databaseService.getVersion() as string || '0.0.0',
-      cardinal_home_server: this.appService.getHomeServerVersion(),
+      cardinal_media_server: this.appService.getMediaServerVersion(),
       cardinal_admin_web_app: this.appService.getWebAppVersion(CardinalApp.ADMIN),
       cardinal_music_web_app: this.appService.getWebAppVersion(CardinalApp.MUSIC),
       cardinal_photos_web_app: this.appService.getWebAppVersion(CardinalApp.PHOTOS),

@@ -4,7 +4,7 @@ import { JWT_TYPE, authorizedFetchHeaders } from '@cardinalapps/ui/src/lib/auth/
  * Sets the headers needed in RTK Query for Media Server auth.
  */
 export const prepareRTKQueryHeaders = (headers) => {
-  const authHeaders = authorizedFetchHeaders(JWT_TYPE.HOME_SERVER_USER)
+  const authHeaders = authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER)
   Object.keys(authHeaders).forEach((key) => {
     headers.set(key, authHeaders[key])
   })

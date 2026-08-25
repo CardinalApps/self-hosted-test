@@ -1,6 +1,6 @@
 import queryParams from '../../lib/net/queryParams'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 /* Mirrors the Media Server's connect SDK. `not_approved` and `suspended` are the cloud's access
    gates: the server keeps retrying on its own, so neither is a dead end the user has to clear. */
@@ -157,7 +157,7 @@ function withHostname(url: string, hostname: string | null): string | null {
   }
 }
 
-export const remoteAccessApi = baseHomeServerApi
+export const remoteAccessApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['RemoteAccess.Status', 'RemoteAccess.PortMapper', 'RemoteAccess.CorsOrigins', 'RemoteAccess.Vanity'],
   })

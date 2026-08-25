@@ -17,7 +17,7 @@ import { settingsSelectors } from '../../../store/slices/settings'
 import { toastActions } from '../../../store/slices/toast'
 import { useGetPhotoAlbumsQuery } from '../../../store/apis/photoAlbums'
 
-import homeServerAPI from '../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../lib/mediaServer/mediaServerAPI'
 
 import formatMetadata from './utils/formatMetadata'
 import type { PhotoMetadata } from './utils/formatMetadata'
@@ -87,7 +87,7 @@ const PhotoViewerSidebar = ({
   const handlePhotoAlbumsChange = (newAlbums) => {
     if (!newAlbums?.length) return
 
-    homeServerAPI(`/photo/${photoEntity.photoId}`, 'PATCH', {
+    mediaServerAPI(`/photo/${photoEntity.photoId}`, 'PATCH', {
       body: {
         photoAlbums: newAlbums,
       },

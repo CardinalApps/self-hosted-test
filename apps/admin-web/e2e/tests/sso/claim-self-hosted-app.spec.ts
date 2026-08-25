@@ -8,7 +8,7 @@ import {
   confirmUserEmail,
   getUserIdFromJwt,
   deleteSelfHostedClaim,
-  mockHomeServerInstance,
+  mockMediaServerInstance,
   JWT_STORAGE_KEY,
   LOGIN_BUTTON_SELECTOR,
 } from '@cardinalapps/e2e-helpers'
@@ -33,7 +33,7 @@ test(
     const instanceId = uuid()
     const serverName = `e2e-${instanceId.slice(0, 8)}`
 
-    await mockHomeServerInstance(page, { instanceId, serverName })
+    await mockMediaServerInstance(page, { instanceId, serverName })
 
     const jwt = await registerUser(testEmail, testPassword)
     await confirmUserEmail(getUserIdFromJwt(jwt))
@@ -80,7 +80,7 @@ test(
   { tag: '@journey:sso-claim-self-hosted-app' },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-cooldown' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-cooldown' })
 
     const jwt = await registerUser(testEmail, testPassword)
     await confirmUserEmail(getUserIdFromJwt(jwt))
@@ -118,7 +118,7 @@ test(
   { tag: '@journey:sso-claim-self-hosted-app' },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-abort' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-abort' })
 
     const jwt = await registerUser(testEmail, testPassword)
     await confirmUserEmail(getUserIdFromJwt(jwt))

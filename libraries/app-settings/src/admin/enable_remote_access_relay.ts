@@ -8,6 +8,6 @@ export const enableRemoteAccessRelayFactory: SettingsFieldFactory = (app: Suppor
   label: i18n?.['settings.enable-remote-access-relay.label']?.[lang],
   description: i18n?.['settings.enable-remote-access-relay.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: true,
 })

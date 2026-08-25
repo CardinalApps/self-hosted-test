@@ -8,6 +8,6 @@ export const enableRemoteAccessDirectFactory: SettingsFieldFactory = (app: Suppo
   label: i18n?.['settings.enable-remote-access-direct.label']?.[lang],
   description: i18n?.['settings.enable-remote-access-direct.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: true,
 })

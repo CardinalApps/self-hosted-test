@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 
-import homeServerAPI from '../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../lib/mediaServer/mediaServerAPI'
 import queryParams from '../../lib/net/queryParams'
 
 import { settingsSelectors } from '../../store/slices/settings'
@@ -39,7 +39,7 @@ export default function usePhoto(photoId?) {
     Promise.all([
       // Load the image binary
       new Promise<void>((resolve) => {
-        homeServerAPI<{
+        mediaServerAPI<{
           blobUrl: string,
           response: { headers: Headers },
         }>(`/photo/${photoId}/blob`, 'GET', { blob: true })
@@ -60,7 +60,7 @@ export default function usePhoto(photoId?) {
       }),
       // Load the image metadata
       new Promise((resolve) => {
-        homeServerAPI(queryParams(`/photo/${photoId}`, { metadata: true, file: true, photoAlbumEntries: true }))
+        mediaServerAPI(queryParams(`/photo/${photoId}`, { metadata: true, file: true, photoAlbumEntries: true }))
           .then((data) => {
             imageObject.entity = data as Record<string, unknown>
             resolve(data)

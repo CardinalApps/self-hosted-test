@@ -17,12 +17,12 @@ import { DrawerLayer } from '../../layout/Drawer'
 import PhotoViewerLayer from '../PhotoViewer/PhotoViewerLayer'
 import
 {
-  registerHomeServerAPIMiddleware,
-  removeHomeServerAPIMiddleware,
+  registerMediaServerAPIMiddleware,
+  removeMediaServerAPIMiddleware,
   registerTokenRefreshProvider,
-} from '../../../lib/homeserver/homeServerAPI'
+} from '../../../lib/mediaServer/mediaServerAPI'
 import { registerCloudBearerTokenProvider } from '../../../lib/auth/cloudBearerToken'
-import refreshToken from '../../../store/slices/homeServerUser/thunks/refreshToken'
+import refreshToken from '../../../store/slices/mediaServerUser/thunks/refreshToken'
 import handle401 from './middleware/handle401'
 import handle410 from './middleware/handle410'
 
@@ -35,12 +35,12 @@ import type { SidebarOptions } from './AppScaffold'
 import DevTools from './DevTools'
 
 import { globalActions } from '../../../store/constants/actions'
-import healthCheck from '../../../store/slices/homeServer/thunks/healthCheck'
-import reloadHomeServerUser from '../../../store/slices/homeServerUser/thunks/reload'
+import healthCheck from '../../../store/slices/mediaServer/thunks/healthCheck'
+import reloadMediaServerUser from '../../../store/slices/mediaServerUser/thunks/reload'
 import { appSelectors, appActions } from '../../../store/slices/app'
 import { layoutSelectors, layoutActions } from '../../../store/slices/layout'
-import { homeServerSelectors, homeServerActions } from '../../../store/slices/homeServer'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerSelectors, mediaServerActions } from '../../../store/slices/mediaServer'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { toastActions } from '../../../store/slices/toast'
 import { settingsSelectors } from '../../../store/slices/settings'
 import syncSettings from '../../../store/slices/settings/thunks/sync'
@@ -73,7 +73,7 @@ type AppBaseProps = {
   initialDeveloperMode?: boolean,
   basePath?: string,
   topLevelContextMenuItems?: MenuItemGroup[],
-  onHomeServerRequiresFirstTimeSetup?: () => void,
+  onMediaServerRequiresFirstTimeSetup?: () => void,
   header?: ReactNode,
   sidebarOptions?: SidebarOptions,
   enableGlobalAudioPlayer?: boolean,
@@ -101,8 +101,8 @@ function AppBase({
   initialDeveloperMode = false,
   basePath = '',
   topLevelContextMenuItems,
-  onHomeServerRequiresFirstTimeSetup = () => console.log('a'),
-  //onHomeServerRequiresFirstTimeSetup = () => window.location.href = window.location.origin + AppBasePaths[CardinalApp.ADMIN],
+  onMediaServerRequiresFirstTimeSetup = () => console.log('a'),
+  //onMediaServerRequiresFirstTimeSetup = () => window.location.href = window.location.origin + AppBasePaths[CardinalApp.ADMIN],
   header,
   sidebarOptions,
   enableGlobalAudioPlayer,
@@ -129,10 +129,10 @@ function AppBase({
   // opens animate normally.
   const skipSettingsPanelEnter = useRef(settingsPanelOpen)
   const appVersionInStore = useSelector(appSelectors.version)
-  const health = useSelector(homeServerSelectors.health)
-  const latestHealthResponse = useSelector(homeServerSelectors.latestHealthResponse)
-  const firstTimeSetupComplete = useSelector(homeServerSelectors.firstTimeSetupComplete)
-  const homeServerUserLoggedIn = useSelector(homeServerUserSelectors.loggedIn)
+  const health = useSelector(mediaServerSelectors.health)
+  const latestHealthResponse = useSelector(mediaServerSelectors.latestHealthResponse)
+  const firstTimeSetupComplete = useSelector(mediaServerSelectors.firstTimeSetupComplete)
+  const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   const canLoginToApp = useCanLogIntoApp(app)
   const {
     lang,
@@ -156,13 +156,13 @@ function AppBase({
    * Register Media Server API middleware with the app.
    */
   useEffect(() => {
-    registerHomeServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, lang))
-    registerHomeServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, lang))
+    registerMediaServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, lang))
+    registerMediaServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, lang))
     registerTokenRefreshProvider(() => dispatch(refreshToken()).unwrap())
     registerCloudBearerTokenProvider()
     return () => {
-      removeHomeServerAPIMiddleware('handle_401')
-      removeHomeServerAPIMiddleware('handle_410')
+      removeMediaServerAPIMiddleware('handle_401')
+      removeMediaServerAPIMiddleware('handle_410')
     }
   }, [])
 
@@ -171,7 +171,7 @@ function AppBase({
    * or expired.
    */
   useEffect(() => {
-    const token = getJWT(JWT_TYPE.HOME_SERVER_USER)
+    const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
     if (!token || isJwtExpired(token)) {
       dispatch(refreshToken()).finally(() => setTokenReady(true))
     } else {
@@ -184,7 +184,7 @@ function AppBase({
    */
   useEffect(() => {
     // If the store contains a user object, we must be holding a token.
-    if (homeServerUserLoggedIn && !getJWT(JWT_TYPE.HOME_SERVER_USER)) {
+    if (mediaServerUserLoggedIn && !getJWT(JWT_TYPE.MEDIA_SERVER_USER)) {
       console.warn('Invalid local state, app has been reset.')
       dispatch({ type: globalActions.RESET })
     }
@@ -211,10 +211,10 @@ function AppBase({
    * On app init, perform a settings sync.
    */
   useEffect(() => {
-    if (homeServerUserLoggedIn && firstTimeSetupComplete) {
+    if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
       dispatch(syncSettings(app))
     }
-  }, [homeServerUserLoggedIn])
+  }, [mediaServerUserLoggedIn])
 
   /**
    * Clear all old scroll restoration points on app startup.
@@ -231,14 +231,14 @@ function AppBase({
   }, [])
 
   /**
-   * Handle changes to the home server health.
+   * Handle changes to the Media Server health.
    */
   useEffect(() => {
     if (health === 'normal') {
-      dispatch(homeServerActions.setFirstTimeSetupComplete(true))
+      dispatch(mediaServerActions.setFirstTimeSetupComplete(true))
     } else if (health === 'not_setup') {
-      dispatch(homeServerActions.setFirstTimeSetupComplete(false))
-      onHomeServerRequiresFirstTimeSetup?.()
+      dispatch(mediaServerActions.setFirstTimeSetupComplete(false))
+      onMediaServerRequiresFirstTimeSetup?.()
     } else if (health === 'error') {
       dispatch(toastActions.addToQueue({
         type: 'danger',
@@ -253,10 +253,10 @@ function AppBase({
    * Re-fetch to validate the local user token on app init.
    */
   useEffect(() => {
-    if (homeServerUserLoggedIn) {
-      dispatch(reloadHomeServerUser())
+    if (mediaServerUserLoggedIn) {
+      dispatch(reloadMediaServerUser())
     }
-  }, [homeServerUserLoggedIn])
+  }, [mediaServerUserLoggedIn])
 
   /**
    * Sync some props to the store.
@@ -305,7 +305,7 @@ function AppBase({
               <DrawerLayer />
               {!!developer_mode && <DevTools />}
               {health && tokenReady
-                ? homeServerUserLoggedIn && canLoginToApp
+                ? mediaServerUserLoggedIn && canLoginToApp
                   ? <AppPrivate
                       header={header || defaultHeader}
                       sidebarOptions={sidebarOptions}

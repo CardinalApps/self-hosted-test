@@ -960,7 +960,7 @@ describe('ConnectSDKService held-open enable', () => {
 describe('the advertised public port', () => {
   afterEach(() => {
     delete process.env.CONNECT_HTTPS_PORT
-    delete process.env.CARDINAL_HOME_SERVER_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
   })
 
   // Registers and returns the register message the server would have received
@@ -1010,7 +1010,7 @@ describe('the advertised public port', () => {
   /* The quick start publishes the main port 1:1 and the main port answers TLS, so a server nobody
      configured is reachable on exactly the port it already listens on. */
   it('is the main server port when nothing is pinned or mapped', async () => {
-    process.env.CARDINAL_HOME_SERVER_PORT = '24900'
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
 
     expect((await register({}))!.publicPort).toBe(24900)
   })

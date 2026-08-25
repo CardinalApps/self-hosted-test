@@ -1,23 +1,23 @@
 import { JWT_TYPE, getJWT, authorizedFetchHeaders, isJwtExpiringSoon } from '../auth/jwt'
 
-import { HOME_SERVER_HOST } from '../../../env'
+import { MEDIA_SERVER_HOST } from '../../../env'
 
 export type Method = 'GET' | 'POST' | 'HEAD' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'PUT'
 
 export const CARDINAL_APP_HEADER = 'cardinal-app'
-export type HomeServerAPIMiddleware = {
+export type MediaServerAPIMiddleware = {
   [name: string]: (res: string, endpoint: string, method: Method, body: Record<string, unknown>) => void | Promise<void>,
 }
 
 /**
  * Holds all registered middleware functions.
  */
-const registeredMiddleware: HomeServerAPIMiddleware = {}
+const registeredMiddleware: MediaServerAPIMiddleware = {}
 
 /**
- * Registers a middleware with the homeServerAPI.
+ * Registers a middleware with the mediaServerAPI.
  */
-export const registerHomeServerAPIMiddleware = (name, fn) => {
+export const registerMediaServerAPIMiddleware = (name, fn) => {
   if (name in registeredMiddleware) {
     console.warn(`Attempted to register the ${name} middleware more than once.`)
   } else {
@@ -28,7 +28,7 @@ export const registerHomeServerAPIMiddleware = (name, fn) => {
 /**
  * Removes middleware that has already been registered.
  */
-export const removeHomeServerAPIMiddleware = (name) => {
+export const removeMediaServerAPIMiddleware = (name) => {
   if (name in registeredMiddleware) {
     delete registeredMiddleware[name]
   }
@@ -36,7 +36,7 @@ export const removeHomeServerAPIMiddleware = (name) => {
 
 /**
  * A callback that returns a fresh access tolkien. Registered by AppBase after
- * the Redux store is ready so homeServerAPI can proactively refresh before a
+ * the Redux store is ready so mediaServerAPI can proactively refresh before a
  * request when the stored token is about to expire.
  */
 let tokenRefreshProvider: (() => Promise<string>) | null = null
@@ -66,7 +66,7 @@ export const runTokenRefresh = (): Promise<string> | null => {
   return tokenRefreshInFlight
 }
 
-export type HomeServerAPIProps = {
+export type MediaServerAPIProps = {
   body?: Record<string, unknown>,
   headers?: Record<string, unknown>,
   returnRaw?: boolean,
@@ -78,30 +78,30 @@ export type HomeServerAPIProps = {
   sendCloudUserJWT?: boolean,
 }
 
-const defaults: HomeServerAPIProps = {
+const defaults: MediaServerAPIProps = {
   body: {},
   headers: {},
   version: 1,
   sendJWT: true,
-  JWT: JWT_TYPE.HOME_SERVER_USER,
+  JWT: JWT_TYPE.MEDIA_SERVER_USER,
   warnIfNoJWT: false,
   sendCloudUserJWT: true,
   blob: false,
   returnRaw: false,
 }
 
-export type HomeServerAPIResponse = unknown
+export type MediaServerAPIResponse = unknown
 
-const homeServerAPI = async <T>(
+const mediaServerAPI = async <T>(
   endpoint: string,
   method: Method = 'GET',
-  options: HomeServerAPIProps = {},
+  options: MediaServerAPIProps = {},
 ): Promise<T> => {
   options = { ...defaults, ...options }
 
   // Proactively refresh the access tolkien if it expires within 10 seconds
-  if (options.sendJWT && options.JWT === JWT_TYPE.HOME_SERVER_USER && tokenRefreshProvider) {
-    const token = getJWT(JWT_TYPE.HOME_SERVER_USER)
+  if (options.sendJWT && options.JWT === JWT_TYPE.MEDIA_SERVER_USER && tokenRefreshProvider) {
+    const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
     if (token && isJwtExpiringSoon(token, 10)) {
       try {
         await runTokenRefresh()
@@ -148,7 +148,7 @@ const homeServerAPI = async <T>(
     }
   }
 
-  const url = `${HOME_SERVER_HOST}/api/v${options.version}${endpoint}`
+  const url = `${MEDIA_SERVER_HOST}/api/v${options.version}${endpoint}`
   const body = options?.body && Object.keys(options.body).length
     ? JSON.stringify(options.body)
     : undefined
@@ -190,4 +190,4 @@ const homeServerAPI = async <T>(
   }
 }
 
-export default homeServerAPI
+export default mediaServerAPI

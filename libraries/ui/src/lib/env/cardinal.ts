@@ -15,7 +15,7 @@ export const AppBasePaths = {
 export enum CardinalEnv {
   DESKTOP = 'desktop', // When running in Electron
   CLOUD = 'cloud', // When hosted by photos.cardinalapps.io
-  HOME_SERVER = 'home_server', // When self-hosted by the user
+  MEDIA_SERVER = 'media_server', // When self-hosted by the user
   VANILLA = 'vanilla', // When started by create-react-app
 }
 

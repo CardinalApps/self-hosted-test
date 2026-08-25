@@ -10,7 +10,7 @@ export type ServerAPIVersionsAndEndpointsType = {
 
 export type ServerHealthStateType = {
   state: HealthStates,
-  update?: HomeServerAge,
+  update?: MediaServerAge,
 }
 
 export type ServerInitType = {
@@ -25,7 +25,7 @@ export type ServerInitResultType = {
   accountToLogInto: string,
 }
 
-export type HomeServerAge = {
+export type MediaServerAge = {
   latestVersion: string,
   updateIsAvailable: boolean,
   latestVersionReleasedAt: string | null,
@@ -33,7 +33,7 @@ export type HomeServerAge = {
   releaseChannel: string,
 }
 
-export type HomeServerReleaseChannels = {
+export type MediaServerReleaseChannels = {
   current: ReleaseChannels,
 }
 
@@ -66,7 +66,7 @@ export type Versions = {
   openssl?: string,
   database?: string,
   release_channel?: string,
-  cardinal_home_server?: string,
+  cardinal_media_server?: string,
   cardinal_admin_web_app?: string,
   cardinal_music_web_app?: string,
   cardinal_photos_web_app?: string,

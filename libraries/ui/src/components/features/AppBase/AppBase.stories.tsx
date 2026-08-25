@@ -64,7 +64,7 @@ const DemoApp = () => {
         cardinalAppId="59068b7c-2c67-4d98-aef7-44d37914b86f"
         enableGlobalAudioPlayer={true}
         onLoginSuccess={() => console.log('Top level onLoginSuccess()')}
-        onHomeServerRequiresFirstTimeSetup={() => console.log('Media Server requires first time setup; disregarding in sandbox mode.')}
+        onMediaServerRequiresFirstTimeSetup={() => console.log('Media Server requires first time setup; disregarding in sandbox mode.')}
         topLevelContextMenuItems={[
           {
             groupName: 'Demo App',

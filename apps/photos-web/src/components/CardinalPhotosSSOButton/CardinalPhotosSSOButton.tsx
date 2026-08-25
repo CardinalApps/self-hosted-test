@@ -1,7 +1,7 @@
 import SSOLogin from '@cardinalapps/ui/src/components/interaction/SSOLogin'
 
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
-import homeServerLogin from '@cardinalapps/ui/src/store/slices/homeServerUser/thunks/login'
+import mediaServerLogin from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/login'
 import redeemExchangeToken from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/redeemExchangeToken'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
 
@@ -34,7 +34,7 @@ export default function CardinalPhotosSSOButton({
       dispatch(redeemExchangeToken({ exchangeToken, instanceId: instanceData.instanceId }))
     }
     if (automaticallyLogin) {
-      dispatch(homeServerLogin({
+      dispatch(mediaServerLogin({
         cardinalSSOToken: JWT,
         // If the login happens on any page other than the login page, we do not
         // need to automatically redirect off the login page

@@ -14,7 +14,7 @@ import NoContentMessage from '../../components/NoContentMessage'
 
 import i18n from './i18n.json'
 
-import { HOME_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST } from '../../env'
 
 type LocationsMapProps = {
   coordinates?: PhotoCoordinate[],
@@ -50,7 +50,7 @@ function LocationsMap({ coordinates, isLoading }: LocationsMapProps) {
           icon={<Icon fa="fas fa-map-marked-alt" />}
           title={i18n['no-locations-card-title'][lang]}
           button={
-            <Button href={`${HOME_SERVER_HOST}/admin/indexing`} target="_blank" solid={true}>
+            <Button href={`${MEDIA_SERVER_HOST}/admin/indexing`} target="_blank" solid={true}>
               {i18n['no-locations-button'][lang]}
             </Button>
           }

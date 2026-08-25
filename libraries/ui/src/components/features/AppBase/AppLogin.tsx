@@ -7,13 +7,13 @@ import { toastActions } from '../../../store/slices/toast'
 import { settingsSelectors } from '../../../store/slices/settings'
 import cloudUserLogout from '../../../store/slices/cloudUser/thunks/logout'
 import { cloudUserSelectors } from '../../../store/slices/cloudUser'
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../lib/mediaServer/mediaServerAPI'
 
 import LoginScreen from '../LoginScreen'
 
-import { homeServerUserSelectors, homeServerUserActions } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors, mediaServerUserActions } from '../../../store/slices/mediaServerUser'
 import { layoutSelectors, layoutActions } from '../../../store/slices/layout'
-import homeServerLogin from '../../../store/slices/homeServerUser/thunks/login'
+import mediaServerLogin from '../../../store/slices/mediaServerUser/thunks/login'
 import { RouterContext } from '../../../context/router'
 
 import i18n from './i18n'
@@ -42,14 +42,14 @@ function AppLogin({
   const { lang } = useSelector(settingsSelectors.current)
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [enableGuestAccount, setEnableGuestAccount] = useState<boolean>()
-  const homeServerUserLoggedInAt = useSelector(homeServerUserSelectors.loggedInAt)
-  const loginRedirectCompletedFor = useSelector(homeServerUserSelectors.loginRedirectCompletedFor)
+  const mediaServerUserLoggedInAt = useSelector(mediaServerUserSelectors.loggedInAt)
+  const loginRedirectCompletedFor = useSelector(mediaServerUserSelectors.loginRedirectCompletedFor)
   const settingsPanelOpen = useSelector(layoutSelectors.settingsPanelOpen)
 
   const fetchPublicUsers = () => {
     return new Promise((resolve) => {
       // FIXME use RTK API
-      homeServerAPI('/users/public', 'GET', { headers: { [CARDINAL_APP_HEADER]: app } })
+      mediaServerAPI('/users/public', 'GET', { headers: { [CARDINAL_APP_HEADER]: app } })
         .then((users) => {
           if (Array.isArray(users)) {
             setEnableGuestAccount(!!users.find((user) => user.designation === 'guest_account'))
@@ -104,7 +104,7 @@ function AppLogin({
       dispatch(cloudUserLogout())
     }
 
-    dispatch(homeServerLogin({
+    dispatch(mediaServerLogin({
       userId: guestAccount.userId,
     }))
   }
@@ -119,7 +119,7 @@ function AppLogin({
       dispatch(cloudUserLogout())
     }
 
-    dispatch(homeServerLogin({
+    dispatch(mediaServerLogin({
       username,
       password,
     }))
@@ -157,11 +157,11 @@ function AppLogin({
    * here.
    */
   useEffect(() => {
-    if (loginRedirectCompletedFor !== homeServerUserLoggedInAt) {
-      dispatch(homeServerUserActions.setLoginRedirectCompletedFor(homeServerUserLoggedInAt))
+    if (loginRedirectCompletedFor !== mediaServerUserLoggedInAt) {
+      dispatch(mediaServerUserActions.setLoginRedirectCompletedFor(mediaServerUserLoggedInAt))
       navigate(routes.ROOT)
     }
-  }, [homeServerUserLoggedInAt])
+  }, [mediaServerUserLoggedInAt])
 
   return (
     <LoginScreen

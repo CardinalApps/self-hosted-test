@@ -1,7 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type Library = {
   id: number
@@ -11,7 +11,7 @@ export type Library = {
   [key: string]: unknown,
 }
 
-export const librariesApi = baseHomeServerApi
+export const librariesApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['AllLibraries'],
   })

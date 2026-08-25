@@ -1,6 +1,6 @@
 import { queryParams } from '../../lib/net/queryParams'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export const GET_JOB_TASKS_DEFAULT_OPTIONS = {
   take: 24,
@@ -8,7 +8,7 @@ export const GET_JOB_TASKS_DEFAULT_OPTIONS = {
   order: 'DESC',
 }
 
-export const jobTasksApi = baseHomeServerApi
+export const jobTasksApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['JobTasks'],
   })

@@ -52,12 +52,12 @@ export async function expectParentLoggedIn(page: Page, postLoginUrl: RegExp = /\
   expect(jwt, 'expected a cloud JWT in localStorage after SSO').toBeTruthy()
 }
 
-// Intercept the home server's GET /api/v1/instance call so a self-hosted app
+// Intercept the Media Server's GET /api/v1/instance call so a self-hosted app
 // (admin-web, photos-web, music-web, cinema-web) sees a test-controlled
 // instanceId instead of whatever the running Cardinal Media Server reports.
 // Each test gets a fresh instanceId, which lets us drive CLAIM and AUTHORIZE
 // challenges without contending for state on the live CMS instance.
-export async function mockHomeServerInstance(
+export async function mockMediaServerInstance(
   page: Page,
   body: { instanceId: string, serverName: string, kioskMode?: boolean },
 ): Promise<void> {

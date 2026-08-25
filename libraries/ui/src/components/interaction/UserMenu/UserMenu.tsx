@@ -19,7 +19,7 @@ import { layoutActions } from '../../../store/slices/layout'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import set from '../../../store/slices/settings/thunks/set'
 import UserTag from '../UserTag'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import Select from '../../forms/Select'
 import ToggleSwitch from '../../forms/ToggleSwitch'
 
@@ -43,7 +43,7 @@ const UserMenu = ({
 }: PropsWithChildren<UserMenuProps>) => {
   const dispatch = useAppDispatch()
   const app = useSelector(appSelectors.app)
-  const currentHomeServerUser = useSelector(homeServerUserSelectors.current)
+  const currentMediaServerUser = useSelector(mediaServerUserSelectors.current)
   const currentCloudUser = useSelector(cloudUserSelectors.current)
   const { lang, theme, enable_glass, custom_themes } = useSelector(settingsSelectors.current)
   const customThemes = asCustomThemes(custom_themes)
@@ -134,9 +134,9 @@ const UserMenu = ({
   }, [])
 
   return (
-    <div className={clsx(`user-menu`, menuIsOpen && 'open', currentHomeServerUser?.cardinalId && 'cloud-user-logged-in')}>
+    <div className={clsx(`user-menu`, menuIsOpen && 'open', currentMediaServerUser?.cardinalId && 'cloud-user-logged-in')}>
       <button data-testid="user-menu-avatar" className="avatar-btn" onClick={() => setMenuIsOpen(!menuIsOpen)}>
-        <UserTag user={currentHomeServerUser} showName={false} size="s" />
+        <UserTag user={currentMediaServerUser} showName={false} size="s" />
       </button>
       <div className="user-dropdown-under">
         <div className="user-dropdown-inner">
@@ -150,9 +150,9 @@ const UserMenu = ({
                   >
                     <div className="user-meta">
                       <p className="public-name">
-                        {currentHomeServerUser?.cardinalId
+                        {currentMediaServerUser?.cardinalId
                           ? currentCloudUser?.publicName || i18n['user-menu.logged-in.public-name.fallback']['en']
-                          : currentHomeServerUser?.username || i18n['user-menu.logged-in.public-name.fallback']['en']
+                          : currentMediaServerUser?.username || i18n['user-menu.logged-in.public-name.fallback']['en']
                         }
                       </p>
                       <div>
@@ -254,7 +254,7 @@ const UserMenu = ({
                             // Cloud
                           }
                           <H3 className="user-dropdown-section-title">{i18n['user-menu.cloud']['en']}</H3>
-                          {currentHomeServerUser?.cardinalId
+                          {currentMediaServerUser?.cardinalId
                             ? (
                               <div className="user-dropdown-button-group">
                                 <ul >

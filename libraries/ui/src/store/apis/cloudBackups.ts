@@ -1,7 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 import { isServiceAccessRefusal, SERVICE_ACCESS_REQUIRED_CODE } from '../../lib/auth/serviceAccess'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 /*
  * Display data only — the switches keep reading the settings slice. What this api answers with
@@ -296,7 +296,7 @@ export function takeRecoveryKit(): string | null {
   return kit
 }
 
-export const cloudBackupsApi = baseHomeServerApi
+export const cloudBackupsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['Backups.Config', 'Backups.Snapshots', 'Backups.Status'],
   })

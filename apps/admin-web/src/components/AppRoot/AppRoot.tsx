@@ -50,7 +50,7 @@ function AppRoot() {
       }}
       cardinalAppId={CARDINAL_PUBLIC_APP_ID}
       ssoButton={<CardinalAdminSSOButton />}
-      onHomeServerRequiresFirstTimeSetup={() => {
+      onMediaServerRequiresFirstTimeSetup={() => {
         navigate(AdminRoutes.first_time_setup)
       }}
       topLevelContextMenuItems={[

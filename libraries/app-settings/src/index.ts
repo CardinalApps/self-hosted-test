@@ -94,7 +94,7 @@ export const getStoredSlugs = (
 }
 
 /**
- * The scope a `home_server` setting is stored at. Settings that don't declare
+ * The scope a `media_server` setting is stored at. Settings that don't declare
  * one belong to the server as a whole.
  */
 export const settingScope = (field: SettingsObject): SettingScope => field.scope || 'server'
@@ -111,7 +111,7 @@ export const getScopedSlugs = (lang: SupportedLang, scope: SettingScope): string
   apps.forEach((app) => {
     Object.values(getFieldsForApp(app))
       .map((fieldFactory) => fieldFactory(app, lang))
-      .filter((field) => field.storage === 'home_server' && settingScope(field) === scope)
+      .filter((field) => field.storage === 'media_server' && settingScope(field) === scope)
       .forEach((field) => slugs.add(field.slug))
   })
 

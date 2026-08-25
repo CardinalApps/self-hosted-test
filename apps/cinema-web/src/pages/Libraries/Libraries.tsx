@@ -9,7 +9,7 @@ import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import i18n from './i18n.json'
 import './styles.css'
 
-import { HOME_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST } from '../../env'
 
 /**
  * TODO rename this to "Collections".
@@ -27,7 +27,7 @@ function LibrariesPage() {
           icon={<Icon fa="fas fa-upload" />}
           title={i18n['no-movies-tv-card-title']['en']}
           button={
-            <Button href={`${HOME_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
+            <Button href={`${MEDIA_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
               {i18n['no-movies-tv-button']['en']}
             </Button>
           }

@@ -46,7 +46,7 @@ export const getFields = (app, lang) => {
   }
 
   // General settings tab, identical for all apps. Every field on it is a
-  // user-scoped home_server setting, so it applies across every app the
+  // user-scoped media_server setting, so it applies across every app the
   // user's account touches, not just the one it was changed in.
   const generalTab = {
     // The "Global" section heading is rendered before this tab.

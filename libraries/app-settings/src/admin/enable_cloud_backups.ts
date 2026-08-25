@@ -8,6 +8,6 @@ export const enableCloudBackupsFactory: SettingsFieldFactory = (app: SupportedCa
   label: i18n?.['settings.enable-cloud-backups.label']?.[lang],
   description: i18n?.['settings.enable-cloud-backups.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

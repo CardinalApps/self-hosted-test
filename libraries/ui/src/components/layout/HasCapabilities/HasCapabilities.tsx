@@ -4,7 +4,7 @@ import { MediaServerCapability, getMediaServerRole, hasCapabilities } from '@car
 
 import AccessError from '../AccessError'
 
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 
 type HasAccessProps = {
   capabilities: MediaServerCapability[],
@@ -28,7 +28,7 @@ const HasCapabilities = ({
   capabilities,
   children,
 }: PropsWithChildren<HasAccessProps>) => {
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
 
   const hasAccess = useMemo(
     () => hasCapabilities<MediaServerCapability>(capabilities, currentUser?.roles?.flatMap((role) => getMediaServerRole(role.role).capabilities)),

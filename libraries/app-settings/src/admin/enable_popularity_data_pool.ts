@@ -8,6 +8,6 @@ export const enablePopularityDataPoolFactory: SettingsFieldFactory = (app: Suppo
   label: i18n?.['settings.enable-popularity-data-pool.label']?.[lang],
   description: i18n?.['settings.enable-popularity-data-pool.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

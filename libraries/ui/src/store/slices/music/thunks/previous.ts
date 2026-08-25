@@ -4,7 +4,7 @@ import { Player, QueueItem } from '..'
 import { AppDispatch, RootState } from '../../../'
 
 import { PLAYBACK_STATE, STORE_KEY } from '../constants'
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import queryParams from '../../../../lib/net/queryParams'
 
 export type PrevArgs = {
@@ -63,7 +63,7 @@ const previous = createAsyncThunk<
     return { ...workToDo, resetSeek: true }
   }
 
-  const [prevQueueItems] = await homeServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
+  const [prevQueueItems] = await mediaServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
     currentQueueItemId: player?.currentQueueItem?.queueItemId,
     trailing: 1,
     includeCurrentItemInReturn: false,

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import homeServerAPI from '../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
 
 export function usePhotoThumbnail(photoId: string | number, size: string = 'small_nocrop') {
   const [imageSrc, setImageSrc] = useState<string>()
 
   useEffect(() => {
-    homeServerAPI<{
+    mediaServerAPI<{
       blobUrl: string,
     }>(
       queryParams(`/photo/${photoId}/thumbnail`, { size }),

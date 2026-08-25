@@ -19,7 +19,7 @@ import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import useServiceAccess from '@cardinalapps/ui/src/hooks/useServiceAccess'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 import { formatDate } from '@cardinalapps/ui/src/lib/formatting/time'
 
 import {
@@ -62,7 +62,7 @@ function SecureBackups() {
   const cloudUser = useSelector(cloudUserSelectors.current)
   /* `loggedIn` only settles once a session check runs, so a pure local-IDP session sits at null
      forever. Whether this local user is cloud-linked is canonically their `cardinalId`. */
-  const localUser = useSelector(homeServerUserSelectors.current)
+  const localUser = useSelector(mediaServerUserSelectors.current)
   const cloudSignedOut = cloudLoggedIn === false || (cloudLoggedIn === null && !localUser?.cardinalId)
   const canUpdate = useHasCapability('ServerSettings.Update')
 

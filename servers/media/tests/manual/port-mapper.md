@@ -31,7 +31,7 @@ mock the `nat-upnp` library entirely; this runbook covers the real thing.
    - `[PortMapper] Port mapping active: <externalIp>:<externalPort>` — success.
      Unless a port is pinned (`CONNECT_HTTPS_PORT`, or the stored
      `connect_https_port`), the internal port is the main server port
-     (`CARDINAL_HOME_SERVER_PORT`) and the external port is drawn from
+     (`CARDINAL_MEDIA_SERVER_PORT`) and the external port is drawn from
      20000–60000.
    - `[PortMapper] Port mapping failed: <reason>` — see the reason table below.
 

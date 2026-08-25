@@ -4,7 +4,7 @@ import { getDefaultSettings, getSetting } from '@cardinalapps/app-settings/src'
 import set from './thunks/set'
 import sync from './thunks/sync'
 
-import homeServerLogout from '../homeServerUser/thunks/logout'
+import mediaServerLogout from '../mediaServerUser/thunks/logout'
 import { globalActions } from '../../constants/actions'
 
 import { STORE_KEY } from './constants'
@@ -76,7 +76,7 @@ const settingsSlice = createSlice({
       /**
        * Reset app settings after logout
        */
-      .addCase(homeServerLogout.fulfilled, () => {
+      .addCase(mediaServerLogout.fulfilled, () => {
         return { ...initialState }
       })
       /**

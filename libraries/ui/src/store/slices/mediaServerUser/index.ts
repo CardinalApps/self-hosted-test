@@ -1,22 +1,22 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-import homeServerLogin, { HomeServerLoginResponse } from './thunks/login'
-import reloadHomeServerUser from './thunks/reload'
-import homeServerLogout from './thunks/logout'
+import mediaServerLogin, { MediaServerLoginResponse } from './thunks/login'
+import reloadMediaServerUser from './thunks/reload'
+import mediaServerLogout from './thunks/logout'
 
 import { globalActions } from '../../constants/actions'
 
 import { STORE_KEY } from './constants'
 import { UserType } from '../../../types/user'
 
-type HomeServerUserSliceState = {
+type MediaServerUserSliceState = {
   loading: boolean,
   loggedInAt: number | null,
   loginRedirectCompletedFor: number | null,
   current: UserType,
 }
 
-const initialState: HomeServerUserSliceState = {
+const initialState: MediaServerUserSliceState = {
   loading: false,
   loggedInAt: null,
   // When a user logs in sometimes we want to redirect them to the Dashboard
@@ -26,7 +26,7 @@ const initialState: HomeServerUserSliceState = {
   current: {},
 }
 
-const homeServerUserSlice = createSlice({
+const mediaServerUserSlice = createSlice({
   name: STORE_KEY,
   initialState,
   reducers: {
@@ -56,13 +56,13 @@ const homeServerUserSlice = createSlice({
     /**
      * login thunk cases
      */
-    .addCase(homeServerLogin.pending, (state) => {
+    .addCase(mediaServerLogin.pending, (state) => {
       return {
         ...state,
         loading: true,
       }
     })
-    .addCase(homeServerLogin.fulfilled, (state, action: PayloadAction<HomeServerLoginResponse>) => {
+    .addCase(mediaServerLogin.fulfilled, (state, action: PayloadAction<MediaServerLoginResponse>) => {
       const now = Date.now()
       return {
         ...state,
@@ -72,7 +72,7 @@ const homeServerUserSlice = createSlice({
         loginRedirectCompletedFor: action.payload?.redirectOutOfNextLoginPageVisit ? null : now,
       }
     })
-    .addCase(homeServerLogin.rejected, (state) => {
+    .addCase(mediaServerLogin.rejected, (state) => {
       return {
         ...state,
         loading: false,
@@ -84,20 +84,20 @@ const homeServerUserSlice = createSlice({
     /**
      * reloadUser thunk cases
      */
-    .addCase(reloadHomeServerUser.pending, (state) => {
+    .addCase(reloadMediaServerUser.pending, (state) => {
       return {
         ...state,
         loading: true,
       }
     })
-    .addCase(reloadHomeServerUser.fulfilled, (state, { payload }) => {
+    .addCase(reloadMediaServerUser.fulfilled, (state, { payload }) => {
       return {
         ...state,
         loading: false,
         current: payload?.localUser || {},
       }
     })
-    .addCase(reloadHomeServerUser.rejected, (state) => {
+    .addCase(reloadMediaServerUser.rejected, (state) => {
       return {
         ...state,
         loading: false,
@@ -106,18 +106,18 @@ const homeServerUserSlice = createSlice({
     /**
      * logout thunk cases
      */
-    .addCase(homeServerLogout.pending, (state) => {
+    .addCase(mediaServerLogout.pending, (state) => {
       return {
         ...state,
         loading: true,
       }
     })
-    .addCase(homeServerLogout.fulfilled, () => {
+    .addCase(mediaServerLogout.fulfilled, () => {
       return {
         ...initialState,
       }
     })
-    .addCase(homeServerLogout.rejected, (state) => {
+    .addCase(mediaServerLogout.rejected, (state) => {
       return {
         ...state,
         loading: false,
@@ -132,7 +132,7 @@ const homeServerUserSlice = createSlice({
   },
 })
 
-export const homeServerUserActions = homeServerUserSlice.actions
-export const homeServerUserSelectors = homeServerUserSlice.selectors
+export const mediaServerUserActions = mediaServerUserSlice.actions
+export const mediaServerUserSelectors = mediaServerUserSlice.selectors
 
-export default homeServerUserSlice
+export default mediaServerUserSlice

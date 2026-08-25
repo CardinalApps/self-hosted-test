@@ -1,6 +1,6 @@
 import queryParams from '../../lib/net/queryParams'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type RunType = {
   id: number,
@@ -14,7 +14,7 @@ export type RunType = {
   skipped: number,
 }
 
-export const runsApi = baseHomeServerApi
+export const runsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['Runs'],
   })

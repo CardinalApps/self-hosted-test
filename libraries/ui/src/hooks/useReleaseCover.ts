@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import homeServerAPI from '../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
 
 export type ReleaseCoverSize = 'small_nocrop' | 'medium_nocrop'
@@ -18,7 +18,7 @@ export function useReleaseCover(releaseId: string | number, size: ReleaseCoverSi
     }
 
     setCoverIsLoading(true)
-    homeServerAPI<{
+    mediaServerAPI<{
       blobUrl: string,
     }>(queryParams(`/music/releases/${releaseId}/cover`, { size }), 'GET', { blob: true })
       .then(({ blobUrl }) => {

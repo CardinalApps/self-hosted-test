@@ -8,6 +8,6 @@ export const enableCloudBackupsMusicFactory: SettingsFieldFactory = (app: Suppor
   label: i18n?.['settings.enable-cloud-backups-music.label']?.[lang],
   description: i18n?.['settings.enable-cloud-backups-music.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

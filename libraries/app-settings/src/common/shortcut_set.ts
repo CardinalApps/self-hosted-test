@@ -8,7 +8,7 @@ export const shortcutSetFactory: SettingsFieldFactory = (app: SupportedCardinalA
   slug: SHORTCUT_SET_SLUG,
   label: i18n?.['settings.shortcut-set.label']?.[lang],
   type: 'select',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: DEFAULT_SHORTCUT_SET,
   options: {

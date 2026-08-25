@@ -13,7 +13,7 @@ import { ModalLayer } from '../../layout/Modal'
 import { Toaster } from '../../interaction/Toast'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { layoutActions, layoutSelectors } from '../../../store/slices/layout'
-import { homeServerUserActions } from '../../../store/slices/homeServerUser'
+import { mediaServerUserActions } from '../../../store/slices/mediaServerUser'
 import { RoleAssignmentEntity } from '../../../store/apis/roleAssignments'
 import { UserType } from '../../../types/user'
 import { SettingsObject } from '@cardinalapps/app-settings/src/types'
@@ -38,7 +38,7 @@ const SettingsPanelStoryHost = ({
   const settingsPanelTop = useSelector(layoutSelectors.settingsPanelTop)
 
   useEffect(() => {
-    dispatch(homeServerUserActions.setCurrent({
+    dispatch(mediaServerUserActions.setCurrent({
       userId: 'storybook-user',
       username: 'storybook',
       roles: [{ role } as RoleAssignmentEntity],

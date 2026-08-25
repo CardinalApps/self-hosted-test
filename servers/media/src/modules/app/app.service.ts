@@ -32,7 +32,7 @@ import { PhotoAlbumMetadata } from '../photo-album/photo-album-metadata.entity'
 import {
   ServerInitType,
   ServerInitResultType,
-  HomeServerAge,
+  MediaServerAge,
   LsWorkerInput,
   LsWorkerOutput,
 } from './types'
@@ -113,7 +113,7 @@ export class AppService {
   /**
    * Returns the version of the Cardinal Media Server *server*.
    */
-  getHomeServerVersion(): string {
+  getMediaServerVersion(): string {
     if (process?.env?.npm_package_version) {
       return process.env.npm_package_version
     }
@@ -194,7 +194,7 @@ export class AppService {
     let accountToLogInto
 
     // The user can optionally log into a Cardinal account during first time
-    // setup - if they do, create and link their home server account.
+    // setup - if they do, create and link their Media Server account.
     if (setupData.userCardinalJWT) {
       // Sanity check
       if (await this.userService.getServerOwner()) {
@@ -410,7 +410,7 @@ export class AppService {
    * 
    * @param lazy - When performing lazy checks, we ensure that we only check once per day.
    */
-  async checkForUpdates(lazy = false): Promise<HomeServerAge | null> {
+  async checkForUpdates(lazy = false): Promise<MediaServerAge | null> {
     if (lazy) {
       const lastChecked = await this.databaseService.getOption(OPTIONS.LAST_CHECKED_FOR_UPDATES_AT.name) as string
       const lastCheckedTimestamp: number | null = isValid(new Date(lastChecked))
@@ -423,7 +423,7 @@ export class AppService {
       }
     }
 
-    const age: HomeServerAge = {
+    const age: MediaServerAge = {
       latestVersion: null,
       updateIsAvailable: false,
       daysBehindLatestVersion: null,
@@ -448,15 +448,15 @@ export class AppService {
     }
 
     // Get latest version
-    const latest = await this.getLatestHomeServerRelease(envVar('RELEASE_CHANNEL', undefined))
+    const latest = await this.getLatestMediaServerRelease(envVar('RELEASE_CHANNEL', undefined))
 
     if (!latest?.version) {
       Logger.error(`Could not determine latest available version of Media Server. Got: ${latest}`, 'App')
       return null
     }
 
-    const updateIsAvailable = semver.valid(latest.version) && semver.valid(this.getHomeServerVersion())
-      ? semver.lt(this.getHomeServerVersion(), latest.version)
+    const updateIsAvailable = semver.valid(latest.version) && semver.valid(this.getMediaServerVersion())
+      ? semver.lt(this.getMediaServerVersion(), latest.version)
       : false
 
     age.latestVersion = latest.version
@@ -492,7 +492,7 @@ export class AppService {
    * Queries the website API for the latest Media Server version on the release
    * channel.
    */
-  async getLatestHomeServerRelease(channel: ReleaseChannels): Promise<LatestRelease | null> {
+  async getLatestMediaServerRelease(channel: ReleaseChannels): Promise<LatestRelease | null> {
     let latest = null
 
     try {

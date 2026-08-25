@@ -10,7 +10,7 @@ import Checkbox from '../../forms/Checkbox'
 
 import { settingsSelectors } from '../../../store/slices/settings'
 
-import homeServerAPI from '../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../lib/mediaServer/mediaServerAPI'
 import { queryParams } from '../../../lib/net/queryParams'
 
 import i18n from './i18n'
@@ -91,7 +91,7 @@ const DirectoryTree = ({
    */
   const fetchDirs = (path?): Promise<TreeNode> => {
     return new Promise((resolve) => {
-      homeServerAPI(queryParams('/ls', { rootDir: rootDir ? rootDir : '', path: path ? path : '' }))
+      mediaServerAPI(queryParams('/ls', { rootDir: rootDir ? rootDir : '', path: path ? path : '' }))
         .then((res) => {
           resolve(res as TreeNode)
         })

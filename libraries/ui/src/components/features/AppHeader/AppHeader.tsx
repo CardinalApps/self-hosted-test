@@ -15,7 +15,7 @@ import Modal from '../../layout/Modal'
 import AppMenu from '../../interaction/AppMenu'
 import UserMenu from '../../interaction/UserMenu'
 
-import homeServerUserLogout from '../../../store/slices/homeServerUser/thunks/logout'
+import mediaServerUserLogout from '../../../store/slices/mediaServerUser/thunks/logout'
 import { settingsSelectors } from '../../../store/slices/settings'
 import { CardinalApp } from '../../../lib/env/cardinal'
 
@@ -156,7 +156,7 @@ const AppHeader = ({
             <UserMenu
               onSwitchAccountClick={onSwitchAccountClick}
               loginButton={loginButton}
-              onLogoutClick={() => dispatch(homeServerUserLogout())}
+              onLogoutClick={() => dispatch(mediaServerUserLogout())}
             />
           </div>
         </section>

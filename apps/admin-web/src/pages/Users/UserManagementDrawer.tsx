@@ -10,7 +10,7 @@ import List from '@cardinalapps/ui/src/components/interaction/List'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { UserType } from '@cardinalapps/ui/src/types/user'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 
 import EnableDisable from './EnableDisable'
 
@@ -25,7 +25,7 @@ type UserManagementDrawerProps = {
 
 function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
   const { lang } = useSelector(settingsSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   const isGuestAccount = user?.designation === 'guest_account'
   const isCurrentUser = user?.userId === currentUser.userId
   const isCloudUser = user?.cardinalId

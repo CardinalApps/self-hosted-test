@@ -8,7 +8,7 @@ import NoContentMessage from '../../components/NoContentMessage'
 import i18n from './i18n.json'
 import './styles.css'
 
-import { HOME_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST } from '../../env'
 
 function ArchivePage() {
   return (
@@ -24,7 +24,7 @@ function ArchivePage() {
           icon={<i className="fas fa-upload" />}
           title={i18n['no-photos-card-title']['en']}
           button={
-            <Button href={`${HOME_SERVER_HOST}/admin/indexing`} target="_blank" solid={true}>
+            <Button href={`${MEDIA_SERVER_HOST}/admin/indexing`} target="_blank" solid={true}>
               {i18n['no-photos-button']['en']}
             </Button>
           }

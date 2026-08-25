@@ -3,9 +3,9 @@
  */
 import queryParams from '../../lib/net/queryParams'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
-export const activeUsersApi = baseHomeServerApi
+export const activeUsersApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['ActiveUsers'],
   })

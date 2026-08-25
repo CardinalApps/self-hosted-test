@@ -5,7 +5,7 @@ import healthCheck from './thunks/healthCheck'
 
 import { STORE_KEY } from './constants'
 
-type HomeServerSliceState = {
+type MediaServerSliceState = {
   health: {
     state: string | null,
     loading: boolean,
@@ -19,7 +19,7 @@ type HomeServerSliceState = {
   serverName: string | null,
 }
 
-const initialState: HomeServerSliceState = {
+const initialState: MediaServerSliceState = {
   health: {
     state: null,
     loading: false,
@@ -31,7 +31,7 @@ const initialState: HomeServerSliceState = {
   serverName: null,
 }
 
-const homeServerSlice = createSlice({
+const mediaServerSlice = createSlice({
   name: STORE_KEY,
   initialState,
   reducers: {
@@ -85,7 +85,7 @@ const homeServerSlice = createSlice({
   },
 })
 
-export const homeServerSelectors = homeServerSlice.selectors
-export const homeServerActions = homeServerSlice.actions
+export const mediaServerSelectors = mediaServerSlice.selectors
+export const mediaServerActions = mediaServerSlice.actions
 
-export default homeServerSlice
+export default mediaServerSlice

@@ -3,15 +3,15 @@ import clsx from 'clsx'
 
 import { settingsSelectors } from '../../../../store/slices/settings'
 import { indexingSelectors, SSEIndexingUpdate } from '../../../../store/slices/indexing'
-import { homeServerSelectors } from '../../../../store/slices/homeServer'
+import { mediaServerSelectors } from '../../../../store/slices/mediaServer'
 import { useGetJobsQuery } from '../../../../store/apis/jobs'
-//import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+//import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import { indexingActions } from '../../../../store/slices/indexing'
 
 import { formatWithCommas } from '../../../../lib/formatting/number'
 import { CardinalApp } from '../../../../lib/env/cardinal'
 
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import useContextAwareLink from '../../../../hooks/useContextAwareLink'
 import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
@@ -41,7 +41,7 @@ const ActivityIcon = () => {
   const numFilesErrored = useAppSelector(indexingSelectors.filesErrored)
   const contextAwareIndexingLink = useContextAwareLink(CardinalApp.ADMIN, '/indexing')
   const contextAwareJobsLink = useContextAwareLink(CardinalApp.ADMIN, '/jobs')
-  const latestEvent = useAppSelector(homeServerSelectors.latestEvent)
+  const latestEvent = useAppSelector(mediaServerSelectors.latestEvent)
 
   const {
     data: activeJobsResponse,
@@ -79,7 +79,7 @@ const ActivityIcon = () => {
    * Fetch the current indexing state on page load.
    */
   useEffect(() => {
-    homeServerAPI('/index/state')
+    mediaServerAPI('/index/state')
       .then((res) => {
         dispatch(indexingActions.setServerState(res as SSEIndexingUpdate))
       })

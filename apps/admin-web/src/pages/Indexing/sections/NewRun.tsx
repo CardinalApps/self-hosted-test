@@ -11,7 +11,7 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 
 import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
 
@@ -53,7 +53,7 @@ function Indexer() {
    * Fetch the current indexing state on page load.
    */
   useEffect(() => {
-    homeServerAPI('/index/state')
+    mediaServerAPI('/index/state')
       .then((res: SSEIndexingUpdate) => {
         dispatch(indexingActions.setServerState(res))
       })

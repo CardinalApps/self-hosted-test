@@ -7,7 +7,7 @@ export const enablePlacesInPhotosFactory: SettingsFieldFactory = (app: Supported
   slug: ENABLE_PLACES_IN_PHOTOS_SLUG,
   label: i18n?.['settings.places-in-photos.enable']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: true,
   description: i18n?.['settings.places-in-photos.desc']?.[lang],
 })

@@ -2,7 +2,7 @@ import queryParams from '../../lib/net/queryParams'
 import { UserType } from '../../types/user'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 import { QueueItem, ServerQueue } from '../slices/music'
 
 export type QueueType = 'static' | 'dynamic'
@@ -19,7 +19,7 @@ export type QueueT = {
   dynamicName?: DynamicQueueType,
 }
 
-export const playbackQueueApi = baseHomeServerApi
+export const playbackQueueApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['PlaybackQueue.List'],
   })

@@ -8,6 +8,6 @@ export const serverNameFactory: SettingsFieldFactory = (app: SupportedCardinalAp
   label: i18n?.['settings.server-name.title']?.[lang],
   description: i18n?.['settings.server-name.desc']?.[lang],
   type: 'text',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: '',
 })

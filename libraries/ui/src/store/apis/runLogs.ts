@@ -1,5 +1,5 @@
 import queryParams from '../../lib/net/queryParams'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type RunLogType = {
   id: number,
@@ -11,7 +11,7 @@ export type RunLogType = {
   details: Record<string, unknown> | null,
 }
 
-export const runLogsApi = baseHomeServerApi
+export const runLogsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['RunLogs'],
   })

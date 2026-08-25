@@ -35,14 +35,14 @@ const makeApi = (dispatch = vi.fn()) => ({
 }) as unknown as BaseQueryApi
 
 /*
- * The refresh provider registration lives in module state (homeServerAPI.ts), so every test gets
+ * The refresh provider registration lives in module state (mediaServerAPI.ts), so every test gets
  * a fresh module registry: tests that register a provider can't leak it into tests that assert
  * the no-provider behavior.
  */
 const loadModules = async () => {
   vi.resetModules()
-  const { baseQueryWithReauth } = await import('./baseHomeServerApi')
-  const { registerTokenRefreshProvider } = await import('../../lib/homeserver/homeServerAPI')
+  const { baseQueryWithReauth } = await import('./baseMediaServerApi')
+  const { registerTokenRefreshProvider } = await import('../../lib/mediaServer/mediaServerAPI')
   const { setJWT, JWT_TYPE } = await import('../../lib/auth/jwt')
   return { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE }
 }
@@ -60,7 +60,7 @@ describe('baseQueryWithReauth', () => {
   it('sends the stored token and returns data when the token is healthy', async () => {
     const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
     const token = makeJwt(900)
-    setJWT(token, JWT_TYPE.HOME_SERVER_USER)
+    setJWT(token, JWT_TYPE.MEDIA_SERVER_USER)
 
     const fetchMock = vi.fn<(request: Request) => Promise<Response>>(async () => jsonResponse(200, { tracks: [] }))
     vi.stubGlobal('fetch', fetchMock)
@@ -74,11 +74,11 @@ describe('baseQueryWithReauth', () => {
 
   it('proactively refreshes a token that is about to expire before sending the request', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(5), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(5), JWT_TYPE.MEDIA_SERVER_USER)
 
     const freshToken = makeJwt(900)
     const provider = vi.fn(async () => {
-      setJWT(freshToken, JWT_TYPE.HOME_SERVER_USER)
+      setJWT(freshToken, JWT_TYPE.MEDIA_SERVER_USER)
       return freshToken
     })
     registerTokenRefreshProvider(provider)
@@ -96,11 +96,11 @@ describe('baseQueryWithReauth', () => {
 
   it('refreshes and retries once when the server answers 401', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
 
     const freshToken = makeJwt(900)
     const provider = vi.fn(async () => {
-      setJWT(freshToken, JWT_TYPE.HOME_SERVER_USER)
+      setJWT(freshToken, JWT_TYPE.MEDIA_SERVER_USER)
       return freshToken
     })
     registerTokenRefreshProvider(provider)
@@ -123,7 +123,7 @@ describe('baseQueryWithReauth', () => {
 
   it('logs the user out when the refresh itself fails', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
 
     const provider = vi.fn(async () => {
       throw new Error('Refresh token expired')
@@ -145,7 +145,7 @@ describe('baseQueryWithReauth', () => {
      tolkien ends the whole session, local half included. */
   it('ends both sessions when the refresh failed for want of a cloud token', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
     setJWT('cloud-token', JWT_TYPE.CLOUD_USER)
 
     const provider = vi.fn(async () => {
@@ -163,13 +163,13 @@ describe('baseQueryWithReauth', () => {
     expect(result.error).toMatchObject({ status: 401 })
     expect(dispatch).toHaveBeenCalledWith({ type: globalActions.RESET })
     expect(dispatch).toHaveBeenCalledWith({ type: 'cloudUser/logout/fulfilled' })
-    expect(localStorage.getItem('@cardinal/home_server_user_tolkien')).toBeNull()
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien')).toBeNull()
     expect(localStorage.getItem('@cardinal/cloud_user_tolkien')).toBeNull()
   })
 
   it('returns the 401 untouched when no refresh provider is registered', async () => {
     const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
 
     const fetchMock = vi.fn(async () => jsonResponse(401, { message: 'Token expired', statusCode: 401 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -184,7 +184,7 @@ describe('baseQueryWithReauth', () => {
 
   it('resets the app when the server answers 410 for a gone user', async () => {
     const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
 
     const fetchMock = vi.fn(async () => jsonResponse(410, { message: 'Gone', statusCode: 410 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -194,17 +194,17 @@ describe('baseQueryWithReauth', () => {
 
     expect(result.error).toMatchObject({ status: 410 })
     expect(dispatch).toHaveBeenCalledWith({ type: globalActions.RESET })
-    expect(localStorage.getItem('@cardinal/home_server_user_tolkien')).toBeNull()
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien')).toBeNull()
   })
 
   it('shares one refresh between concurrent 401s', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
-    setJWT(makeJwt(900), JWT_TYPE.HOME_SERVER_USER)
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
 
     const freshToken = makeJwt(900)
     const provider = vi.fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
-      setJWT(freshToken, JWT_TYPE.HOME_SERVER_USER)
+      setJWT(freshToken, JWT_TYPE.MEDIA_SERVER_USER)
       return freshToken
     })
     registerTokenRefreshProvider(provider)

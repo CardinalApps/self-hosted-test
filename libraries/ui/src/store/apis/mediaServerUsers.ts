@@ -1,7 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 import { PaginationParams } from '../types/api'
 import { UserType } from '../../types/user'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 import { MusicTrackType } from './musicTracks'
 
 export type MusicHistorySortParams = 'createdAt' | 'sortTitle' | 'trackNumber'
@@ -15,7 +15,7 @@ export type MusicHistoryEntryType = {
   [key: string]: unknown,
 }
 
-export const usersApi = baseHomeServerApi
+export const usersApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['Users.List', 'Licensing.Seats'],
   })

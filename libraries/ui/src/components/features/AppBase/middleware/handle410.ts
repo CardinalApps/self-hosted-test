@@ -1,4 +1,4 @@
-import healthCheck from '../../../../store/slices/homeServer/thunks/healthCheck'
+import healthCheck from '../../../../store/slices/mediaServer/thunks/healthCheck'
 import { toastActions } from '../../../../store/slices/toast'
 
 import { globalActions } from '../../../../store/constants/actions'

@@ -13,7 +13,7 @@ import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import List from '@cardinalapps/ui/src/components/interaction/List'
 import { ListItem } from '@cardinalapps/ui/src/components/interaction/List/List'
 import Confirm from '@cardinalapps/ui/src/components/interaction/Confirm'
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 
@@ -90,7 +90,7 @@ function RunsHistory() {
 
   const handleResetMediaDataClick = () => {
     setDeindexingIsLoading(true)
-    homeServerAPI('/reset', 'POST', {
+    mediaServerAPI('/reset', 'POST', {
       body: {
         type: 'media',
         validationString: 'Deindex media',

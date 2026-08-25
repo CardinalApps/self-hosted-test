@@ -7,7 +7,7 @@ export const telemetryFactory: SettingsFieldFactory = (app: SupportedCardinalApp
   slug: TELEMETRY_SLUG,
   label: i18n?.['settings.telemetry.label']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: true,
   description: i18n?.['settings.telemetry.desc']?.[lang],
 })

@@ -9,10 +9,10 @@ export const setupOpenApiDoc = () => {
       <h2>Authorization</h2>
       <p>There are two authorization tokens, and both are stored in your browser after you log in. You can enable developer mode in the app settings and copy the tokens from there.</p>
       <ul>
-        <li><code>@cardinal/home_server_user_tolkien</code>: Token for an account in your Media Server.</li>
+        <li><code>@cardinal/media_server_user_tolkien</code>: Token for an account in your Media Server.</li>
         <li><code>@cardinal/cloud_user_tolkien</code>: Token for a Cardinal cloud account. Some endpoints require this in addition to the other token.</li>
       </ul>
-      <p>Use the <code>home_server_user_tolkien</code> as the main authorization token in this API. Use the <code>cloud_user_tolkien</code> for endpoints that require the <code>CardinalTolkien</code> parameter or header.</p>
+      <p>Use the <code>media_server_user_tolkien</code> as the main authorization token in this API. Use the <code>cloud_user_tolkien</code> for endpoints that require the <code>CardinalTolkien</code> parameter or header.</p>
       <p>Some endpoints (e.g. audio streaming) accept the local user JWT as a <code>token</code> query parameter instead of the <code>Authorization</code> header, for contexts where custom request headers cannot be set (such as the browser's native <code>&lt;audio&gt;</code> element). The query parameter takes lower priority than the header; use the header wherever possible.</p>
       <h2>Deleting Things</h2>
       <p>None of the deletion endpoints in this API will delete your source media files. The only files that Cardinal will delete are the ones from its own cache. Rest assured that you can delete things from your database and your original files will stay safe.</p>

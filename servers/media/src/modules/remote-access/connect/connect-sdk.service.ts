@@ -413,8 +413,8 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     const relayHost = await this.databaseService.getOption(OPTIONS.CONNECT_RELAY_HOST.name)
     /* The same resolution register advertises to the cloud, so the URL shown here is the one
        negotiation probes and hands out — the two surfaces can never disagree. */
-    const publicPort = (await this.getPublicPort(Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))))
-      ?? Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))
+    const publicPort = (await this.getPublicPort(Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))))
+      ?? Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))
     const verifiedExternalPort = toPort(await this.databaseService.getOption(OPTIONS.CONNECT_VERIFIED_EXTERNAL_PORT.name))
     const vanityHostname = ((await this.databaseService.getOption(OPTIONS.CONNECT_VANITY_HOSTNAME.name)) as string) || null
 
@@ -606,7 +606,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
   private async sendRegister(): Promise<void> {
     const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
     const byoHostname = await this.databaseService.getOption(OPTIONS.CONNECT_BYO_HOSTNAME.name)
-    const fallbackPort = Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))
+    const fallbackPort = Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))
     const publicPort = (await this.getPublicPort(fallbackPort)) ?? fallbackPort
 
     this.sendMessage({
@@ -991,7 +991,7 @@ function buildDirectUrl(hostname: string | null, publicPort: number | null): str
     : `https://${hostname}`
 }
 
-// Same resolution order as AppService.getHomeServerVersion, without the module dependency
+// Same resolution order as AppService.getMediaServerVersion, without the module dependency
 function getServerVersion(): string {
   if (process?.env?.npm_package_version) {
     return process.env.npm_package_version

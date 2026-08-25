@@ -8,7 +8,7 @@ import List from '@cardinalapps/ui/src/components/interaction/List'
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import Icon from '@cardinalapps/ui/src/components/typography/Icon'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { formatWithCommas } from '@cardinalapps/ui/src/lib/formatting/number'
 
 import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
@@ -39,7 +39,7 @@ function Indexer() {
    * Fetch the current indexing state on page load.
    */
   useEffect(() => {
-    homeServerAPI('/index/state')
+    mediaServerAPI('/index/state')
       .then((res: SSEIndexingUpdate) => {
         dispatch(indexingActions.setServerState(res))
       })

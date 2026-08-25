@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
 import { settingsSelectors } from '../../settings'
 import { toastActions } from '../../toast'
 
@@ -29,7 +29,7 @@ const healthCheck = createAsyncThunk<
 >(`${STORE_KEY}/health`, async (data: void, thunkAPI) => {
   const store = thunkAPI.getState()
 
-  const res = await homeServerAPI(
+  const res = await mediaServerAPI(
     '/health',
     'GET',
     {

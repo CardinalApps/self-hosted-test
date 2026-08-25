@@ -55,7 +55,7 @@ const MEDIA_API = 'http://localhost:3080/api/v1'
 // The Media Server compares this against ResetValidationPhrase.FACTORY verbatim.
 const VALIDATION_PHRASE = 'Factory reset'
 
-const HOME_SERVER_JWT_KEY = '@cardinal/home_server_user_tolkien'
+const MEDIA_SERVER_JWT_KEY = '@cardinal/media_server_user_tolkien'
 const CLOUD_JWT_KEY = '@cardinal/cloud_user_tolkien'
 
 const TEST_PASSWORD = 'TestPass123!'
@@ -103,7 +103,7 @@ test(
 
     // Pin the starting state, so the post-reset "no JWT" assertion below is
     // proving the reset dropped it rather than that it was never there.
-    const jwtBeforeReset = await page.evaluate((key) => localStorage.getItem(key), HOME_SERVER_JWT_KEY)
+    const jwtBeforeReset = await page.evaluate((key) => localStorage.getItem(key), MEDIA_SERVER_JWT_KEY)
     expect(jwtBeforeReset, 'the logged-in admin should be holding a home-server JWT').toBeTruthy()
 
     let resetRequested = false
@@ -152,7 +152,7 @@ test(
         home: localStorage.getItem(homeKey),
         cloud: localStorage.getItem(cloudKey),
       }),
-      [HOME_SERVER_JWT_KEY, CLOUD_JWT_KEY],
+      [MEDIA_SERVER_JWT_KEY, CLOUD_JWT_KEY],
     )
     expect(storedTokens.home, 'the home-server JWT should be gone').toBeNull()
     expect(storedTokens.cloud, 'the cloud JWT should be gone').toBeNull()

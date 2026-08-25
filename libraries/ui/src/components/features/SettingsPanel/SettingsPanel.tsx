@@ -12,7 +12,7 @@ import SidebarNav from '../../interaction/SidebarNav'
 import Card from '../../layout/Card'
 
 import { settingsActions, settingsSelectors } from '../../../store/slices/settings'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { modalSelectors } from '../../../store/slices/modal'
 import { layoutActions, layoutSelectors } from '../../../store/slices/layout'
 import set from '../../../store/slices/settings/thunks/set'
@@ -79,7 +79,7 @@ const SettingsPanel = ({
   const settings = useSelector(settingsSelectors.current)
   const syncing = useSelector(settingsSelectors.syncing)
   const syncError = useSelector(settingsSelectors.syncError)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   const modalIsOpen = useSelector(modalSelectors.isOpen)
   const settingsPanelTop = useSelector(layoutSelectors.settingsPanelTop)
   const canUpdateServerSettings = useHasCapability('ServerSettings.Update')
@@ -123,7 +123,7 @@ const SettingsPanel = ({
 
   /**
    * Updates a setting. Client-stored settings (eg. theme) stay in the local
-   * store and never round-trip to the server; home_server settings are synced.
+   * store and never round-trip to the server; media_server settings are synced.
    */
   const save = (changedFieldKey, changedFieldValue, app, storage) => {
     onChange(changedFieldKey, changedFieldValue)

@@ -89,7 +89,7 @@ export function getPopularityUrl() {
 export function outboundHeaders() {
   return {
     'CardinalApp': 'Media Server',
-    'CardinalHomeServer': '368423db-ecf4-46d3-aff1-ef66866b4696',
+    'CardinalMediaServer': '368423db-ecf4-46d3-aff1-ef66866b4696',
   }
 }
 

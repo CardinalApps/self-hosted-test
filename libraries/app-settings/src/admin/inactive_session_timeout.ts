@@ -22,7 +22,7 @@ export const inactiveSessionTimeoutFactory: SettingsFieldFactory = (_app: Suppor
   label: i18n?.['settings.inactive-session-timeout.label']?.[lang],
   description: i18n?.['settings.inactive-session-timeout.desc']?.[lang],
   type: 'select',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: '7d',
   options,
 })

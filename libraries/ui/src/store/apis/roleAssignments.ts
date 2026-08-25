@@ -4,7 +4,7 @@ import queryParams from '../../lib/net/queryParams'
 import { UserType } from '../../types/user'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type RoleAssignmentEntity = {
   id: string,
@@ -13,7 +13,7 @@ export type RoleAssignmentEntity = {
   user: UserType,
 }
 
-export const roleAssignmentsApi = baseHomeServerApi
+export const roleAssignmentsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['RoleAssignments.List'],
   })

@@ -2,7 +2,7 @@ import { queryParams } from '../../lib/net/queryParams'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 /**
  * One geotagged photo as `[id, photoId, latitude, longitude]`, matching the
@@ -30,7 +30,7 @@ export type PhotoType = {
   [key: string]: unknown,
 }
 
-export const photosApi = baseHomeServerApi
+export const photosApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['PhotoCoordinates', 'Photos'],
   })

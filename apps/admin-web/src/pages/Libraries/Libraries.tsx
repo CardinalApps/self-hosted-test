@@ -33,7 +33,7 @@ import { pluralize } from '@cardinalapps/ui/src/lib/formatting/text'
 import CreateLibraryDrawer from './CreateLibraryDrawer'
 import { ToolbarItem } from '@cardinalapps/ui/src/components/interaction/Toolbar/types'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 
 import i18n from './i18n.json'
 
@@ -65,7 +65,7 @@ function Libraries() {
    */
   const fetchPublicUsers = () => {
     return new Promise((resolve) => {
-      homeServerAPI('/users?take=9999')
+      mediaServerAPI('/users?take=9999')
         .then((users) => {
           if (Array.isArray(users?.[0])) {
             resolve(users[0])

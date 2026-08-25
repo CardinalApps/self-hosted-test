@@ -9,7 +9,7 @@ import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import i18n from './i18n.json'
 import './styles.css'
 
-import { HOME_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST } from '../../env'
 
 function PlaylistsPage() {
   return (
@@ -24,7 +24,7 @@ function PlaylistsPage() {
           icon={<Icon fa="fas fa-upload" />}
           title={i18n['no-playlists-card-title']['en']}
           button={
-            <Button href={`${HOME_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
+            <Button href={`${MEDIA_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
               {i18n['no-playlists-button']['en']}
             </Button>
           }

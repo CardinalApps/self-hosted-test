@@ -3,7 +3,7 @@ import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { ACi18n, MediaServerRoles } from '@cardinalapps/access-control/src'
 
-import { useCreateUserMutation } from '@cardinalapps/ui/src/store/apis/homeServerUsers'
+import { useCreateUserMutation } from '@cardinalapps/ui/src/store/apis/mediaServerUsers'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import Drawer from '@cardinalapps/ui/src/components/layout/Drawer'
 import Form from '@cardinalapps/ui/src/components/forms/Form'

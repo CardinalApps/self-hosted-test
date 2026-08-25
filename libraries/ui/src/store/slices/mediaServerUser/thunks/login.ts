@@ -3,14 +3,14 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 import { setJWT, JWT_TYPE } from '../../../../lib/auth/jwt'
 import { cloudUserActions } from '../../cloudUser'
 import { toastActions } from '../../toast'
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
 
 import { STORE_KEY } from '../constants'
 
 import i18n from '../i18n'
 import { AppDispatch, RootState } from '../../../'
 
-export type HomeServerLoginArgs = {
+export type MediaServerLoginArgs = {
   userId?: string,
   username?: string,
   password?: string,
@@ -18,16 +18,16 @@ export type HomeServerLoginArgs = {
   redirectOutOfNextLoginPageVisit?: boolean
 }
 
-export type HomeServerLoginResponse = {
+export type MediaServerLoginResponse = {
   user: Record<string, unknown>,
-  homeServerJWT?: string,
+  mediaServerJWT?: string,
   cloudUser?: Record<string, unknown>,
   cloudJWT?: string,
   redirectOutOfNextLoginPageVisit?: boolean,
 }
 
 /**
- * Using the local JWT, this will fetch the user's data from the home server.
+ * Using the local JWT, this will fetch the user's data from the Media Server.
  * Depending on the server response, this thunk will do one of the following:
  *
  * 1. 200 - We know the user is valid, and the returned user data will be
@@ -36,15 +36,15 @@ export type HomeServerLoginResponse = {
  * 4. 5xx - Server error. The store state will be set to "error", but the
  *    current user will not be logged out.
  */
-const homeServerLogin = createAsyncThunk<
-  HomeServerLoginResponse,
-  HomeServerLoginArgs,
+const mediaServerLogin = createAsyncThunk<
+  MediaServerLoginResponse,
+  MediaServerLoginArgs,
   {
     dispatch: AppDispatch
     state: RootState
     rejectValue: { error: string }
   }
->(`${STORE_KEY}/login`, async (args, thunkAPI): Promise<HomeServerLoginResponse> => {
+>(`${STORE_KEY}/login`, async (args, thunkAPI): Promise<MediaServerLoginResponse> => {
   const {
     userId,
     username,
@@ -54,14 +54,14 @@ const homeServerLogin = createAsyncThunk<
   } = args
 
   let user
-  let homeServerJWT
+  let mediaServerJWT
   let cloudUser
   let cloudUserJWT
   let scope: 'local' | 'session' | 'memory' = 'local'
   const store = thunkAPI.getState()
 
   try {
-    const loginResponse = await homeServerAPI(`/auth/login`, 'POST', {
+    const loginResponse = await mediaServerAPI(`/auth/login`, 'POST', {
       headers: {
         [CARDINAL_APP_HEADER]: store?.app?.app,
       },
@@ -73,7 +73,7 @@ const homeServerLogin = createAsyncThunk<
       },
     }) as { user, JWT, cloudUser, cloudJWT, scope: 'local' | 'session' | 'memory' }
     user = loginResponse?.user
-    homeServerJWT = loginResponse?.JWT
+    mediaServerJWT = loginResponse?.JWT
     cloudUser = loginResponse?.cloudUser
     cloudUserJWT = loginResponse?.cloudJWT
     scope = loginResponse?.scope ?? 'local'
@@ -88,11 +88,11 @@ const homeServerLogin = createAsyncThunk<
     throw new Error(error)
   }
 
-  if (!homeServerJWT) {
+  if (!mediaServerJWT) {
     throw new Error()
   }
 
-  setJWT(homeServerJWT, JWT_TYPE.HOME_SERVER_USER, scope)
+  setJWT(mediaServerJWT, JWT_TYPE.MEDIA_SERVER_USER, scope)
 
   if (cloudUser) {
     thunkAPI.dispatch(cloudUserActions.setUserData(cloudUser))
@@ -101,10 +101,10 @@ const homeServerLogin = createAsyncThunk<
   }
 
   return {
-    homeServerJWT,
+    mediaServerJWT,
     user,
     redirectOutOfNextLoginPageVisit: redirectOutOfNextLoginPageVisit,
   }
 })
 
-export default homeServerLogin
+export default mediaServerLogin

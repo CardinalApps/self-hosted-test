@@ -2,10 +2,10 @@ import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { EventSource, type FetchLike } from 'eventsource'
 
-import { HOME_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST } from '../../env'
 import { authorizedFetchHeaders, getJWT, isJwtExpiringSoon, JWT_TYPE } from '../lib/auth/jwt'
-import { runTokenRefresh } from '../lib/homeserver/homeServerAPI'
-import { homeServerUserSelectors } from '../store/slices/homeServerUser'
+import { runTokenRefresh } from '../lib/mediaServer/mediaServerAPI'
+import { mediaServerUserSelectors } from '../store/slices/mediaServerUser'
 
 const RECONNECT_BASE_DELAY_MS = 1000
 const RECONNECT_MAX_DELAY_MS = 30000
@@ -31,7 +31,7 @@ const RECONNECT_MAX_DELAY_MS = 30000
  */
 export default function useServerSideEvents(endpoint = '/events/subscribe', apiVersion = 1) {
   const dispatch = useDispatch()
-  const loggedIn = useSelector(homeServerUserSelectors.loggedIn)
+  const loggedIn = useSelector(mediaServerUserSelectors.loggedIn)
 
   useEffect(() => {
     if (!loggedIn) {
@@ -49,7 +49,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
       ...init,
       headers: {
         ...init.headers,
-        ...authorizedFetchHeaders(JWT_TYPE.HOME_SERVER_USER),
+        ...authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER),
       },
     })
 
@@ -70,7 +70,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
 
     // Opens the SSE connection, refreshing a stale access token first
     const connect = async () => {
-      const token = getJWT(JWT_TYPE.HOME_SERVER_USER)
+      const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
 
       if (!token) {
         return
@@ -88,7 +88,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
         return
       }
 
-      const source = new EventSource(`${HOME_SERVER_HOST}/api/v${apiVersion}${endpoint}`, {
+      const source = new EventSource(`${MEDIA_SERVER_HOST}/api/v${apiVersion}${endpoint}`, {
         fetch: fetchWithAuthHeaders,
       })
       eventSource = source

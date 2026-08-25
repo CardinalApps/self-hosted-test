@@ -7,7 +7,7 @@ export const floatingPlaybackSidebarFactory: SettingsFieldFactory = (app: Suppor
   slug: FLOATING_PLAYBACK_SIDEBAR,
   label: i18n?.['settings.floating-playback-sidebar.label']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: false,
 })

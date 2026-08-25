@@ -1,6 +1,6 @@
-import healthCheck from '../../../../store/slices/homeServer/thunks/healthCheck'
+import healthCheck from '../../../../store/slices/mediaServer/thunks/healthCheck'
 import { toastActions } from '../../../../store/slices/toast'
-import refreshToken from '../../../../store/slices/homeServerUser/thunks/refreshToken'
+import refreshToken from '../../../../store/slices/mediaServerUser/thunks/refreshToken'
 
 import { globalActions } from '../../../../store/constants/actions'
 
@@ -20,9 +20,9 @@ let isRefreshing = false
    refresh 401s too, and telling them they are "unauthorized" for never having logged in is noise,
    not information. */
 export function fullLogout(dispatch, lang, serverErrorMessage) {
-  const hadSession = Boolean(getJWT(JWT_TYPE.HOME_SERVER_USER))
+  const hadSession = Boolean(getJWT(JWT_TYPE.MEDIA_SERVER_USER))
 
-  deleteJwt(JWT_TYPE.HOME_SERVER_USER)
+  deleteJwt(JWT_TYPE.MEDIA_SERVER_USER)
   dispatch({ type: globalActions.RESET })
 
   if (hadSession) {

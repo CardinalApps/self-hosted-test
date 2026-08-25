@@ -2,7 +2,7 @@ import queryParams from '../../lib/net/queryParams'
 import { UserType } from '../../types/user'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 type InvitationTypeType = 'link' | 'user'
 
@@ -17,7 +17,7 @@ export type InvitationType = {
   invitationId: string,
 }
 
-export const invitationApi = baseHomeServerApi
+export const invitationApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['Invitation.List'],
   })

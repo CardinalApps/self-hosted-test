@@ -151,7 +151,7 @@ describe('ConnectSDK (integration)', () => {
   it('advertises the main server port when nothing is pinned', async () => {
     delete process.env.CONNECT_HTTPS_PORT
     // eslint-disable-next-line turbo/no-undeclared-env-vars
-    process.env.CARDINAL_HOME_SERVER_PORT = '24900'
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
     const registeredFrom = connections.length
 
     connections[connections.length - 1].socket.terminate()
@@ -161,7 +161,7 @@ describe('ConnectSDK (integration)', () => {
 
     expect(register.publicPort).toBe(24900)
 
-    delete process.env.CARDINAL_HOME_SERVER_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
     // eslint-disable-next-line turbo/no-undeclared-env-vars
     process.env.CONNECT_HTTPS_PORT = String(PINNED_HTTPS_PORT)
   })

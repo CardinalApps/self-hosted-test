@@ -18,7 +18,7 @@ function MusicPage() {
 
   return (
     <AppPage layout={PAGE_LAYOUT.standard} pageTitle="Feature: Music">
-      <P>This will use tracks from your running dev home server.</P>
+      <P>This will use tracks from your running dev Media Server.</P>
       {'error' in musicTracksError && <P>{musicTracksError?.error}</P>}
       {musicTracksLoading
         ? <Loading />

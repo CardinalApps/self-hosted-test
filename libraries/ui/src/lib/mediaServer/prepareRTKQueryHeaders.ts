@@ -1,11 +1,11 @@
 import { JWT_TYPE, authorizedFetchHeaders } from '../auth/jwt'
-import { CARDINAL_APP_HEADER } from './homeServerAPI'
+import { CARDINAL_APP_HEADER } from './mediaServerAPI'
 
 /**
  * Sets the headers needed in RTK Query for Media Server auth.
  */
 export const prepareRTKQueryHeaders = (headers, { getState }) => {
-  const authHeaders = authorizedFetchHeaders(JWT_TYPE.HOME_SERVER_USER)
+  const authHeaders = authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER)
   const store = getState()
 
   Object.keys(authHeaders).forEach((key) => {

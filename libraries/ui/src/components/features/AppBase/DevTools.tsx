@@ -3,11 +3,11 @@ import { useSelector } from 'react-redux'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { motion, useDragControls } from 'framer-motion'
 
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { cloudUserSelectors } from '../../../store/slices/cloudUser'
 import { globalActions } from '../../../store/constants/actions'
 import { getJwt, JWT_TYPE } from '../../../lib/auth/jwt'
-import refreshToken from '../../../store/slices/homeServerUser/thunks/refreshToken'
+import refreshToken from '../../../store/slices/mediaServerUser/thunks/refreshToken'
 import refreshCloudToken from '../../../store/slices/cloudUser/thunks/refreshToken'
 
 import Select from '../../forms/Select'
@@ -24,7 +24,7 @@ export default function AppLoading() {
   const { location, navigate } = useContext(RouterContext)
   const dispatch = useAppDispatch()
   const dragControls = useDragControls()
-  const homeServerUserLoggedIn = useSelector(homeServerUserSelectors.loggedIn)
+  const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   const cloudUserLoggedIn = useSelector(cloudUserSelectors.loggedIn)
   const [typedAction, setTypedAction] = useState(`{ "type": "layout/setSidebarMode", "payload": "collapsed" }`)
 
@@ -51,7 +51,7 @@ export default function AppLoading() {
       <div className="developer-tools-list">
         <p className="developer-tools-current-route">{i18n['dev-tools.current-route']['en']} <strong>{location.pathname}</strong></p>
         <ul>
-          <li>{i18n['dev-tools.home-server-user-logged-in']['en']} <strong>{homeServerUserLoggedIn?.toString()}</strong></li>
+          <li>{i18n['dev-tools.home-server-user-logged-in']['en']} <strong>{mediaServerUserLoggedIn?.toString()}</strong></li>
           <li>{i18n['dev-tools.cloud-user-logged-in']['en']} <strong>{cloudUserLoggedIn?.toString()}</strong></li>
         </ul>
         <div className="developer-tools-list">
@@ -80,7 +80,7 @@ export default function AppLoading() {
           <p className="tolkien-warning">
             {i18n['dev-tools.tolkien.warning']['en']}
           </p>
-          <Button onClick={() => navigator.clipboard.writeText(getJwt(JWT_TYPE.HOME_SERVER_USER))}>{i18n['dev-tools.copy-local-tolkien.button']['en']}</Button>
+          <Button onClick={() => navigator.clipboard.writeText(getJwt(JWT_TYPE.MEDIA_SERVER_USER))}>{i18n['dev-tools.copy-local-tolkien.button']['en']}</Button>
           <Button onClick={() => navigator.clipboard.writeText(getJwt(JWT_TYPE.CLOUD_USER))}>{i18n['dev-tools.copy-cloud-tolkien.button']['en']}</Button>
           <Button onClick={() => dispatch(refreshToken())}>{i18n['dev-tools.refresh-tolkien.button']['en']}</Button>
           <Button onClick={() => dispatch(refreshCloudToken())}>{i18n['dev-tools.refresh-cloud-tolkien.button']['en']}</Button>

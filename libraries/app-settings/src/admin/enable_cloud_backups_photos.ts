@@ -8,6 +8,6 @@ export const enableCloudBackupsPhotosFactory: SettingsFieldFactory = (app: Suppo
   label: i18n?.['settings.enable-cloud-backups-photos.label']?.[lang],
   description: i18n?.['settings.enable-cloud-backups-photos.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

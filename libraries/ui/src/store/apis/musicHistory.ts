@@ -2,7 +2,7 @@ import queryParams from '../../lib/net/queryParams'
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { UserType } from '../../types/user'
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 import { MusicTrackType } from './musicTracks'
 
 export type MusicHistoryEntryType = {
@@ -20,7 +20,7 @@ export type UpsertMusicHistoryEntryType = {
   seconds: number,
 }
 
-export const musicHistoryApi = baseHomeServerApi
+export const musicHistoryApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['MusicHistoryList', 'MusicTracks'],
   })

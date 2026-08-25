@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import homeServerAPI from '../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
 import { sampleImageColors } from '../lib/color/sampleImageColors'
 import type { ReleaseCoverSize } from './useReleaseCover'
@@ -62,7 +62,7 @@ export function useReleaseCovers(
 
     Promise.all(ids.map(async (releaseId): Promise<[string, ReleaseCover | null]> => {
       try {
-        const { blobUrl } = await homeServerAPI<{ blobUrl: string }>(
+        const { blobUrl } = await mediaServerAPI<{ blobUrl: string }>(
           queryParams(`/music/releases/${releaseId}/cover`, { size }),
           'GET',
           { blob: true },

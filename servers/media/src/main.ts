@@ -29,7 +29,7 @@ import {
 import { setupOpenApiDoc } from './utils/openApi'
 import { getEnabledLogLevels } from './utils/logging'
 
-const PORT = envVar('CARDINAL_HOME_SERVER_PORT', 3080) as number
+const PORT = envVar('CARDINAL_MEDIA_SERVER_PORT', 3080) as number
 
 /**
  * Starts up Cardinal Media Server.

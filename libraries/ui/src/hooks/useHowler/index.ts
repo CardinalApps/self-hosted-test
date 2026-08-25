@@ -12,15 +12,15 @@ import { settingsSelectors } from '../../store/slices/settings'
 import { useUpsertHistoryEntryMutation } from '../../store/apis/musicHistory'
 import next from '../../store/slices/music/thunks/next'
 
-import { HOME_SERVER_HOST } from '../../../env'
+import { MEDIA_SERVER_HOST } from '../../../env'
 import { toastActions } from '../../store/slices/toast'
 
 import i18n from './i18n'
 
 const howls = {}
 const streamUrl = (id) => {
-  const token = getJwt(JWT_TYPE.HOME_SERVER_USER)
-  return `${HOME_SERVER_HOST}/api/v1/music/stream/${id}?transcode&bitrate=320${token ? `&token=${token}` : ''}`
+  const token = getJwt(JWT_TYPE.MEDIA_SERVER_USER)
+  return `${MEDIA_SERVER_HOST}/api/v1/music/stream/${id}?transcode&bitrate=320${token ? `&token=${token}` : ''}`
 }
 
 export const getHowl = (playerId) => howls?.[playerId]
@@ -84,7 +84,7 @@ export default function useHowler() {
       autoplay: player.state === PLAYBACK_STATE.PLAYING,
       xhr: {
         method: 'GET',
-        headers: authorizedFetchHeaders(JWT_TYPE.HOME_SERVER_USER),
+        headers: authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER),
       },
     })
 

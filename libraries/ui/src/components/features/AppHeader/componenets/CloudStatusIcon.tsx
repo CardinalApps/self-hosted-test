@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux'
 
 import { settingsSelectors } from '../../../../store/slices/settings'
-import { homeServerUserSelectors } from '../../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../../store/slices/mediaServerUser'
 import { cloudUserSelectors } from '../../../../store/slices/cloudUser'
 import MenuButton from '../../../interaction/MenuButton'
 import Icon from '../../../typography/Icon'
@@ -15,9 +15,9 @@ const STATUS_DOTS = {
 } as const
 
 const CloudStatusIcon = () => {
-  const mediaServerStatusLoading = useSelector(homeServerUserSelectors.loading)
-  const mediaServerStatusConnected = useSelector(homeServerUserSelectors.loggedIn)
-  const currentMediaServerUser = useSelector(homeServerUserSelectors.current)
+  const mediaServerStatusLoading = useSelector(mediaServerUserSelectors.loading)
+  const mediaServerStatusConnected = useSelector(mediaServerUserSelectors.loggedIn)
+  const currentMediaServerUser = useSelector(mediaServerUserSelectors.current)
   const cloudUserLoading = useSelector(cloudUserSelectors.loading)
   const cloudServicesConnected = useSelector(cloudUserSelectors.loggedIn)
   const { lang } = useSelector(settingsSelectors.current)

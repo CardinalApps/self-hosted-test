@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
 import { toastActions } from '../../toast'
 
 import i18n from '../i18n'
@@ -34,7 +34,7 @@ const set = createAsyncThunk<
   }))
 
   try {
-    await homeServerAPI(`/settings`, 'PATCH', {
+    await mediaServerAPI(`/settings`, 'PATCH', {
       headers: {
         [CARDINAL_APP_HEADER]: store?.app?.app,
       },

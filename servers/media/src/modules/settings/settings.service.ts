@@ -27,7 +27,7 @@ export class SettingsService {
     private readonly eventService: EventService,
   ) {}
 
-  // The server only persists home_server settings; client-stored settings live
+  // The server only persists media_server settings; client-stored settings live
   // in the browser and never round-trip through the database. User-scoped
   // settings are excluded too: they belong to an account, so there is nothing
   // sensible to seed them with before anyone has signed in.
@@ -38,10 +38,10 @@ export class SettingsService {
     [CardinalApp.CINEMA]: this.serverDefaults(CardinalApp.CINEMA),
   }
 
-  // The app's home_server defaults, minus anything stored per account
+  // The app's media_server defaults, minus anything stored per account
   private serverDefaults(app: CardinalApp): Record<string, unknown> {
     return Object.fromEntries(
-      Object.entries(getDefaultSettings(app, 'en', 'home_server'))
+      Object.entries(getDefaultSettings(app, 'en', 'media_server'))
         .filter(([name]) => !userScopedSlugs.includes(name)),
     )
   }

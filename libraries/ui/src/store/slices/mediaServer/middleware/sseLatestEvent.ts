@@ -1,6 +1,6 @@
 import { createListenerMiddleware } from '@reduxjs/toolkit'
 
-import { homeServerActions } from '..'
+import { mediaServerActions } from '..'
 
 const sseLatestEventMiddleware = createListenerMiddleware()
 
@@ -12,7 +12,7 @@ sseLatestEventMiddleware.startListening({
     return action.type.includes('sse/')
   },
   effect: async (action, listenerApi) => {
-    listenerApi.dispatch(homeServerActions.setLatestEvent(action))
+    listenerApi.dispatch(mediaServerActions.setLatestEvent(action))
   },
 })
 

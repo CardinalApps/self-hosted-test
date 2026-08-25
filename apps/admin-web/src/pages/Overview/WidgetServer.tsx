@@ -104,7 +104,7 @@ function WidgetServer() {
             },
             {
               label: i18n['server.version'][lang],
-              value: `v${versionsData?.cardinal_home_server}`,
+              value: `v${versionsData?.cardinal_media_server}`,
             },
             {
               label: i18n['server.build'][lang],

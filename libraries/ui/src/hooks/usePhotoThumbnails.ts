@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import homeServerAPI from '../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
 
 export type PhotoThumbnailRequest = {
@@ -37,7 +37,7 @@ export function usePhotoThumbnails(
 
     Promise.all(wanted.map(async ({ photoId, size }): Promise<[string, string | null]> => {
       try {
-        const { blobUrl } = await homeServerAPI<{ blobUrl: string }>(
+        const { blobUrl } = await mediaServerAPI<{ blobUrl: string }>(
           queryParams(`/photo/${photoId}/thumbnail`, { size: size || defaultSize }),
           'GET',
           { blob: true },

@@ -49,7 +49,7 @@ function AppRoot() {
       }}
       cardinalAppId={CARDINAL_PUBLIC_APP_ID}
       ssoButton={<CardinalCinemaSSOButton />}
-      onHomeServerRequiresFirstTimeSetup={() => window.location.href = window.location.origin + '/admin'}
+      onMediaServerRequiresFirstTimeSetup={() => window.location.href = window.location.origin + '/admin'}
       topLevelContextMenuItems={[
         {
           groupName: i18n['app.context-menu-group-name']['en'],

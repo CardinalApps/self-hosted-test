@@ -1,8 +1,8 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolkit/query"
-import { HOME_SERVER_HOST } from "../../../env"
-import { prepareRTKQueryHeaders } from "../../lib/homeserver/prepareRTKQueryHeaders"
-import { runTokenRefresh } from "../../lib/homeserver/homeServerAPI"
+import { MEDIA_SERVER_HOST } from "../../../env"
+import { prepareRTKQueryHeaders } from "../../lib/mediaServer/prepareRTKQueryHeaders"
+import { runTokenRefresh } from "../../lib/mediaServer/mediaServerAPI"
 import { getJWT, isJwtExpiringSoon, JWT_TYPE } from "../../lib/auth/jwt"
 import { settingsSelectors } from "../slices/settings"
 import { fullLogout } from "../../components/features/AppBase/middleware/handle401"
@@ -11,21 +11,21 @@ import { cloudLogout, isCloudTokenRequired } from "../../lib/auth/cloudSession"
 import type { RootState } from "../index"
 
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: `${HOME_SERVER_HOST}/api/v1`,
+  baseUrl: `${MEDIA_SERVER_HOST}/api/v1`,
   prepareHeaders: prepareRTKQueryHeaders,
 })
 
 /*
- * Mirrors homeServerAPI's token handling, which RTK Query requests bypass: refresh the access
+ * Mirrors mediaServerAPI's token handling, which RTK Query requests bypass: refresh the access
  * token just before it expires, and when the server answers 401 anyway, refresh it and retry the
- * request once. Refreshes go through homeServerAPI's shared in-flight mutex, so a burst of queries
- * waking up with a stale token triggers a single refresh, shared with any concurrent homeServerAPI
+ * request once. Refreshes go through mediaServerAPI's shared in-flight mutex, so a burst of queries
+ * waking up with a stale token triggers a single refresh, shared with any concurrent mediaServerAPI
  * call or SSE reconnect. If the refresh itself fails the session is unrecoverable — full logout.
  * A 410 (the token's user no longer exists, e.g. after a factory reset) resets the app the same
- * way the homeServerAPI middleware does.
+ * way the mediaServerAPI middleware does.
  */
 export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
-  const token = getJWT(JWT_TYPE.HOME_SERVER_USER)
+  const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
 
   if (token && isJwtExpiringSoon(token, 10)) {
     await runTokenRefresh()?.catch(() => null)
@@ -64,7 +64,7 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
   return result
 }
 
-export const baseHomeServerApi = createApi({
+export const baseMediaServerApi = createApi({
   reducerPath: 'api',
   refetchOnMountOrArgChange: true,
   baseQuery: baseQueryWithReauth,

@@ -1,5 +1,5 @@
 import queryParams from '../../lib/net/queryParams'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 import { DynamicQueueType } from './playbackQueues'
 
 export type MusicSpotlightReasonKindType =
@@ -50,7 +50,7 @@ export type MusicTrackSpotlightType = {
   releaseTitle: string | null,
 }
 
-export const recommendationsApi = baseHomeServerApi
+export const recommendationsApi = baseMediaServerApi
   .injectEndpoints({
     endpoints: (builder) => ({
       /**

@@ -36,7 +36,7 @@ test.each([
 
   expect(field?.slug).toEqual(slug)
   expect(field?.type).toEqual('toggle')
-  expect(field?.storage).toEqual('home_server')
+  expect(field?.storage).toEqual('media_server')
   expect(field?.defaultValue).toEqual(false)
   expect(field?.label).toBeTruthy()
   expect(field?.description).toBeTruthy()

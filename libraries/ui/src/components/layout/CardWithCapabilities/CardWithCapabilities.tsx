@@ -5,7 +5,7 @@ import AccessError from '../AccessError'
 
 import Card, { CardProps } from '../Card/Card'
 import { useAppSelector } from '../../../hooks/useAppSelector'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 
 import './CardWithCapabilities.css'
 
@@ -19,7 +19,7 @@ type CardWithCapabilitiesProps = {
  * (useSelector has no context, user doens't exist, etc).
  */
 const CardWithCapabilities = (props: PropsWithChildren<CardWithCapabilitiesProps>) => {
-  const currentUser = useAppSelector(homeServerUserSelectors.current)
+  const currentUser = useAppSelector(mediaServerUserSelectors.current)
 
   const hasAccess = useMemo(
     () => hasCapabilities<MediaServerCapability>(props?.capabilities, currentUser?.roles?.flatMap((role) => getMediaServerRole(role.role).capabilities)),

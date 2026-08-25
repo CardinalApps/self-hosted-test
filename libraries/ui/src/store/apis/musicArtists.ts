@@ -1,5 +1,5 @@
 import queryParams from '../../lib/net/queryParams'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
 import { CommonOrderParams, PaginationParams } from '../types/api'
@@ -101,7 +101,7 @@ export type MusicArtistType = {
   [key: string]: unknown,
 }
 
-export const musicArtistsApi = baseHomeServerApi
+export const musicArtistsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['list', 'MusicArtists'],
   })

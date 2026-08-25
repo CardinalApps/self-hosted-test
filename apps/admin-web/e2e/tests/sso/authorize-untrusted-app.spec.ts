@@ -9,7 +9,7 @@ import {
   getUserIdFromJwt,
   createSelfHostedClaim,
   deleteSelfHostedClaim,
-  mockHomeServerInstance,
+  mockMediaServerInstance,
   JWT_STORAGE_KEY,
   LOGIN_BUTTON_SELECTOR,
 } from '@cardinalapps/e2e-helpers'
@@ -30,7 +30,7 @@ test(
   { tag: ['@journey:login', '@journey:sso-login', '@journey:sso-authorize-untrusted-app'] },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-authorize' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-authorize' })
 
     // Owner: signs up, confirms, claims the instance via the dev endpoint.
     const ownerEmail = `e2e-owner-${uuid()}@test.invalid`
@@ -84,7 +84,7 @@ test(
   { tag: '@journey:sso-authorize-untrusted-app' },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-authorize-abort' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-authorize-abort' })
 
     const ownerEmail = `e2e-owner-${uuid()}@test.invalid`
     const ownerJwt = await registerUser(ownerEmail, testPassword)
@@ -127,7 +127,7 @@ test(
   { tag: '@journey:sso-authorize-untrusted-app' },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-reentry' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-reentry' })
 
     const ownerEmail = `e2e-owner-${uuid()}@test.invalid`
     const ownerJwt = await registerUser(ownerEmail, testPassword)

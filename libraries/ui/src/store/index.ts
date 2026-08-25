@@ -8,8 +8,8 @@ import { setupListeners } from '@reduxjs/toolkit/query'
 import appSlice from './slices/app'
 import settingsSlice from './slices/settings'
 import cloudUserSlice from './slices/cloudUser'
-import homeServerSlice from './slices/homeServer'
-import homeServerUserSlice from './slices/homeServerUser'
+import mediaServerSlice from './slices/mediaServer'
+import mediaServerUserSlice from './slices/mediaServerUser'
 import toastSlice from './slices/toast'
 import modalSlice from './slices/modal'
 import drawerSlice from './slices/drawer'
@@ -23,14 +23,14 @@ import remoteAccessSlice from './slices/remoteAccess'
 /**
  * APIs
  */
-import { baseHomeServerApi } from './apis/baseHomeServerApi'
+import { baseMediaServerApi } from './apis/baseMediaServerApi'
 
 /**
  * Middleware
  */
 import resetMiddleware from './middleware/reset'
 import sseFactoryResetMiddleware from './middleware/sseFactoryReset'
-import sseLatestEventMiddleware from './slices/homeServer/middleware/sseLatestEvent'
+import sseLatestEventMiddleware from './slices/mediaServer/middleware/sseLatestEvent'
 import sseWaveformReadyMiddleware from './slices/music/middleware/sseWaveformReady'
 import sseQueueExtendedMiddleware from './slices/music/middleware/sseQueueExtended'
 import shortcutPlaybackMiddleware from './middleware/shortcutPlayback'
@@ -63,8 +63,8 @@ import { deleteAllJWTs } from '../lib/auth/jwt'
  */
 const slices = {
   [appSlice.reducerPath]: appSlice,
-  [homeServerSlice.reducerPath]: homeServerSlice,
-  [homeServerUserSlice.reducerPath]: homeServerUserSlice,
+  [mediaServerSlice.reducerPath]: mediaServerSlice,
+  [mediaServerUserSlice.reducerPath]: mediaServerUserSlice,
   [cloudUserSlice.reducerPath]: cloudUserSlice,
   [settingsSlice.reducerPath]: settingsSlice,
   [librarySlice.reducerPath]: librarySlice,
@@ -76,7 +76,7 @@ const slices = {
   [layoutSlice.reducerPath]: layoutSlice,
   [audioSlice.reducerPath]: audioSlice,
   [remoteAccessSlice.reducerPath]: remoteAccessSlice,
-  [baseHomeServerApi.reducerPath]: baseHomeServerApi,
+  [baseMediaServerApi.reducerPath]: baseMediaServerApi,
 }
 
 const rootReducer = combineSlices(...Object.values(slices))
@@ -128,7 +128,7 @@ const createStore = () => {
         sseQueueExtendedMiddleware.middleware,
         shortcutPlaybackMiddleware.middleware,
         logHTTPError.middleware,
-        baseHomeServerApi.middleware,
+        baseMediaServerApi.middleware,
       )
     },
     preloadedState,

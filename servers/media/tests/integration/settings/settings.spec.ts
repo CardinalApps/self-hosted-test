@@ -494,7 +494,7 @@ describe('default values — music settings', () => {
 })
 
 // -------------------------------------------------------------------------
-// Update each home_server setting
+// Update each media_server setting
 // -------------------------------------------------------------------------
 
 describe('updating individual settings', () => {

@@ -30,7 +30,7 @@ export const customThemesFactory: SettingsFieldFactory = (app: SupportedCardinal
   slug: CUSTOM_THEMES_SLUG,
   label: i18n?.['settings.custom-themes.title']?.[lang],
   type: 'json',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: [] as CustomTheme[],
 })

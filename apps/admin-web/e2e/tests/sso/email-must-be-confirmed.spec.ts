@@ -6,7 +6,7 @@ import {
   registerUser,
   deleteTestUser,
   deleteSelfHostedClaim,
-  mockHomeServerInstance,
+  mockMediaServerInstance,
   JWT_STORAGE_KEY,
   LOGIN_BUTTON_SELECTOR,
 } from '@cardinalapps/e2e-helpers'
@@ -27,7 +27,7 @@ test(
   { tag: ['@journey:sso-login', '@journey:sso-email-must-be-confirmed'] },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-unconfirmed' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-unconfirmed' })
 
     // registerUser leaves confirmedEmail=false; that's the state under test.
     const jwt = await registerUser(testEmail, testPassword)
@@ -67,7 +67,7 @@ test(
   { tag: '@journey:sso-email-must-be-confirmed' },
   async ({ page, testEmail, testPassword }) => {
     const instanceId = uuid()
-    await mockHomeServerInstance(page, { instanceId, serverName: 'e2e-unconfirmed-close' })
+    await mockMediaServerInstance(page, { instanceId, serverName: 'e2e-unconfirmed-close' })
 
     const jwt = await registerUser(testEmail, testPassword)
 

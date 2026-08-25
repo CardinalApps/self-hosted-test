@@ -11,10 +11,10 @@ import UserTag from '@cardinalapps/ui/src/components/interaction/UserTag'
 
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { useGetUsersQuery } from '@cardinalapps/ui/src/store/apis/homeServerUsers'
+import { useGetUsersQuery } from '@cardinalapps/ui/src/store/apis/mediaServerUsers'
 import { UserType } from '@cardinalapps/ui/src/types/user'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import { pluralize } from '@cardinalapps/ui/src/lib/formatting/text'
@@ -38,7 +38,7 @@ const TOOLBAR_NAME = 'admin-users'
 
 function Users() {
   const { lang } = useSelector(settingsSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   // TODO enable with remote access
   // const canUserCreateInvitiations = useHasCapability('Invitations.Create')
   const canUserCreateUsers = useHasCapability('Users.Create')

@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { setJWT, getJWT, JWT_TYPE, isJwtExpiringSoon } from '../../../../lib/auth/jwt'
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import refreshCloudToken from '../../cloudUser/thunks/refreshToken'
 
 import { STORE_KEY } from '../constants'
@@ -29,7 +29,7 @@ const refreshToken = createAsyncThunk<
     }
   }
 
-  const response = await homeServerAPI<{ JWT: string, scope: 'local' | 'session' | 'memory' }>('/auth/refresh', 'POST', {
+  const response = await mediaServerAPI<{ JWT: string, scope: 'local' | 'session' | 'memory' }>('/auth/refresh', 'POST', {
     sendJWT: false,
     sendCloudUserJWT: true,
   })
@@ -40,7 +40,7 @@ const refreshToken = createAsyncThunk<
     throw new Error('Refresh response missing JWT')
   }
 
-  setJWT(jwt, JWT_TYPE.HOME_SERVER_USER, scope)
+  setJWT(jwt, JWT_TYPE.MEDIA_SERVER_USER, scope)
   return jwt
 })
 

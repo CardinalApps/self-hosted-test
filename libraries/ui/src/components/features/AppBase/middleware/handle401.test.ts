@@ -4,7 +4,7 @@ import handle401, { fullLogout } from './handle401'
 import { CLOUD_TOKEN_REQUIRED_CODE } from '../../../../lib/auth/cloudSession'
 import {
   CLOUD_USER_JWT_LOCALSTORAGE_KEY,
-  HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY,
+  MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY,
   setJWT,
   JWT_TYPE,
 } from '../../../../lib/auth/jwt'
@@ -20,11 +20,11 @@ const errorResponse = (status: number, body: Record<string, unknown>) =>
   })
 
 const signedIntoBoth = () => {
-  setJWT('local-token', JWT_TYPE.HOME_SERVER_USER)
+  setJWT('local-token', JWT_TYPE.MEDIA_SERVER_USER)
   setJWT('cloud-token', JWT_TYPE.CLOUD_USER)
 }
 
-const storedLocalToken = () => localStorage.getItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+const storedLocalToken = () => localStorage.getItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
 const storedCloudToken = () => localStorage.getItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY)
 
 beforeEach(() => {
