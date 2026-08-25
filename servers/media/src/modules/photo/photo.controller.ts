@@ -33,6 +33,7 @@ import { UpdatePhotoParamsDto, UpdatePhotoBodyDto } from './dtos/UpdatePhoto.dto
 import { getPhotoThumbnailDto } from './dtos/GetPhotoThumbnail.dto'
 
 import { PhotoEvents } from './events'
+import { PhotoCoordinate } from './types'
 
 import { getAppDir } from '../../utils/env'
 import { SupportedPhotoFileExtensions, canonicalExtension } from '../../utils/media'
@@ -79,6 +80,29 @@ export class PhotoController {
   @ApiSecurity(ApiSecurityTypes.LOCAL_USER_JWT)
   async getPhotos(@Query() query: GetPhotosDto): Promise<[Photo[], number]> {
     return await this.photoService.getPhotos(query)
+  }
+
+  /**
+   * Get the coordinates of every geotagged photo, for plotting on a map.
+   */
+  @Get('/photos/coordinates')
+  @StandardEndpoint({
+    summary: 'Get the coordinates of every geotagged photo.',
+    description: 'Photos that carry no coordinates are omitted, and no relations are joined, so a whole library fits in one response.',
+    capabilities: ['Photos.Read'],
+  })
+  @ApiOkResponse({
+    status: 200,
+    description: 'Returns an array of `[id, photoId, latitude, longitude]` tuples, ordered by row ID.',
+    schema: {
+      example: [
+        [1, '7b74fae5-c377-4352-983d-0981e9b9fbec', 40.741895, -73.989308],
+        [2, 'b0a1cdd3-1e2b-4b8a-9a7d-0f2f9b2a1c44', 51.500729, -0.124625],
+      ] as PhotoCoordinate[],
+    },
+  })
+  async getPhotoCoordinates(): Promise<PhotoCoordinate[]> {
+    return await this.photoService.getPhotoCoordinates()
   }
 
   /**
