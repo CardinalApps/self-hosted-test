@@ -59,11 +59,6 @@ export async function fetchPopularityAPI<T>(
             .then((thing) => resolve(thing))
             .catch((e) => resolve(e))
         } else {
-          /*
-           * Read the body once and parse it here. Cloning to hold a text fallback leaves the clone
-           * unread whenever the JSON parse succeeds, and an unread body keeps its connection
-           * checked out, so a server that answers enough refusals stops being able to call out.
-           */
           res.text()
             .then((body) => {
               if (!body) {

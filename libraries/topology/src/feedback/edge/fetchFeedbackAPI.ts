@@ -57,11 +57,6 @@ export async function fetchFeedbackAPI<T>(
           const rateLimitReset = res.headers.get('RateLimit-Reset')
           const retryAfterSeconds = rateLimitReset ? parseInt(rateLimitReset, 10) : undefined
 
-          /*
-           * Read the body once and parse it here. Cloning to hold a text fallback leaves the clone
-           * unread whenever the JSON parse succeeds, and an unread body keeps its connection
-           * checked out, so a server that answers enough refusals stops being able to call out.
-           */
           res.text()
             .then((body) => {
               if (!body) {
