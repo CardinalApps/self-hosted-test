@@ -297,7 +297,9 @@ function RemoteAccess() {
             name="enable-remote-access"
             value={enabled}
             onChange={handleChange}
-            disabled={!cloudLoggedIn || !canUpdate}
+            /* An unqualified account cannot switch the service on; one that already has it on can
+               still switch it off after a downgrade. */
+            disabled={(!meetsCriteria && !enabled) || !canUpdate}
           />
         </span>
       }

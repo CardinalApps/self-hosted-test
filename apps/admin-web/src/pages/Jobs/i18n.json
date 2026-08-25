@@ -35,6 +35,12 @@
   "job.generate_waveforms.name": {
     "en": "Music waveforms"
   },
+  "job.cloud_backup.name": {
+    "en": "Secure Backups upload"
+  },
+  "job.cloud_restore.name": {
+    "en": "Secure Backups restore"
+  },
   "start-new-job": {
     "en": "Start a new job"
   },
@@ -94,6 +100,18 @@
   },
   "job.generate_waveforms.desc": {
     "en": "<p>Analyzes your music and creates the waveforms that are shown during playback, along with loudness data.</p>"
+  },
+  "job.cloud_backup.title": {
+    "en": "Secure Backups upload"
+  },
+  "job.cloud_backup.desc": {
+    "en": "<p>Uploads everything in your backup that has changed since the last run to Cardinal's cloud.</p>"
+  },
+  "job.cloud_restore.title": {
+    "en": "Secure Backups restore"
+  },
+  "job.cloud_restore.desc": {
+    "en": "<p>Downloads files from a backup snapshot and puts them back into your libraries. Files that are already on this server are skipped.</p>"
   },
   "active-job": {
     "en": "Active job"

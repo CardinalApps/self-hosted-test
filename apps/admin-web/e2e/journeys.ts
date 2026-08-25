@@ -38,4 +38,8 @@ export const JOURNEYS: Journey[] = [
   { id: 'manage-jobs', name: 'Observe automatic jobs; start/cancel manually if exposed' },
   { id: 'access-control-gating', name: 'Capability-gated UI hides/disables features for under-privileged roles' },
   { id: 'change-app-settings', name: 'Change theme / language / telemetry from global settings' },
+  { id: 'view-cloud-services', name: 'View the cloud service cards and their set-up state' },
+  { id: 'restore-cloud-backup', name: 'Restore a snapshot from a Secure Backups backup' },
+  { id: 'configure-secure-backups', name: 'Set up a Secure Backups schedule and its destination' },
+  { id: 'secure-backups-status', name: 'Read a saved backup\'s status and switch the sections it covers' },
 ]

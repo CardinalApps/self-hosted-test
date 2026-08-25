@@ -14,6 +14,12 @@ const i18n = {
   "job.generate_waveforms.name": {
     "en": "Music waveforms",
   },
+  "job.cloud_backup.name": {
+    "en": "Secure Backups upload",
+  },
+  "job.cloud_restore.name": {
+    "en": "Secure Backups restore",
+  },
   "job.status.in_queue": {
     "en": "In queue",
   },

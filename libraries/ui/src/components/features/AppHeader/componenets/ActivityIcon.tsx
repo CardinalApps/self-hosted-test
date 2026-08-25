@@ -173,7 +173,8 @@ const ActivityIcon = () => {
             <div key={job?.jobId} className="activity">
               {jobsLink(
                 <>
-                  <span className="name">{globalI18n[`job.${job?.type}.name`]?.[lang]}</span>
+                  {/* A job type added on the server before it is named here still says something */}
+                  <span className="name">{globalI18n[`job.${job?.type}.name`]?.[lang] ?? job?.type}</span>
                   <span className="status">{globalI18n[`job.status.${job?.status}`]?.[lang]}</span>
                 </>,
               )}

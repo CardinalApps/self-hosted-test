@@ -9,7 +9,14 @@
     gap: 4px;
   }
 
-  .remote-access-status {
+  .card-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .remote-access-status,
+  .secure-backups-status {
     .status-value {
       display: inline-flex;
       align-items: center;
@@ -24,7 +31,8 @@
 }
 
 .cloud-service-card,
-.configure-remote-access-drawer {
+.configure-remote-access-drawer,
+.configure-secure-backups-drawer {
   .access-note {
     display: flex;
     align-items: center;
@@ -46,11 +54,9 @@
   }
 }
 
-.configure-remote-access-drawer {
-  .item-list-item-label {
-    word-break: break-all;
-  }
-
+.configure-remote-access-drawer,
+.configure-secure-backups-drawer,
+.backup-status-drawer {
   .alert {
     margin-top: 10px;
   }
@@ -71,6 +77,12 @@
       font-size: 13px;
       color: var(--text-color-2);
     }
+  }
+}
+
+.configure-remote-access-drawer {
+  .item-list-item-label {
+    word-break: break-all;
   }
 
   .cors-origins,
@@ -110,6 +122,151 @@
       &[data-state="invalid"] {
         color: var(--danger);
       }
+    }
+  }
+}
+
+.configure-secure-backups-drawer {
+  .field-note {
+    margin-top: 6px;
+    margin-bottom: 12px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .schedule-sentence {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .schedule-text:empty {
+      display: none;
+    }
+
+    .custom-select {
+      min-width: 110px;
+    }
+  }
+
+  .auto-time {
+    margin-bottom: 16px;
+  }
+
+  .own-storage-providers {
+    overflow: hidden;
+
+    /* The providers read as a list under the switch that revealed them, not as peers of it */
+    .toggle-switch-box.box {
+      margin-left: 16px;
+    }
+  }
+
+  .library-switcher {
+    width: 100%;
+  }
+
+  .toggle-switch-box.box {
+    margin-bottom: 16px;
+  }
+
+  .encryption {
+    margin-bottom: 16px;
+  }
+
+  .recovery-kit {
+    .recovery-kit-material {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 4px;
+      background: var(--bg-color-2);
+      color: var(--text-color-2);
+      font-size: 12px;
+      line-height: 1.5em;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+
+.backup-status-drawer {
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+
+.restore-secure-backups-drawer {
+  .field-note {
+    margin-top: 6px;
+    margin-bottom: 12px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .field-error {
+    margin-top: 6px;
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .access-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0 4px;
+    margin-bottom: 10px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+
+    i {
+      font-size: 13px;
+      color: var(--text-color-3);
+    }
+  }
+
+  .snapshot-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .snapshot-facts {
+      color: var(--text-color-2);
+      font-size: 12px;
+    }
+  }
+
+  .restore-progress {
+    margin-bottom: 12px;
+
+    .progress-bar-box {
+      margin: 10px 0;
+    }
+  }
+
+  .restore-error {
+    margin-bottom: 12px;
+
+    &.coverage {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
     }
   }
 }
