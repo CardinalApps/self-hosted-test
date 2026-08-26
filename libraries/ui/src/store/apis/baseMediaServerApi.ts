@@ -10,10 +10,26 @@ import { resetForGoneUser } from "../../components/features/AppBase/middleware/h
 import { cloudLogout, isCloudTokenRequired } from "../../lib/auth/cloudSession"
 import type { RootState } from "../index"
 
-const rawBaseQuery = fetchBaseQuery({
-  baseUrl: `${MEDIA_SERVER_HOST}/api/v1`,
-  prepareHeaders: prepareRTKQueryHeaders,
-})
+/*
+ * fetchBaseQuery bakes its baseUrl in at construction, but the origin is not always known when
+ * this module is evaluated: a Cardinal-hosted build only learns which Media Server to talk to
+ * once the user has signed in and picked one, and can switch to another one mid-session. The
+ * query is therefore rebuilt whenever the origin changes rather than captured once.
+ */
+let currentHost: string | null = null
+let currentBaseQuery: ReturnType<typeof fetchBaseQuery> | null = null
+
+const rawBaseQuery: ReturnType<typeof fetchBaseQuery> = (args, api, extraOptions) => {
+  if (!currentBaseQuery || currentHost !== MEDIA_SERVER_HOST) {
+    currentHost = MEDIA_SERVER_HOST
+    currentBaseQuery = fetchBaseQuery({
+      baseUrl: `${MEDIA_SERVER_HOST}/api/v1`,
+      prepareHeaders: prepareRTKQueryHeaders,
+    })
+  }
+
+  return currentBaseQuery(args, api, extraOptions)
+}
 
 /*
  * Mirrors mediaServerAPI's token handling, which RTK Query requests bypass: refresh the access

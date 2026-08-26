@@ -3,6 +3,17 @@ import type { BaseQueryApi } from '@reduxjs/toolkit/query'
 
 import { globalActions } from '../constants/actions'
 
+/* Stands in for the runtime-mutable env module a cloud-hosted build swaps in, so the tests can
+   move the origin the way that build does: after the modules under test have been evaluated. */
+const env = vi.hoisted(() => ({ mediaServerHost: 'https://first.example' }))
+
+vi.mock('../../../env', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../env')>()),
+  get MEDIA_SERVER_HOST() {
+    return env.mediaServerHost
+  },
+}))
+
 // Builds an unsigned JWT whose exp is `expiresInSeconds` from now
 const makeJwt = (expiresInSeconds: number): string => {
   const encode = (obj: Record<string, unknown>) =>
@@ -51,6 +62,7 @@ describe('baseQueryWithReauth', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    env.mediaServerHost = 'https://first.example'
   })
 
   afterEach(() => {
@@ -227,5 +239,56 @@ describe('baseQueryWithReauth', () => {
     expect(resultA.data).toEqual({ ok: true })
     expect(resultB.data).toEqual({ ok: true })
     expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  describe('late-bound origin', () => {
+    it('sends the request to the origin that is current at request time', async () => {
+      const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
+      setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
+
+      const fetchMock = vi.fn<(request: Request) => Promise<Response>>(async () => jsonResponse(200, { ok: true }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      await baseQueryWithReauth('/music/tracks', makeApi(), {})
+      expect(fetchMock.mock.calls[0][0].url).toBe('https://first.example/api/v1/music/tracks')
+    })
+
+    it('follows the origin when it changes after the module was evaluated', async () => {
+      const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
+      setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
+
+      const fetchMock = vi.fn<(request: Request) => Promise<Response>>(async () => jsonResponse(200, { ok: true }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      await baseQueryWithReauth('/music/tracks', makeApi(), {})
+
+      env.mediaServerHost = 'https://second.example'
+      await baseQueryWithReauth('/music/tracks', makeApi(), {})
+
+      expect(fetchMock.mock.calls[0][0].url).toBe('https://first.example/api/v1/music/tracks')
+      expect(fetchMock.mock.calls[1][0].url).toBe('https://second.example/api/v1/music/tracks')
+    })
+
+    it('retries a 401 against the origin the request was sent to', async () => {
+      const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
+      setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
+
+      env.mediaServerHost = 'https://second.example'
+      registerTokenRefreshProvider(vi.fn(async () => {
+        const freshToken = makeJwt(900)
+        setJWT(freshToken, JWT_TYPE.MEDIA_SERVER_USER)
+        return freshToken
+      }))
+
+      const fetchMock = vi.fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValueOnce(jsonResponse(401, { message: 'Token expired', statusCode: 401 }))
+        .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      await baseQueryWithReauth('/music/tracks', makeApi(), {})
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(fetchMock.mock.calls[1][0].url).toBe('https://second.example/api/v1/music/tracks')
+    })
   })
 })
