@@ -131,6 +131,18 @@ Drawer.Section = ({ className, title, capabilities, children }: PropsWithChildre
   )
 }
 
+type DrawerSubsectionPropsType = {
+  className?: string,
+}
+
+Drawer.Subsection = ({ className, children }: PropsWithChildren<DrawerSubsectionPropsType>) => {
+  return (
+    <section className={clsx('drawer-subsection', className)}>
+      {children}
+    </section>
+  )
+}
+
 type DrawerTabsPropsType = {
   className?: string,
   labels?: React.ReactNode[],

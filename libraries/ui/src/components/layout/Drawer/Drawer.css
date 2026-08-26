@@ -156,6 +156,14 @@
     }
   }
 
+  .drawer-subsection {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 12px;
+  }
+
   .drawer-close {
     position: absolute;
     top: 20px;
