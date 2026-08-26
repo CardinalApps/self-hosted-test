@@ -191,10 +191,35 @@ jobs:
       - name: Integration tests
         run: pnpm exec turbo run test:integration --filter="${{ matrix.package.name }}"
 
+  openapi:
+    name: OpenAPI spec
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Serialize after integration, and only when the Media Server is affected —
+    # the discovery matrix has no notion of this task, so it borrows the
+    # typecheck list, which the Media Server always appears in when affected.
+    needs: [discover, integration]
+    if: ${{ !failure() && !cancelled() && contains(needs.discover.outputs.typecheck-packages, '"@cardinalapps/media-server"') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Init repo
+        uses: ./.github/actions/init-repo
+
+      - name: Regenerate the spec
+        run: pnpm --filter @cardinalapps/media-server run generate:openapi
+
+      - name: Check for drift
+        run: |
+          if ! git diff --exit-code servers/media/openapi.json; then
+            echo "::error::servers/media/openapi.json is out of date. Run 'pnpm --filter @cardinalapps/media-server run generate:openapi' and commit the result."
+            exit 1
+          fi
+
   validate:
     name: Code Validation
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    needs: [discover, lint, typecheck, unit, integration]
+    needs: [discover, lint, typecheck, unit, integration, openapi]
     if: always()
     steps:
       # Skipped stages are fine (no affected packages); failures and
@@ -206,6 +231,7 @@ jobs:
              || ! ok "${{ needs.lint.result }}" \
              || ! ok "${{ needs.typecheck.result }}" \
              || ! ok "${{ needs.unit.result }}" \
-             || ! ok "${{ needs.integration.result }}"; then
+             || ! ok "${{ needs.integration.result }}" \
+             || ! ok "${{ needs.openapi.result }}"; then
             exit 1
           fi

@@ -131,11 +131,6 @@ async function startup() {
     },
   })
 
-  if (getCurrentMode() === 'development') {
-    Logger.log('Writing openapi.json', 'Development')
-    fs.writeFileSync('./openapi.json', JSON.stringify(openAPIDocument))
-  }
-
   /**
    * Start listening on the network. The port is bound by the mux rather than
    * by Nest, so that TLS connections can be handed to Remote Access and

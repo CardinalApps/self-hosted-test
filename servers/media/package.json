@@ -10,6 +10,7 @@
     "dev:pg": "CARDINAL_POSTGRES=true nest start --watch",
     "prebuild": "rimraf dist tsconfig.build.tsbuildinfo",
     "build": "nest build",
+    "generate:openapi": "nest build && node dist/generate-openapi.js",
     "build:bin": "pkg --config ./package.json --out-path ./bin/prod ./dist/main.js && cp ../../node_modules/ffmpeg-static/ffmpeg ./bin/prod/@cardinalapps/ffmpeg",
     "build:bin:dev": "pkg --debug --config ./package.json --out-path ./bin/dev ./dist/main.js && cp ../../node_modules/ffmpeg-static/ffmpeg ./bin/dev/@cardinalapps/ffmpeg",
     "bundle": "pnpm bundle:admin && pnpm bundle:photos && pnpm bundle:music && pnpm bundle:cinema",
