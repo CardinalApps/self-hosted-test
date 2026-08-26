@@ -31,6 +31,20 @@ async function openForm(page): Promise<void> {
 }
 
 test(
+  'the form asks for a schedule without asking for a name',
+  { tag: '@journey:configure-secure-backups' },
+  async ({ page }) => {
+    await openForm(page)
+
+    // A server backs itself up once, so there is nothing a name would tell apart
+    await expect(page.locator('#secure-backups-name')).toHaveCount(0)
+
+    // Setting up is offered straight away rather than waiting on a field to be filled in
+    await expect(page.locator('[data-testid="secure-backups-setup-submit"]')).toBeEnabled({ timeout: 5_000 })
+  },
+)
+
+test(
   'the schedule dropdowns keep their width when opened',
   { tag: '@journey:configure-secure-backups' },
   async ({ page }) => {
@@ -178,7 +192,6 @@ test(
     await gotoCloudServices(page)
     await openCreateScheduleForm(page)
 
-    await page.fill('#secure-backups-name', 'My media')
     await page.click('[data-testid="secure-backups-setup-submit"]')
 
     /* The note explains the queue for as long as the drawer is open; the toast is what says the

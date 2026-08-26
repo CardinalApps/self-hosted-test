@@ -38,7 +38,9 @@ function CloudServices() {
         />
       )}
     >
-      <CardGrid rowHeight='l'>
+      {/* The Secure Backups card carries a summary that grows with what the backup covers, so the
+          row takes its height from the tallest card rather than cropping it at a fixed one */}
+      <CardGrid rowHeight='auto'>
         <PopularityDataPool />
         <RemoteAccess />
         <SecureBackups />

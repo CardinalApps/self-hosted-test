@@ -395,6 +395,25 @@ describe('BackupSchedulerService', () => {
       await service.onModuleDestroy()
     })
 
+    /* A backup whose schedule was switched off keeps its last run and loses its next one, and
+       neither the settle pass nor a later tick may turn that into a run it is owed. */
+    it('does not catch up a backup whose schedule was switched off', async () => {
+      const config = missedConfig()
+      config.enabled = false
+      config.nextRunAt = null
+
+      const { service, jobs } = makeHarness([config])
+
+      await service.onModuleInit()
+      await advance(CATCH_UP_DELAY_MS * 2)
+      await advance(MINUTES_PER_DAY * TICK_MS)
+
+      expect(backupJobs(jobs)).toHaveLength(0)
+      expect(config.nextRunAt).toBeNull()
+
+      await service.onModuleDestroy()
+    })
+
     it('does not treat a backup that has never run as a missed run', async () => {
       const { service, jobs } = makeHarness([makeConfig()])
 

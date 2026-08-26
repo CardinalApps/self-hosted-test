@@ -358,6 +358,96 @@ describe('PATCH /api/v1/backups/:id', () => {
       .send({ enabled: false })
       .expect(403)
   })
+
+  describe('switching the schedule off', () => {
+    async function scheduled(): Promise<BackupConfig> {
+      const config = await createConfig()
+
+      await backupConfigRepository.update(
+        { backupConfigId: config.backupConfigId },
+        { lastRunAt: new Date('2026-08-01T03:00:00.000Z'), nextRunAt: new Date('2026-08-02T03:00:00.000Z') },
+      )
+
+      return config
+    }
+
+    it('drops the run the scheduler was holding', async () => {
+      const config = await scheduled()
+
+      await request(testApp.app.getHttpServer())
+        .patch(`/api/v1/backups/${config.backupConfigId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ enabled: false })
+        .expect(200)
+
+      const stored = await backupConfigRepository.findOneBy({ backupConfigId: config.backupConfigId })
+
+      expect(stored!.enabled).toBe(false)
+      expect(stored!.nextRunAt ?? null).toBeNull()
+    })
+
+    it('keeps the backup, its cadence and its cloud registration', async () => {
+      const config = await scheduled()
+
+      await request(testApp.app.getHttpServer())
+        .patch(`/api/v1/backups/${config.backupConfigId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ enabled: false })
+        .expect(200)
+
+      const stored = await backupConfigRepository.findOneBy({ backupConfigId: config.backupConfigId })
+
+      expect(stored).not.toBeNull()
+      expect(stored!.scheduleEvery).toBe(1)
+      expect(stored!.scheduleUnit).toBe('day')
+      expect(stored!.cloudBackupId).toBe('cloud-backup-1')
+      expect(stored!.lastRunAt).not.toBeNull()
+    })
+
+    it('still runs a backup asked for by hand', async () => {
+      const config = await scheduled()
+
+      await request(testApp.app.getHttpServer())
+        .patch(`/api/v1/backups/${config.backupConfigId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ enabled: false })
+        .expect(200)
+
+      const res = await request(testApp.app.getHttpServer())
+        .post(`/api/v1/backups/${config.backupConfigId}/run`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(201)
+
+      expect(res.body.type).toBe(JobType.CLOUD_BACKUP)
+
+      await jobRepository.delete({ jobId: res.body.jobId })
+    })
+
+    it('starts the cadence again from the moment it is switched back on', async () => {
+      const config = await scheduled()
+      const anchored = (await backupConfigRepository.findOneBy({ backupConfigId: config.backupConfigId }))!
+
+      await request(testApp.app.getHttpServer())
+        .patch(`/api/v1/backups/${config.backupConfigId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ enabled: false })
+        .expect(200)
+
+      await request(testApp.app.getHttpServer())
+        .patch(`/api/v1/backups/${config.backupConfigId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ enabled: true })
+        .expect(200)
+
+      const stored = await backupConfigRepository.findOneBy({ backupConfigId: config.backupConfigId })
+
+      expect(stored!.enabled).toBe(true)
+      /* A backup owed since before the pause is not owed on the way back: the schedule re-anchors,
+         so resuming does not queue a run of its own. */
+      expect(stored!.scheduleAnchorAt.getTime()).toBeGreaterThan(anchored.scheduleAnchorAt.getTime())
+      expect((stored!.nextRunAt ?? null) === null || stored!.nextRunAt!.getTime() > Date.now()).toBe(true)
+    })
+  })
 })
 
 describe('DELETE /api/v1/backups/:id', () => {

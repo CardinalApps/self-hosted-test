@@ -22,11 +22,7 @@ import {
   useGetBackupStatusQuery,
   useUpdateBackupConfigMutation,
 } from '@cardinalapps/ui/src/store/apis/cloudBackups'
-import type {
-  BackupConfigView,
-  ScheduleUnit,
-  SnapshotView,
-} from '@cardinalapps/ui/src/store/apis/cloudBackups'
+import type { SnapshotView } from '@cardinalapps/ui/src/store/apis/cloudBackups'
 
 import { ENABLE_CLOUD_BACKUPS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups'
 import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_music'
@@ -35,9 +31,6 @@ import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG } from '@cardinalapps/app-settings/src
 import { formatBytes } from './backupSchedule'
 
 import i18n from './i18n.json'
-
-// What a row reports when there is no settled answer to give, rather than a guess
-const NO_VALUE = '-'
 
 const STATUS_POLL_MS = 20000
 
@@ -52,7 +45,8 @@ type BackupStatusDrawerProps = {
   onClose: () => void,
 }
 
-// What a saved backup is doing: the schedule it was given, the sections it covers, and live status
+/* What a saved backup is doing right now, the actions that change it, and the sections it covers.
+   The card carries the summary. */
 function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
   const dispatch = useAppDispatch()
   const settings = useSelector(settingsSelectors.current)
@@ -73,15 +67,11 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
   const { data: snapshotPage } = useGetBackupSnapshotsQuery(configId, { skip: !configId })
 
   const [updateBackupConfig] = useUpdateBackupConfigMutation()
+
+  /* Its own instance so that a section switch mid-flight cannot read as the schedule changing, and
+     the button that is waiting is the only one that says so. */
+  const [setBackupEnabled, { isLoading: switchingSchedule }] = useUpdateBackupConfigMutation()
   const [backUpNow, { isLoading: queueing }] = useBackUpNowMutation()
-
-  const unitLabel = (candidate: ScheduleUnit, count: number): string =>
-    i18n[`cb.schedule.unit.${candidate}.${count === 1 ? 'one' : 'other'}`][lang]
-
-  const scheduleSentence = (scheduleEvery: number, scheduleUnit: ScheduleUnit): string =>
-    i18n['cb.schedule.sentence'][lang]
-      .replace('{every}', String(scheduleEvery))
-      .replace('{unit}', unitLabel(scheduleUnit, scheduleEvery))
 
   /* Written to the settings slice because that is what the switches read, and mirrored onto the
      backup itself because the backup job reads the domains from there, not from settings. */
@@ -99,34 +89,6 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
     }
   }
 
-  const summaryItems = (saved: BackupConfigView): ListItem[] => {
-    const sentence = scheduleSentence(saved.scheduleEvery, saved.scheduleUnit)
-
-    return [
-      { id: 'name', label: i18n['cb.summary.name'][lang], value: saved.name },
-      {
-        id: 'schedule',
-        label: i18n['cb.summary.schedule'][lang],
-        value: saved.scheduleTimeOfDay
-          ? i18n['cb.summary.schedule-at'][lang]
-            .replace('{sentence}', sentence)
-            .replace('{time}', saved.scheduleTimeOfDay)
-          : sentence,
-      },
-      { id: 'target', label: i18n['cb.summary.target'][lang], value: i18n['cb.target.cardinal'][lang] },
-      {
-        id: 'storage-class',
-        label: i18n['cb.summary.storage-class'][lang],
-        value: i18n[`cb.summary.class.${saved.storageClass}`][lang],
-      },
-      {
-        id: 'encryption',
-        label: i18n['cb.summary.encryption'][lang],
-        value: saved.encrypted ? i18n['cb.value.on'][lang] : i18n['cb.value.off'][lang],
-      },
-    ]
-  }
-
   const sectionRow = (on: boolean): ListItem[] => [{
     id: 'section-status',
     label: i18n['cb.section.status.label'][lang],
@@ -137,13 +99,24 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
   const newest = latestSnapshot(snapshotPage?.snapshots)
   const running = !!status?.currentJob
 
+  // The saved backup's own switch, which is what stops and starts its scheduled runs
+  const scheduled = config?.enabled !== false
+
+  /* Only the cadence stops. Nothing already in the cloud is touched, the backup keeps its
+     registration, and a run asked for by hand still works while it is off. */
+  const setSchedule = (on: boolean) => {
+    if (config) {
+      setBackupEnabled({ backupConfigId: config.backupConfigId, changes: { enabled: on } })
+    }
+  }
+
   const statusItems: ListItem[] = [
     {
       id: 'last-snapshot',
       label: i18n['cb.status.last-snapshot'][lang],
       value: !enabled
         ? i18n['cb.disabled'][lang]
-        : status?.lastSnapshotAt ? formatDate(status.lastSnapshotAt) : NO_VALUE,
+        : status?.lastSnapshotAt ? formatDate(status.lastSnapshotAt) : i18n['cb.status.last-snapshot.never'][lang],
     },
     ...(enabled && running ? [{
       id: 'in-progress',
@@ -157,17 +130,17 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
       label: i18n['cb.status.next-run'][lang],
       value: !enabled
         ? i18n['cb.disabled'][lang]
-        : status?.nextRunAt ? formatDate(status.nextRunAt) : NO_VALUE,
+        : status?.nextRunAt ? formatDate(status.nextRunAt) : i18n['cb.status.next-run.never'][lang],
     },
     {
       id: 'backed-up',
       label: i18n['cb.status.backed-up'][lang],
-      value: newest ? formatBytes(newest.totalLogicalBytes) : NO_VALUE,
+      value: newest ? formatBytes(newest.totalLogicalBytes) : i18n['cb.status.backed-up.none'][lang],
     },
     {
       id: 'file-count',
       label: i18n['cb.status.file-count'][lang],
-      value: newest ? formatWithCommas(newest.fileCount) : NO_VALUE,
+      value: newest ? formatWithCommas(newest.fileCount) : i18n['cb.status.file-count.none'][lang],
     },
   ]
 
@@ -178,9 +151,36 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
       onClose={onClose}
     >
       {!!config && (
-        <Drawer.Section title={i18n['cb.setup.title'][lang]}>
+        <Drawer.Section title={i18n['cb.status.title'][lang]}>
+          {/* Inside the card, under the rows they act on, so they read as part of the status rather
+              than as the section's own footer */}
           <Card padding="thin">
-            <List layout="compact" items={summaryItems(config)} />
+            {/* The card's own button answers to `secure-backups-configure` */}
+            <List data-testid="secure-backups-status-details" layout="compact" items={statusItems} />
+
+            <Drawer.Subsection>
+              {/* The scheduler skips a config that already has a run queued, so the button says so
+                  rather than racing it */}
+              <Button
+                type="button"
+                data-testid="secure-backups-back-up-now"
+                disabled={!canUpdate || running || queueing}
+                onClick={() => backUpNow(config.backupConfigId)}
+              >
+                {i18n['cb.back-up-now'][lang]}
+              </Button>
+
+              {/* Two testids rather than one that changes meaning: which of them is in the drawer is
+                  the whole state of the schedule */}
+              <Button
+                type="button"
+                data-testid={scheduled ? 'secure-backups-disable-schedule' : 'secure-backups-resume-schedule'}
+                disabled={!canUpdate || switchingSchedule}
+                onClick={() => setSchedule(!scheduled)}
+              >
+                {scheduled ? i18n['cb.disable-schedule'][lang] : i18n['cb.resume-schedule'][lang]}
+              </Button>
+            </Drawer.Subsection>
           </Card>
         </Drawer.Section>
       )}
@@ -220,27 +220,6 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
           <List data-testid="secure-backups-photos-status" layout="compact" items={sectionRow(photosEnabled)} />
         </Card>
       </Drawer.Section>
-
-      {!!config && (
-        <Drawer.Section title={i18n['cb.status.title'][lang]}>
-          <Card padding="thin">
-            {/* The card's own Status button already answers to `secure-backups-status` */}
-            <List data-testid="secure-backups-status-details" layout="compact" items={statusItems} />
-
-            <footer>
-              {/* The scheduler skips a config that already has a run queued, so the button says so
-                  rather than racing it */}
-              <Button
-                data-testid="secure-backups-back-up-now"
-                disabled={!enabled || !canUpdate || running || queueing}
-                onClick={() => backUpNow(config.backupConfigId)}
-              >
-                {i18n['cb.back-up-now'][lang]}
-              </Button>
-            </footer>
-          </Card>
-        </Drawer.Section>
-      )}
     </Drawer>
   )
 }

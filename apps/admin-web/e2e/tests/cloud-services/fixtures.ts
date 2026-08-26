@@ -223,7 +223,7 @@ export async function pretendCloudLoggedIn(page: Page): Promise<void> {
 
 /*
  * The creation drawer, which the card only offers while no backup exists — a configured card shows
- * Status and Restore in its footer instead.
+ * Configure and Restore in its footer instead.
  */
 export async function openCreateScheduleForm(page: Page): Promise<void> {
   await pretendCloudLoggedIn(page)
@@ -232,9 +232,12 @@ export async function openCreateScheduleForm(page: Page): Promise<void> {
   await page.waitForSelector('.secure-backups-setup-form', { timeout: 10_000 })
 }
 
-// The other half of the split: what a saved backup is doing, and the sections it covers
+/*
+ * The other half of the split: what a saved backup is doing, the actions that change it, and the
+ * sections it covers. The card's Configure button is the only way in.
+ */
 export async function openStatusDrawer(page: Page): Promise<void> {
-  await page.click('[data-testid="secure-backups-status"]')
+  await page.click('[data-testid="secure-backups-configure"]')
   await page.waitForSelector('.backup-status-drawer', { timeout: 10_000 })
 }
 
@@ -280,6 +283,46 @@ export async function captureConfigPatches(page: Page): Promise<Record<string, u
     patches.push(changes ?? {})
 
     await json(route, 200, { ...config(), ...changes })
+  })
+
+  return patches
+}
+
+/*
+ * The same again for a spec that changes the backup and then reads the change back off the card.
+ * `captureConfigPatches` answers the PATCH but leaves `GET /backups` on whatever it started as, so
+ * the card would paint the old state the moment the mutation invalidates its query. This one
+ * remembers instead: registered after `stubBackups`, its list route is the one Playwright reaches
+ * first, and everything that is not the config itself falls through to the routes already there.
+ */
+export async function trackConfigChanges(
+  page: Page,
+  initial: RawConfig = config(),
+): Promise<Record<string, unknown>[]> {
+  const patches: Record<string, unknown>[] = []
+  let current = initial
+
+  await page.route('**/api/v1/backups/*', async (route) => {
+    if (route.request().method() !== 'PATCH') {
+      await route.fallback()
+      return
+    }
+
+    const changes = route.request().postDataJSON() as Record<string, unknown>
+
+    patches.push(changes ?? {})
+    current = { ...current, ...changes }
+
+    await json(route, 200, current)
+  })
+
+  await page.route('**/api/v1/backups', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback()
+      return
+    }
+
+    await json(route, 200, [current])
   })
 
   return patches

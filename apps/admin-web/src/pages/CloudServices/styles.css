@@ -12,6 +12,7 @@
   .card-buttons {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -191,15 +192,6 @@
     }
   }
 
-  footer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 12px;
-  }
-}
-
-.backup-status-drawer {
   footer {
     display: flex;
     align-items: center;

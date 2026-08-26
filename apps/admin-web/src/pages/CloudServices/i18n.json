@@ -245,8 +245,8 @@
   "cb.create-schedule": {
     "en": "Create schedule"
   },
-  "cb.status": {
-    "en": "Status"
+  "cb.configure": {
+    "en": "Configure"
   },
   "cb.restore": {
     "en": "Restore"
@@ -287,29 +287,26 @@
   "cb.card.status.ready": {
     "en": "Scheduled"
   },
+  "cb.card.status.no-schedule": {
+    "en": "No schedule"
+  },
   "cb.card.status.running": {
     "en": "Backing up…"
   },
   "cb.card.last-backup.label": {
     "en": "Last backup"
   },
+  "cb.card.last-backup.never": {
+    "en": "Never"
+  },
   "cb.drawer.title": {
     "en": "Configure Secure Backups"
-  },
-  "cb.setup.title": {
-    "en": "Backup"
   },
   "cb.create-schedule.title": {
     "en": "Create Backup Schedule"
   },
   "cb.setup.submit": {
     "en": "Set up backup"
-  },
-  "cb.setup.name.label": {
-    "en": "Backup name"
-  },
-  "cb.setup.name.placeholder": {
-    "en": "My media"
   },
   "cb.schedule.label": {
     "en": "Schedule"
@@ -422,29 +419,23 @@
   "cb.kit.filename": {
     "en": "cardinal-secure-backups-recovery-kit.txt"
   },
-  "cb.summary.name": {
-    "en": "Name"
-  },
   "cb.summary.schedule": {
     "en": "Schedule"
   },
   "cb.summary.target": {
-    "en": "Kept in"
-  },
-  "cb.summary.storage-class": {
     "en": "Storage"
   },
-  "cb.summary.class.standard": {
-    "en": "Standard"
-  },
-  "cb.summary.class.long_term": {
-    "en": "Long term storage"
+  "cb.summary.storage-class": {
+    "en": "Long-term storage"
   },
   "cb.summary.encryption": {
     "en": "End-to-end encryption"
   },
   "cb.summary.schedule-at": {
     "en": "{sentence}, around {time}"
+  },
+  "cb.summary.schedule-off": {
+    "en": "Off ({sentence})"
   },
   "cb.value.on": {
     "en": "On"
@@ -476,14 +467,26 @@
   "cb.status.last-snapshot": {
     "en": "Last snapshot"
   },
+  "cb.status.last-snapshot.never": {
+    "en": "Never"
+  },
   "cb.status.next-run": {
     "en": "Next scheduled run"
+  },
+  "cb.status.next-run.never": {
+    "en": "Never"
   },
   "cb.status.backed-up": {
     "en": "Backed up"
   },
+  "cb.status.backed-up.none": {
+    "en": "None"
+  },
   "cb.status.file-count": {
     "en": "Files"
+  },
+  "cb.status.file-count.none": {
+    "en": "0 files"
   },
   "cb.status.in-progress": {
     "en": "Backing up"
@@ -493,6 +496,12 @@
   },
   "cb.back-up-now": {
     "en": "Back up now"
+  },
+  "cb.disable-schedule": {
+    "en": "Disable backups"
+  },
+  "cb.resume-schedule": {
+    "en": "Resume backups"
   },
   "cb.error.account_suspended": {
     "en": "This Cardinal account is suspended, so no backup can be set up right now."

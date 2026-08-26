@@ -38,7 +38,7 @@ test(
 )
 
 test(
-  'a backup that exists puts Status and Restore in the card footer',
+  'a backup that exists puts two ways in on the card footer',
   { tag: '@journey:view-cloud-services' },
   async ({ page }) => {
     await enableCloudBackups(page)
@@ -47,16 +47,39 @@ test(
     await loginAsGuest(page)
     await gotoCloudServices(page)
 
-    await expect(page.locator('[data-testid="secure-backups-status"]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-testid="secure-backups-configure"]')).toBeVisible({ timeout: 10_000 })
     await expect(page.locator('[data-testid="secure-backups-restore"]')).toBeVisible({ timeout: 10_000 })
 
-    // Creating a schedule is over once one exists, so that button is not one of the footer's two
+    // Those two and nothing else: the backup's own actions are inside the drawer Configure opens
+    await expect(page.locator('#secure-backups-card .card-buttons button')).toHaveCount(2)
+    await expect(page.locator('[data-testid="secure-backups-back-up-now"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="secure-backups-disable-schedule"]')).toHaveCount(0)
+
+    // Creating a schedule is over once one exists, so that button is not one of the footer's
     await expect(page.locator('[data-testid="secure-backups-setup"]')).toHaveCount(0)
   },
 )
 
 test(
-  'no backup yet leaves the footer without Status or Restore buttons',
+  'the card carries the summary of what the backup was set up to do',
+  { tag: '@journey:view-cloud-services' },
+  async ({ page }) => {
+    await enableCloudBackups(page)
+    await stubBackups(page)
+
+    await loginAsGuest(page)
+    await gotoCloudServices(page)
+
+    const rows = page.locator('[data-testid="secure-backups-card-status"] li')
+
+    /* Status and last backup, then the schedule, the destination, the long-term storage flag and
+       the encryption choice that the Status drawer used to open with. */
+    await expect(rows).toHaveCount(6, { timeout: 10_000 })
+  },
+)
+
+test(
+  'no backup yet leaves the footer without the backup actions',
   { tag: '@journey:view-cloud-services' },
   async ({ page }) => {
     await enableCloudBackups(page)
@@ -66,7 +89,10 @@ test(
     await gotoCloudServices(page)
 
     await expect(page.locator('[data-testid="secure-backups-card-status"]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-testid="secure-backups-card-status"] li')).toHaveCount(2)
     await expect(page.locator('[data-testid="secure-backups-restore"]')).toHaveCount(0)
-    await expect(page.locator('[data-testid="secure-backups-status"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="secure-backups-configure"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="secure-backups-back-up-now"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="secure-backups-disable-schedule"]')).toHaveCount(0)
   },
 )

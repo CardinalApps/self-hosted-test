@@ -5,22 +5,24 @@ import {
   captureSettingsWrites,
   enableCloudBackups,
   gotoCloudServices,
+  job,
   openStatusDrawer,
+  status,
   stubBackups,
   toggleSwitch,
 } from './fixtures'
 
 /*
- * The Status drawer, which the card offers once a backup exists. It holds what the saved schedule
- * is, what the last run did, and the section switches — the creation form lives in its own drawer
- * and is not reachable from here.
+ * The Status drawer, which the card's Configure button offers once a backup exists. It holds what
+ * the last run did, the actions that change it and the section switches — the summary of the saved
+ * backup is on the card, and the creation form lives in its own drawer.
  *
  * Nothing here asserts on user-facing copy — localization is coming — so the structure, the
  * measurements and the data attributes are what these read.
  */
 
 test(
-  'the card opens the status drawer over a saved backup',
+  'Configure opens the status drawer over a saved backup',
   { tag: '@journey:secure-backups-status' },
   async ({ page }) => {
     await enableCloudBackups(page)
@@ -38,10 +40,74 @@ test(
     await expect(drawer.locator('[data-testid="secure-backups-status-details"]')).toBeVisible()
     await expect(drawer.locator('[data-testid="secure-backups-music-status"]')).toBeVisible()
     await expect(drawer.locator('[data-testid="secure-backups-photos-status"]')).toBeVisible()
-    await expect(drawer.locator('[data-testid="secure-backups-back-up-now"]')).toBeVisible()
 
     // Creating a schedule is done; this drawer never carries the form
     await expect(drawer.locator('.secure-backups-setup-form')).toHaveCount(0)
+  },
+)
+
+test(
+  'the drawer opens on the status rather than on a summary of the setup',
+  { tag: '@journey:secure-backups-status' },
+  async ({ page }) => {
+    await enableCloudBackups(page)
+    await stubBackups(page)
+
+    await loginAsGuest(page)
+    await gotoCloudServices(page)
+    await openStatusDrawer(page)
+
+    const drawer = page.locator('.backup-status-drawer')
+
+    await expect(
+      drawer.locator('.drawer-section').first().locator('[data-testid="secure-backups-status-details"]'),
+    ).toBeVisible({ timeout: 5_000 })
+
+    // The schedule, the destination and the rest of the summary are the card's rows now
+    await expect(drawer.locator('.item-list')).toHaveCount(3)
+  },
+)
+
+test(
+  'the actions on the backup sit with the status they act on',
+  { tag: '@journey:secure-backups-status' },
+  async ({ page }) => {
+    await enableCloudBackups(page)
+    await stubBackups(page)
+
+    await loginAsGuest(page)
+    await gotoCloudServices(page)
+    await openStatusDrawer(page)
+
+    /* Inside the status card itself, not merely inside the section: the two have to read as part
+       of the status box rather than as something sitting under it. */
+    const statusCard = page.locator('.backup-status-drawer .drawer-section')
+      .first()
+      .locator('.card')
+      .filter({ has: page.locator('[data-testid="secure-backups-status-details"]') })
+
+    await expect(statusCard.locator('[data-testid="secure-backups-back-up-now"]')).toBeEnabled({ timeout: 5_000 })
+    await expect(statusCard.locator('[data-testid="secure-backups-disable-schedule"]')).toBeEnabled()
+
+    // The way back is only offered once the schedule is off
+    await expect(statusCard.locator('[data-testid="secure-backups-resume-schedule"]')).toHaveCount(0)
+  },
+)
+
+test(
+  'a run already going leaves no second one to ask for',
+  { tag: '@journey:secure-backups-status' },
+  async ({ page }) => {
+    await enableCloudBackups(page)
+    await stubBackups(page, { status: status({ currentJob: job({ type: 'cloud_backup', totalTasks: 10 }) }) })
+
+    await loginAsGuest(page)
+    await gotoCloudServices(page)
+    await openStatusDrawer(page)
+
+    await expect(
+      page.locator('.backup-status-drawer [data-testid="secure-backups-back-up-now"]'),
+    ).toBeDisabled({ timeout: 5_000 })
   },
 )
 

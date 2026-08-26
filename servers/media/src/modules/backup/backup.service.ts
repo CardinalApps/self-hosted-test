@@ -238,6 +238,20 @@ export class BackupService {
       changes.scheduleAnchorAt = new Date()
     }
 
+    /*
+     * Switching the schedule off stops future runs and nothing else — the backup, its snapshots and
+     * its cloud registration all stay, and a run asked for by hand still works. The run the
+     * scheduler was holding is dropped rather than kept: switching back on re-anchors, so the
+     * cadence starts from the resume instead of firing off a backup that came due during the pause.
+     */
+    if (dto.enabled !== undefined && dto.enabled !== config.enabled) {
+      changes.nextRunAt = null
+
+      if (dto.enabled) {
+        changes.scheduleAnchorAt = new Date()
+      }
+    }
+
     await this.backupConfigRepository.update({ id: config.id }, changes)
 
     return await this.getBackupConfig(config.id)

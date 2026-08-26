@@ -33,6 +33,7 @@ import type {
   ScheduleUnit,
 } from '@cardinalapps/ui/src/store/apis/cloudBackups'
 
+import { SERVER_NAME_SLUG } from '@cardinalapps/app-settings/src/admin/server_name'
 import { ENABLE_CLOUD_BACKUPS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups'
 import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_music'
 import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_photos'
@@ -52,6 +53,10 @@ import i18n from './i18n.json'
 const DEFAULT_SCHEDULE_EVERY = '1'
 const DEFAULT_SCHEDULE_UNIT: ScheduleUnit = 'day'
 
+/* An identifier rather than copy: what the backup service files this server's backup under when the
+   server has not been named. Not translated for the same reason the server's own name is not. */
+const FALLBACK_BACKUP_NAME = 'Cardinal Media Server'
+
 type ConfigureSecureBackupsDrawerProps = {
   onClose: () => void,
   onAccessRefusal: (refused: boolean) => void,
@@ -67,6 +72,11 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
   const enabled = settings[ENABLE_CLOUD_BACKUPS_SLUG] === true
   const musicEnabled = enabled && settings[ENABLE_CLOUD_BACKUPS_MUSIC_SLUG] === true
   const photosEnabled = enabled && settings[ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG] === true
+
+  /* A server backs itself up once, so there is nothing for a name to tell apart and no field to
+     ask for one. Registration still takes a name, and this server's own is what it should be
+     known by wherever the backup is listed. */
+  const backupName = String(settings[SERVER_NAME_SLUG] ?? '').trim() || FALLBACK_BACKUP_NAME
 
   const { data: config } = useGetBackupConfigQuery()
 
@@ -96,7 +106,6 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
   const [passphraseConfirm, setPassphraseConfirm] = useState('')
   const [passphraseError, setPassphraseError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [nameDraft, setNameDraft] = useState('')
   const [refusedNotice, setRefusedNotice] = useState(false)
   const [recoveryKit, setRecoveryKit] = useState<string | null>(null)
   const [kitDownloaded, setKitDownloaded] = useState(false)
@@ -187,9 +196,7 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
     setShowPassphraseModal(false)
   }
 
-  const handleSetUp = async (_e, values) => {
-    const name = String(values?.name ?? '').trim()
-
+  const handleSetUp = async () => {
     if (timed && !autoTime && !isValidTimeOfDay(timeOfDay)) {
       setFormError(i18n['cb.schedule.time.invalid'][lang])
       return
@@ -198,7 +205,7 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
     setFormError(null)
 
     const request: CreateBackupConfigRequest = {
-      name,
+      name: backupName,
       target: 'cardinal',
       scheduleEvery: Number(every),
       scheduleUnit: unit,
@@ -295,17 +302,6 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
 
   const setUpForm = (
     <Form className="secure-backups-setup-form" onSubmit={handleSetUp}>
-      <FormField label={i18n['cb.setup.name.label'][lang]} labelFor="secure-backups-name">
-        <TextInput
-          name="name"
-          id="secure-backups-name"
-          placeholder={i18n['cb.setup.name.placeholder'][lang]}
-          value={nameDraft}
-          onChange={setNameDraft}
-          disabled={!editable}
-        />
-      </FormField>
-
       <FormField label={i18n['cb.schedule.label'][lang]} labelAsSpan={true}>
         <div className="schedule-sentence" data-testid="secure-backups-schedule">
           {splitSentence(i18n['cb.schedule.sentence'][lang]).map((part, index) => (
@@ -474,7 +470,7 @@ function ConfigureSecureBackupsDrawer({ onClose, onAccessRefusal }: ConfigureSec
           data-testid="secure-backups-setup-submit"
           type="submit"
           textual
-          disabled={!editable || creating || !nameDraft.trim()}
+          disabled={!editable || creating}
         >
           {i18n['cb.setup.submit'][lang]}
         </Button>

@@ -8624,7 +8624,8 @@
           },
           "nextRunAt": {
             "format": "date-time",
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "lastSnapshotAt": {
             "format": "date-time",

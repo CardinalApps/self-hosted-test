@@ -9,6 +9,7 @@ import ToggleSwitch from '@cardinalapps/ui/src/components/forms/ToggleSwitch'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import Confirm from '@cardinalapps/ui/src/components/interaction/Confirm'
 import List from '@cardinalapps/ui/src/components/interaction/List'
+import type { ListItem } from '@cardinalapps/ui/src/components/interaction/List/List'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import set from '@cardinalapps/ui/src/store/slices/settings/thunks/set'
@@ -31,6 +32,10 @@ import type { ServiceAccessIndicator } from '@cardinalapps/ui/src/lib/auth/servi
 import {
   useGetBackupConfigQuery,
   useGetBackupStatusQuery,
+} from '@cardinalapps/ui/src/store/apis/cloudBackups'
+import type {
+  BackupConfigView,
+  ScheduleUnit,
 } from '@cardinalapps/ui/src/store/apis/cloudBackups'
 
 import { ENABLE_CLOUD_BACKUPS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups'
@@ -221,6 +226,9 @@ function SecureBackups() {
   const note = accessNote()
   const running = !!status?.currentJob
 
+  // The saved backup's own switch, which is what stops and starts its scheduled runs
+  const scheduled = config?.enabled !== false
+
   const statusLabel = (): string => {
     // Off is a settled answer, and a cached state from before the flip must never outrank it
     if (!enabled) {
@@ -235,10 +243,47 @@ function SecureBackups() {
       return configUninitialized ? NO_VALUE : i18n['cb.card.status.not-set-up'][lang]
     }
 
-    return i18n['cb.card.status.ready'][lang]
+    return scheduled ? i18n['cb.card.status.ready'][lang] : i18n['cb.card.status.no-schedule'][lang]
   }
 
   const lastBackup = status?.lastSnapshotAt ?? status?.lastRunAt ?? config?.lastSnapshotAt ?? null
+
+  const unitLabel = (candidate: ScheduleUnit, count: number): string =>
+    i18n[`cb.schedule.unit.${candidate}.${count === 1 ? 'one' : 'other'}`][lang]
+
+  /* The cadence survives being switched off, so a stopped schedule still reads as the one that
+     resuming brings back rather than as an empty row. */
+  const scheduleValue = (saved: BackupConfigView): string => {
+    const sentence = i18n['cb.schedule.sentence'][lang]
+      .replace('{every}', String(saved.scheduleEvery))
+      .replace('{unit}', unitLabel(saved.scheduleUnit, saved.scheduleEvery))
+
+    const timed = saved.scheduleTimeOfDay
+      ? i18n['cb.summary.schedule-at'][lang]
+        .replace('{sentence}', sentence)
+        .replace('{time}', saved.scheduleTimeOfDay)
+      : sentence
+
+    return saved.enabled
+      ? timed
+      : i18n['cb.summary.schedule-off'][lang].replace('{sentence}', timed)
+  }
+
+  // What the backup was set up to do, which used to be the Status drawer's opening section
+  const summaryItems = (saved: BackupConfigView): ListItem[] => [
+    { id: 'schedule', label: i18n['cb.summary.schedule'][lang], value: scheduleValue(saved) },
+    { id: 'target', label: i18n['cb.summary.target'][lang], value: i18n['cb.target.cardinal'][lang] },
+    {
+      id: 'storage-class',
+      label: i18n['cb.summary.storage-class'][lang],
+      value: saved.storageClass === 'long_term' ? i18n['cb.value.on'][lang] : i18n['cb.value.off'][lang],
+    },
+    {
+      id: 'encryption',
+      label: i18n['cb.summary.encryption'][lang],
+      value: saved.encrypted ? i18n['cb.value.on'][lang] : i18n['cb.value.off'][lang],
+    },
+  ]
 
   return (
     <CardGrid.Card
@@ -268,15 +313,17 @@ function SecureBackups() {
         ? (config
           ? (
             <span className="card-buttons">
+              {/* Running a backup by hand and stopping the schedule live behind this, next to the
+                  status they act on */}
               <Button
                 type="button"
-                data-testid="secure-backups-status"
+                data-testid="secure-backups-configure"
                 onClick={() => setShowStatus(true)}
               >
-                {i18n['cb.status'][lang]}
+                {i18n['cb.configure'][lang]}
               </Button>
 
-              {/* Restoring is its own drawer, opened from here rather than buried inside Status */}
+              {/* Restoring is its own drawer, opened from here rather than buried inside Configure */}
               <Button
                 type="button"
                 data-testid="secure-backups-restore"
@@ -336,8 +383,9 @@ function SecureBackups() {
           {
             id: 'last-backup',
             label: i18n['cb.card.last-backup.label'][lang],
-            value: lastBackup ? formatDate(lastBackup) : NO_VALUE,
+            value: lastBackup ? formatDate(lastBackup) : i18n['cb.card.last-backup.never'][lang],
           },
+          ...(config ? summaryItems(config) : []),
         ]}
       />
 

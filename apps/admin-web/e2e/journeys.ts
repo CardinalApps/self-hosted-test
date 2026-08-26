@@ -42,4 +42,5 @@ export const JOURNEYS: Journey[] = [
   { id: 'restore-cloud-backup', name: 'Restore a snapshot from a Secure Backups backup' },
   { id: 'configure-secure-backups', name: 'Set up a Secure Backups schedule and its destination' },
   { id: 'secure-backups-status', name: 'Read a saved backup\'s status and switch the sections it covers' },
+  { id: 'secure-backups-schedule-switch', name: 'Stop and resume a saved backup\'s scheduled runs from the status drawer' },
 ]

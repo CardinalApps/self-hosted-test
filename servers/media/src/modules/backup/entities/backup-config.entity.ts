@@ -68,8 +68,9 @@ export class BackupConfig extends BaseEntity {
   @Column({ nullable: true })
   lastRunAt?: Date
 
+  // Null while nothing is owed: a backup that has never run, or one whose schedule is switched off.
   @Column({ nullable: true })
-  nextRunAt?: Date
+  nextRunAt?: Date | null
 
   @Column({ nullable: true })
   lastSnapshotAt?: Date
