@@ -6,6 +6,7 @@ import { Role } from "../roles"
  */
 export const MediaServerAspects = [
   'CurrentUser',
+  'Notifications',
   'MediaServer',
   'AdminApp',
   'ServerSettings',
@@ -44,6 +45,9 @@ export type MediaServerAspect = typeof MediaServerAspects[number]
 export const MediaServerCapabilities = [
   'CurrentUser.Read',
   'CurrentUser.Update',
+
+  'Notifications.Read',
+  'Notifications.Update',
 
   'MediaServer.FactoryReset',
 
@@ -159,6 +163,8 @@ export enum MediaServerRoleName {
 const MINIMALLY_NECESSARY_CAPABILITIES: CapabilityAssignments<MediaServerCapability> = [
   'CurrentUser.Read',
   'CurrentUser.Update',
+  'Notifications.Read',
+  'Notifications.Update',
 ]
 const READONLY_CROSS_APP_FEATURES: CapabilityAssignments<MediaServerCapability> = [
   'Libraries.Read',

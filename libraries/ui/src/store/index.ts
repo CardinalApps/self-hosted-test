@@ -30,6 +30,7 @@ import { baseMediaServerApi } from './apis/baseMediaServerApi'
  */
 import resetMiddleware from './middleware/reset'
 import sseFactoryResetMiddleware from './middleware/sseFactoryReset'
+import sseNotificationCreatedMiddleware from './middleware/sseNotificationCreated'
 import sseLatestEventMiddleware from './slices/mediaServer/middleware/sseLatestEvent'
 import sseWaveformReadyMiddleware from './slices/music/middleware/sseWaveformReady'
 import sseQueueExtendedMiddleware from './slices/music/middleware/sseQueueExtended'
@@ -124,6 +125,7 @@ const createStore = () => {
       return getDefaultMiddleware().concat(
         resetMiddleware.middleware,
         sseFactoryResetMiddleware.middleware,
+        sseNotificationCreatedMiddleware.middleware,
         sseLatestEventMiddleware.middleware,
         sseWaveformReadyMiddleware.middleware,
         sseQueueExtendedMiddleware.middleware,

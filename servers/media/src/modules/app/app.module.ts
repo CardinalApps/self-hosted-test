@@ -32,6 +32,7 @@ import { RBACModule } from '../rbac/rbac.module'
 import { LibraryModule } from '../library/library.module'
 import { MusicHistoryModule } from '../music-history/music-history.module'
 import { RatingModule } from '../rating/rating.module'
+import { NotificationModule } from '../notification/notification.module'
 import { InvitationModule } from '../invitation/invitation.module'
 import { ClaimModule } from '../claim/claim.module'
 import { ConnectSDKModule } from '../remote-access/connect/connect-sdk.module'
@@ -159,6 +160,7 @@ const resolvePostgresHost = () => {
     LibraryModule,
     MusicHistoryModule,
     RatingModule,
+    NotificationModule,
     InvitationModule,
     PlaybackQueueModule,
     PopularityModule,
