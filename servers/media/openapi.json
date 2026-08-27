@@ -203,6 +203,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -250,6 +253,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -325,6 +331,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -691,6 +700,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -735,6 +747,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -768,6 +783,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -836,6 +854,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -878,6 +899,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -912,6 +936,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -949,6 +976,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1027,6 +1057,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -1069,6 +1102,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1112,6 +1148,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -1154,6 +1193,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1188,6 +1230,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1215,6 +1260,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1306,6 +1354,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1365,6 +1416,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -1424,6 +1478,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1460,6 +1517,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -1498,6 +1558,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1532,6 +1595,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1571,6 +1637,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1637,6 +1706,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1709,6 +1781,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1753,6 +1828,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1811,6 +1889,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1869,6 +1950,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1905,6 +1989,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1941,6 +2028,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -1992,6 +2082,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2035,6 +2128,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2197,6 +2293,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2252,6 +2351,9 @@
           },
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2296,6 +2398,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2333,6 +2438,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2376,6 +2484,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -2427,6 +2538,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -2461,6 +2575,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2528,6 +2645,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2665,6 +2785,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2692,6 +2815,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2789,6 +2915,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2900,6 +3029,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -2944,6 +3076,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -3033,6 +3168,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3077,6 +3215,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3120,6 +3261,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3253,6 +3397,9 @@
           },
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3300,6 +3447,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3334,6 +3484,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3414,6 +3567,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -3466,6 +3622,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3512,6 +3671,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3549,6 +3711,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3593,6 +3758,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -3645,6 +3813,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -3680,6 +3851,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3770,6 +3944,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3804,6 +3981,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3848,6 +4028,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -3954,6 +4137,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4006,6 +4192,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4058,6 +4247,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4115,6 +4307,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4142,6 +4337,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4186,6 +4384,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4268,6 +4469,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4312,6 +4516,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4364,6 +4571,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4447,6 +4657,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4474,6 +4687,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4517,6 +4733,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4575,6 +4794,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4610,6 +4832,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4653,6 +4878,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4707,6 +4935,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -4741,6 +4972,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4787,6 +5021,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4830,6 +5067,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4873,6 +5113,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4919,6 +5162,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -4975,6 +5221,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5019,6 +5268,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -5090,6 +5342,9 @@
           },
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5170,6 +5425,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5197,6 +5455,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5253,6 +5514,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5296,6 +5560,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -5328,6 +5595,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5406,6 +5676,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -5444,6 +5717,143 @@
         },
         "tags": [
           "Invitations"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{id}/personal-access-tokens": {
+      "get": {
+        "operationId": "PersonalAccessTokenController_listTokens",
+        "summary": "🛡️ List a user's personal access tokens.",
+        "description": "Token secrets are shown once, when the token is created, and are never returned again.<br /><hr /><h3>🛡️ Requires Capabilities: <code>PersonalAccessTokens.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The request used a personal access token, and this endpoint requires an interactive session."
+          }
+        },
+        "tags": [
+          "Personal Access Tokens"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "PersonalAccessTokenController_createToken",
+        "summary": "🛡️ Create a personal access token for a user.",
+        "description": "The response carries the token secret. It is not stored and cannot be shown again.<br /><hr /><h3>🛡️ Requires Capabilities: <code>PersonalAccessTokens.Create</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePersonalAccessTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The expiry is not a valid ISO 8601 date."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The request used a personal access token, and this endpoint requires an interactive session."
+          }
+        },
+        "tags": [
+          "Personal Access Tokens"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{id}/personal-access-tokens/{tokenId}": {
+      "delete": {
+        "operationId": "PersonalAccessTokenController_revokeToken",
+        "summary": "🛡️ Revoke a personal access token.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>PersonalAccessTokens.Delete</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tokenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The request used a personal access token, and this endpoint requires an interactive session."
+          }
+        },
+        "tags": [
+          "Personal Access Tokens"
         ],
         "security": [
           {
@@ -5488,6 +5898,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -5517,6 +5930,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5596,6 +6012,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -5635,6 +6054,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5743,6 +6165,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5804,6 +6229,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5857,6 +6285,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5884,6 +6315,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5929,6 +6363,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -5974,6 +6411,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6019,6 +6459,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6053,6 +6496,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6097,6 +6543,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6155,6 +6604,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6207,6 +6659,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6241,6 +6696,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6288,6 +6746,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6325,6 +6786,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -6370,6 +6834,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -6415,6 +6882,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6452,6 +6922,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       },
@@ -6497,6 +6970,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6533,6 +7009,9 @@
         "security": [
           {
             "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
           }
         ]
       }
@@ -6561,6 +7040,12 @@
         "in": "query",
         "name": "token",
         "description": "Alternative to the Authorization header for contexts where custom headers cannot be set (e.g. browser native audio/video elements). Pass the local user JWT as the `token` query parameter. Use the Authorization header instead whenever possible."
+      },
+      "Personal Access Token": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "A personal access token, for clients that cannot hold an interactive session. Pass the whole secret, starting with `cardinal_pat_`, as the Authorization header. Most endpoints accept one; those that manage tokens themselves do not."
       }
     },
     "schemas": {
@@ -9083,6 +9568,21 @@
       "CreateInvitationDto": {
         "type": "object",
         "properties": {}
+      },
+      "CreatePersonalAccessTokenDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ]
       },
       "MovePlaybackQueueItemDto": {
         "type": "object",

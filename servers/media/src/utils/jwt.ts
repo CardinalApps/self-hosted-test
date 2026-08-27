@@ -65,6 +65,38 @@ export const getJWTFromQuery = (query): string | undefined | null => {
 }
 
 /**
+ * Personal access tokens are opaque secrets, not JWTs. The prefix is what tells
+ * the two apart on the wire, and it is also what lets a leaked token be
+ * recognised for what it is by secret scanners.
+ */
+export const PERSONAL_ACCESS_TOKEN_PREFIX = 'cardinal_pat_'
+
+export const isPersonalAccessToken = (value: unknown): boolean => {
+  return typeof value === 'string' && value.startsWith(PERSONAL_ACCESS_TOKEN_PREFIX)
+}
+
+/**
+ * Returns the personal access token given in the Authorization header, if the
+ * header carries one. Returns undefined for anything else, including JWTs, so
+ * the JWT path keeps them.
+ */
+export const getPersonalAccessTokenFromHeaders = (headers): string | undefined => {
+  const token = headers?.['authorization']?.split(' ')?.pop()
+
+  return isPersonalAccessToken(token) ? token : undefined
+}
+
+/**
+ * Returns the personal access token given as the `token` query parameter, or
+ * the deprecated `authorization` alias.
+ */
+export const getPersonalAccessTokenFromQuery = (query): string | undefined => {
+  const token = query?.['token'] ?? query?.['authorization']
+
+  return isPersonalAccessToken(token) ? token : undefined
+}
+
+/**
  * Returns the *unverified* token given in the CardinalTolkien header.
  */
 export const getCardinalTolkienFromHeaders = (headers): string | undefined | null => {

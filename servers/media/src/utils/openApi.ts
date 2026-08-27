@@ -37,5 +37,14 @@ export const setupOpenApiDoc = () => {
       },
       'Local User JWT (Query Parameter)',
     )
+    .addApiKey(
+      {
+        name: 'Authorization',
+        description: 'A personal access token, for clients that cannot hold an interactive session. Pass the whole secret, starting with `cardinal_pat_`, as the Authorization header. Most endpoints accept one; those that manage tokens themselves do not.',
+        type: 'apiKey',
+        in: 'header',
+      },
+      'Personal Access Token',
+    )
     .build()
 }

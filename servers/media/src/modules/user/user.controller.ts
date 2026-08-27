@@ -26,7 +26,7 @@ import { GetUserResponse } from './dtos/GetUserResponse.dto'
 import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 
-import { getJWTFromHeaders, getCardinalTolkienFromHeaders } from '../../utils/jwt'
+import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
 import { GetUsersDto } from './dtos/GetUsers.dto'
 import { UpdateUserService } from './update-user.service'
 
@@ -51,11 +51,8 @@ export class UserController {
     capabilities: ['CurrentUser.Read'],
     cloudUserHeader: true,
   })
-  async getCurrentUser(@Headers() headers): Promise<GetUserResponse> {
-    const localUserJWT = getJWTFromHeaders(headers)
+  async getCurrentUser(@CurrentUser() localUser: User, @Headers() headers): Promise<GetUserResponse> {
     const cloudUserJWT = getCardinalTolkienFromHeaders(headers)
-
-    const localUser = await this.userService.getUserByLocalJWT(localUserJWT)
 
     // It's an offline account
     if (!localUser?.cardinalId) {
@@ -64,10 +61,9 @@ export class UserController {
       }
     }
 
-    // TODO return a 400 if the cloud token is missing for a cloud user
-
-    // Database cache is sufficient
-    if (!await this.cloudUserService.localUserNeedsRefresh(localUser.userId)) {
+    // Database cache is sufficient. Requests that carry no cloud token (e.g.
+    // personal access tokens) can never refresh, so they always use the cache.
+    if (!cloudUserJWT || !await this.cloudUserService.localUserNeedsRefresh(localUser.userId)) {
       return {
         localUser: this.userService.cleanseUserObject(localUser),
         cardinalUser: localUser?.cachedCloudUser,

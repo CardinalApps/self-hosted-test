@@ -34,6 +34,7 @@ import { MusicHistoryModule } from '../music-history/music-history.module'
 import { RatingModule } from '../rating/rating.module'
 import { NotificationModule } from '../notification/notification.module'
 import { InvitationModule } from '../invitation/invitation.module'
+import { PersonalAccessTokenModule } from '../user/pat/personal-access-token.module'
 import { ClaimModule } from '../claim/claim.module'
 import { ConnectSDKModule } from '../remote-access/connect/connect-sdk.module'
 import { CorsModule } from '../cors/cors.module'
@@ -162,6 +163,7 @@ const resolvePostgresHost = () => {
     RatingModule,
     NotificationModule,
     InvitationModule,
+    PersonalAccessTokenModule,
     PlaybackQueueModule,
     PopularityModule,
     RecommendationModule,

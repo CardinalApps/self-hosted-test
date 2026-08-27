@@ -11,6 +11,7 @@ export const MediaServerAspects = [
   'AdminApp',
   'ServerSettings',
   'Users',
+  'PersonalAccessTokens',
   'Invitations',
   'RoleAssignments',
   'Indexing',
@@ -59,6 +60,10 @@ export const MediaServerCapabilities = [
   'Users.Create',
   'Users.Read',
   'Users.Update',
+
+  'PersonalAccessTokens.Create',
+  'PersonalAccessTokens.Read',
+  'PersonalAccessTokens.Delete',
 
   'Invitations.Create',
   'Invitations.Read',

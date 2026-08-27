@@ -3,8 +3,15 @@ import { NextFunction } from 'express'
 
 import { UserService } from '../modules/user/user.service'
 import { TokenService } from '../modules/auth/token.service'
+import { PersonalAccessTokenService } from '../modules/user/pat/personal-access-token.service'
+import { AUTH_METHOD, PAT_ERROR_CODE } from '../modules/user/pat/types'
 
-import { getJWTFromHeaders, getJWTFromQuery } from '../utils/jwt'
+import {
+  getJWTFromHeaders,
+  getJWTFromQuery,
+  getPersonalAccessTokenFromHeaders,
+  getPersonalAccessTokenFromQuery,
+} from '../utils/jwt'
 import { denyAuthUncacheable } from './auth-cache-headers'
 
 /**
@@ -25,9 +32,17 @@ export class AttachLocalUserToRequest implements NestMiddleware {
   constructor(
     private readonly userService: UserService,
     private readonly tokenService: TokenService,
+    private readonly personalAccessTokenService: PersonalAccessTokenService,
   ) {}
 
   async use(request, response, next: NextFunction): Promise<void> {
+    const personalAccessToken = getPersonalAccessTokenFromHeaders(request.headers)
+      ?? getPersonalAccessTokenFromQuery(request.query)
+
+    if (personalAccessToken) {
+      return await this.attachPersonalAccessTokenUser(personalAccessToken, request, response, next)
+    }
+
     const localUserJWT = getJWTFromHeaders(request.headers) ?? getJWTFromQuery(request.query)
 
     // The token is optional
@@ -60,6 +75,38 @@ export class AttachLocalUserToRequest implements NestMiddleware {
     }
 
     request.user = user
+
+    next()
+  }
+
+  /**
+   * Resolves a personal access token to its owner.
+   *
+   * Anything wrong with the token — unknown, revoked or expired — is a 401, not
+   * the 410 the JWT path uses. A headless client has no session to be logged out
+   * of, and the apps read 410 as an order to wipe local state.
+   */
+  private async attachPersonalAccessTokenUser(
+    secret: string,
+    request,
+    response,
+    next: NextFunction,
+  ): Promise<void> {
+    const token = await this.personalAccessTokenService.resolveActiveToken(secret)
+
+    if (!token?.user) {
+      denyAuthUncacheable(response)
+      throw new UnauthorizedException({
+        code: PAT_ERROR_CODE.PAT_INVALID,
+        message: 'The personal access token is not valid.',
+      })
+    }
+
+    request.user = token.user
+    request.authMethod = AUTH_METHOD.PERSONAL_ACCESS_TOKEN
+
+    // Bookkeeping only; the request does not wait on it and does not fail with it
+    Promise.resolve(this.personalAccessTokenService.touchLastUsed(token.tokenId)).catch(() => {})
 
     next()
   }

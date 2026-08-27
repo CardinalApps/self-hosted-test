@@ -41,6 +41,35 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+
+  .personal-access-token-history {
+    margin-top: 20px;
+
+    .pat-history-title {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-color-2);
+    }
+
+    .item-list-item-label {
+      span:last-of-type {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--text-color-2);
+      }
+    }
+  }
+
+  .revealed-personal-access-token {
+    margin-top: 20px;
+
+    input {
+      font-size: 13px;
+      letter-spacing: -0.2px;
+    }
+  }
 }
 
 .manage-invitations {

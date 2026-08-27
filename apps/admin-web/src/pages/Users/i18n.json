@@ -283,5 +283,101 @@
   },
   "create-user.submit.success": {
     "en": "New user created"
+  },
+  "users.pat.title": {
+    "en": "Personal Access Tokens"
+  },
+  "users.pat.notice": {
+    "en": "Personal access tokens let apps act on your behalf. Do not share them with untrusted apps."
+  },
+  "users.pat.label": {
+    "en": "Token name"
+  },
+  "users.pat.label.placeholder": {
+    "en": "Health check app"
+  },
+  "users.pat.expiration": {
+    "en": "Expires"
+  },
+  "users.pat.expiration.option.15m": {
+    "en": "15 minutes"
+  },
+  "users.pat.expiration.option.1h": {
+    "en": "1 hour"
+  },
+  "users.pat.expiration.option.6h": {
+    "en": "6 hours"
+  },
+  "users.pat.expiration.option.1d": {
+    "en": "1 day"
+  },
+  "users.pat.expiration.option.14d": {
+    "en": "14 days"
+  },
+  "users.pat.expiration.option.30d": {
+    "en": "30 days"
+  },
+  "users.pat.expiration.option.90d": {
+    "en": "90 days"
+  },
+  "users.pat.expiration.option.1y": {
+    "en": "1 year"
+  },
+  "users.pat.expiration.option.unlimited": {
+    "en": "Does not expire"
+  },
+  "users.pat.create": {
+    "en": "Create Token"
+  },
+  "users.pat.create.success": {
+    "en": "Token created"
+  },
+  "users.pat.secret.warning": {
+    "en": "Copy this token. You will not be able to retrieve it again after leaving here."
+  },
+  "users.pat.secret.label": {
+    "en": "New token"
+  },
+  "users.pat.secret.copy": {
+    "en": "Copy"
+  },
+  "users.pat.secret.copied": {
+    "en": "Token copied to the clipboard"
+  },
+  "users.pat.history.title": {
+    "en": "Existing tokens"
+  },
+  "users.pat.none": {
+    "en": "This user has no personal access tokens."
+  },
+  "users.pat.created-at": {
+    "en": "Created {date}"
+  },
+  "users.pat.expires-at": {
+    "en": "expires {date}"
+  },
+  "users.pat.expires.never": {
+    "en": "never expires"
+  },
+  "users.pat.expired": {
+    "en": "expired"
+  },
+  "users.pat.last-used": {
+    "en": "last used {ago}"
+  },
+  "users.pat.last-used.never": {
+    "en": "never used"
+  },
+  "users.pat.row.title": {
+    "en": "Token ID {id}. Copy copies the ID, not the secret."
+  },
+  "users.pat.revoke.title": {
+    "en": "Revoke this token?"
+  },
+  "users.pat.revoke.desc": {
+    "en": "Anything signing in with this token stops working immediately. This cannot be undone."
+  },
+  "users.pat.revoke.success": {
+    "en": "Token revoked"
   }
 }

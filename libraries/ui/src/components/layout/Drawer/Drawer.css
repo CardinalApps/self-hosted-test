@@ -133,6 +133,15 @@
       margin-bottom: 0;
     }
 
+    /* A card in a drawer must let popover content (like an open select) escape its bounds */
+    .card {
+      overflow: visible;
+
+      .card-content {
+        overflow: visible;
+      }
+    }
+
     .access-error {
       
       .error-information {
