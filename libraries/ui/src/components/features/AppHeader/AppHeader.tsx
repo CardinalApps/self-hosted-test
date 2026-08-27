@@ -23,6 +23,7 @@ import LibrarySwitcher from './componenets/LibrarySwitcher'
 import CloudStatusIcon from './componenets/CloudStatusIcon'
 import ActivityIcon from './componenets/ActivityIcon'
 import PlaybackSidebarIcon from './componenets/PlaybackSidebarIcon'
+import NotificationTicker from './componenets/NotificationTicker'
 import { layoutSelectors, SIDEBAR_MODE } from '../../../store/slices/layout'
 
 import i18n from './i18n'
@@ -125,6 +126,7 @@ const AppHeader = ({
         </section>
         <section className="middle-col">
           <div id="toolbar-portal" />
+          {!isMobile && <NotificationTicker />}
         </section>
         <section className="menu-col">
           <div className="major-badges">

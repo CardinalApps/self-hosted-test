@@ -1,0 +1,95 @@
+.notification-table {
+  --notification-drawer-row-height: 48px;
+  --notification-drawer-list-height: 60vh;
+  --notification-drawer-columns: 1fr 130px 80px;
+  --notification-drawer-cell-gap: 12px;
+
+  .notification-table-head {
+    padding: 0 8px 8px;
+    display: grid;
+    grid-template-columns: var(--notification-drawer-columns);
+    gap: var(--notification-drawer-cell-gap);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-color-2);
+    border-bottom: 1px solid var(--border-color-1);
+  }
+
+  .notification-table-scroller {
+    height: var(--notification-drawer-list-height);
+    overflow-y: auto;
+  }
+
+  .notification-table-rows {
+    position: relative;
+  }
+
+  .notification-row {
+    width: 100%;
+    padding: 0 8px;
+    display: grid;
+    grid-template-columns: var(--notification-drawer-columns);
+    gap: var(--notification-drawer-cell-gap);
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-color-1);
+    border-radius: 8px;
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    &:hover {
+      background-color: var(--bg-3);
+    }
+
+    .cell {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .text {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    /* The title identifies the row, so the body gives up its space first */
+    .title {
+      flex-shrink: 0;
+      font-weight: 500;
+    }
+
+    .body {
+      min-width: 0;
+      overflow: hidden;
+      font-weight: 400;
+      text-overflow: ellipsis;
+      color: var(--text-color-2);
+    }
+
+    .time {
+      font-size: 12px;
+      color: var(--text-color-2);
+    }
+
+    .state {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-color);
+    }
+
+    .state[data-read="true"] {
+      font-weight: 400;
+      color: var(--text-color-2);
+    }
+  }
+}
+
+.notification-table-empty {
+  font-size: 14px;
+  color: var(--text-color-2);
+}
