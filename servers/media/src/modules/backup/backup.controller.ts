@@ -21,7 +21,7 @@ import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
 import { Job } from '../job/job.entity'
 
 import { BackupConfig } from './entities/backup-config.entity'
-import { BackupService, BackupStatus, SetupResult } from './backup.service'
+import { BackupService, BackupStatus, ResetResult, SetupResult } from './backup.service'
 import { BackupsAuthError } from './backups-token-refresher'
 import { BackupsCloudError } from './backups-cloud.service'
 import { CreateBackupConfigDto } from './dtos/CreateBackupConfig.dto'
@@ -110,6 +110,22 @@ export class BackupController {
   async deleteBackupConfig(@Param('id') id: string): Promise<void> {
     try {
       return await this.backupService.deleteBackupConfig(id)
+    } catch (error) {
+      throw asHttpError(error)
+    }
+  }
+
+  @Post('/backups/:id/reset')
+  @StandardEndpoint({
+    summary: 'Reset a backup.',
+    description: 'Returns this server to never having had a backup. The backup service is asked to release the stored data first, and only once it agrees is the local configuration — the schedule, the sections and the key to an encrypted backup — deleted. A backup that has stored something answers with the date its data is scheduled to be removed; one that never finished a run is removed outright and answers with no date.',
+    capabilities: ['Backups.Delete'],
+    errors: CLOUD_ERRORS,
+  })
+  @ApiConflictResponse({ description: 'The backup service refused to release the stored data (a suspended account, for example).' })
+  async resetBackup(@Param('id') id: string): Promise<ResetResult> {
+    try {
+      return await this.backupService.resetBackup(id)
     } catch (error) {
       throw asHttpError(error)
     }

@@ -145,6 +145,18 @@ export type UpdateBackupConfigRequest = {
 }
 
 /*
+ * How the stored data goes when a backup is reset. `scheduled` is the ordinary answer and carries
+ * the date the backup service will drop the bytes; `immediate` is what a backup that never finished
+ * a run gets, where there was never anything stored to wait on.
+ */
+export type ResetOutcome = 'scheduled' | 'immediate'
+
+export type BackupResetResult = {
+  outcome: ResetOutcome,
+  deleteAt: string | null,
+}
+
+/*
  * `service_access_required`, `account_suspended` and `server_slots_exhausted` are the cloud IDP's,
  * reaching the browser as the Media Server's own 403. The rest are the backup service's refusal
  * reasons, arriving on the proxied routes in that service's shape. `cloud_unreachable` is this
@@ -339,6 +351,20 @@ export const cloudBackupsApi = baseMediaServerApi
         invalidatesTags: ['Backups.Config', 'Backups.Status', 'Backups.Snapshots'],
       }),
 
+      /* Puts the server back to never having had a backup. The Media Server releases the stored
+         data with the backup service before deleting anything locally, so a refusal here means
+         nothing was removed and the same call can simply be made again. */
+      resetBackupConfig: builder.mutation<BackupResetResult, string>({
+        query: (backupConfigId) => ({
+          url: `/backups/${backupConfigId}/reset`,
+          method: 'POST',
+        }),
+        /* Only the config list. The status and snapshot queries belong to the backup that was just
+           deleted — invalidating them refires them against an id that now 404s; they end with the
+           drawer instead. */
+        invalidatesTags: ['Backups.Config'],
+      }),
+
       getBackupSnapshots: builder.query<SnapshotPage, string>({
         query: (backupConfigId) => queryParams(`/backups/${backupConfigId}/snapshots`),
         providesTags: ['Backups.Snapshots'],
@@ -378,6 +404,7 @@ export const {
   useCreateBackupConfigMutation,
   useUpdateBackupConfigMutation,
   useDeleteBackupConfigMutation,
+  useResetBackupConfigMutation,
   useGetBackupSnapshotsQuery,
   useGetBackupStatusQuery,
   useBackUpNowMutation,

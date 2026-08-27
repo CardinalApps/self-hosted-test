@@ -4745,6 +4745,52 @@
         ]
       }
     },
+    "/api/v1/backups/{id}/reset": {
+      "post": {
+        "operationId": "BackupController_resetBackup",
+        "summary": "🛡️ Reset a backup.",
+        "description": "Returns this server to never having had a backup. The backup service is asked to release the stored data first, and only once it agrees is the local configuration — the schedule, the sections and the key to an encrypted backup — deleted. A backup that has stored something answers with the date its data is scheduled to be removed; one that never finished a run is removed outright and answers with no date.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Backups.Delete</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The cloud account has no approved access to backups, and the request has been queued (code <code>service_access_required</code>)."
+          },
+          "409": {
+            "description": "The backup service refused to release the stored data (a suspended account, for example)."
+          }
+        },
+        "tags": [
+          "Backups"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          }
+        ]
+      }
+    },
     "/api/v1/backups/{id}/status": {
       "get": {
         "operationId": "BackupController_getStatus",

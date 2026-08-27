@@ -47,7 +47,7 @@ const RESTORE_JOB_TYPE = 'cloud_restore'
 
 /* Only the section within the portal is written down here; the portal's origin is topology's, and
    arrives already resolved for this environment. */
-const PORTAL_BACKUPS_PATH = '/account/backups'
+export const PORTAL_BACKUPS_PATH = '/account/backups'
 
 /* The service pages its snapshots and the Media Server hands the page back untouched, so the order
    they arrive in is not this drawer's to trust. */

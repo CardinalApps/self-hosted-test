@@ -33,6 +33,7 @@ import sseFactoryResetMiddleware from './middleware/sseFactoryReset'
 import sseLatestEventMiddleware from './slices/mediaServer/middleware/sseLatestEvent'
 import sseWaveformReadyMiddleware from './slices/music/middleware/sseWaveformReady'
 import sseQueueExtendedMiddleware from './slices/music/middleware/sseQueueExtended'
+import sseBackupJobSettledMiddleware from './slices/jobs/middleware/sseBackupJobSettled'
 import shortcutPlaybackMiddleware from './middleware/shortcutPlayback'
 import logHTTPError from './middleware/logHTTPError'
 
@@ -126,6 +127,7 @@ const createStore = () => {
         sseLatestEventMiddleware.middleware,
         sseWaveformReadyMiddleware.middleware,
         sseQueueExtendedMiddleware.middleware,
+        sseBackupJobSettledMiddleware.middleware,
         shortcutPlaybackMiddleware.middleware,
         logHTTPError.middleware,
         baseMediaServerApi.middleware,

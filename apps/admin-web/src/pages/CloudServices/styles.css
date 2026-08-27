@@ -81,6 +81,42 @@
   }
 }
 
+.backup-status-drawer {
+  /* Three actions are one more than the drawer's width fits on a line, and the destructive one is
+     the right one to fall to its own row */
+  .drawer-subsection {
+    flex-wrap: wrap;
+  }
+
+  .reset-error {
+    margin-top: 12px;
+  }
+}
+
+/* The reset dialogue and the notice that follows it, both of which live in the modal layer rather
+   than inside the drawer they were opened from */
+.reset-warning {
+  p {
+    margin-bottom: 10px;
+    line-height: 1.5em;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.reset-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+
+  p {
+    line-height: 1.5em;
+  }
+}
+
 .configure-remote-access-drawer {
   .item-list-item-label {
     word-break: break-all;

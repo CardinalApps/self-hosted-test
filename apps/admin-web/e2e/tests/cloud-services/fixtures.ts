@@ -143,7 +143,12 @@ type StubOptions = {
   restore?: { httpStatus: number, body: unknown },
   // What POST /backups answers with. Defaults to the config it was asked to create.
   create?: { httpStatus: number, body: unknown },
+  // What POST /backups/:id/reset answers with. Defaults to a scheduled purge.
+  reset?: { httpStatus: number, body: unknown },
 }
+
+// The date the stubbed backup service schedules the stored data's removal for
+export const RESET_DELETE_AT = '2026-09-25T00:00:00.000Z'
 
 function json(route: Route, httpStatus: number, body: unknown): Promise<void> {
   return route.fulfill({
@@ -190,6 +195,10 @@ export async function stubBackups(page: Page, options: StubOptions = {}): Promis
   const snapshots = options.snapshots ?? SNAPSHOTS
   const restore = options.restore ?? { httpStatus: 201, body: job() }
   const create = options.create ?? { httpStatus: 201, body: config() }
+  const reset = options.reset ?? {
+    httpStatus: 201,
+    body: { outcome: 'scheduled', deleteAt: RESET_DELETE_AT },
+  }
 
   // One path, two verbs: the list the card reads and the set-up the drawer posts
   await page.route('**/api/v1/backups', (route) => route.request().method() === 'POST'
@@ -206,6 +215,47 @@ export async function stubBackups(page: Page, options: StubOptions = {}): Promis
   }))
 
   await page.route('**/api/v1/backups/*/restore', (route) => json(route, restore.httpStatus, restore.body))
+
+  await page.route('**/api/v1/backups/*/reset', (route) => json(route, reset.httpStatus, reset.body))
+}
+
+/*
+ * A reset that actually takes: the POST answers as armed, and from then on the server has no backup
+ * at all — which is what puts the card back to offering the creation flow. Registered after
+ * `stubBackups` so its list route is the one Playwright reaches first. Resolves with the array the
+ * reset requests land in.
+ */
+export async function trackReset(
+  page: Page,
+  answer: { httpStatus: number, body: unknown } = {
+    httpStatus: 201,
+    body: { outcome: 'scheduled', deleteAt: RESET_DELETE_AT },
+  },
+): Promise<string[]> {
+  const resets: string[] = []
+  let configs = [config()]
+
+  await page.route('**/api/v1/backups/*/reset', async (route) => {
+    resets.push(route.request().url())
+
+    // Only a reset the server accepted leaves it with nothing configured
+    if (answer.httpStatus < 400) {
+      configs = []
+    }
+
+    await json(route, answer.httpStatus, answer.body)
+  })
+
+  await page.route('**/api/v1/backups', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback()
+      return
+    }
+
+    await json(route, 200, configs)
+  })
+
+  return resets
 }
 
 /*

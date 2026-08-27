@@ -503,6 +503,45 @@
   "cb.resume-schedule": {
     "en": "Resume backups"
   },
+  "cb.reset": {
+    "en": "Reset"
+  },
+  "cb.reset.confirm.title": {
+    "en": "Reset Backup Schedule"
+  },
+  "cb.reset.confirm.local": {
+    "en": "Reset this server's backup schedule to create a new one."
+  },
+  "cb.reset.confirm.scheduled": {
+    "en": "Your backups will be kept on the cloud for another 30 days."
+  },
+  "cb.reset.confirm.encrypted": {
+    "en": "This backup is end-to-end encrypted, and resetting it deletes the key this server holds. Restoring the data still in the cloud will need the recovery kit you saved when you set the backup up. Without that kit the data cannot be read by anyone."
+  },
+  "cb.reset.confirm.immediate": {
+    "en": "This backup has never finished a run, so nothing has ever been stored in the cloud. Everything is removed straight away, with nothing kept and nothing to restore later."
+  },
+  "cb.reset.done.title": {
+    "en": "Backup reset"
+  },
+  "cb.reset.done.scheduled": {
+    "en": "The backup setup has been deleted from this server. The data still stored in the cloud is scheduled to be deleted on {date}, and you can delete it sooner from the Account Portal."
+  },
+  "cb.reset.done.portal": {
+    "en": "Open the Account Portal"
+  },
+  "cb.reset.done.close": {
+    "en": "Done"
+  },
+  "cb.reset.error.cloud_unreachable": {
+    "en": "Cardinal Cloud cannot be reached, so nothing was deleted. This backup is exactly as it was — try again in a moment."
+  },
+  "cb.reset.error.suspended": {
+    "en": "Secure Backups is suspended for this account, so the stored data could not be released. Nothing was deleted."
+  },
+  "cb.reset.error.unknown": {
+    "en": "This backup could not be reset, so nothing was deleted. Try again in a moment."
+  },
   "cb.error.account_suspended": {
     "en": "This Cardinal account is suspended, so no backup can be set up right now."
   },

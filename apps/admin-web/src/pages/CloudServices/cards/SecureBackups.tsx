@@ -246,7 +246,11 @@ function SecureBackups() {
     return scheduled ? i18n['cb.card.status.ready'][lang] : i18n['cb.card.status.no-schedule'][lang]
   }
 
-  const lastBackup = status?.lastSnapshotAt ?? status?.lastRunAt ?? config?.lastSnapshotAt ?? null
+  /* No backup means no run to report, whatever the status query still holds from the one that was
+     reset away — the row would otherwise date a backup this server no longer has. */
+  const lastBackup = config
+    ? status?.lastSnapshotAt ?? status?.lastRunAt ?? config.lastSnapshotAt ?? null
+    : null
 
   const unitLabel = (candidate: ScheduleUnit, count: number): string =>
     i18n[`cb.schedule.unit.${candidate}.${count === 1 ? 'one' : 'other'}`][lang]

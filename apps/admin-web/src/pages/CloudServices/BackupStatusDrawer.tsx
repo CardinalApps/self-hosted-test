@@ -1,9 +1,14 @@
+import { useState } from 'react'
 import { useSelector } from 'react-redux'
 
 import Card from '@cardinalapps/ui/src/components/layout/Card'
 import Drawer from '@cardinalapps/ui/src/components/layout/Drawer'
+import Modal from '@cardinalapps/ui/src/components/layout/Modal'
+import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import ToggleSwitch from '@cardinalapps/ui/src/components/forms/ToggleSwitch'
+import Alert from '@cardinalapps/ui/src/components/interaction/Alert'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
+import Confirm from '@cardinalapps/ui/src/components/interaction/Confirm'
 import List from '@cardinalapps/ui/src/components/interaction/List'
 import type { ListItem } from '@cardinalapps/ui/src/components/interaction/List/List'
 
@@ -14,20 +19,27 @@ import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import { formatDate } from '@cardinalapps/ui/src/lib/formatting/time'
 import { formatWithCommas } from '@cardinalapps/ui/src/lib/formatting/number'
+import { ACCOUNT_APP_HOST } from '@cardinalapps/ui/env'
 
 import {
+  parseBackupsError,
   useBackUpNowMutation,
   useGetBackupConfigQuery,
   useGetBackupSnapshotsQuery,
   useGetBackupStatusQuery,
+  useResetBackupConfigMutation,
   useUpdateBackupConfigMutation,
 } from '@cardinalapps/ui/src/store/apis/cloudBackups'
-import type { SnapshotView } from '@cardinalapps/ui/src/store/apis/cloudBackups'
+import type {
+  BackupResetResult,
+  SnapshotView,
+} from '@cardinalapps/ui/src/store/apis/cloudBackups'
 
 import { ENABLE_CLOUD_BACKUPS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups'
 import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_music'
 import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_photos'
 
+import { PORTAL_BACKUPS_PATH } from './RestoreSecureBackupsDrawer'
 import { formatBytes } from './backupSchedule'
 
 import i18n from './i18n.json'
@@ -72,6 +84,11 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
      the button that is waiting is the only one that says so. */
   const [setBackupEnabled, { isLoading: switchingSchedule }] = useUpdateBackupConfigMutation()
   const [backUpNow, { isLoading: queueing }] = useBackUpNowMutation()
+  const [resetBackup, { isLoading: resetting }] = useResetBackupConfigMutation()
+
+  const [confirmingReset, setConfirmingReset] = useState(false)
+  const [resetResult, setResetResult] = useState<BackupResetResult | null>(null)
+  const [resetError, setResetError] = useState<string | null>(null)
 
   /* Written to the settings slice because that is what the switches read, and mirrored onto the
      backup itself because the backup job reads the domains from there, not from settings. */
@@ -109,6 +126,68 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
       setBackupEnabled({ backupConfigId: config.backupConfigId, changes: { enabled: on } })
     }
   }
+
+  /* Nothing has ever been committed to the cloud, so a reset has no stored data to schedule the
+     removal of. The Media Server confirms it with the backup service either way; this only decides
+     which of the two warnings the dialogue opens with. */
+  const neverStored = !status?.lastSnapshotAt
+
+  const encrypted = !!config?.encrypted
+
+  const handleReset = async () => {
+    if (!config) {
+      return
+    }
+
+    setResetError(null)
+
+    const result = await resetBackup(config.backupConfigId)
+
+    setConfirmingReset(false)
+
+    if ('error' in result) {
+      const { code } = parseBackupsError(result.error)
+
+      /* Reset has its own wording for a refusal because the shared messages are written for setting
+         a backup up, and the one thing this failure has to say is that nothing was deleted. */
+      setResetError(
+        i18n[`cb.reset.error.${code}`]?.[lang]
+          ?? i18n[`cb.error.${code}`]?.[lang]
+          ?? i18n['cb.reset.error.unknown'][lang],
+      )
+      return
+    }
+
+    /* A scheduled purge names a date the admin has to see before this drawer goes away; an
+       immediate one has nothing left to report. */
+    if (result.data.outcome === 'scheduled' && result.data.deleteAt) {
+      setResetResult(result.data)
+      return
+    }
+
+    onClose()
+  }
+
+  const resetWarning = (
+    <div
+      className="reset-warning"
+      data-testid="secure-backups-reset-warning"
+      data-branch={neverStored ? 'immediate' : 'scheduled'}
+      data-encrypted={String(encrypted)}
+    >
+      <p data-testid="secure-backups-reset-local">{i18n['cb.reset.confirm.local'][lang]}</p>
+
+      {neverStored
+        ? <p data-testid="secure-backups-reset-immediate">{i18n['cb.reset.confirm.immediate'][lang]}</p>
+        : <p data-testid="secure-backups-reset-grace">{i18n['cb.reset.confirm.scheduled'][lang]}</p>}
+
+      {/* Only the data waiting out the grace period can still be restored, and only its own key
+          opens it — a backup with nothing stored has nothing left to need the kit for */}
+      {!neverStored && encrypted && (
+        <p data-testid="secure-backups-reset-kit">{i18n['cb.reset.confirm.encrypted'][lang]}</p>
+      )}
+    </div>
+  )
 
   const statusItems: ListItem[] = [
     {
@@ -180,7 +259,24 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
               >
                 {scheduled ? i18n['cb.disable-schedule'][lang] : i18n['cb.resume-schedule'][lang]}
               </Button>
+
+              {/* A run in flight is reading the configuration this would delete out from under it */}
+              <Button
+                type="button"
+                data-testid="secure-backups-reset"
+                color="danger"
+                disabled={!canUpdate || running || resetting}
+                onClick={() => setConfirmingReset(true)}
+              >
+                {i18n['cb.reset'][lang]}
+              </Button>
             </Drawer.Subsection>
+
+            {!!resetError && (
+              <div className="reset-error" data-testid="secure-backups-reset-error">
+                <Alert type="error" message={resetError} />
+              </div>
+            )}
           </Card>
         </Drawer.Section>
       )}
@@ -220,6 +316,54 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
           <List data-testid="secure-backups-photos-status" layout="compact" items={sectionRow(photosEnabled)} />
         </Card>
       </Drawer.Section>
+
+      {/* Typing the backup's name is the gate: the setup is deleted the moment this is confirmed,
+          and nothing here can put it back. */}
+      {confirmingReset && !!config && (
+        <Confirm
+          title={i18n['cb.reset.confirm.title'][lang]}
+          message={resetWarning}
+          mustEnterText={config.name}
+          loading={resetting}
+          confirmButtonIsDangerous={true}
+          onClose={(confirmed) => {
+            if (confirmed) {
+              handleReset()
+            } else {
+              setConfirmingReset(false)
+            }
+          }}
+        />
+      )}
+
+      {/* The date the cloud gave back, which is the one thing the admin cannot look up again from
+          here once this drawer is gone */}
+      {!!resetResult?.deleteAt && (
+        <Modal
+          header={<H3>{i18n['cb.reset.done.title'][lang]}</H3>}
+          onClose={onClose}
+          footer={
+            <Button type="button" data-testid="secure-backups-reset-done" onClick={onClose}>
+              {i18n['cb.reset.done.close'][lang]}
+            </Button>
+          }
+        >
+          <div className="reset-done">
+            <p data-testid="secure-backups-reset-scheduled" data-delete-at={resetResult.deleteAt}>
+              {i18n['cb.reset.done.scheduled'][lang].replace('{date}', formatDate(resetResult.deleteAt))}
+            </p>
+
+            <Button
+              href={`${ACCOUNT_APP_HOST}${PORTAL_BACKUPS_PATH}`}
+              target="_blank"
+              data-testid="secure-backups-reset-portal"
+              arrowText={true}
+            >
+              {i18n['cb.reset.done.portal'][lang]}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </Drawer>
   )
 }

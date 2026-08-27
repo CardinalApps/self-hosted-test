@@ -63,6 +63,22 @@ export type BackupStatus = {
   lastJob: BackupJobSummary | null,
 }
 
+/*
+ * How the stored data goes. `scheduled` is the ordinary answer — the backup service holds the bytes
+ * for a grace period and names the date it will drop them. `immediate` is what a backup that never
+ * finished a run gets: there is nothing stored to hold, so nothing to wait for.
+ */
+export type ResetOutcome = 'scheduled' | 'immediate'
+
+export type ResetResult = {
+  outcome: ResetOutcome,
+  // ISO 8601, and only for a scheduled removal — an immediate one has no date to report.
+  deleteAt: string | null,
+}
+
+// The backup service's word for "this backup never finished a run, so nothing was ever stored"
+const NEVER_COMPLETED = 'never_completed'
+
 export type BackupJobSummary = {
   jobId: string,
   type: JobType,
@@ -276,11 +292,31 @@ export class BackupService {
       }
     }
 
-    await this.backupConfigRepository.delete({ id: config.id })
+    await this.forgetLocally(config)
+  }
 
-    if (config.encrypted && !(await this.hasEncryptedConfig())) {
-      await this.databaseService.saveOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name, '')
-    }
+  /**
+   * Puts this server back to never having had a backup: the cloud is asked to let the stored data
+   * go, and only once it has agreed is the local configuration — the schedule, the sections and the
+   * key to an encrypted backup — dropped.
+   *
+   * The order is the safety property. The local row holds the only name this server has for the
+   * bytes in the cloud, so dropping it before the cloud has agreed would strand them: nothing left
+   * here could ask about them again. A refusal or an unreachable cloud therefore leaves everything
+   * exactly as it was and reports the failure, which is a reset the admin can simply retry.
+   */
+  async resetBackup(id: number | string): Promise<ResetResult> {
+    const config = await this.getBackupConfig(id)
+
+    const result = config.cloudBackupId
+      ? await this.releaseStoredData(config.cloudBackupId)
+      : { outcome: 'immediate' as ResetOutcome, deleteAt: null }
+
+    await this.forgetLocally(config)
+
+    Logger.log(`Reset the backup "${config.name}"`, 'Backups')
+
+    return result
   }
 
   /**
@@ -359,6 +395,57 @@ export class BackupService {
     }
 
     return job
+  }
+
+  /*
+   * Asks the backup service to let this backup's stored data go, and reports how it will happen.
+   * Anything other than an agreement throws, which is what keeps the caller from writing.
+   */
+  private async releaseStoredData(cloudBackupId: string): Promise<ResetResult> {
+    const response = await this.backupsCloudService.request(
+      `/backups/${cloudBackupId}/schedule-deletion`,
+      'POST',
+    )
+
+    const body = response.body as { deleteAt?: string, error?: string, message?: string } | null
+
+    if (response.status === 200) {
+      return { outcome: 'scheduled', deleteAt: body?.deleteAt ?? null }
+    }
+
+    /* Nothing was ever stored, so there is no grace period to serve and nothing for the account to
+       come back for — the registration is dropped outright instead. */
+    if (response.status === 409 && body?.error === NEVER_COMPLETED) {
+      const deleted = await this.backupsCloudService.request(`/backups/${cloudBackupId}`, 'DELETE')
+
+      // 404 is the service saying it is already gone, which is the state this is trying to reach.
+      if (deleted.status !== 200 && deleted.status !== 404) {
+        throw new BackupsCloudError(
+          `The backup service returned ${deleted.status} while deleting the backup`,
+          deleted.status,
+        )
+      }
+
+      return { outcome: 'immediate', deleteAt: null }
+    }
+
+    throw new BackupsCloudError(
+      body?.message || body?.error || `The backup service returned ${response.status} while scheduling the backup's deletion`,
+      response.status,
+      body?.error,
+    )
+  }
+
+  /*
+   * Drops everything this server holds about a backup. The key is blanked rather than deleted, and
+   * only once no encrypted backup is left to need it.
+   */
+  private async forgetLocally(config: BackupConfig): Promise<void> {
+    await this.backupConfigRepository.delete({ id: config.id })
+
+    if (config.encrypted && !(await this.hasEncryptedConfig())) {
+      await this.databaseService.saveOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name, '')
+    }
   }
 
   // Mints the backup credential and stores it, so the refresher can trade it for access tokens
