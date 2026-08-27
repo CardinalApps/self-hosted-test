@@ -7,6 +7,9 @@ const i18n: StringList = {
   "notification-ticker.open": {
     "en": "Open notifications",
   },
+  "notifications.mark-all-read": {
+    "en": "Mark all as read",
+  },
   "notifications.empty": {
     "en": "Nothing here yet.",
   },

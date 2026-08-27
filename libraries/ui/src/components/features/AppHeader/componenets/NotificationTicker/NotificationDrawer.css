@@ -1,3 +1,9 @@
+.notification-drawer-actions {
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .notification-table {
   --notification-drawer-row-height: 48px;
   --notification-drawer-list-height: 60vh;
