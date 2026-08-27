@@ -14,7 +14,7 @@ import { BaseEntity } from '../../entities/base.entity'
 import { User } from '../user/user.entity'
 import { Library } from '../library/library.entity'
 import { PlaybackQueueItem } from './playback-queue-item.entity'
-import { DynamicQueueType, QueueSeedMediaType, QueueType } from './dtos/CreatePlaybackQueue'
+import { DynamicQueueType, QueueSeedMediaType, QueueType } from './dtos/CreatePlaybackQueue.dto'
 
 @Entity()
 export class PlaybackQueue extends BaseEntity {

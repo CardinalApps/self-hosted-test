@@ -3,7 +3,7 @@ import { InvitationType } from '../invitation.entity'
 
 export class CreateInvitationDto {
   @IsString()
-  @IsIn(['link', 'user'] satisfies InvitationType[])
+  @IsIn(Object.values(InvitationType))
   type: InvitationType
 
   @IsString()

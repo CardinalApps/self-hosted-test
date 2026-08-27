@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 
 import { PlaybackQueue } from '../playback-queue.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 import { MusicTrack } from '../../music-track/music-track.entity'
 
 import { DynamicQueue } from './types'
@@ -27,7 +27,7 @@ const SELF_SEED_POOL_SIZE = 10
  */
 @Injectable()
 export class HouseMixQueue implements DynamicQueue {
-  readonly dynamicType: DynamicQueueType = 'house_mix'
+  readonly dynamicType: DynamicQueueType = DynamicQueueType.HOUSE_MIX
   readonly requiresSeed = false
 
   constructor(private readonly trackSelection: TrackSelection) {}

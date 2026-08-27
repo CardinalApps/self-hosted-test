@@ -3,6 +3,12 @@ export enum RunType {
   FULL = 'full',
 }
 
+export enum StateChangeAction {
+  PAUSE = 'pause',
+  RESUME = 'resume',
+  STOP = 'stop',
+}
+
 export enum RunStates {
   NOT_STARTED = 'not_started',
   STARTED = 'started',

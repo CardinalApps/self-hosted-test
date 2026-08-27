@@ -2,9 +2,24 @@ import { IsArray, IsIn, IsOptional, IsString } from 'class-validator'
 import { Library } from '../../library/library.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
 
-export type QueueType = 'static' | 'dynamic'
-export type DynamicQueueType = 'true_shuffle' | 'house_mix' | 'encore' | 'undertow' | 'fresh_music' | 'fresh_release'
-export type QueueSeedMediaType = 'music_release' | 'music_artist'
+export enum QueueType {
+  STATIC = 'static',
+  DYNAMIC = 'dynamic',
+}
+
+export enum DynamicQueueType {
+  TRUE_SHUFFLE = 'true_shuffle',
+  HOUSE_MIX = 'house_mix',
+  ENCORE = 'encore',
+  UNDERTOW = 'undertow',
+  FRESH_MUSIC = 'fresh_music',
+  FRESH_RELEASE = 'fresh_release',
+}
+
+export enum QueueSeedMediaType {
+  MUSIC_RELEASE = 'music_release',
+  MUSIC_ARTIST = 'music_artist',
+}
 
 export class CreatePlaybackQueueDto {
   @IsString()

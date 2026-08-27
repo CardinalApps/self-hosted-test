@@ -3,7 +3,7 @@ import { IsString, IsOptional, IsIn } from 'class-validator'
 
 import { Pagination } from '../../../dtos/pagination.dto'
 import { toString } from '../../../utils/transformers'
-import { QueueType } from './CreatePlaybackQueue'
+import { QueueType } from './CreatePlaybackQueue.dto'
 
 enum AllowedMusicTracksOrderBy {
   'createdAt' = 'createdAt',

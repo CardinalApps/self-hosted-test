@@ -7357,7 +7357,12 @@
         "type": "object",
         "properties": {
           "action": {
-            "type": "object"
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "stop"
+            ]
           }
         },
         "required": [
@@ -7876,13 +7881,29 @@
             "$ref": "#/components/schemas/User"
           },
           "type": {
-            "type": "object"
+            "enum": [
+              "static",
+              "dynamic"
+            ],
+            "type": "string"
           },
           "dynamicType": {
-            "type": "object"
+            "enum": [
+              "true_shuffle",
+              "house_mix",
+              "encore",
+              "undertow",
+              "fresh_music",
+              "fresh_release"
+            ],
+            "type": "string"
           },
           "seedMediaType": {
-            "type": "object"
+            "enum": [
+              "music_release",
+              "music_artist"
+            ],
+            "type": "string"
           },
           "seedMediaId": {
             "type": "string"
@@ -9536,7 +9557,11 @@
             "type": "string"
           },
           "type": {
-            "type": "object"
+            "enum": [
+              "link",
+              "user"
+            ],
+            "type": "string"
           },
           "id": {
             "type": "number"
@@ -9597,7 +9622,51 @@
       },
       "CreatePlaybackQueueDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "static",
+              "dynamic"
+            ]
+          },
+          "dynamicType": {
+            "type": "string",
+            "enum": [
+              "true_shuffle",
+              "house_mix",
+              "encore",
+              "undertow",
+              "fresh_music",
+              "fresh_release"
+            ]
+          },
+          "seedMediaType": {
+            "type": "string",
+            "enum": [
+              "music_release",
+              "music_artist"
+            ]
+          },
+          "seedMediaId": {
+            "type": "string"
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "staticItems": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "type"
+        ]
       },
       "ExtendPlaybackQueueDto": {
         "type": "object",

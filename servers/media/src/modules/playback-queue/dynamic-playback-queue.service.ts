@@ -10,7 +10,7 @@ import { MusicRelease } from '../music-release/music-release.entity'
 import { MusicArtist } from '../music-artist/music-artist.entity'
 import { PlaybackQueueItem } from './playback-queue-item.entity'
 import { PlaybackQueueEvents } from './events'
-import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue'
+import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue.dto'
 import { DynamicQueueRegistry } from './dynamic-queues/dynamic-queue.registry'
 
 /*

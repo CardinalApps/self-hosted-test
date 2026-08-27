@@ -23,7 +23,7 @@ import { GetPlaybackQueueDto } from './dtos/GetPlaybackQueue.dto'
 import { QueryPlaybackQueuesDto } from './dtos/QueryPlaybackQueue.dto'
 
 import { EventService } from '../event/event.service'
-import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue'
+import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue.dto'
 import { DeletePlaybackQueueDto } from './dtos/DeletePlaybackQueueDto'
 import { User } from '../user/user.entity'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 
 import { PlaybackQueue } from '../playback-queue.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 
 import { DynamicQueue } from './types'
 import { TrackSelection } from './track-selection.service'
@@ -15,7 +15,7 @@ const INIT_BUFFER = 25
  */
 @Injectable()
 export class EncoreQueue implements DynamicQueue {
-  readonly dynamicType: DynamicQueueType = 'encore'
+  readonly dynamicType: DynamicQueueType = DynamicQueueType.ENCORE
   readonly requiresSeed = true
 
   constructor(private readonly trackSelection: TrackSelection) {}

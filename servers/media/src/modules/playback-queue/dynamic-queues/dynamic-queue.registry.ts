@@ -1,6 +1,6 @@
 import { Provider } from '@nestjs/common'
 
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 
 import { DynamicQueue } from './types'
 import { TrueShuffleQueue } from './true-shuffle-queue.service'

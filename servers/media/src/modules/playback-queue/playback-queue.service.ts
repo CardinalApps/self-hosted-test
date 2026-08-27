@@ -8,7 +8,7 @@ import { EventService } from '../event/event.service'
 import { User } from '../user/user.entity'
 
 import { QueryPlaybackQueuesDto } from './dtos/QueryPlaybackQueue.dto'
-import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue'
+import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue.dto'
 import { LibraryService } from '../library/library.service'
 import { DynamicPlayback } from './dynamic-playback-queue.service'
 import { StaticPlayback } from './static-playback-queue.service'

@@ -8,7 +8,7 @@ import { MusicTrack } from '../music-track/music-track.entity'
 import { MusicHistory } from '../music-history/music-history.entity'
 import { Rating, RatingMediaType } from '../rating/rating.entity'
 import { User } from '../user/user.entity'
-import { DynamicQueueType } from '../playback-queue/dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../playback-queue/dtos/CreatePlaybackQueue.dto'
 
 import { MusicSpotlightEntry } from './music-spotlight-entry.entity'
 
@@ -30,21 +30,21 @@ const FAVORITED_DAYS = 60
 /* The queue the spotlight's play button should start. Reasons about neglect lead into Undertow
    (least-played first); reasons about affection lead into House Mix (most-played first). */
 const ARTIST_REASON_QUEUE_TYPES: Record<MusicSpotlightReasonKind, DynamicQueueType> = {
-  heavy_rotation: 'house_mix',
-  favorited_track: 'house_mix',
-  rediscover: 'undertow',
-  unplayed: 'undertow',
-  library_pick: 'house_mix',
+  heavy_rotation: DynamicQueueType.HOUSE_MIX,
+  favorited_track: DynamicQueueType.HOUSE_MIX,
+  rediscover: DynamicQueueType.UNDERTOW,
+  unplayed: DynamicQueueType.UNDERTOW,
+  library_pick: DynamicQueueType.HOUSE_MIX,
 }
 
 /* A release can't be Undertowed, so neglect leads into an Encore instead: the way to meet a
    release you've never heard, or haven't heard in months, is to play it front to back. */
 const RELEASE_REASON_QUEUE_TYPES: Record<MusicSpotlightReasonKind, DynamicQueueType> = {
-  heavy_rotation: 'house_mix',
-  favorited_track: 'house_mix',
-  rediscover: 'encore',
-  unplayed: 'encore',
-  library_pick: 'encore',
+  heavy_rotation: DynamicQueueType.HOUSE_MIX,
+  favorited_track: DynamicQueueType.HOUSE_MIX,
+  rediscover: DynamicQueueType.ENCORE,
+  unplayed: DynamicQueueType.ENCORE,
+  library_pick: DynamicQueueType.ENCORE,
 }
 
 /* What counts as a signal, per scope. Tracks are played far more often than whole artists or
