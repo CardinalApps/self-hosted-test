@@ -8,6 +8,7 @@ import { differenceInDays, isValid } from 'date-fns'
 import * as ms from 'ms'
 import * as semver from 'semver'
 import { v4 as uuid } from 'uuid'
+import { MediaServerRoleNames } from '@cardinalapps/access-control/dist/cjs'
 
 import { DatabaseService } from '../database/database.service'
 import { UserService } from '../user/user.service'
@@ -16,6 +17,9 @@ import { SettingsService } from '../settings/settings.service'
 import { IndexingService } from '../indexing/indexing.service'
 import { JobService } from '../job/job.service'
 import { EventService } from '../event/event.service'
+import { RBACService } from '../rbac/rbac.service'
+import { NotificationService } from '../notification/notification.service'
+import { NotificationType } from '../notification/types'
 
 import { User } from '../user/user.entity'
 import { RoleAssignment } from '../rbac/role-assignment.entity'
@@ -47,6 +51,9 @@ import { ReleaseChannels } from '../../utils/releaseChannels'
 // TODO make this a user configurable option
 const AUTO_CHECK_FOR_UPDATES_FREQUENCY = ms('4 hours')
 
+// Only the people who can install an update are told that one is waiting
+const UPDATE_NOTIFICATION_ROLES: MediaServerRoleNames[] = ['owner', 'administrator']
+
 @Injectable()
 export class AppService {
   constructor(
@@ -59,6 +66,8 @@ export class AppService {
     private indexingService: IndexingService,
     private jobService: JobService,
     private eventService: EventService,
+    private rbacService: RBACService,
+    private notificationService: NotificationService,
   ) {}
 
   /**
@@ -465,9 +474,48 @@ export class AppService {
 
     if (updateIsAvailable) {
       age.daysBehindLatestVersion = differenceInDays(new Date(), new Date(latest.releasedAt))
+      await this.notifyAboutUpdate(age)
     }
 
     return age
+  }
+
+  /**
+   * Tells the people who can install an update that one is waiting.
+   *
+   * The version is the dedup key, so each of them hears about a given release
+   * exactly once no matter how often the check runs, and dismissing it sticks.
+   * A notification that cannot be written must not fail the check itself, which
+   * answers the request that triggered it.
+   */
+  private async notifyAboutUpdate(age: MediaServerAge): Promise<void> {
+    const recipients = new Map<number, User>()
+
+    for (const role of UPDATE_NOTIFICATION_ROLES) {
+      const assignments = await this.rbacService.getRoleAssignments(role) ?? []
+
+      for (const assignment of assignments) {
+        if (assignment?.user) {
+          recipients.set(assignment.user.id, assignment.user)
+        }
+      }
+    }
+
+    for (const recipient of recipients.values()) {
+      try {
+        await this.notificationService.notify(recipient, NotificationType.UPDATE_AVAILABLE, {
+          dedupKey: age.latestVersion,
+          params: {
+            version: age.latestVersion,
+            releasedAt: age.latestVersionReleasedAt,
+            daysBehind: age.daysBehindLatestVersion,
+            channel: age.releaseChannel,
+          },
+        })
+      } catch (error) {
+        Logger.error(error, 'App')
+      }
+    }
   }
 
   /**
