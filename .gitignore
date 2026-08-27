@@ -4,6 +4,9 @@ node_modules
 
 .env
 
+# Local development data kept on disk by dev-only services.
+.dev-data/
+
 coverage
 out
 dist
