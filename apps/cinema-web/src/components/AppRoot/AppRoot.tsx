@@ -23,11 +23,23 @@ import i18n from './i18n.json'
 import '@cardinalapps/ui/public/styles/global.css'
 import '../../styles/app.css'
 
+type AppRootProps = {
+  // Where this build is mounted. '/' for the Cardinal-hosted build, the app's own path when the Media Server serves it.
+  basePath?: string,
+  cardinalAppId?: string,
+  // Where first-time setup lives. Only the Cardinal-hosted build has to be told, because its own origin is not the server.
+  adminUrl?: string,
+}
+
 /**
  * The app root component is the very top of this Cardinal app. It handles setting
  * up the AppBase.
  */
-function AppRoot() {
+function AppRoot({
+  basePath = '/cinema',
+  cardinalAppId = CARDINAL_PUBLIC_APP_ID,
+  adminUrl,
+}: AppRootProps = {}) {
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -35,7 +47,7 @@ function AppRoot() {
     <AppBase
       app={CardinalApp.CINEMA}
       id="cardinal-cinema"
-      basePath="/cinema"
+      basePath={basePath}
       router={{
         Router,
         Routes,
@@ -47,9 +59,9 @@ function AppRoot() {
         useParams,
         useLocation,
       }}
-      cardinalAppId={CARDINAL_PUBLIC_APP_ID}
-      ssoButton={<CardinalCinemaSSOButton />}
-      onMediaServerRequiresFirstTimeSetup={() => window.location.href = window.location.origin + '/admin'}
+      cardinalAppId={cardinalAppId}
+      ssoButton={<CardinalCinemaSSOButton appId={cardinalAppId} />}
+      onMediaServerRequiresFirstTimeSetup={() => window.location.href = adminUrl ?? window.location.origin + '/admin'}
       topLevelContextMenuItems={[
         {
           groupName: i18n['app.context-menu-group-name']['en'],

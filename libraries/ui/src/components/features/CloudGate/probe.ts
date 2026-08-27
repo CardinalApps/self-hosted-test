@@ -1,0 +1,59 @@
+// The Media Server endpoint that answers without a token, the same one the dial walk probes.
+export const INSTANCE_PROBE_PATH = '/api/v1/instance'
+
+/* The relay answers for the server it fronts, so a refusal on the way through is the relay's, not
+   the Media Server's, and the user can only act on it by knowing which it was. */
+export const RELAY_QUOTA_EXHAUSTED_STATUS = 402
+export const RELAY_SESSION_LIMIT_STATUS = 429
+
+export type ProbeFailureReason = 'relay-quota' | 'relay-limit' | 'unreachable'
+
+export type MediaServerInstance = {
+  instanceId?: string,
+  serverName?: string,
+  version?: string,
+}
+
+/* Deliberately one shape rather than a discriminated union: this package compiles without
+   strictNullChecks, where narrowing on a boolean discriminant does not happen. */
+export type ProbeOutcome = {
+  ok: boolean,
+  instance?: MediaServerInstance,
+  reason?: ProbeFailureReason,
+}
+
+export const classifyProbeStatus = (status: number): ProbeFailureReason | null => {
+  if (status === RELAY_QUOTA_EXHAUSTED_STATUS) return 'relay-quota'
+  if (status === RELAY_SESSION_LIMIT_STATUS) return 'relay-limit'
+  return status >= 200 && status < 300 ? null : 'unreachable'
+}
+
+/*
+ * Confirms the resolved connection actually carries traffic before the app commits to it. The dial
+ * walk already proved any direct candidate, but a relay URL is handed over untested and is where
+ * metering refusals surface — so this runs on both paths and the caller gets one answer either way.
+ */
+export const probeMediaServerOrigin = async (
+  origin: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ProbeOutcome> => {
+  let response: Response
+
+  try {
+    response = await fetchImpl(`${origin}${INSTANCE_PROBE_PATH}`)
+  } catch {
+    return { ok: false, reason: 'unreachable' }
+  }
+
+  const failure = classifyProbeStatus(response.status)
+
+  if (failure) {
+    return { ok: false, reason: failure }
+  }
+
+  try {
+    return { ok: true, instance: await response.json() as MediaServerInstance }
+  } catch {
+    return { ok: true, instance: {} }
+  }
+}

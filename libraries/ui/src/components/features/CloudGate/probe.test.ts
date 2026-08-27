@@ -1,0 +1,72 @@
+import { describe, it, expect, vi } from 'vitest'
+
+import { classifyProbeStatus, probeMediaServerOrigin, INSTANCE_PROBE_PATH } from './probe'
+
+const respond = (status: number, body?: unknown) => ({
+  status,
+  json: async () => {
+    if (body === undefined) throw new Error('no body')
+    return body
+  },
+}) as unknown as Response
+
+describe('classifyProbeStatus', () => {
+  it('passes a 2xx', () => {
+    expect(classifyProbeStatus(200)).toBeNull()
+    expect(classifyProbeStatus(204)).toBeNull()
+  })
+
+  it('names the relay refusals apart from an unreachable server', () => {
+    expect(classifyProbeStatus(402)).toBe('relay-quota')
+    expect(classifyProbeStatus(429)).toBe('relay-limit')
+    expect(classifyProbeStatus(503)).toBe('unreachable')
+    expect(classifyProbeStatus(401)).toBe('unreachable')
+    expect(classifyProbeStatus(404)).toBe('unreachable')
+  })
+})
+
+describe('probeMediaServerOrigin', () => {
+  it('probes the public instance endpoint on the given base URL', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(200, { instanceId: 'abc' }))
+
+    await probeMediaServerOrigin('https://relay.test/relay/abc', fetchImpl as unknown as typeof fetch)
+
+    expect(fetchImpl).toHaveBeenCalledWith(`https://relay.test/relay/abc${INSTANCE_PROBE_PATH}`)
+  })
+
+  it('returns the instance body on success', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(200, { instanceId: 'abc', serverName: 'Basement' }))
+
+    const outcome = await probeMediaServerOrigin('https://server.test', fetchImpl as unknown as typeof fetch)
+
+    expect(outcome).toEqual({ ok: true, instance: { instanceId: 'abc', serverName: 'Basement' } })
+  })
+
+  it('still succeeds when the body is not JSON', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(200))
+
+    expect(await probeMediaServerOrigin('https://server.test', fetchImpl as unknown as typeof fetch))
+      .toEqual({ ok: true, instance: {} })
+  })
+
+  it('reports a relay quota refusal', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(402, { error: 'quota_exceeded' }))
+
+    expect(await probeMediaServerOrigin('https://relay.test', fetchImpl as unknown as typeof fetch))
+      .toEqual({ ok: false, reason: 'relay-quota' })
+  })
+
+  it('reports a relay session limit', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(429, { error: 'too_many_concurrent_sessions' }))
+
+    expect(await probeMediaServerOrigin('https://relay.test', fetchImpl as unknown as typeof fetch))
+      .toEqual({ ok: false, reason: 'relay-limit' })
+  })
+
+  it('treats a network failure as unreachable', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+
+    expect(await probeMediaServerOrigin('https://server.test', fetchImpl as unknown as typeof fetch))
+      .toEqual({ ok: false, reason: 'unreachable' })
+  })
+})

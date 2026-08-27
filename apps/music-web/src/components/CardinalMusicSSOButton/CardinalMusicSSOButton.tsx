@@ -10,12 +10,14 @@ import * as routes from '../../routes'
 import { CARDINAL_PUBLIC_APP_ID } from '../../env'
 
 type LoginWithCardinalProps = {
+  appId?: string,
   automaticallyLogin?: boolean,
   saveJWTInLocalStorage?: boolean,
   onSSOSuccess?: (JWT: string, exchangeToken?: string) => void,
 }
 
 export default function CardinalMusicSSOButton({
+  appId = CARDINAL_PUBLIC_APP_ID,
   automaticallyLogin = true,
   saveJWTInLocalStorage = true,
   onSSOSuccess,
@@ -46,7 +48,7 @@ export default function CardinalMusicSSOButton({
   return (
     <>
       <SSOLogin
-        appId={CARDINAL_PUBLIC_APP_ID}
+        appId={appId}
         instanceId={instanceData?.instanceId}
         serverName={instanceData?.serverName}
         saveJWTInLocalStorage={saveJWTInLocalStorage}

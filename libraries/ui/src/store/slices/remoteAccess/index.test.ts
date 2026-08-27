@@ -61,4 +61,37 @@ describe('remoteAccess slice', () => {
     expect(state.a.status).toBe('direct')
     expect(state.b.status).toBe('negotiating')
   })
+
+  it('records where the dial walk landed and adopts its kind as the status', () => {
+    let state = reducer(initialState, remoteAccessActions.connectionResolved({ instanceId: INSTANCE, plan: directPlan }))
+    state = reducer(state, remoteAccessActions.connectionWalked({
+      instanceId: INSTANCE,
+      resolved: { kind: 'relay', origin: 'https://relay.test/relay/x', attemptedAt: 1000 },
+    }))
+
+    expect(state[INSTANCE].status).toBe('relay')
+    expect(state[INSTANCE].resolved).toEqual({ kind: 'relay', origin: 'https://relay.test/relay/x', attemptedAt: 1000 })
+    expect(state[INSTANCE].plan).toEqual(directPlan)
+  })
+
+  it('ignores a walk for an instance with no negotiation on file', () => {
+    const state = reducer(initialState, remoteAccessActions.connectionWalked({
+      instanceId: INSTANCE,
+      resolved: { kind: 'offline', attemptedAt: 1000 },
+    }))
+
+    expect(state[INSTANCE]).toBeUndefined()
+  })
+
+  it('drops a stale walk when the instance is re-negotiated', () => {
+    let state = reducer(initialState, remoteAccessActions.connectionResolved({ instanceId: INSTANCE, plan: directPlan }))
+    state = reducer(state, remoteAccessActions.connectionWalked({
+      instanceId: INSTANCE,
+      resolved: { kind: 'relay', origin: 'https://relay.test/relay/x', attemptedAt: 1000 },
+    }))
+    state = reducer(state, remoteAccessActions.connectionResolved({ instanceId: INSTANCE, plan: directPlan }))
+
+    expect(state[INSTANCE].resolved).toBeUndefined()
+    expect(state[INSTANCE].status).toBe('direct')
+  })
 })
