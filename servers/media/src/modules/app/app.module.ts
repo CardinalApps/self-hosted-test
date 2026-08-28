@@ -46,6 +46,7 @@ import { PortMapperModule } from '../remote-access/port-mapper/port-mapper.modul
 import { PlaybackQueueModule } from '../playback-queue/playback-queue.module'
 import { PopularityModule } from '../popularity/popularity.module'
 import { RecommendationModule } from '../recommendation/recommendation.module'
+import { TelemetryModule } from '../telemetry/telemetry.module'
 import { TranscodingModule } from '../transcoding/transcoding.module'
 import { WaveformModule } from '../waveform/waveform.module'
 
@@ -167,6 +168,7 @@ const resolvePostgresHost = () => {
     PlaybackQueueModule,
     PopularityModule,
     RecommendationModule,
+    TelemetryModule,
     ClaimModule,
     PortMapperModule,
     ConnectSDKModule,

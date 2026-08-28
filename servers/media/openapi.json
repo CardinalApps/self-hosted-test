@@ -6466,6 +6466,43 @@
         ]
       }
     },
+    "/api/v1/telemetry": {
+      "post": {
+        "operationId": "TelemetryController_ingest",
+        "summary": "Submit telemetry events.",
+        "description": "Accepted and forwarded only while the server-wide telemetry setting is on, otherwise discarded. Always answers 202.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestTelemetryEventsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The events were accepted for forwarding."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          }
+        },
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/port-mapper/status": {
       "get": {
         "operationId": "PortMapperController_getStatus",
@@ -9685,6 +9722,38 @@
             }
           }
         }
+      },
+      "TelemetryEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Dot namespaced event identifier, eg. `page_view`."
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Enumerated values describing the event. Anything free-form is dropped."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "IngestTelemetryEventsDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryEventDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
       },
       "PortMapperStatusResponse": {
         "type": "object",

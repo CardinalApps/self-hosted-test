@@ -109,6 +109,15 @@ export function isContainerEnv(): boolean {
 }
 
 /**
+ * Checks whether this process is a packaged single-file binary. yao-pkg sets
+ * `process.pkg` on the snapshot filesystem it boots from; a regular Node.js
+ * process never has it.
+ */
+export function isPackagedBinary(): boolean {
+  return !!(process as NodeJS.Process & { pkg?: unknown })?.pkg
+}
+
+/**
  * Returns the name of the current environment. A container running in another
  * env will still resolve to the `container` env.
  */

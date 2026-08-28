@@ -8,6 +8,7 @@ export const telemetryFactory: SettingsFieldFactory = (app: SupportedCardinalApp
   label: i18n?.['settings.telemetry.label']?.[lang],
   type: 'toggle',
   storage: 'media_server',
-  defaultValue: true,
+  // Telemetry is opt-in: an install that never completes the setup wizard stays off
+  defaultValue: false,
   description: i18n?.['settings.telemetry.desc']?.[lang],
 })

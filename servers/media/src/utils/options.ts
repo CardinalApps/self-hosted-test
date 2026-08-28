@@ -50,6 +50,12 @@ export const OPTIONS = {
     name: 'instance_id',
     default: undefined,
   },
+  // The UTC day (YYYY-MM-DD) the telemetry census was last attempted, so a
+  // restart cannot turn one census a day into one per boot
+  TELEMETRY_CENSUS_SENT_ON: <Option>{
+    name: 'telemetry_census_sent_on',
+    default: undefined,
+  },
   CLAIMED_AT: <Option>{
     name: 'claimed_at',
     default: undefined,
