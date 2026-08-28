@@ -33,3 +33,7 @@ servers/media/public/music
 servers/media/public/photos
 
 .DS_Store
+
+# Effort ledgers and overnight handoffs stay local; design docs are committed
+.claude/plans/*/LEDGER.md
+.claude/plans/*/MORNING.md
