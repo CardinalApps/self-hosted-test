@@ -487,6 +487,172 @@ describe('DELETE /api/v1/backups/:id', () => {
   })
 })
 
+describe('POST /api/v1/backups/:id/reset', () => {
+  const DELETE_AT = '2026-09-25T00:00:00.000Z'
+
+  /*
+   * Reset makes two different calls to the backup service, so this answers them apart rather than
+   * through the one standing answer the rest of the file shares.
+   */
+  function armReset(
+    scheduleDeletion: { status: number, body: unknown },
+    outrightDelete: { status: number, body: unknown } = { status: 200, body: {} },
+  ): void {
+    fetchSpy.mockImplementation(async (url: unknown, init: Record<string, unknown> = {}) => {
+      const method = String(init.method)
+
+      if (method === 'POST' && String(url).endsWith('/backups')) {
+        return { status: 201, json: async () => ({ backupId: 'cloud-backup-1' }) } as unknown as Response
+      }
+
+      if (String(url).endsWith('/schedule-deletion')) {
+        return {
+          status: scheduleDeletion.status,
+          json: async () => scheduleDeletion.body,
+        } as unknown as Response
+      }
+
+      if (method === 'DELETE') {
+        return {
+          status: outrightDelete.status,
+          json: async () => outrightDelete.body,
+        } as unknown as Response
+      }
+
+      return { status: cloudAnswer.status, json: async () => cloudAnswer.body } as unknown as Response
+    })
+  }
+
+  it('asks the backup service to schedule the purge and reports the date', async () => {
+    const config = await createConfig()
+    armReset({ status: 200, body: { deleteAt: DELETE_AT } })
+
+    const res = await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(201)
+
+    expect(res.body).toEqual({ outcome: 'scheduled', deleteAt: DELETE_AT })
+  })
+
+  it('leaves the server with no backup configured at all', async () => {
+    const config = await createConfig({ sectionMusic: true, libraryIds: ['lib-a'] })
+    armReset({ status: 200, body: { deleteAt: DELETE_AT } })
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(201)
+
+    expect(await backupConfigRepository.count()).toBe(0)
+
+    // Which is what puts the Admin app's card back to offering the creation flow
+    const list = await request(testApp.app.getHttpServer())
+      .get('/api/v1/backups')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    expect(list.body).toEqual([])
+  })
+
+  it('drops the key to an encrypted backup along with it', async () => {
+    const config = await createConfig({ encrypted: true, passphrase: 'correct horse battery staple' })
+    armReset({ status: 200, body: { deleteAt: DELETE_AT } })
+
+    expect(await databaseService.getOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name)).toBeTruthy()
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(201)
+
+    expect(await databaseService.getOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name)).toBeFalsy()
+  })
+
+  /* The local row is the only name this server has for the stored bytes, so it outlives any failure
+     to have them released — otherwise a network blip would strand them for good. */
+  it('keeps everything when the backup service refuses', async () => {
+    const config = await createConfig()
+    armReset({ status: 500, body: { error: 'internal_error' } })
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(502)
+
+    expect(await backupConfigRepository.count()).toBe(1)
+  })
+
+  it('keeps the key to an encrypted backup when the reset fails', async () => {
+    const config = await createConfig({ encrypted: true, passphrase: 'correct horse battery staple' })
+    armReset({ status: 500, body: { error: 'internal_error' } })
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(502)
+
+    expect(await databaseService.getOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name)).toBeTruthy()
+
+    await databaseService.saveOption(OPTIONS.BACKUP_DATA_ROOT_KEY.name, '')
+  })
+
+  it('removes a backup that never stored anything outright', async () => {
+    const config = await createConfig()
+    armReset({ status: 409, body: { error: 'never_completed' } })
+
+    const res = await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(201)
+
+    expect(res.body).toEqual({ outcome: 'immediate', deleteAt: null })
+    expect(await backupConfigRepository.count()).toBe(0)
+  })
+
+  it('keeps the backup when the outright removal fails', async () => {
+    const config = await createConfig()
+    armReset({ status: 409, body: { error: 'never_completed' } }, { status: 500, body: { error: 'internal_error' } })
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(502)
+
+    expect(await backupConfigRepository.count()).toBe(1)
+  })
+
+  it('passes a refusal that is not the never-stored one straight through', async () => {
+    const config = await createConfig()
+    armReset({ status: 409, body: { error: 'suspended' } })
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(409)
+
+    expect(await backupConfigRepository.count()).toBe(1)
+  })
+
+  it('returns 404 for an unknown backup', () => {
+    return request(testApp.app.getHttpServer())
+      .post('/api/v1/backups/00000000-0000-4000-8000-000000000000/reset')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(404)
+  })
+
+  it('returns 403 without the capability', async () => {
+    const config = await createConfig()
+
+    await request(testApp.app.getHttpServer())
+      .post(`/api/v1/backups/${config.backupConfigId}/reset`)
+      .set('Authorization', `Bearer ${limitedToken}`)
+      .expect(403)
+
+    expect(await backupConfigRepository.count()).toBe(1)
+  })
+})
+
 describe('GET /api/v1/backups/:id/snapshots', () => {
   it('passes the service\'s answer through', async () => {
     const config = await createConfig()
