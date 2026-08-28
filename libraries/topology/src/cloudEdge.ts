@@ -23,8 +23,8 @@ export enum CloudService {
   BACKUPS = "backups",
   BEV = "bev",
   CMS = "cms",
-  FEEDBACK = "feedback",
   HELP = "help",
+  INTAKE = "intake",
   POPULARITY = "popularity",
   REMOTE_ACCESS = "remote-access",
   STATUS = "status",
@@ -62,12 +62,12 @@ export const CloudEdge = {
       prod: 'https://backups.cardinalcloud.io',
     },
   },
-  feedback: {
+  intake: {
     provider: InfrastructureProvider.AZURE,
-    name: 'Feedback',
+    name: 'Intake',
     entry: {
       dev: 'http://localhost:4024',
-      prod: 'https://feedback.cardinalcloud.io',
+      prod: 'https://intake.cardinalcloud.io',
     },
   },
   popularity: {

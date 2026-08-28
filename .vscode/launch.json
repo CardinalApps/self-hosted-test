@@ -26,8 +26,8 @@
       "type": "node-terminal"
     },
     {
-      "name": "Feedback Server",
-      "command": "cd ./servers/feedback && pnpm dev",
+      "name": "Intake Server",
+      "command": "cd ./servers/intake && pnpm dev",
       "request": "launch",
       "type": "node-terminal"
     },

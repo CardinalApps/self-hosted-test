@@ -1,23 +1,23 @@
 import { HTTPMethod, MixedAppEnv, getCloudServiceURL, CloudService, Endpoint } from '../../cloudEdge'
 import { getBearerToken } from '../../bearerToken'
 
-type FetchFeedbackAPIOptions = {
+type FetchIntakeAPIOptions = {
   headers?: HeadersInit,
   body?: Record<string, unknown>,
   // Attaches the logged-in cloud user's token, as supplied by the registered bearer token provider
   accessToken?: boolean,
 }
 
-const defaultOptions: FetchFeedbackAPIOptions = {
+const defaultOptions: FetchIntakeAPIOptions = {
   headers: {},
   body: {},
 }
 
-export async function fetchFeedbackAPI<T>(
+export async function fetchIntakeAPI<T>(
   endpoint: Endpoint,
   method: HTTPMethod = 'GET',
   env: MixedAppEnv,
-  options?: FetchFeedbackAPIOptions,
+  options?: FetchIntakeAPIOptions,
 ): Promise<T> {
   options = { ...defaultOptions, ...options }
 
@@ -40,7 +40,7 @@ export async function fetchFeedbackAPI<T>(
     }
   }
 
-  const url = getCloudServiceURL(env, CloudService.FEEDBACK)
+  const url = getCloudServiceURL(env, CloudService.INTAKE)
 
   return new Promise((resolve, reject) => {
     fetch(`${url}${endpoint}`, {
