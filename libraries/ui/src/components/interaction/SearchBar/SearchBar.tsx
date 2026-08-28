@@ -3,6 +3,7 @@ import type { KeyboardEvent, PropsWithChildren } from 'react'
 import clsx from 'clsx'
 
 import Icon from '../../typography/Icon'
+import { captureFeature, TelemetryFeature } from '../../../lib/telemetry'
 
 import './SearchBar.css'
 
@@ -37,6 +38,7 @@ const SearchBar = ({
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault()
+      captureFeature(TelemetryFeature.SEARCH)
       onSubmit?.(e.currentTarget.value)
     }
   }

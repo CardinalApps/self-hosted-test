@@ -3,6 +3,8 @@ import type { PropsWithChildren } from 'react'
 
 import ContextMenu from './ContextMenu'
 
+import { captureFeature, TelemetryFeature } from '../../../lib/telemetry'
+
 type ContextMenuRightClickSurfaceProps = {
   className?: string,
   disabled?: boolean,
@@ -83,6 +85,7 @@ const ContextMenuRightClickSurface = ({
         setPosY(e.y)
         setMenuItems(menuItems)
         setShowMenu(true)
+        captureFeature(TelemetryFeature.CONTEXT_MENU_OPENED)
         document.addEventListener('mousedown', clickOutsideToCloseHandler)
       }
     }

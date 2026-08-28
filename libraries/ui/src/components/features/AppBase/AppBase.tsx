@@ -51,6 +51,7 @@ import useHowler from '../../../hooks/useHowler'
 import useAppliedTheme from '../../../hooks/useAppliedTheme'
 import useCanLogIntoApp from '../../../hooks/useCanLogIntoApp'
 import useKeyboardShortcuts from '../../../hooks/useKeyboardShortcuts'
+import useTelemetry from '../../../hooks/useTelemetry'
 
 import { getJWT, isJwtExpired, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
@@ -119,6 +120,7 @@ function AppBase({
   const dispatch = useAppDispatch()
   const [tokenReady, setTokenReady] = useState(false)
   const { navigate, location } = router
+  useTelemetry(app, location?.pathname)
   const appRef = useRef(null)
   const sidebarMode = useSelector(layoutSelectors.sidebarMode)
   const mobileNavIsOpen = useSelector(layoutSelectors.mobileNavIsOpen)
