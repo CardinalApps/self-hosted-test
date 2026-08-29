@@ -133,7 +133,7 @@ describe('Backups capabilities', () => {
     }
   })
 
-  // Backups are a server-administration surface, so only the roles holding `*.*` reach them
+  // Backups are a server-administration surface, so only the administrative roles reach them
   test.each([
     'media_apps_user',
     'music_user',
@@ -141,5 +141,26 @@ describe('Backups capabilities', () => {
     'newcomer',
   ])('Not granted to the %s role', (role) => {
     expect(hasCapability('Backups.Read', MediaServerRoles[role].capabilities)).toEqual(false)
+  })
+})
+
+describe('Invitation management is reserved for the server owner', () => {
+  const OWNER_ONLY_CAPABILITIES = [
+    'Invitations.Create',
+    'Invitations.Update',
+    'Invitations.Delete',
+  ]
+
+  const withheldFrom = (role) => MediaServerCapabilities.filter(
+    (capability) => !hasCapability(capability, MediaServerRoles[role].capabilities),
+  )
+
+  test('The owner holds every capability in the master list', () => {
+    expect(withheldFrom('owner')).toEqual([])
+  })
+
+  test('The administrator holds every capability in the master list except managing invitations', () => {
+    expect(withheldFrom('administrator')).toEqual(OWNER_ONLY_CAPABILITIES)
+    expect(hasCapability('Invitations.Read', MediaServerRoles.administrator.capabilities)).toEqual(true)
   })
 })

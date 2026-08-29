@@ -139,6 +139,13 @@ export const OPTIONS = {
     name: 'backup_data_root_key',
     default: undefined,
   },
+  // Long-lived credential for this server's cloud invitations, minted the first
+  // time an invitation is created and held separately from the Remote Access and
+  // backup credentials so each can be revoked without touching the others
+  INVITATIONS_SERVER_TOKEN: <Option>{
+    name: 'invitations_server_token',
+    default: undefined,
+  },
   // UPnP/NAT-PMP automatic port mapping. Opt-in via the Admin app; only works
   // with host networking
   PORT_MAPPING_ENABLED: <Option>{

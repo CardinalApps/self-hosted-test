@@ -4,6 +4,8 @@ import { getMediaServerRole, hasCapability, MediaServerCapability, MediaServerRo
 import { UserService } from '../../user/user.service'
 import { CloudUserService, CloudUserLookupError } from '../../user/cloud-user.service'
 import { SeatsService } from '../../user/seats.service'
+import { SettingsService } from '../../settings/settings.service'
+import { CLOUD_INVITATION_CODE, CloudInvitationError, CloudInvitationService } from '../../invitation/cloud-invitation.service'
 
 import { LoginResponse } from '../dtos/LoginResponse.dto'
 import { TokenService } from '../token.service'
@@ -22,6 +24,8 @@ export class CardinalSSOStrategy {
     private readonly seatsService: SeatsService,
     private readonly cloudUserService: CloudUserService,
     private readonly tokenService: TokenService,
+    private readonly settingsService: SettingsService,
+    private readonly cloudInvitationService: CloudInvitationService,
   ) {}
 
   /**
@@ -80,28 +84,68 @@ export class CardinalSSOStrategy {
      *    - We have >=1 seated users in the database.
      *    - At least 1 seat is available.
      * 
-     * If this server requires users to be invited to join, validate the invitation.
+     * Joining is what the server setting governs, and an invitation held by
+     * Cardinal's cloud is what grants it. The role comes from the invitation.
      */
-    // TODO set this to true once invitations are ready
-    const requiresInvitation = false
-    let allowToJoin = false
-
-    if (requiresInvitation) {
-      // TODO add cloud invitations
-      allowToJoin = false
-      throw new Error('An invitation is required to join this server.')
-    } else {
-      allowToJoin = true
+    if (await this.settingsService.get(CardinalApp.ADMIN, 'cloud_accounts_can_join') === false) {
+      throw new Error('User login denied, this server is not accepting new Cardinal accounts.')
     }
+
+    const role = await this.claimInvitation(cloudUser?.userId as string)
 
     /**
      * Grant the user a seat by creating a local account for them.
      */
-    if (allowToJoin) {
-      return await this.handleNewCardinalUser(cardinalSSOToken, app)
-    } else {
-      throw new Error('User login failed.')
+    return await this.handleNewCardinalUser(cardinalSSOToken, app, role)
+  }
+
+  /*
+   * Burns this user's invitation and returns the role it grants. A role the cloud names but this
+   * server does not offer, or offers only to itself, ends the login: silently substituting one
+   * would hand somebody a level of access nobody chose for them.
+   */
+  private async claimInvitation(cloudUserId: string): Promise<MediaServerRoleName> {
+    let claimed: { role: string }
+
+    try {
+      claimed = await this.cloudInvitationService.claim(cloudUserId)
+    } catch (error) {
+      throw this.invitationRefusal(error)
     }
+
+    const role = getMediaServerRole(claimed?.role as MediaServerRoleName)
+
+    if (!role?.assignable) {
+      throw new Error('User login denied, the invitation grants a role this server does not offer.')
+    }
+
+    return role.name as MediaServerRoleName
+  }
+
+  /*
+   * Turns a refused claim into this server's own refusal. An unreachable cloud cannot vouch for
+   * anyone, so it denies entry rather than granting it, but it says so in the coded way an outage
+   * is said everywhere else so the client does not read it as a rejected account.
+   */
+  private invitationRefusal(error: unknown): Error {
+    if (error instanceof CloudInvitationError && !error.cloudAnswered) {
+      Logger.warn(`Could not reach the cloud to claim an invitation: ${error.message}`, 'Auth')
+
+      return new ServiceUnavailableException({
+        code: AUTH_ERROR_CODE.CLOUD_UNAVAILABLE,
+        message: 'The Cardinal cloud could not be reached.',
+      })
+    }
+
+    if (error instanceof CloudInvitationError) {
+      if (error.code === CLOUD_INVITATION_CODE.NO_VALID_INVITATION || error.status === 404) {
+        return new Error('An invitation is required to join this server.')
+      }
+    }
+
+    Logger.error(`An invitation could not be claimed: ${error}`, 'Auth')
+
+    return new Error('User login denied, the invitation could not be claimed.')
   }
 
   /*
@@ -150,11 +194,11 @@ export class CardinalSSOStrategy {
    * When a new Cardinal user is logging in for the first time, create a local
    * user for them.
    */
-  private async handleNewCardinalUser(cardinalSSOToken, app: CardinalApp): Promise<LoginResponse> {
+  private async handleNewCardinalUser(cardinalSSOToken, app: CardinalApp, role: MediaServerRoleName): Promise<LoginResponse> {
     const newUser = await this.userService.createUser({
       dto: {
         cardinalJWT: cardinalSSOToken,
-        role: 'newcomer',
+        role,
       },
     })
 

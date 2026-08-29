@@ -203,6 +203,18 @@ const ALL_CINEMA_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> 
 ]
 
 /**
+ * Managing invitations is reserved for the server owner. Every other role may at most read them,
+ * so administrators get the master list minus those actions rather than a wildcard.
+ */
+const OWNER_ONLY_CAPABILITIES: MediaServerCapability[] = [
+  'Invitations.Create',
+  'Invitations.Update',
+  'Invitations.Delete',
+]
+const ALL_CAPABILITIES_EXCEPT_OWNER_ONLY: CapabilityAssignments<MediaServerCapability> =
+  MediaServerCapabilities.filter((capability) => !OWNER_ONLY_CAPABILITIES.includes(capability))
+
+/**
  * Master list of all roles and their capabilities.
  */
 export const MediaServerRoles: Record<`${MediaServerRoleName}`, Role<MediaServerCapabilityAssignment>> = {
@@ -221,7 +233,7 @@ export const MediaServerRoles: Record<`${MediaServerRoleName}`, Role<MediaServer
     maxUsers: null,
     name: MediaServerRoleName.ADMINISTRATIOR,
     capabilities: [
-      '*.*',
+      ...ALL_CAPABILITIES_EXCEPT_OWNER_ONLY,
     ],
   },
   [MediaServerRoleName.MEDIA_APPS_USER]: {

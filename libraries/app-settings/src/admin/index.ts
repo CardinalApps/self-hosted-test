@@ -10,6 +10,7 @@ import { ENABLE_REMOTE_ACCESS_UPNP_SLUG, enableRemoteAccessUpnpFactory } from '.
 import { ENABLE_CLOUD_BACKUPS_SLUG, enableCloudBackupsFactory } from './enable_cloud_backups'
 import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG, enableCloudBackupsMusicFactory } from './enable_cloud_backups_music'
 import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG, enableCloudBackupsPhotosFactory } from './enable_cloud_backups_photos'
+import { CLOUD_ACCOUNTS_CAN_JOIN_SLUG, cloudAccountsCanJoinFactory } from './cloud_accounts_can_join'
 
 export const adminFields = {
   [SERVER_NAME_SLUG]: serverNameFactory,
@@ -24,4 +25,5 @@ export const adminFields = {
   [ENABLE_CLOUD_BACKUPS_SLUG]: enableCloudBackupsFactory,
   [ENABLE_CLOUD_BACKUPS_MUSIC_SLUG]: enableCloudBackupsMusicFactory,
   [ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG]: enableCloudBackupsPhotosFactory,
+  [CLOUD_ACCOUNTS_CAN_JOIN_SLUG]: cloudAccountsCanJoinFactory,
 }

@@ -66,12 +66,6 @@ describe('openapi.json enum fidelity', () => {
     })
   })
 
-  describe('Invitation', () => {
-    it('emits type as a string enum', () => {
-      expect(schemas.Invitation.properties.type).toMatchObject({ type: 'string', enum: ['link', 'user'] })
-    })
-  })
-
   /*
     The spec is generated from these enums, so a value renamed in TypeScript would rewrite the
     spec and both sides would agree while every stored row and existing client broke. Pinning

@@ -1,30 +1,14 @@
 import { Transform } from 'class-transformer'
-import { IsString, IsOptional, IsIn, IsBoolean } from 'class-validator'
+import { IsIn, IsOptional, IsString } from 'class-validator'
 
-import { Pagination } from '../../../dtos/pagination.dto'
-import { InvitationType } from '../invitation.entity'
-import { toBoolean, toString } from '../../../utils/transformers'
+import { toString } from '../../../utils/transformers'
 
-enum AllowedMusicTracksOrderBy {
-  'createdAt' = 'createdAt',
-}
+export const INVITATION_STATUSES = ['active', 'bound', 'claimed', 'expired', 'revoked'] as const
 
-class InvitationPagination extends Pagination {
-  @Transform(({ value }) => String(value))
-  @IsOptional()
-  @IsString()
-  @IsIn(Object.values(AllowedMusicTracksOrderBy))
-  sort?: AllowedMusicTracksOrderBy = AllowedMusicTracksOrderBy.createdAt
-}
-
-export class QueryInvitationDto extends InvitationPagination {
+export class QueryInvitationDto {
   @Transform(toString)
   @IsOptional()
   @IsString()
-  type?: InvitationType
-
-  @Transform(toBoolean)
-  @IsOptional()
-  @IsBoolean()
-  isExpired?: boolean
+  @IsIn(INVITATION_STATUSES)
+  status?: typeof INVITATION_STATUSES[number]
 }

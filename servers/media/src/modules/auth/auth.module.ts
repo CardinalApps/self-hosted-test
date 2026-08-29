@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
 
 import { DatabaseModule } from '../database/database.module'
+import { InvitationModule } from '../invitation/invitation.module'
 import { SettingsModule } from '../settings/settings.module'
 import { UserModule } from '../user/user.module'
 
@@ -19,6 +20,7 @@ import { LocalAuthStrategy } from './strategies/local.service'
       secret: getSigningSecret(),
     }),
     DatabaseModule,
+    InvitationModule,
     SettingsModule,
     UserModule,
   ],

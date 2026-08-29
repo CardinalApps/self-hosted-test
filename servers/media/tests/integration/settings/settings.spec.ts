@@ -426,6 +426,17 @@ describe('default values — admin settings', () => {
     expect(res.body.settings.enable_half_ratings).toBe(defaults.admin.enable_half_ratings)
   })
 
+  it('cloud_accounts_can_join exists in admin and defaults to on', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get('/api/v1/settings/admin')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    expect(res.body.settings).toHaveProperty('cloud_accounts_can_join')
+    expect(res.body.settings.cloud_accounts_can_join).toBe(true)
+    expect(defaults.admin.cloud_accounts_can_join).toBe(true)
+  })
+
   it('inactive_session_timeout exists in admin with default value', async () => {
     const res = await request(testApp.app.getHttpServer())
       .get('/api/v1/settings/admin')
@@ -578,6 +589,29 @@ describe('updating individual settings', () => {
       .expect(200)
 
     expect(res.body.updated.some((r: { name: string }) => r.name === 'inactive_session_timeout')).toBe(true)
+  })
+
+  it('can update cloud_accounts_can_join', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .patch('/api/v1/settings')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ app: 'admin', settings: { cloud_accounts_can_join: false } })
+      .expect(200)
+
+    expect(res.body.updated.some((r: { name: string }) => r.name === 'cloud_accounts_can_join')).toBe(true)
+
+    const read = await request(testApp.app.getHttpServer())
+      .get('/api/v1/settings/admin')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    expect(read.body.settings.cloud_accounts_can_join).toBe(false)
+
+    await request(testApp.app.getHttpServer())
+      .patch('/api/v1/settings')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ app: 'admin', settings: { cloud_accounts_can_join: true } })
+      .expect(200)
   })
 
   // Photos-only settings

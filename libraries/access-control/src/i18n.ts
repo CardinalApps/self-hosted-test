@@ -29,7 +29,7 @@ export const ACi18n: StringList = {
   },
   "role.administrator.description": {
     "en": `
-      <p>The Administrator role is a powerful role with the same capabilities as the Owner role, but it can be assigned to multiple users, and does not trigger any Cardinal Cloud side effects.</p>
+      <p>The Administrator role is a powerful role with nearly all of the Owner role's capabilities, but it can be assigned to multiple users, and does not trigger any Cardinal Cloud side effects. Managing invitations is reserved for the Owner; Administrators can only view them.</p>
       <p>It is automatically assigned to the Guest Account, allowing users to access all of their server's features without needing to create a Cardinal account. It cannot be revoked from the Guest Account.</p>
     `,
   },

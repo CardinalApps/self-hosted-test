@@ -657,6 +657,189 @@
         ]
       }
     },
+    "/api/v1/invitations/{id}": {
+      "get": {
+        "operationId": "InvitationController_getInvitation",
+        "summary": "🛡️ Get data about an invitation.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Invitations"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "InvitationController_deleteInvitation",
+        "summary": "🛡️ Revoke an invitation.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Delete</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Invitations"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/invitations": {
+      "get": {
+        "operationId": "InvitationController_queryInvitations",
+        "summary": "🛡️ Query invitations.",
+        "description": "Returns every invitation this server has, newest first, including the spent and expired ones. Filter with <code>status</code>.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "bound",
+                "claimed",
+                "expired",
+                "revoked"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Invitations"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "InvitationController_createInvitation",
+        "summary": "🛡️ Create a new invitation.",
+        "description": "Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; This server holds no invitations credential yet and the caller is not its owner."
+          }
+        },
+        "tags": [
+          "Invitations"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/settings/{app}": {
       "get": {
         "operationId": "SettingsController_getAppSettings",
@@ -5521,213 +5704,6 @@
         ]
       }
     },
-    "/api/v1/invitations/{id}": {
-      "get": {
-        "operationId": "InvitationController_getInvitation",
-        "summary": "🛡️ Get data about an invitation.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Invitation"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Invitations"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "InvitationController_deleteInvitation",
-        "summary": "🛡️ Delete a new invitation.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Delete</code></h3>",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "boolean"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Invitations"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/invitations": {
-      "get": {
-        "operationId": "InvitationController_queryInvitations",
-        "summary": "🛡️ Query invitations.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
-        "parameters": [
-          {
-            "name": "isExpired",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "createdAt",
-              "enum": [
-                "createdAt"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "take",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 12,
-              "type": "number"
-            }
-          },
-          {
-            "name": "skip",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 0,
-              "type": "number"
-            }
-          },
-          {
-            "name": "order",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "ASC",
-                "DESC"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Invitations"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      },
-      "post": {
-        "operationId": "InvitationController_createInvitation",
-        "summary": "🛡️ Create a new invitation.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateInvitationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Invitation"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Invitations"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
     "/api/v1/users/{id}/personal-access-tokens": {
       "get": {
         "operationId": "PersonalAccessTokenController_listTokens",
@@ -7168,6 +7144,28 @@
         "required": [
           "JWT",
           "user"
+        ]
+      },
+      "CreateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "administrator",
+              "media_apps_user",
+              "music_user",
+              "photos_user",
+              "cinema_user",
+              "newcomer"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
         ]
       },
       "GetAppSettingsResponse": {
@@ -9570,66 +9568,6 @@
           "updatedAt",
           "deletedAt"
         ]
-      },
-      "Invitation": {
-        "type": "object",
-        "properties": {
-          "invitationId": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "createdBy": {
-            "$ref": "#/components/schemas/User"
-          },
-          "invitee": {
-            "type": "string"
-          },
-          "cloudLink": {
-            "type": "string"
-          },
-          "userFriendlyCode": {
-            "type": "string"
-          },
-          "type": {
-            "enum": [
-              "link",
-              "user"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "type": "number"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "deletedAt": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "invitationId",
-          "createdBy",
-          "cloudLink",
-          "type",
-          "id",
-          "createdAt",
-          "updatedAt",
-          "deletedAt"
-        ]
-      },
-      "CreateInvitationDto": {
-        "type": "object",
-        "properties": {}
       },
       "CreatePersonalAccessTokenDto": {
         "type": "object",

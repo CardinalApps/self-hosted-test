@@ -233,6 +233,12 @@ export default {
   "settings.enable-cloud-backups-music.desc": {
     "en": "Include this server's music libraries in Secure Backups.",
   },
+  "settings.cloud-accounts-can-join.label": {
+    "en": "Let Cardinal accounts join this server",
+  },
+  "settings.cloud-accounts-can-join.desc": {
+    "en": "People with a Cardinal account can join this server with an invitation. Turning this off means nobody new can join, and existing members are unaffected.",
+  },
   "settings.enable-cloud-backups-photos.label": {
     "en": "Back up photo libraries",
   },
