@@ -40,6 +40,7 @@ type SSOLoginProps = {
   label?: string,
   ssoUrl?: string,
   serverName?: string,
+  invitationCode?: string,
   style?: CSSProperties,
 }
 
@@ -56,6 +57,7 @@ const SSOLogin = ({
   label = 'Sign in with Cardinal Cloud',
   ssoUrl = ACCOUNT_APP_HOST,
   serverName = '(Not set)',
+  invitationCode,
   style,
 }: PropsWithChildren<SSOLoginProps>) => {
   const dispatch = useAppDispatch()
@@ -149,6 +151,7 @@ const SSOLogin = ({
           nonce,
           instanceId,
           serverName: serverName,
+          invitationCode,
         },
       })
         .then(resolve)

@@ -1,4 +1,5 @@
 import SSOLogin from '@cardinalapps/ui/src/components/interaction/SSOLogin'
+import { pendingInvitationCode, clearPendingInvitationCode } from '@cardinalapps/ui/src/lib/auth/invitationPickup'
 
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import mediaServerLogin from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/login'
@@ -52,7 +53,11 @@ export default function CardinalAdminSSOButton({
         instanceId={instanceData?.instanceId}
         serverName={overrideServerName || instanceData?.serverName}
         saveJWTInLocalStorage={saveJWTInLocalStorage}
-        onSSOSuccess={onSSOSuccess ? onSSOSuccess : handleSSOSuccess}
+        invitationCode={pendingInvitationCode()}
+        onSSOSuccess={(JWT, exchangeToken) => {
+          clearPendingInvitationCode()
+          ;(onSSOSuccess ?? handleSSOSuccess)(JWT, exchangeToken)
+        }}
       />
     </>
   )
