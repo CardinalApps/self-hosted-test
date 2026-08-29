@@ -59,13 +59,28 @@ afterAll(async () => {
   await fixture?.close()
 })
 
+const ALL_TOOL_NAMES = [
+  'get_index_run_logs',
+  'get_index_status',
+  'get_job',
+  'get_music_item',
+  'get_play_history',
+  'get_ratings',
+  'get_remote_access_status',
+  'get_server_status',
+  'list_index_runs',
+  'list_jobs',
+  'list_music',
+  'whoami',
+].sort()
+
 describe('stdio MCP server', () => {
-  it('advertises exactly the two implemented tools', async () => {
+  it('advertises exactly the twelve implemented tools', async () => {
     const client = await connect(GOOD_TOKEN)
 
     try {
       const { tools } = await client.listTools()
-      expect(tools.map((tool) => tool.name).sort()).toEqual(['get_server_status', 'whoami'])
+      expect(tools.map((tool) => tool.name).sort()).toEqual(ALL_TOOL_NAMES)
       expect(tools.every((tool) => tool.description)).toBe(true)
     } finally {
       await client.close()
@@ -167,6 +182,194 @@ describe('stdio MCP server', () => {
       expect(result.isError).toBe(true)
       expect(textOf(result)).toMatch(new RegExp(`unreachable at http://127\\.0\\.0\\.1:${closedPort}`))
       expect(textOf(result)).toMatch(/ECONNREFUSED/)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_index_status with the three-call fan-out', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_index_status', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.state).toEqual({ state: 'idle' })
+      expect(payload.counts).toMatchObject({ musicFiles: 3 })
+      expect(payload.directories).toEqual({ music: ['/media/music'] })
+    } finally {
+      await client.close()
+    }
+  })
+
+  // Every field of get_index_status needs the token, unlike get_server_status,
+  // so a rejected token degrades all three rather than leaving any untouched.
+  it('degrades every field of get_index_status when the token is rejected', async () => {
+    const client = await connect('cardinal_pat_revoked')
+
+    try {
+      const result = await client.callTool({ name: 'get_index_status', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.state.error).toMatch(/Admin app/)
+      expect(payload.counts.error).toMatch(/Admin app/)
+      expect(payload.directories.error).toMatch(/Admin app/)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers list_index_runs with the unwrapped runs and total', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'list_index_runs', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.total).toBe(1)
+      expect(payload.runs).toEqual([
+        { runId: 'run-1', status: 'completed', indexed: 3, deleted: 0, skipped: 0 },
+      ])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_index_run_logs for a given run', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_index_run_logs', arguments: { runId: 'run-1' } })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.total).toBe(1)
+      expect(payload.logs).toEqual([{ id: 1, event: 'FILE_INDEXED', filePath: '/media/music/song.mp3' }])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers list_jobs with the unwrapped jobs and total', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'list_jobs', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.total).toBe(1)
+      expect(payload.jobs).toEqual([{ jobId: 'job-1', type: 'generate_waveforms', status: 'completed' }])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_job with the job merged with its tasks', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_job', arguments: { jobId: 'job-1' } })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.jobId).toBe('job-1')
+      expect(payload.tasks).toEqual([{ jobTaskId: 'task-1', status: 'completed' }])
+      expect(payload.tasksTotal).toBe(1)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_remote_access_status with the three-call fan-out', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_remote_access_status', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.connect).toMatchObject({ enabled: true, state: 'connected' })
+      expect(payload.vanity).toMatchObject({ primary: 'my-server' })
+      expect(payload.portMapper).toMatchObject({ state: 'active' })
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_music_item for each kind of music item', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const track = await client.callTool({ name: 'get_music_item', arguments: { kind: 'track', id: 'track-1' } })
+      expect(payloadOf(track)).toMatchObject({ musicTrackId: 'track-1' })
+
+      const release = await client.callTool({
+        name: 'get_music_item',
+        arguments: { kind: 'release', id: 'release-1' },
+      })
+      expect(payloadOf(release)).toMatchObject({ musicReleaseId: 'release-1' })
+
+      const artist = await client.callTool({
+        name: 'get_music_item',
+        arguments: { kind: 'artist', id: 'artist-1' },
+      })
+      expect(payloadOf(artist)).toMatchObject({ musicArtistId: 'artist-1' })
+
+      const genre = await client.callTool({ name: 'get_music_item', arguments: { kind: 'genre', id: '1' } })
+      expect(payloadOf(genre)).toMatchObject({ musicGenreId: 'genre-1' })
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers list_music for each kind of music item', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const tracks = await client.callTool({ name: 'list_music', arguments: { kind: 'track' } })
+      expect(payloadOf(tracks).tracks).toEqual([{ musicTrackId: 'track-1', title: 'Integration Song' }])
+
+      const releases = await client.callTool({ name: 'list_music', arguments: { kind: 'release' } })
+      expect(payloadOf(releases).releases).toEqual([{ musicReleaseId: 'release-1', title: 'Integration Album' }])
+
+      const artists = await client.callTool({ name: 'list_music', arguments: { kind: 'artist' } })
+      expect(payloadOf(artists).artists).toEqual([{ musicArtistId: 'artist-1', name: 'Integration Artist' }])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_play_history with the unwrapped entries and total', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_play_history', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.total).toBe(1)
+      expect(payload.history).toEqual([{ playbackEntryId: 'entry-1', progress: 0.5 }])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('answers get_ratings with the unwrapped ratings and total', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({ name: 'get_ratings', arguments: {} })
+      expect(result.isError).toBeFalsy()
+
+      const payload = payloadOf(result)
+      expect(payload.total).toBe(1)
+      expect(payload.ratings).toEqual([
+        { ratingId: 'rating-1', rating: 0.8, mediaType: 'music_track', mediaId: 'track-1' },
+      ])
     } finally {
       await client.close()
     }

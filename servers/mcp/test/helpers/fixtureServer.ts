@@ -33,6 +33,30 @@ const PUBLIC_BODIES: Record<string, unknown> = {
   '/api/v1/release-channels': { current: 'development' },
 }
 
+/** Static bodies for the routes each read tool exercises. All require the token. */
+const AUTHED_BODIES: Record<string, unknown> = {
+  '/api/v1/index/state': { state: 'idle' },
+  '/api/v1/index/counts': { musicFiles: 3, photoFiles: 0, movieFiles: 0, tvFiles: 0 },
+  '/api/v1/index/directories': { music: ['/media/music'] },
+  '/api/v1/index/runs': [[{ runId: 'run-1', status: 'completed', indexed: 3, deleted: 0, skipped: 0 }], 1],
+  '/api/v1/index/run/logs': [[{ id: 1, event: 'FILE_INDEXED', filePath: '/media/music/song.mp3' }], 1],
+  '/api/v1/jobs': [[{ jobId: 'job-1', type: 'generate_waveforms', status: 'completed' }], 1],
+  '/api/v1/job/job-1': { jobId: 'job-1', type: 'generate_waveforms', status: 'completed', totalTasks: 1 },
+  '/api/v1/job/job-1/tasks': [[{ jobTaskId: 'task-1', status: 'completed' }], 1],
+  '/api/v1/connect/status': { enabled: true, state: 'connected', hostname: 'abc.cardinal.host' },
+  '/api/v1/connect/vanity': { labels: ['my-server'], primary: 'my-server', state: 'live' },
+  '/api/v1/port-mapper/status': { state: 'active', externalPort: 8443 },
+  '/api/v1/music/track/track-1': { musicTrackId: 'track-1', title: 'Integration Song' },
+  '/api/v1/music/release/release-1': { musicReleaseId: 'release-1', title: 'Integration Album' },
+  '/api/v1/music/artist/artist-1': { musicArtistId: 'artist-1', name: 'Integration Artist' },
+  '/api/v1/music/genre/1': { musicGenreId: 'genre-1', name: 'Integration Genre' },
+  '/api/v1/music/tracks': [[{ musicTrackId: 'track-1', title: 'Integration Song' }], 1],
+  '/api/v1/music/releases': [[{ musicReleaseId: 'release-1', title: 'Integration Album' }], 1],
+  '/api/v1/music/artists': [[{ musicArtistId: 'artist-1', name: 'Integration Artist' }], 1],
+  '/api/v1/music/history': [[{ playbackEntryId: 'entry-1', progress: 0.5 }], 1],
+  '/api/v1/ratings': [[{ ratingId: 'rating-1', rating: 0.8, mediaType: 'music_track', mediaId: 'track-1' }], 1],
+}
+
 /**
  * Stands in for a Media Server, matching two behaviours that a naive stub gets
  * wrong: the token is accepted bare or behind a scheme word, and a bad token is
@@ -68,6 +92,10 @@ export async function startFixtureServer(): Promise<FixtureServer> {
 
     if (path === '/api/v1/users/current') {
       return tokenValid ? send(200, { localUser: LOCAL_USER }) : unauthorized()
+    }
+
+    if (path in AUTHED_BODIES) {
+      return tokenValid ? send(200, AUTHED_BODIES[path]) : unauthorized()
     }
 
     return send(404, { message: 'Not Found' })
