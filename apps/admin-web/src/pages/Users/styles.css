@@ -88,11 +88,16 @@
 
     form {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: flex-end;
 
       .form-field {
         margin-bottom: 0;
+      }
+
+      .invitation-role-field {
+        width: 100%;
       }
     }
   }

@@ -29,7 +29,8 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
 
   const [, createInvitationResult] = useCreateInvitationMutation({})
   const [deleteInvitation, deleteInvitationResult] = useDeleteInvitationMutation()
-  const res = useGetInvitationsQuery({ type: 'user' })
+  // Nothing on this tab can create an invitation yet, so it has no history of its own to list.
+  const res = useGetInvitationsQuery({}, { skip: true })
   const data = res?.data?.[0] || []
 
   const handleSearch = (val) => {

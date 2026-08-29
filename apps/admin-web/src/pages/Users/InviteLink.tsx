@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import ms from 'ms'
+import { ACi18n, MediaServerRoles } from '@cardinalapps/access-control/src'
 
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import Drawer from '@cardinalapps/ui/src/components/layout/Drawer'
 import List from '@cardinalapps/ui/src/components/interaction/List'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import TextInput from '@cardinalapps/ui/src/components/forms/TextInput'
 import DatePicker from '@cardinalapps/ui/src/components/forms/DatePicker'
+import Select from '@cardinalapps/ui/src/components/forms/Select'
 import Form from '@cardinalapps/ui/src/components/forms/Form'
 import FormField from '@cardinalapps/ui/src/components/forms/FormField'
 import Span from '@cardinalapps/ui/src/components/typography/Span'
@@ -20,40 +21,32 @@ import { DrawIntitationTabType } from './ManageInvitationsDrawer'
 
 import {
   InvitationType,
+  invitationCode,
+  invitationLink,
   useCreateInvitationMutation,
   useGetInvitationsQuery,
   useDeleteInvitationMutation,
 } from '@cardinalapps/ui/src/store/apis/invitations'
-import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 
 import i18n from './i18n.json'
 
 import './styles.css'
 
 function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
-  const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current)
   const [generatedLink, setGeneratedLink] = useState<string>()
   const [confirmingDelete, setConfirmingDelete] = useState<InvitationType>()
 
-  const [showComingSoon, setShowComingSoon] = useState<boolean>(false)
-
   const [createInvitation, createInvitationResult] = useCreateInvitationMutation({})
   const [deleteInvitation, deleteInvitationResult] = useDeleteInvitationMutation()
-  const res = useGetInvitationsQuery({ type: 'link' })
+  const res = useGetInvitationsQuery({})
   const data = res?.data?.[0] || []
 
   const handleCreateInvitiationLink = (e, values) => {
-    setShowComingSoon(true)
-    return
-
-    // eslint-disable-next-line no-unreachable
-    if (!generatedLink) {
-      createInvitation({
-        type: 'link',
-        expiresAt: new Date(values?.expiration),
-      })
-    }
+    createInvitation({
+      role: values?.role,
+      expiresAt: new Date(values?.expiration).toISOString(),
+    })
   }
 
   /**
@@ -61,25 +54,9 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
    */
   useEffect(() => {
     if (createInvitationResult.isSuccess) {
-      setGeneratedLink(createInvitationResult.data?.cloudLink)
+      setGeneratedLink(invitationLink(createInvitationResult.data) || undefined)
     }
   }, [createInvitationResult.isSuccess])
-
-  /**
-   * Handle create error.
-   */
-  useEffect(() => {
-    if (createInvitationResult.isError) {
-      dispatch(toastActions.addToQueue({
-        type: 'danger',
-        title: 'status' in deleteInvitationResult.error ? deleteInvitationResult.error.status.toString() : 'Error',
-        body: 'data' in deleteInvitationResult.error
-            // @ts-expect-error
-            ? deleteInvitationResult.error.data?.message
-            : 'Error',
-      }))
-    }
-  }, [createInvitationResult.isError])
 
   /**
    * Handle delete success.
@@ -90,19 +67,11 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
     }
   }, [deleteInvitationResult.isSuccess])
 
-  /**
-   * Handle delete error.
-   */
+  /* Failures are toasted by the store's error middleware; this only dismisses the confirmation,
+     which has no failure state of its own to sit in. */
   useEffect(() => {
     if (deleteInvitationResult.isError) {
-      dispatch(toastActions.addToQueue({
-        type: 'danger',
-        title: 'status' in deleteInvitationResult.error ? deleteInvitationResult.error.status.toString() : 'Error',
-        body: 'data' in deleteInvitationResult.error
-            // @ts-expect-error
-            ? deleteInvitationResult.error.data?.message
-            : 'Error',
-      }))
+      setConfirmingDelete(null)
     }
   }, [deleteInvitationResult.isError])
 
@@ -111,24 +80,45 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
       <Drawer.Section className="create-invitiation-link">
         <p>{i18n['users.invite.link.create.notice'][lang]}</p>
         <Form
+          className="create-invitation-link-form"
           onSubmit={(e, values) => handleCreateInvitiationLink(e, values)}
         >
+          <FormField className="invitation-role-field" label={i18n['users.invite.link.create.role'][lang]} labelAsSpan={true}>
+            <Select
+              name="role"
+              multi={false}
+              selectPlaceholder={i18n['users.invite.link.create.role'][lang]}
+              options={
+                Object.values(MediaServerRoles)
+                  .map((role) => {
+                    if (!role.assignable) {
+                      return null
+                    }
+                    return {
+                      label: ACi18n[`role.${role.name}.name`]?.[lang],
+                      value: role.name,
+                    }
+                  })
+                  .filter((role) => !!role)
+              }
+            />
+          </FormField>
           <FormField label={i18n['users.invite.link.create.expiration'][lang]} labelFor="invitation-link-expiration">
+            {/* The cloud accepts an expiry between 1 hour and 90 days out */}
             <DatePicker
               id="invitation-link-expiration"
               name="expiration"
-              min={new Date(Date.now() + ms('1 day')).toString()}
+              min={new Date(Date.now() + ms('1 hour')).toString()}
+              max={new Date(Date.now() + ms('90 days')).toString()}
               required={true}
               type="datetime-local"
             />
           </FormField>
           <Button
             className="create-invitation-link"
+            data-testid="invitation-create-submit"
             type="submit"
-            animation={createInvitationResult.originalArgs?.type === 'link' && createInvitationResult.isLoading
-              ? 'loading'
-              : null
-            }
+            animation={createInvitationResult.isLoading ? 'loading' : null}
           >
             {i18n['users.invite.link.generate'][lang]}
           </Button>
@@ -136,6 +126,7 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
         {!!generatedLink && (
           <TextInput
             className="generated-invitation-link"
+            data-testid="invitation-generated-link"
             name="generated-link"
             value={generatedLink}
           />
@@ -145,23 +136,43 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
         {!data?.length && <p className="no-invitations">{i18n['users.invite.link.none'][lang]}</p>}
         {!!data?.length && (
           <List
+            name="invitations"
             items={data?.map((invitation) => {
+              const link = invitationLink(invitation)
+
               return {
                 label: (
-                  <div className="invite-link-info">
+                  <div
+                    className="invite-link-info"
+                    data-testid="invitation-row"
+                    data-invitation-id={invitation?.invitationId}
+                    data-status={invitation?.status}
+                  >
                     <P truncate={true}>
                       <Span>
                         <strong>{i18n['users.invite.link.code'][lang]}</strong>
-                        {invitation?.userFriendlyCode}
+                        {invitationCode(invitation)}
                       </Span>
                     </P>
                     <P truncate={true}>
                       <Span>
                         <strong>{i18n['users.invite.link.cloud-link'][lang]}</strong>
-                        <a href={invitation?.cloudLink} target="_blank">{invitation?.cloudLink}</a>
+                        <a href={link} target="_blank">{link}</a>
                       </Span>
                     </P>
                     <div>
+                      <P truncate={true}>
+                        <Span>
+                          <strong>{i18n['users.invite.link.role'][lang]}</strong>
+                          {ACi18n[`role.${invitation?.role}.name`]?.[lang] || invitation?.role}
+                        </Span>
+                      </P>
+                      <P truncate={true}>
+                        <Span>
+                          <strong>{i18n['users.invite.link.status'][lang]}</strong>
+                          {i18n[`users.invite.status.${invitation?.status}`]?.[lang] || invitation?.status}
+                        </Span>
+                      </P>
                       <P truncate={true}>
                         <Span>{getExpiration(invitation?.expiresAt)}</Span>
                       </P>
@@ -176,7 +187,7 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
                     </div>
                   </div>
                 ),
-                copyable: invitation?.cloudLink || 'missing link',
+                copyable: link || 'missing link',
                 controls: ['copy', 'delete'],
                 onDelete: () => {
                   setConfirmingDelete(invitation)
@@ -186,25 +197,6 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
           />
         )}
       </Drawer.Section>
-      {!!showComingSoon && (
-        <Confirm
-          title={i18n['users.invite.confirm.title'][lang]}
-          //message={i18n['users.invite.confirm.desc'][lang].replace('{name}', userToInvite)}
-          message={'This feature is coming soon.'}
-          loading={createInvitationResult.isLoading}
-          onClose={(confirmed) => {
-            setShowComingSoon(false)
-            if (confirmed) {
-              // createInvitation({
-              //   type: 'user',
-              //   invitee: {
-              //     userId: 'someuser123',
-              //   },
-              // })
-            }
-          }}
-        />
-      )}
       {!!confirmingDelete && (
         <Confirm
           title={i18n['users.invite.confirm-delete.title'][lang]}

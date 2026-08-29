@@ -11,6 +11,8 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { UserType } from '@cardinalapps/ui/src/types/user'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
 import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import { useGetInvitationsQuery } from '@cardinalapps/ui/src/store/apis/invitations'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 
 import EnableDisable from './EnableDisable'
 import PersonalAccessTokens from './PersonalAccessTokens'
@@ -32,6 +34,14 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
   const isCloudUser = user?.cardinalId
   const isServerOwner = user?.roles.find((role) => role.role === 'owner')
   const hasPassword = !user.cardinalId && user.designation !== 'guest_account'
+  const canReadInvitations = useHasCapability('Invitations.Read')
+
+  const invitationsRes = useGetInvitationsQuery({}, {
+    skip: !isCloudUser || !!isServerOwner || !canReadInvitations,
+  })
+  const claimedInvitation = invitationsRes?.data?.[0]?.find(
+    (invitation) => invitation.claimedByUserId === user?.cardinalId,
+  )
 
   const removeUserButton = () => {
     if (isGuestAccount) {
@@ -96,6 +106,10 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
               label: i18n['users.settings.info.type'][lang],
               value: isCloudUser? i18n['users.settings.info.type.cloud'][lang] : i18n['users.settings.info.type.local'][lang],
             },
+            ...(claimedInvitation ? [{
+              label: i18n['users.settings.info.invited'][lang],
+              value: formatDate(claimedInvitation.createdAt),
+            }] : []),
             {
               label: i18n['users.settings.info.enabled'][lang],
               value: user?.enabled

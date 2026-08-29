@@ -182,6 +182,9 @@
   "users.settings.info.type.local": {
     "en": "Local Account"
   },
+  "users.settings.info.invited": {
+    "en": "Invited"
+  },
   "users.settings.info.type.cloud": {
     "en": "Cloud Account"
   },
@@ -379,5 +382,29 @@
   },
   "users.pat.revoke.success": {
     "en": "Token revoked"
+  },
+  "users.invite.link.create.role": {
+    "en": "Role"
+  },
+  "users.invite.link.role": {
+    "en": "Role"
+  },
+  "users.invite.link.status": {
+    "en": "Status"
+  },
+  "users.invite.status.active": {
+    "en": "Active"
+  },
+  "users.invite.status.bound": {
+    "en": "Accepted, not joined yet"
+  },
+  "users.invite.status.claimed": {
+    "en": "Used"
+  },
+  "users.invite.status.expired": {
+    "en": "Expired"
+  },
+  "users.invite.status.revoked": {
+    "en": "Revoked"
   }
 }

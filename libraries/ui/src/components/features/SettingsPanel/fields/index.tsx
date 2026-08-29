@@ -81,6 +81,7 @@ export const getFields = (app, lang) => {
           tabName: i18n['settings.tab-name-users-access'][lang],
           tabIcon: 'fas fa-user-shield',
           fields: [
+            adminServerFields.cloudAccountsCanJoin,
             adminServerFields.inactiveSessionTimeout,
           ],
         },
