@@ -5,6 +5,8 @@
   "globalEnv": ["NODE_ENV", "TZ"],
   "globalPassThroughEnv": [
     "APP_ENCRYPTION_KEY",
+    "CARDINAL_MCP_TOKEN",
+    "CARDINAL_MCP_URL",
     "CARDINAL_POSTGRES",
     "DISABLE_RATE_LIMIT",
     "INTAKE_SERVER_HTTP_PORT",
