@@ -14,10 +14,20 @@ export interface GetOptions {
 export interface MediaServerClient {
   baseUrl: string
   get<T = unknown>(path: string, options?: GetOptions): Promise<T>
+  post<T = unknown>(path: string, body?: unknown): Promise<T>
+  put<T = unknown>(path: string, body?: unknown): Promise<T>
+  delete<T = unknown>(path: string): Promise<T>
 }
 
 export interface ClientOptions {
   timeoutMs?: number
+}
+
+interface RequestInput {
+  method: string
+  path: string
+  body?: unknown
+  anonymous?: boolean
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000
@@ -30,19 +40,22 @@ export function createMediaServerClient(
   const { baseUrl, token } = config
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
-  async function get<T>(path: string, options: GetOptions = {}): Promise<T> {
+  async function request<T>({ method, path, body, anonymous }: RequestInput): Promise<T> {
     let response: Response
 
     // The server accepts the token bare or behind a scheme word; bare is what
     // its own spec documents.
-    const headers: Record<string, string> = options.anonymous
+    const headers: Record<string, string> = anonymous
       ? { Accept: 'application/json' }
       : { Authorization: token, Accept: 'application/json' }
 
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
-        method: 'GET',
+        method,
         headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (cause) {
@@ -50,22 +63,29 @@ export function createMediaServerClient(
     }
 
     const text = await response.text()
-    let body: unknown = null
+    let parsed: unknown = null
 
     if (text) {
       try {
-        body = JSON.parse(text)
+        parsed = JSON.parse(text)
       } catch {
-        body = text
+        parsed = text
       }
     }
 
     if (!response.ok) {
-      throw describeHttpFailure({ baseUrl, path, status: response.status, body })
+      throw describeHttpFailure({ baseUrl, path, status: response.status, body: parsed })
     }
 
-    return body as T
+    return parsed as T
   }
 
-  return { baseUrl, get }
+  return {
+    baseUrl,
+    get: <T>(path: string, options: GetOptions = {}) =>
+      request<T>({ method: 'GET', path, anonymous: options.anonymous }),
+    post: <T>(path: string, body?: unknown) => request<T>({ method: 'POST', path, body }),
+    put: <T>(path: string, body?: unknown) => request<T>({ method: 'PUT', path, body }),
+    delete: <T>(path: string) => request<T>({ method: 'DELETE', path }),
+  }
 }

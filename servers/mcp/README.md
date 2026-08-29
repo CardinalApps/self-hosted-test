@@ -59,6 +59,19 @@ stderr instead.
 | --- | --- |
 | `whoami` | Identity and roles of the user the token belongs to (`GET /users/current`). |
 | `get_server_status` | Health, instance, versions, available updates, and release channel. Most of these need no authentication, so it also answers when the token is bad — it says so and returns what it could read. |
+| `create_playback_queue` | Create a static or dynamic playback queue for the token's user. |
+| `list_playback_queues` | Page through the queues on the server, newest first. |
+| `get_playback_queue` | One queue, optionally with the first page of its tracks in play order. |
+| `extend_playback_queue` | Ask a dynamic queue's generator for more batches of tracks. |
+| `set_rating` | Rate a track from 0 to 1. Exactly 1 is what the apps call a favorite. |
+| `remove_rating` | Leave a track unrated, which is not the same as rating it zero. |
+
+The write tools describe what they change and what they do not undo, because a model has no
+other way to tell a reversible call from a permanent one. Queues and ratings belong to the
+user the token belongs to and show up on every device that user is signed in on.
+
+A queue carries its owning user, and that user record carries a password hash, so the queue
+tools return a summary rather than the server's response as it stands.
 
 Tool names are chosen for the model. They are deliberately not derived from the OpenAPI
 `operationId`s, which are not unique across the Media Server API.

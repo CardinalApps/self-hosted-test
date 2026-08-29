@@ -33,6 +33,108 @@ const PUBLIC_BODIES: Record<string, unknown> = {
   '/api/v1/release-channels': { current: 'development' },
 }
 
+/** How many tracks the stand-in's generator produces per extend, as the real one does. */
+export const FIXTURE_BATCH_SIZE = 3
+
+interface FixtureQueue {
+  queueId: string
+  type: string
+  dynamicType: string | null
+  seedMediaType: string | null
+  seedMediaId: string | null
+  libraries: Array<{ id: number, libraryId: string, name: string }>
+  items: Array<{ queueItemId: string, mediaType: string, mediaId: string, position: number }>
+  user: typeof LOCAL_USER
+  id: number
+  createdAt: string
+  updatedAt: string
+  deletedAt: null
+}
+
+interface FixtureRating {
+  ratingId: string
+  rating: number
+  mediaType: string
+  mediaId: string
+  createdAt: string
+  updatedAt: string
+}
+
+class FixtureState {
+  readonly queues: FixtureQueue[] = []
+  readonly ratings = new Map<string, FixtureRating>()
+  private sequence = 0
+
+  private next(prefix: string): string {
+    this.sequence++
+    return `${prefix}-${this.sequence}`
+  }
+
+  createQueue(body: Record<string, unknown>): FixtureQueue {
+    const now = new Date().toISOString()
+    const queue: FixtureQueue = {
+      queueId: this.next('queue'),
+      type: String(body.type),
+      dynamicType: (body.dynamicType as string) ?? null,
+      seedMediaType: (body.seedMediaType as string) ?? null,
+      seedMediaId: (body.seedMediaId as string) ?? null,
+      libraries: ((body.libraries ?? []) as Array<{ libraryId: string }>)
+        .map((library, index) => ({ id: index, libraryId: library.libraryId, name: 'Music' })),
+      items: [],
+      user: LOCAL_USER,
+      id: this.queues.length + 1,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    }
+
+    const staticItems = (body.staticItems ?? []) as Array<{ mediaType: string, mediaId: string }>
+    for (const item of staticItems) {
+      this.appendItem(queue, item.mediaType, item.mediaId)
+    }
+
+    if (queue.type === 'dynamic') this.extend(queue)
+
+    this.queues.unshift(queue)
+    return queue
+  }
+
+  appendItem(queue: FixtureQueue, mediaType: string, mediaId: string) {
+    queue.items.push({
+      queueItemId: this.next('item'),
+      mediaType,
+      mediaId,
+      position: queue.items.length,
+    })
+  }
+
+  /** Fresh queue types are finite here, so a second extend produces nothing. */
+  extend(queue: FixtureQueue) {
+    if (queue.dynamicType === 'fresh_release' && queue.items.length) return []
+
+    const before = queue.items.length
+    for (let index = 0; index < FIXTURE_BATCH_SIZE; index++) {
+      this.appendItem(queue, 'music_track', this.next('track'))
+    }
+    return queue.items.slice(before).map((item) => ({ ...item, queue: { queueId: queue.queueId } }))
+  }
+
+  setRating(mediaType: string, mediaId: string, rating: number): FixtureRating {
+    const key = `${mediaType}/${mediaId}`
+    const now = new Date().toISOString()
+    const saved: FixtureRating = {
+      ratingId: this.ratings.get(key)?.ratingId ?? this.next('rating'),
+      rating,
+      mediaType,
+      mediaId,
+      createdAt: this.ratings.get(key)?.createdAt ?? now,
+      updatedAt: now,
+    }
+    this.ratings.set(key, saved)
+    return saved
+  }
+}
+
 /** Static bodies for the routes each read tool exercises. All require the token. */
 const AUTHED_BODIES: Record<string, unknown> = {
   '/api/v1/index/state': { state: 'idle' },
@@ -64,8 +166,11 @@ const AUTHED_BODIES: Record<string, unknown> = {
  * need no token at all.
  */
 export async function startFixtureServer(): Promise<FixtureServer> {
-  const server: Server = createServer((req, res) => {
-    const path = (req.url ?? '').split('?')[0]
+  const state = new FixtureState()
+
+  const server: Server = createServer(async (req, res) => {
+    const [path, search] = (req.url ?? '').split('?')
+    const query = new URLSearchParams(search)
     const presented = req.headers.authorization
     const tokenValid = presented ? presented.split(' ').pop() === GOOD_TOKEN : undefined
 
@@ -92,6 +197,76 @@ export async function startFixtureServer(): Promise<FixtureServer> {
 
     if (path === '/api/v1/users/current') {
       return tokenValid ? send(200, { localUser: LOCAL_USER }) : unauthorized()
+    }
+
+    const readBody = async (): Promise<Record<string, unknown>> => {
+      const chunks: Buffer[] = []
+      for await (const chunk of req) chunks.push(chunk as Buffer)
+      const raw = Buffer.concat(chunks).toString()
+      return raw ? JSON.parse(raw) : {}
+    }
+
+    const paged = <T>(rows: T[]) => {
+      const skip = Number(query.get('skip') ?? 0)
+      const take = Number(query.get('take') ?? 12)
+      return [rows.slice(skip, skip + take), rows.length]
+    }
+
+    if (path === '/api/v1/playback-queues') {
+      if (req.method === 'POST') {
+        const body = await readBody()
+        if (body.type === 'dynamic' && !body.dynamicType) {
+          return send(400, { message: 'A dynamic queue needs a dynamicType.' })
+        }
+        return send(201, state.createQueue(body))
+      }
+      if (req.method === 'GET') return send(200, paged(state.queues))
+    }
+
+    const queueMatch = /^\/api\/v1\/playback-queues\/([^/]+)(\/items|\/extend)?$/.exec(path)
+
+    if (queueMatch) {
+      const queue = state.queues.find((entry) => entry.queueId === decodeURIComponent(queueMatch[1]))
+      if (!queue) return send(404, { message: 'Not Found' })
+
+      if (!queueMatch[2] && req.method === 'GET') return send(200, queue)
+
+      // The real endpoint returns a window around one item and ignores take/skip:
+      // without `leading` it answers with the anchor item alone.
+      if (queueMatch[2] === '/items' && req.method === 'GET') {
+        const leading = Number(query.get('leading') ?? 0)
+        const anchored = query.get('includeCurrentItemInReturn') === 'false' ? [] : queue.items.slice(0, 1)
+        return send(200, [[...anchored, ...queue.items.slice(1, 1 + leading)], queue.items.length])
+      }
+
+      if (queueMatch[2] === '/extend' && req.method === 'POST') {
+        await readBody()
+        if (queue.type === 'static') {
+          return send(400, { message: 'A static queue can only be extended with explicit items.' })
+        }
+        return send(201, state.extend(queue))
+      }
+    }
+
+    if (path === '/api/v1/ratings' && req.method === 'PUT') {
+      const { mediaType, mediaId, rating } = await readBody() as Record<string, never>
+      if (typeof rating !== 'number' || rating < 0 || rating > 1) {
+        return send(400, { message: ['rating must not be greater than 1'] })
+      }
+      return send(200, state.setRating(mediaType, mediaId, rating))
+    }
+
+    // Falls through to the canned body below until a rating has been written.
+    if (path === '/api/v1/ratings' && req.method === 'GET' && state.ratings.size) {
+      return send(200, paged([...state.ratings.values()]))
+    }
+
+    const ratingMatch = /^\/api\/v1\/ratings\/([^/]+)\/([^/]+)$/.exec(path)
+
+    if (ratingMatch && req.method === 'DELETE') {
+      const key = `${decodeURIComponent(ratingMatch[1])}/${decodeURIComponent(ratingMatch[2])}`
+      if (!state.ratings.delete(key)) return send(404, { message: 'Rating not found.' })
+      return send(200, null)
     }
 
     if (path in AUTHED_BODIES) {

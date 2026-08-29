@@ -7,6 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 import {
+  FIXTURE_BATCH_SIZE,
   GOOD_TOKEN,
   LOCAL_USER,
   findClosedPort,
@@ -60,28 +61,48 @@ afterAll(async () => {
 })
 
 const ALL_TOOL_NAMES = [
+  'create_playback_queue',
+  'extend_playback_queue',
   'get_index_run_logs',
   'get_index_status',
   'get_job',
   'get_music_item',
   'get_play_history',
+  'get_playback_queue',
   'get_ratings',
   'get_remote_access_status',
   'get_server_status',
   'list_index_runs',
   'list_jobs',
   'list_music',
+  'list_playback_queues',
+  'remove_rating',
+  'set_rating',
   'whoami',
 ].sort()
 
 describe('stdio MCP server', () => {
-  it('advertises exactly the twelve implemented tools', async () => {
+  it('advertises exactly the implemented tools', async () => {
     const client = await connect(GOOD_TOKEN)
 
     try {
       const { tools } = await client.listTools()
       expect(tools.map((tool) => tool.name).sort()).toEqual(ALL_TOOL_NAMES)
       expect(tools.every((tool) => tool.description)).toBe(true)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('states the rating scale on set_rating so a star count is not mistaken for one', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const { tools } = await client.listTools()
+      const setRating = tools.find((tool) => tool.name === 'set_rating')
+
+      expect(setRating?.description).toMatch(/0 to 1/)
+      expect(setRating?.description).toMatch(/star/i)
     } finally {
       await client.close()
     }
@@ -156,6 +177,143 @@ describe('stdio MCP server', () => {
       expect(payload.endpoints.versions.error).toMatch(/Admin app/)
       expect(payload.notes).toHaveLength(1)
       expect(payload.notes[0]).toMatch(/reachable/i)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('creates, lists, reads and extends a dynamic queue over one connection', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const created = await client.callTool({
+        name: 'create_playback_queue',
+        arguments: {
+          type: 'dynamic',
+          dynamicType: 'house_mix',
+          seedMediaType: 'music_release',
+          seedMediaId: 'release-1',
+          libraries: ['library-1'],
+        },
+      })
+      expect(created.isError).toBeFalsy()
+
+      const queue = payloadOf(created)
+      expect(queue).toMatchObject({
+        type: 'dynamic',
+        dynamicType: 'house_mix',
+        seedMediaId: 'release-1',
+        itemCount: FIXTURE_BATCH_SIZE,
+        libraries: [{ libraryId: 'library-1' }],
+      })
+
+      const listed = await client.callTool({ name: 'list_playback_queues', arguments: {} })
+      expect(payloadOf(listed).queues[0].queueId).toBe(queue.queueId)
+
+      const read = await client.callTool({
+        name: 'get_playback_queue',
+        arguments: { id: queue.queueId, includeItems: true },
+      })
+      const detail = payloadOf(read)
+      expect(detail.itemsTotal).toBe(FIXTURE_BATCH_SIZE)
+      expect(detail.items).toHaveLength(FIXTURE_BATCH_SIZE)
+      expect(detail.items[0]).toMatchObject({ mediaType: 'music_track', position: 0 })
+
+      const extended = await client.callTool({
+        name: 'extend_playback_queue',
+        arguments: { id: queue.queueId, count: 2 },
+      })
+      expect(payloadOf(extended)).toMatchObject({
+        batches: 2,
+        added: FIXTURE_BATCH_SIZE * 2,
+        exhausted: false,
+      })
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('refuses to extend a static queue with the server\'s own reason', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const created = await client.callTool({
+        name: 'create_playback_queue',
+        arguments: { type: 'static', staticItems: ['track-a', 'track-b'] },
+      })
+      const { queueId } = payloadOf(created)
+
+      const extended = await client.callTool({
+        name: 'extend_playback_queue',
+        arguments: { id: queueId },
+      })
+
+      expect(extended.isError).toBe(true)
+      expect(textOf(extended)).toMatch(/static queue/)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('sets a rating, reads it back, and removes it', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const set = await client.callTool({
+        name: 'set_rating',
+        arguments: { mediaType: 'music_track', mediaId: 'track-rated', rating: 1 },
+      })
+      expect(set.isError).toBeFalsy()
+      expect(payloadOf(set)).toMatchObject({ mediaId: 'track-rated', rating: 1, favorite: true })
+
+      const removed = await client.callTool({
+        name: 'remove_rating',
+        arguments: { mediaType: 'music_track', mediaId: 'track-rated' },
+      })
+      expect(payloadOf(removed)).toEqual({
+        removed: true,
+        mediaType: 'music_track',
+        mediaId: 'track-rated',
+      })
+
+      const again = await client.callTool({
+        name: 'remove_rating',
+        arguments: { mediaType: 'music_track', mediaId: 'track-rated' },
+      })
+      expect(again.isError).toBe(true)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('rejects an out-of-range rating without reaching the server', async () => {
+    const client = await connect(GOOD_TOKEN)
+
+    try {
+      const result = await client.callTool({
+        name: 'set_rating',
+        arguments: { mediaType: 'music_track', mediaId: 'track-1', rating: 4 },
+      })
+
+      expect(result.isError).toBe(true)
+      expect(textOf(result)).toMatch(/between 0 and 1/)
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('fails a write with reissue guidance when the token is rejected', async () => {
+    const client = await connect('cardinal_pat_revoked')
+
+    try {
+      const result = await client.callTool({
+        name: 'create_playback_queue',
+        arguments: { type: 'static', staticItems: ['track-1'] },
+      })
+
+      expect(result.isError).toBe(true)
+      expect(textOf(result)).toMatch(/Admin app/)
+      expect(textOf(result)).toMatch(/pat_invalid/)
     } finally {
       await client.close()
     }
