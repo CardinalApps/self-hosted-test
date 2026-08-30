@@ -139,8 +139,9 @@ const cloudResponses = {
   rateLimited: () => ({ status: 429, headers: new Headers(), json: async () => ({ message: 'Slow down.' }) }),
 }
 
-// Flushes pending microtasks without advancing fake timers
-async function flush(passes = 10) {
+// Flushes pending microtasks without advancing fake timers. The budget has to clear the deepest
+// await chain any test drives, which is the option reads behind a register.
+async function flush(passes = 20) {
   for (let i = 0; i < passes; i++) {
     await Promise.resolve()
   }
@@ -1021,6 +1022,65 @@ describe('the advertised public port', () => {
     const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '24901' })
 
     expect(message!.publicPort).toBe(24901)
+  })
+})
+
+/* Clients on the LAN dial the listener directly, so the port a mapping opened on the router is the
+   wrong one for them. */
+describe('the advertised local port', () => {
+  afterEach(() => {
+    delete process.env.CONNECT_HTTPS_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
+  })
+
+  // Registers with the listener in the given state and returns the register message
+  async function register(dbOptions: Record<string, string>, listenerPort: number | null = null) {
+    const { service, sockets, httpsStatusStore } = makeService({ ...ENABLED_OPTIONS, ...dbOptions })
+
+    if (listenerPort !== null) {
+      httpsStatusStore.set({ state: 'running', port: listenerPort, certExpiresAt: null, lastError: null })
+    }
+
+    await service.connect()
+    await flush()
+    sockets[0].open()
+    await flush()
+
+    return sockets[0].sentMessages().find((m) => m.type === 'register')
+  }
+
+  it('is the port the listener is bound to, not the mapped one', async () => {
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' }, 24900)
+
+    expect(message!.publicPort).toBe(41234)
+    expect(message!.localPort).toBe(24900)
+  })
+
+  /* The listener's certificate arrives over this very channel, so the first register of a fresh
+     server runs before anything is bound. */
+  it('is the port the listener will bind when it is not up yet', async () => {
+    process.env.CONNECT_HTTPS_PORT = '8443'
+
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' })
+
+    expect(message!.localPort).toBe(8443)
+  })
+
+  it('falls back to the main server port when nothing is pinned', async () => {
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
+
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' })
+
+    expect(message!.localPort).toBe(24900)
+  })
+
+  it('uses the stored pinned port when no env var names one', async () => {
+    const message = await register({
+      [OPTIONS.CONNECT_HTTPS_PORT.name]: '9443',
+      [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234',
+    })
+
+    expect(message!.localPort).toBe(9443)
   })
 })
 

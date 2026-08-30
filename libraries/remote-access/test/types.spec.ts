@@ -47,6 +47,21 @@ describe('discriminated unions narrow on `type`', () => {
     }
   })
 
+  test('MediaToServerMessage register accepts an optional localPort', () => {
+    const msg: MediaToServerMessage = {
+      type: 'register',
+      instanceId: 'abc',
+      publicPort: 41234,
+      localPort: 24900,
+      localIps: ['10.0.0.5'],
+      version: '0.1.0',
+    }
+    if (msg.type === 'register') {
+      expect(msg.localPort).toBe(24900)
+      expect(msg.publicPort).toBe(41234)
+    }
+  })
+
   test('ServerToMediaMessage registered branch carries optional cert', () => {
     const cert: CertPayload = {
       cert_pem: '-----BEGIN CERTIFICATE-----',

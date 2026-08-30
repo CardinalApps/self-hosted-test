@@ -121,12 +121,15 @@ export interface RelayAbort {
  * Messages the Media Server sends to the Remote Access Server. `byoHostname` is set only when the
  * user supplies their own domain. `directEnabled`/`relayEnabled` carry the server owner's per-path
  * opt-out; both are absent on Media Servers predating the setting, which means enabled.
+ * `localPort` is the port the HTTPS listener is bound to, which a port mapping leaves untouched —
+ * absent on Media Servers predating the field, and then `publicPort` is all a client gets.
  */
 export type MediaToServerMessage =
   | {
       type: 'register'
       instanceId: InstanceId
       publicPort: number
+      localPort?: number
       localIps: string[]
       version: string
       byoHostname?: string

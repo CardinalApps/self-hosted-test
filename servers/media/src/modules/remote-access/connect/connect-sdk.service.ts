@@ -454,6 +454,18 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
   }
 
   /*
+   * The port the HTTPS listener is bound to, which is what clients on the LAN have to dial: a port
+   * mapping rewrites only the external side. The listener may still be down at register time — its
+   * certificate arrives over the very channel this register opens — so fall back to the port it
+   * binds when it comes up, the same pair HttpsService resolves between.
+   */
+  private async getLocalPort(fallbackPort: number): Promise<number> {
+    const pinnedPort = getPinnedHttpsPort() ?? toPort(await this.databaseService.getOption(OPTIONS.CONNECT_HTTPS_PORT.name))
+
+    return this.httpsStatusStore.get().port ?? pinnedPort ?? fallbackPort
+  }
+
+  /*
    * Persists the enabled state and mirrors it into the setting the Admin app reads. The option
    * stays authoritative for the server's own boot decisions; the setting exists so the toggle
    * renders in the right position on first paint instead of flipping once a request comes back.
@@ -613,6 +625,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
       type: 'register',
       instanceId: instanceId as string,
       publicPort,
+      localPort: await this.getLocalPort(fallbackPort),
       localIps: resolveLanIps(),
       version: getServerVersion(),
       ...(byoHostname ? { byoHostname: byoHostname as string } : {}),
