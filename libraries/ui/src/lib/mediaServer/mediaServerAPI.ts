@@ -186,7 +186,14 @@ const mediaServerAPI = async <T>(
       return {} as T // No action needed if the server did not return a valid JSON body
     }
   } else {
-    throw await res.json().catch((e) => e)
+    const body = await res.json().catch((e) => e)
+
+    // Nest only puts statusCode in the body when the exception was thrown with a string message;
+    // an exception thrown with an object body (as the local IDP's custom error codes are) carries
+    // that object verbatim, with no statusCode of its own. res.status is always right either way.
+    throw (body && typeof body === 'object' && !(body instanceof Error) && !Array.isArray(body))
+      ? { ...body, status: res.status }
+      : body
   }
 }
 

@@ -42,9 +42,9 @@ const mediaServerLogin = createAsyncThunk<
   {
     dispatch: AppDispatch
     state: RootState
-    rejectValue: { error: string }
+    rejectValue: { status?: number, code?: string, message?: string }
   }
->(`${STORE_KEY}/login`, async (args, thunkAPI): Promise<MediaServerLoginResponse> => {
+>(`${STORE_KEY}/login`, async (args, thunkAPI) => {
   const {
     userId,
     username,
@@ -85,6 +85,18 @@ const mediaServerLogin = createAsyncThunk<
       title: i18n['login.error.title'][lang],
       body: i18n['login.error.body'][lang].replace('{error}', error?.message),
     }))
+
+    // An object body is the parsed JSON error response, which carries the real HTTP status;
+    // anything else (a caught Error from a bad response body, a network failure) has nothing
+    // structured worth preserving.
+    if (error && typeof error === 'object' && !(error instanceof Error)) {
+      return thunkAPI.rejectWithValue({
+        status: error.status,
+        code: error.code ?? error.error,
+        message: error.message,
+      })
+    }
+
     throw new Error(error)
   }
 

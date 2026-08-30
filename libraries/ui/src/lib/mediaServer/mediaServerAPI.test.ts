@@ -14,6 +14,12 @@ vi.mock('../../../env', async (importOriginal) => ({
 const jsonResponse = (body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
 
+const errorResponse = (status: number, body?: Record<string, unknown>) =>
+  new Response(body === undefined ? 'not json' : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+
 describe('mediaServerAPI', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -50,5 +56,26 @@ describe('mediaServerAPI', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('https://first.example/api/v1/instance')
     expect(fetchMock.mock.calls[1][0]).toBe('https://second.example/api/v1/instance')
+  })
+
+  it('throws the JSON error body with the response status attached', async () => {
+    const { default: mediaServerAPI } = await import('./mediaServerAPI')
+
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      errorResponse(503, { code: 'cloud_unavailable', message: 'The Cardinal cloud could not be reached.' })))
+
+    await expect(mediaServerAPI('/auth/login', 'POST')).rejects.toEqual({
+      code: 'cloud_unavailable',
+      message: 'The Cardinal cloud could not be reached.',
+      status: 503,
+    })
+  })
+
+  it('leaves a non-JSON error body untouched', async () => {
+    const { default: mediaServerAPI } = await import('./mediaServerAPI')
+
+    vi.stubGlobal('fetch', vi.fn(async () => errorResponse(500)))
+
+    await expect(mediaServerAPI('/auth/login', 'POST')).rejects.toBeInstanceOf(SyntaxError)
   })
 })

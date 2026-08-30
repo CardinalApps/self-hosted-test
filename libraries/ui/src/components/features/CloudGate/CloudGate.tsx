@@ -25,6 +25,7 @@ import type { GateScreenPhase } from './GateScreen'
 import { fetchCloudServers, autoSelectableServer } from './servers'
 import type { CloudServerOption } from './servers'
 import { probeMediaServerOrigin } from './probe'
+import { classifyLoginFailure } from './loginFailure'
 
 import i18n from './i18n'
 
@@ -184,9 +185,9 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
 
         loggedIn.current = true
         setConnection('ready')
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setFailure('unlinked')
+          setFailure(classifyLoginFailure(error))
         }
       }
     }
