@@ -21,6 +21,8 @@ type ConfirmProps = {
   mustEnterText?: string,
   loading?: boolean,
   confirmButtonIsDangerous?: boolean,
+  // Label for the confirm button when the default "Confirm" doesn't describe the action.
+  confirmButtonText?: string,
   onClose?: (confirmed: boolean) => void,
 }
 
@@ -36,6 +38,7 @@ const Confirm = ({
   mustEnterText,
   loading = false,
   confirmButtonIsDangerous,
+  confirmButtonText,
   onClose = () => {},
 }: PropsWithChildren<ConfirmProps>) => {
   const { lang } = useSelector(settingsSelectors.current)
@@ -88,7 +91,7 @@ const Confirm = ({
             color={confirmButtonIsDangerous ? 'danger' : undefined}
             onClick={() => maybeClose(true)}
           >
-            {i18n['confirm.button.confirm'][lang]}
+            {confirmButtonText || i18n['confirm.button.confirm'][lang]}
           </Button>
         </div>
       </div>
