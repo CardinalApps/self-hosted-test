@@ -2,6 +2,7 @@
 [data-theme] {
   /* Typography */
   --font-family: 'Heebo', 'Helvetica', 'Arial', sans-serif;
+  --font-family-mono: 'DM Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   
   /* Spacing & Sizes */
   --gutter: 20px;
