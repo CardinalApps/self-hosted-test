@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 
 import Card from '@cardinalapps/ui/src/components/layout/Card'
 import Drawer from '@cardinalapps/ui/src/components/layout/Drawer'
 import Modal from '@cardinalapps/ui/src/components/layout/Modal'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
+import FormField from '@cardinalapps/ui/src/components/forms/FormField'
+import NumberInput from '@cardinalapps/ui/src/components/forms/NumberInput'
 import ToggleSwitch from '@cardinalapps/ui/src/components/forms/ToggleSwitch'
 import Alert from '@cardinalapps/ui/src/components/interaction/Alert'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
@@ -38,6 +40,13 @@ import type {
 import { ENABLE_CLOUD_BACKUPS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups'
 import { ENABLE_CLOUD_BACKUPS_MUSIC_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_music'
 import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG } from '@cardinalapps/app-settings/src/admin/enable_cloud_backups_photos'
+import { ENABLE_BACKUP_UPLOAD_LIMIT_SLUG } from '@cardinalapps/app-settings/src/admin/enable_backup_upload_limit'
+import {
+  BACKUP_UPLOAD_LIMIT_DEFAULT,
+  BACKUP_UPLOAD_LIMIT_MAX,
+  BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG,
+  BACKUP_UPLOAD_LIMIT_MIN,
+} from '@cardinalapps/app-settings/src/admin/backup_upload_limit_mb_per_second'
 
 import { PORTAL_BACKUPS_PATH } from './RestoreSecureBackupsDrawer'
 import { formatBytes } from './backupSchedule'
@@ -86,6 +95,18 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
   const [backUpNow, { isLoading: queueing }] = useBackUpNowMutation()
   const [resetBackup, { isLoading: resetting }] = useResetBackupConfigMutation()
 
+  const uploadLimited = settings[ENABLE_BACKUP_UPLOAD_LIMIT_SLUG] === true
+  const storedLimit = Number(settings[BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG])
+  const uploadLimit = Number.isFinite(storedLimit) && storedLimit > 0 ? storedLimit : BACKUP_UPLOAD_LIMIT_DEFAULT
+
+  /* The field is typed into, so it cannot be driven by the saved value while it is being edited —
+     an admin clearing it to type "12" would otherwise have the old value put straight back. */
+  const [limitDraft, setLimitDraft] = useState(String(uploadLimit))
+
+  useEffect(() => {
+    setLimitDraft(String(uploadLimit))
+  }, [uploadLimit])
+
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [resetResult, setResetResult] = useState<BackupResetResult | null>(null)
   const [resetError, setResetError] = useState<string | null>(null)
@@ -103,6 +124,31 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
         backupConfigId: config.backupConfigId,
         changes: { [changeKey]: value },
       })
+    }
+  }
+
+  const setUploadLimitEnabled = (value: boolean) => dispatch(set({
+    settings: { [ENABLE_BACKUP_UPLOAD_LIMIT_SLUG]: value },
+    app: CardinalApp.ADMIN,
+  }))
+
+  /* Saved when the field is left rather than on every keystroke: a run reads the limit once when it
+     starts, and half-typed numbers are not rates anybody meant. */
+  const commitUploadLimit = () => {
+    const wanted = Math.round(Number(limitDraft.trim()))
+
+    if (!limitDraft.trim() || !Number.isFinite(wanted) || wanted < BACKUP_UPLOAD_LIMIT_MIN || wanted > BACKUP_UPLOAD_LIMIT_MAX) {
+      setLimitDraft(String(uploadLimit))
+      return
+    }
+
+    setLimitDraft(String(wanted))
+
+    if (wanted !== uploadLimit) {
+      dispatch(set({
+        settings: { [BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG]: wanted },
+        app: CardinalApp.ADMIN,
+      }))
     }
   }
 
@@ -314,6 +360,46 @@ function BackupStatusDrawer({ onClose }: BackupStatusDrawerProps) {
 
         <Card padding="thin">
           <List data-testid="secure-backups-photos-status" layout="compact" items={sectionRow(photosEnabled)} />
+        </Card>
+      </Drawer.Section>
+
+      {/* Applies to uploads only, and to a whole run rather than to each of the transfers it makes
+          at once. Restores are never held back. */}
+      <Drawer.Section>
+        <div className="drawer-section-heading">
+          <p className="drawer-section-title">{i18n['cb.upload-limit.title'][lang]}</p>
+          <ToggleSwitch
+            name="enable-backup-upload-limit"
+            showActiveLabel
+            labelAlign="left"
+            value={uploadLimited}
+            disabled={!canUpdate}
+            onChange={setUploadLimitEnabled}
+          />
+        </div>
+
+        <Card padding="thin">
+          <p className="field-note">{i18n['cb.upload-limit.desc'][lang]}</p>
+
+          <FormField
+            label={i18n['cb.upload-limit.field.label'][lang]}
+            labelFor="secure-backups-upload-limit"
+          >
+            {/* Deliberately not asked for its value as a number: an emptied field would come back
+                as 0 and the next keystroke would be typed onto it */}
+            <NumberInput
+              name={BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG}
+              id="secure-backups-upload-limit"
+              size="m"
+              min={BACKUP_UPLOAD_LIMIT_MIN}
+              max={BACKUP_UPLOAD_LIMIT_MAX}
+              value={limitDraft}
+              disabled={!uploadLimited || !canUpdate}
+              onChange={(value) => setLimitDraft(String(value))}
+              onBlur={commitUploadLimit}
+              onEnter={commitUploadLimit}
+            />
+          </FormField>
         </Card>
       </Drawer.Section>
 

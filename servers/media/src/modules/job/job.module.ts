@@ -28,6 +28,7 @@ import { MusicTrackModule } from '../music-track/music-track.module'
 import { WaveformModule } from '../waveform/waveform.module'
 import { LibraryModule } from '../library/library.module'
 import { BackupModule } from '../backup/backup.module'
+import { SettingsModule } from '../settings/settings.module'
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { BackupModule } from '../backup/backup.module'
     MusicTrackModule,
     WaveformModule,
     LibraryModule,
+    SettingsModule,
     forwardRef(() => BackupModule),
   ],
   exports: [

@@ -25,6 +25,8 @@ import { FileHasherService } from '../../indexing/file-hasher.service'
 import { Library } from '../../library/library.entity'
 import { LibraryService } from '../../library/library.service'
 import { DatabaseService } from '../../database/database.service'
+import { SettingsService } from '../../settings/settings.service'
+import { CardinalApp } from '../../../utils/apps'
 import { OPTIONS } from '../../../utils/options'
 
 import { BackupConfig } from '../../backup/entities/backup-config.entity'
@@ -37,6 +39,7 @@ import {
   libraryPathPrefix,
   plannedTransferBytes,
 } from '../../backup/backup-work.query'
+import { TokenBucket, resolveUploadLimit, throttleUpload } from '../../backup/upload-throttle'
 
 // How many candidates are hashed and measured at a time while the run is being planned
 const PLAN_PAGE_SIZE = 200
@@ -48,6 +51,12 @@ type RunState = {
   // Present only for an end-to-end encrypted backup, where it never leaves this machine
   rootKey: Uint8Array | null,
   snapshotAt: Date,
+  /*
+   * One allowance for the whole run, or null when the limit is switched off. The run's tasks upload
+   * at the same time, so a bucket each would let the run go as fast as the limit times the
+   * concurrency.
+   */
+  uploadBucket: TokenBucket | null,
 }
 
 /**
@@ -74,6 +83,7 @@ export class CloudBackupJobService implements JobProcessor {
     private readonly databaseService: DatabaseService,
     private readonly manifestBuilder: BackupManifestBuilder,
     private readonly sessionClient: BackupSessionClient,
+    private readonly settingsService: SettingsService,
   ) {}
 
   private run: RunState | null = null
@@ -103,6 +113,7 @@ export class CloudBackupJobService implements JobProcessor {
       scope,
       rootKey: config.encrypted ? await this.loadRootKey() : null,
       snapshotAt: this.snapshotTimeOf(job),
+      uploadBucket: await this.resolveUploadBucket(),
     }
 
     const { plannedBytes, plannedFiles } = await this.plan()
@@ -167,9 +178,17 @@ export class CloudBackupJobService implements JobProcessor {
         ? encryptFile(await deriveFileKey(rootKey, Buffer.from(sha256, 'hex')), plaintext)
         : plaintext
 
+      /*
+       * Last in the pipeline, after encryption, because the limit is on what goes over the wire and
+       * an encrypted file is bigger than the one on disk. With the limit off there is no transform
+       * at all and the source reaches the session client exactly as it did before.
+       */
+      const { uploadBucket } = this.run
+      const upload = uploadBucket ? throttleUpload(source, uploadBucket) : source
+
       await this.sessionClient.putBlob(
         contentId,
-        source as AsyncIterable<Uint8Array>,
+        upload as AsyncIterable<Uint8Array>,
         rootKey ? ciphertextLength(file.size) : file.size,
       )
 
@@ -266,6 +285,18 @@ export class CloudBackupJobService implements JobProcessor {
     const parsed = declared ? new Date(declared) : null
 
     return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date()
+  }
+
+  /**
+   * The upload allowance this run answers to, read once at the start of the run. A limit changed
+   * mid-run applies to the next one; a run that is already in flight keeps the rate it opened with.
+   */
+  private async resolveUploadBucket(): Promise<TokenBucket | null> {
+    const enabled = await this.settingsService.get(CardinalApp.ADMIN, 'enable_backup_upload_limit')
+    const configured = await this.settingsService.get(CardinalApp.ADMIN, 'backup_upload_limit_mb_per_second')
+    const bytesPerSecond = resolveUploadLimit(enabled, configured)
+
+    return bytesPerSecond ? new TokenBucket(bytesPerSecond) : null
   }
 
   private async loadRootKey(): Promise<Uint8Array> {

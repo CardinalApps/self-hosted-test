@@ -449,6 +449,15 @@
   "cb.photos.title": {
     "en": "Photos"
   },
+  "cb.upload-limit.title": {
+    "en": "Upload speed limit"
+  },
+  "cb.upload-limit.desc": {
+    "en": "Caps how fast backup uploads use this server's internet connection, so that a run does not slow down everything else on your network. The limit covers a whole backup run, not each file it uploads. Restores are never limited."
+  },
+  "cb.upload-limit.field.label": {
+    "en": "Maximum upload speed (MB/s)"
+  },
   "cb.section.status.label": {
     "en": "Status"
   },

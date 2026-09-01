@@ -239,6 +239,18 @@ export default {
   "settings.cloud-accounts-can-join.desc": {
     "en": "People with a Cardinal account can join this server with an invitation. Turning this off means nobody new can join, and existing members are unaffected.",
   },
+  "settings.enable-backup-upload-limit.label": {
+    "en": "Limit backup upload speed",
+  },
+  "settings.enable-backup-upload-limit.desc": {
+    "en": "Cap how fast backup uploads use your internet connection, so that backing up does not slow down everything else. Restores are never limited.",
+  },
+  "settings.backup-upload-limit.label": {
+    "en": "Upload speed limit (MB/s)",
+  },
+  "settings.backup-upload-limit.desc": {
+    "en": "The most that backup uploads may use, in megabytes per second, shared across all of a run's transfers.",
+  },
   "settings.enable-cloud-backups-photos.label": {
     "en": "Back up photo libraries",
   },
