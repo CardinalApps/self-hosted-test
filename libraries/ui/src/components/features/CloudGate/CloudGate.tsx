@@ -4,13 +4,15 @@ import { useSelector } from 'react-redux'
 
 import SSOLogin from '../../interaction/SSOLogin'
 import RemoteAccessStatusIndicator from '../RemoteAccessStatusIndicator'
-import GateScreen from './GateScreen'
+import GateWizard from './GateWizard'
 
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import useResolvedConnection from '../../../hooks/useResolvedConnection'
 import { appActions } from '../../../store/slices/app'
 import { settingsSelectors } from '../../../store/slices/settings'
+import { cloudUserSelectors } from '../../../store/slices/cloudUser'
 import mediaServerLogin from '../../../store/slices/mediaServerUser/thunks/login'
+import fetchCloudUser from '../../../store/slices/cloudUser/thunks/fetch'
 import redeemExchangeToken from '../../../store/slices/cloudUser/thunks/redeemExchangeToken'
 import cloudRefreshToken from '../../../store/slices/cloudUser/thunks/refreshToken'
 import { registerCloudTokenRefreshProvider } from '../../../lib/auth/authAPI'
@@ -21,7 +23,7 @@ import type { Languages } from '../../../types/i18n'
 
 import { gatePhase } from './phase'
 import type { GateFailure, ServersState, SessionState, ConnectionState } from './phase'
-import type { GateScreenPhase } from './GateScreen'
+import type { GateConnectionStage } from './wizard'
 import { fetchCloudServers, autoSelectableServer } from './servers'
 import type { CloudServerOption } from './servers'
 import { probeMediaServerOrigin } from './probe'
@@ -63,13 +65,16 @@ export type CloudGateProps = {
 function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: CloudGateProps) {
   const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current) as unknown as { lang: Languages }
+  const { publicName } = useSelector(cloudUserSelectors.current)
 
   const [session, setSession] = useState<SessionState>('resuming')
   const [serversState, setServersState] = useState<ServersState>('idle')
   const [servers, setServers] = useState<CloudServerOption[]>([])
   const [selected, setSelected] = useState<CloudServerOption>()
+  const [autoSelected, setAutoSelected] = useState(false)
   const [failure, setFailure] = useState<GateFailure>()
   const [connection, setConnection] = useState<ConnectionState>('idle')
+  const [stage, setStage] = useState<GateConnectionStage>('dialing')
 
   const { resolved, status } = useResolvedConnection(selected?.instanceId ?? '', { matchmakerUrl })
 
@@ -112,6 +117,14 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
     }
   }, [session, serversState, loadServers])
 
+  /* The account behind the session, for the name the login step reports. Nothing waits on it: a
+     gate that could not say who signed in still knows that someone did. */
+  useEffect(() => {
+    if (session === 'signed-in') {
+      dispatch(fetchCloudUser())
+    }
+  }, [dispatch, session])
+
   useEffect(() => {
     if (serversState !== 'loaded' || selected) {
       return
@@ -121,6 +134,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
 
     if (only) {
       setSelected(only)
+      setAutoSelected(true)
     }
   }, [serversState, servers, selected])
 
@@ -172,6 +186,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
       }
 
       dispatch(appActions.setCardinalApp(app))
+      setStage('signing-in')
 
       try {
         await dispatch(mediaServerLogin({
@@ -209,13 +224,23 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
     dispatch(redeemExchangeToken({ exchangeToken })).unwrap().catch(() => undefined).finally(finish)
   }
 
+  /* Everything the chosen server put in place, undone. The connect effect's own cleanup cancels
+     whatever it had in flight, so what is left here is the state that outlives it. */
   const backToPicker = () => {
     liveOrigin.current = null
     loggedIn.current = false
     setFailure(undefined)
     setConnection('idle')
+    setStage('dialing')
     setSelected(undefined)
+    setAutoSelected(false)
     setMediaServerHost(null)
+  }
+
+  const chooseServer = (server: CloudServerOption) => {
+    setStage('dialing')
+    setAutoSelected(false)
+    setSelected(server)
   }
 
   if (phase === 'ready') {
@@ -230,12 +255,15 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
   }
 
   return (
-    <GateScreen
-      phase={phase as GateScreenPhase}
+    <GateWizard
+      phase={phase}
       app={app}
       appName={appName}
       lang={lang}
-      serverName={selected?.name}
+      accountName={publicName}
+      selected={selected}
+      autoSelected={autoSelected}
+      connectionStage={stage}
       servers={servers}
       // With one dialable server there is nothing to pick between, so the way out of a failure is a retry.
       canPickAnother={servers.filter((server) => server.connectable).length > 1}
@@ -252,7 +280,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
           ? <RemoteAccessStatusIndicator instanceId={selected.instanceId} matchmakerUrl={matchmakerUrl} />
           : undefined
       }
-      onSelectServer={setSelected}
+      onSelectServer={chooseServer}
       onReloadServers={loadServers}
       onChooseAnother={backToPicker}
       onRetryConnection={() => { backToPicker(); loadServers() }}

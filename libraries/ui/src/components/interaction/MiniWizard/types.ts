@@ -48,6 +48,21 @@ export type MiniWizardStep = {
   options?: MiniWizardOption[],
   /** Which of `options` carries the marker. */
   selectedOptionId?: string,
+  /**
+   * Which of `options` is busy with work the user is waiting on, having just
+   * committed to that row. Its marker ticks over like a clock hand instead of
+   * resting, and the row is busy to assistive technology.
+   *
+   * This is the row-sized version of the `pending` status: use `pending` when
+   * the whole step is working and the list is not the thing to look at, and
+   * this when the list stays and one row of it is the thing the user is
+   * watching.
+   *
+   * Ticking is a state of the marker rather than a second mark of its own, so
+   * it shows only while this row is also the one holding the marker - a row
+   * the marker is still travelling toward waits its turn.
+   */
+  busyOptionId?: string,
   /** Arbitrary content for a step that is not (or not only) a selection. */
   content?: ReactNode,
   /** The line shown while the status is `pending`. Defaults to "Working...". */

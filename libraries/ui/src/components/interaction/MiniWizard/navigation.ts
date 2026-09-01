@@ -96,6 +96,15 @@ export const selectableIndexes = (options: MiniWizardOption[] = []): number[] =>
 export const selectedIndex = (options: MiniWizardOption[] = [], selectedOptionId?: string): number =>
   selectedOptionId === undefined ? -1 : options.findIndex((option) => option.id === selectedOptionId)
 
+/**
+ * Whether the marker drawn on a row should be the ticking one. Busyness is a
+ * state of the marker rather than a mark of its own, so a busy row the marker
+ * has not reached yet - or has already left - draws nothing extra, and the list
+ * never shows two lit markers at once.
+ */
+export const isMarkerBusy = (index: number, markerIndex: number, busyIndex: number): boolean =>
+  index >= 0 && index === markerIndex && index === busyIndex
+
 /** One place forward or back through a list of allowed indexes. */
 const moveWithin = (available: number[], position: number, forward: boolean, wrap: boolean): number => {
   const first = available[0]

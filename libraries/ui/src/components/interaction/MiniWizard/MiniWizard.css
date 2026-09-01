@@ -314,6 +314,18 @@
   color: var(--accent-color);
 }
 
+/*
+ * The marker at work: a clock hand, not a fade. The whole animation is stepped,
+ * so every keyframe is held until the next one replaces it and the marker is
+ * never caught between two positions - and each of the eight positions is
+ * reached on a frame that overshoots before settling, which is the thud that
+ * gives the tick its beat. Transform only, so a row's geometry is untouched.
+ */
+.mini-wizard-marker-busy {
+  transform-origin: 50% 50%;
+  animation: miniWizardMarkerTick 880ms steps(1, end) infinite;
+}
+
 .mini-wizard-marker-ghost {
   display: inline-block;
   opacity: 0;
@@ -366,9 +378,35 @@
   }
 }
 
+@keyframes miniWizardMarkerTick {
+  0% { transform: rotate(0deg) scale(1.3); }
+  5% { transform: rotate(0deg) scale(1); }
+  12.5% { transform: rotate(45deg) scale(1.3); }
+  17.5% { transform: rotate(45deg) scale(1); }
+  25% { transform: rotate(90deg) scale(1.3); }
+  30% { transform: rotate(90deg) scale(1); }
+  37.5% { transform: rotate(135deg) scale(1.3); }
+  42.5% { transform: rotate(135deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.3); }
+  55% { transform: rotate(180deg) scale(1); }
+  62.5% { transform: rotate(225deg) scale(1.3); }
+  67.5% { transform: rotate(225deg) scale(1); }
+  75% { transform: rotate(270deg) scale(1.3); }
+  80% { transform: rotate(270deg) scale(1); }
+  87.5% { transform: rotate(315deg) scale(1.3); }
+  92.5% { transform: rotate(315deg) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .mini-wizard-pulse {
     animation: none;
+  }
+
+  /* No hand and no thud. The marker only sits back, which is all that is left
+     to tell a working row from a row at rest without moving anything. */
+  .mini-wizard-marker-busy {
+    animation: none;
+    opacity: 0.45;
   }
 }

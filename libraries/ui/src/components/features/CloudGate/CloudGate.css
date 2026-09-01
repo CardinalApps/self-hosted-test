@@ -76,38 +76,38 @@
     text-align: center;
   }
 
+  /* The card is already the frame the wizard would otherwise draw for itself. */
+  .cloud-gate-wizard {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Everything a step hangs off its own row: quieter than the tree it sits in, and never wider. */
   .cloud-gate-message {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 0 4px;
 
-    .cloud-gate-message-icon i {
-      font-size: 2rem;
-    }
-
-    &[data-tone="warning"] .cloud-gate-message-icon i {
+    &[data-tone="warning"] .cloud-gate-message-title {
       color: var(--warning-bg);
     }
 
-    &[data-tone="danger"] .cloud-gate-message-icon i {
+    &[data-tone="danger"] .cloud-gate-message-title {
       color: var(--danger);
     }
   }
 
   .cloud-gate-message-title {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 600;
     margin: 0;
   }
 
-  .cloud-gate-footer {
-    padding-top: 10px;
-  }
-
   .cloud-gate-message-body {
     color: var(--text-color-2);
+    font-size: 0.88rem;
     line-height: 1.6;
     margin: 0;
 
@@ -116,12 +116,21 @@
     }
   }
 
+  .cloud-gate-footer {
+    padding-top: 4px;
+  }
+
   .cloud-gate-landing {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 14px;
+    padding: 2px 0 4px;
     text-align: center;
-    gap: 20px;
+
+    .cloud-gate-footer {
+      width: 100%;
+    }
 
     /* Matches LoginScreen's account buttons, which fill the card at a comfortable tap height */
     button, a {
@@ -136,67 +145,6 @@
         background-color: var(--bg-3);
       }
     }
-  }
-
-  .cloud-gate-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-
-    .cloud-gate-message-title,
-    .cloud-gate-message-body {
-      text-align: left;
-    }
-  }
-
-  .cloud-gate-server-list {
-    list-style: none;
-    margin: 16px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .cloud-gate-server {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    text-align: left;
-    cursor: pointer;
-    border: 1px solid var(--border-color-1);
-    border-radius: 8px;
-    background-color: transparent;
-    color: var(--text-color-1);
-
-    &:hover:not(:disabled) {
-      border-color: var(--accent-color);
-      background-color: var(--bg-3);
-    }
-
-    &.unavailable {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-  }
-
-  .cloud-gate-server-text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-  }
-
-  .cloud-gate-server-name {
-    font-weight: 600;
-  }
-
-  .cloud-gate-server-meta {
-    color: var(--text-color-2);
-    font-size: 0.82rem;
-    line-height: 1.45;
   }
 
   @media (max-width: 768px) {

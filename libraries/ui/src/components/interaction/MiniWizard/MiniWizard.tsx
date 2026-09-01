@@ -11,6 +11,7 @@ import {
   activeStepIndex,
   availableStepIndexes,
   hasCompleteStep,
+  isMarkerBusy,
   isStepBackTarget,
   keyIntent,
   nextSelectableIndex,
@@ -76,6 +77,7 @@ const OptionList = ({
   const listRef = useRef<HTMLDivElement>(null)
   const options = step.options ?? []
   const current = selectedIndex(options, step.selectedOptionId)
+  const busy = selectedIndex(options, step.busyOptionId)
   const [markerIndex, setMarkerInstant] = useTickingMarker(current, tickMs)
 
   // Roving tabindex: one tab stop for the whole list, on the selected row, or
@@ -174,6 +176,7 @@ const OptionList = ({
           data-index={index}
           aria-selected={index === current}
           aria-disabled={option.disabled || undefined}
+          aria-busy={index === busy || undefined}
           tabIndex={index === tabStop ? 0 : -1}
           {...(index === tabStop ? { [FOCUS_ATTRIBUTE]: 'true' } : {})}
           onClick={() => {
@@ -185,7 +188,16 @@ const OptionList = ({
         >
           <span className="mini-wizard-marker-cell" aria-hidden="true">
             {index === markerIndex
-              ? <span className="mini-wizard-marker">{glyphs.marker}</span>
+              ? (
+                <span
+                  className={clsx(
+                    'mini-wizard-marker',
+                    isMarkerBusy(index, markerIndex, busy) && 'mini-wizard-marker-busy',
+                  )}
+                >
+                  {glyphs.marker}
+                </span>
+              )
               : <span className="mini-wizard-marker-ghost">{glyphs.marker}</span>
             }
           </span>

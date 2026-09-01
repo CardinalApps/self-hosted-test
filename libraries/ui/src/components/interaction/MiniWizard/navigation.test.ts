@@ -9,6 +9,7 @@ import {
   activeStepIndex,
   availableStepIndexes,
   hasCompleteStep,
+  isMarkerBusy,
   isStepBackTarget,
   nextStepIndex,
   selectableIndexes,
@@ -107,6 +108,25 @@ describe('selectedIndex', () => {
 
   it('reports nothing selected when the id is stale', () => {
     expect(selectedIndex(options('one', 'two'), 'gone')).toBe(-1)
+  })
+})
+
+describe('isMarkerBusy', () => {
+  it('ticks the marker on the row that is both marked and busy', () => {
+    expect(isMarkerBusy(2, 2, 2)).toBe(true)
+  })
+
+  it('leaves a busy row alone until the marker gets there', () => {
+    expect(isMarkerBusy(2, 1, 2)).toBe(false)
+    expect(isMarkerBusy(1, 1, 2)).toBe(false)
+  })
+
+  it('ticks nothing when no row is busy', () => {
+    expect(isMarkerBusy(0, 0, -1)).toBe(false)
+  })
+
+  it('ticks nothing when the marker is nowhere', () => {
+    expect(isMarkerBusy(-1, -1, -1)).toBe(false)
   })
 })
 

@@ -325,6 +325,49 @@ export const APendingStep = () => (
 )
 
 /**
+ * One row of an open list is working, rather than the whole step. Confirming a
+ * row puts its marker to work for a couple of seconds; the list stays where it
+ * is the whole time.
+ */
+export const ABusyOption = () => {
+  const [selected, setSelected] = useState('server-1')
+  const [busy, setBusy] = useState<string>()
+
+  useEffect(() => {
+    if (!busy) return
+    const timer = setTimeout(() => setBusy(undefined), 2600)
+    return () => clearTimeout(timer)
+  }, [busy])
+
+  return (
+    <Stage
+      title="A busy option"
+      note="Arrow to a row and press Enter, or click one. The marker on it turns over like a clock hand - eight held positions and a thud as it lands on each, never a smooth sweep - and settles back once the work is done. A step whose whole work the user is waiting on has the pending status for that; this is for work that belongs to one row, where collapsing the list would throw away the row the user is watching. Under a prefers-reduced-motion setting the hand does not turn at all: the marker sits back instead, and either way the row is busy to assistive technology."
+    >
+      <MiniWizard
+        steps={[
+          { id: 'login', title: 'Login', status: 'complete', summary: 'Success: brian@cardinalapps.io' },
+          {
+            id: 'server',
+            title: 'Server Selection',
+            status: 'current',
+            options: SERVERS,
+            selectedOptionId: selected,
+            busyOptionId: busy,
+          },
+          { id: 'connect', title: 'Establish Connection' },
+        ]}
+        onSelect={(option) => setSelected(option.id)}
+        onConfirm={(option) => setBusy(option.id)}
+      />
+      <p style={{ marginTop: 30, fontSize: 13, color: 'var(--text-color-3)' }}>
+        Working on: <strong>{busy ?? '(nothing)'}</strong>
+      </p>
+    </Stage>
+  )
+}
+
+/**
  * Rows can be present but unavailable, and a step can find nothing at all.
  */
 export const UnavailableAndEmptyOptions = () => {

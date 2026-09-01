@@ -1,8 +1,17 @@
 import { StringList } from '../../../types/i18n'
 
 const i18n: StringList = {
+  "cloud-gate.step.login": {
+    "en": "1. Login",
+  },
+  "cloud-gate.step.servers": {
+    "en": "2. Server Selection",
+  },
+  "cloud-gate.step.connect": {
+    "en": "3. Establish Connection",
+  },
   "cloud-gate.landing.tagline": {
-    "en": "Sign in to connect to your self-hosted Media Server.",
+    "en": "Sign in to connect to your self-hosted Media Server.",
   },
   "cloud-gate.landing.sign-in": {
     "en": "Sign in with Cardinal",
@@ -10,23 +19,41 @@ const i18n: StringList = {
   "cloud-gate.resuming": {
     "en": "Authenticating...",
   },
+  "cloud-gate.login.summary": {
+    "en": "Success: {name}",
+  },
+  "cloud-gate.login.summary-unnamed": {
+    "en": "Success",
+  },
   "cloud-gate.servers.loading": {
     "en": "Looking for your servers...",
   },
-  "cloud-gate.picker.title": {
-    "en": "Choose a server",
+  "cloud-gate.servers.summary": {
+    "en": "Chose {server}",
   },
-  "cloud-gate.picker.subtitle": {
-    "en": "These are the Media Servers your Cardinal account has signed into.",
+  "cloud-gate.servers.auto-summary": {
+    "en": "{server}, the only server on this account",
   },
-  "cloud-gate.picker.last-seen": {
-    "en": "Last seen {date}",
+  "cloud-gate.servers.meta.active-now": {
+    "en": "[Active now]",
   },
-  "cloud-gate.picker.never-seen": {
-    "en": "Not seen yet",
+  "cloud-gate.servers.meta.last-seen": {
+    "en": "[Last seen {relative}, {date}]",
   },
-  "cloud-gate.picker.remote-access-off": {
-    "en": "Remote Access is off on this server — turn it on in the server's Admin app to reach it from here.",
+  "cloud-gate.servers.meta.relative-today": {
+    "en": "today",
+  },
+  "cloud-gate.servers.meta.relative-yesterday": {
+    "en": "yesterday",
+  },
+  "cloud-gate.servers.meta.relative-days": {
+    "en": "{days} days ago",
+  },
+  "cloud-gate.servers.meta.never-seen": {
+    "en": "[Not seen yet]",
+  },
+  "cloud-gate.servers.meta.unreachable": {
+    "en": "[Not reachable]",
   },
   "cloud-gate.no-servers.title": {
     "en": "No servers yet",
@@ -34,17 +61,20 @@ const i18n: StringList = {
   "cloud-gate.no-servers.body": {
     "en": "Sign into a Cardinal app on your own Media Server once, with this same account, and it will show up here.",
   },
-  "cloud-gate.connecting.title": {
-    "en": "Connecting to {server}",
+  "cloud-gate.connect.dialing": {
+    "en": "Reaching {server}...",
   },
-  "cloud-gate.connecting.body": {
-    "en": "Establishing connection to self-hosted Media Server.",
+  "cloud-gate.connect.signing-in": {
+    "en": "Signing in to {server}...",
+  },
+  "cloud-gate.connect.summary": {
+    "en": "Connected to {server}",
   },
   "cloud-gate.server-offline.title": {
     "en": "Cannot connect to {server}",
   },
   "cloud-gate.server-offline.body": {
-    "en": "Cardinal's cloud could not connect to your self-hosted Media Server. You may be able to find help on the <a href='https://help.cardinalapps.io/guides/cloud-services/remote-access/troubleshooting' target='_blank'>Troubleshooting Guide</a>.",
+    "en": "Cardinal's cloud could not connect to your self-hosted Media Server. You may be able to find help on the <a href='https://help.cardinalapps.io/guides/cloud-services/remote-access/troubleshooting' target='_blank'>Troubleshooting Guide</a>.",
   },
   "cloud-gate.relay-quota.title": {
     "en": "Relay data used up",
