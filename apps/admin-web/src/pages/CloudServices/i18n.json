@@ -372,7 +372,7 @@
     "en": "Long term storage"
   },
   "cb.lts.desc": {
-    "en": "Enabling long term storage reduces the cost of your data at rest, but increases the cost of restoring it. <a class=\"link\" href=\"https://help.cardinalapps.io/guides/cloud-services/secure-backups\" target=\"_blank\" rel=\"noreferrer\">Read more about data recovery allowance</a>"
+    "en": "Enabling long term storage reduces the cost of your data at rest, but increases the cost of restoring it. <a class=\"link\" href=\"https://help.cardinalapps.io/guides/cloud-services/backups/restoring#restore-coverage\" target=\"_blank\" rel=\"noreferrer\">Read more about data recovery allowance</a>"
   },
   "cb.encryption.title": {
     "en": "End-to-end encryption"

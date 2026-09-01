@@ -121,7 +121,7 @@ test(
 
     const link = page.locator('.toggle-switch-box:has(input[name="long-term-storage"]) .description a')
 
-    await expect(link).toHaveAttribute('href', /\/guides\/cloud-services\/secure-backups/)
+    await expect(link).toHaveAttribute('href', /\/guides\/cloud-services\/backups/)
     await expect(link).toHaveAttribute('target', '_blank')
   },
 )

@@ -29,7 +29,7 @@ const WHAT_IS_THIS = 'This file is the master encryption key for a Cardinal Secu
   + 'Anyone who has this file can decrypt that backup without knowing your passphrase, and if you '
   + 'lose both this file and your passphrase the backup can never be recovered by anyone, including '
   + 'Cardinal. Store it somewhere private and durable. '
-  + 'https://help.cardinalapps.io/guides/cloud-services/secure-backups'
+  + 'https://help.cardinalapps.io/guides/cloud-services/backups'
 
 export function createRecoveryKit(rootKey: Uint8Array, meta: RecoveryKitMeta): Uint8Array {
   assertByteLength(rootKey, ROOT_KEY_BYTES, 'createRecoveryKit: rootKey')
