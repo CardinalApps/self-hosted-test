@@ -9,6 +9,7 @@
   "private": true,
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3094 --clearScreen false",
+    "dev:cloud": "vite --host 0.0.0.0 --port 3095 --clearScreen false --config vite.config.cloud.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "build": "vite build && cp ./serve.json ./dist/serve.json",
