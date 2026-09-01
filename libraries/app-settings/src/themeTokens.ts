@@ -57,6 +57,9 @@ export const themeTokens: ThemeToken[] = [
 
   // --- Typography (cross-theme) ---
   { varName: '--font-family', group: 'Typography', type: 'font', label: 'Font', exposed: true, perTheme: false },
+  /* The mono face is a design-system choice (it carries the CLI feel of components like MiniWizard), and the
+     editor's font picker only offers body faces, so it stays part of the contract without being editable. */
+  { varName: '--font-family-mono', group: 'Typography', type: 'font', label: 'Monospace font', exposed: false, perTheme: false },
 
   // --- Inputs (per-theme) ---
   { varName: '--input-bg', group: 'Inputs', type: 'color', label: 'Input background', exposed: true, perTheme: true },
