@@ -6,6 +6,16 @@ export const JWT_STORAGE_KEY = '@cardinal/cloud_user_tolkien'
 // The "Sign in with Cardinal Cloud" anchor rendered by <SSOLogin>.
 export const LOGIN_BUTTON_SELECTOR = '.login-with-cardinal-button'
 
+// The one-click account button on the popup's USE_EXISTING_ACCOUNT challenge, offered when the
+// browser already holds a live portal session.
+export const CONTINUE_AS_SELECTOR = '#sso-continue-as'
+
+// The escape hatch on that same challenge, back to typing an email and password.
+export const USE_ANOTHER_ACCOUNT_SELECTOR = '[data-testid="sso-use-another-account"]'
+
+// The email field on the popup's EMAIL_AND_PASSWORD challenge.
+export const SSO_EMAIL_FIELD_SELECTOR = '#login-email'
+
 // Navigate to a path on the current baseURL, wait for the app shell to be ready,
 // then return. Apps use <AppLoading> from libraries/ui which renders an
 // `.app-loading` overlay until init completes.
@@ -28,9 +38,30 @@ export async function openSSOPopup(page: Page): Promise<Page> {
 
 // Click the SSO button, wait for the popup to clear the IPC handshake and
 // render the email-and-password challenge, and return the popup.
+//
+// A browser that already holds a portal session is offered the one-click
+// challenge instead, so this takes the "use a different account" way out of it
+// to land on the same view either way. Runs with no portal session never see
+// that branch and behave exactly as they did before.
 export async function openSSOPopupAndAdvanceToLogin(page: Page): Promise<Page> {
   const popup = await openSSOPopup(page)
-  await popup.waitForSelector('#login-email', { timeout: 5_000 })
+
+  await popup.waitForSelector(`${SSO_EMAIL_FIELD_SELECTOR}, ${CONTINUE_AS_SELECTOR}`, { timeout: 5_000 })
+
+  if (await popup.locator(CONTINUE_AS_SELECTOR).count()) {
+    await popup.click(USE_ANOTHER_ACCOUNT_SELECTOR)
+  }
+
+  await popup.waitForSelector(SSO_EMAIL_FIELD_SELECTOR, { timeout: 5_000 })
+  return popup
+}
+
+// Click the SSO button and wait for the popup to render the one-click
+// USE_EXISTING_ACCOUNT challenge. Only reachable when the browser already holds
+// a live portal session.
+export async function openSSOPopupAndAdvanceToContinueAs(page: Page): Promise<Page> {
+  const popup = await openSSOPopup(page)
+  await popup.waitForSelector(CONTINUE_AS_SELECTOR, { timeout: 10_000 })
   return popup
 }
 
