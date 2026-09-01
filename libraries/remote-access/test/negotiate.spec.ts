@@ -125,3 +125,21 @@ describe('negotiateConnection', () => {
       .rejects.toBeInstanceOf(MatchmakerUnavailableError)
   })
 })
+
+describe('candidate schemes', () => {
+  it('dials an http candidate over http and keeps https the default', async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify({
+      online: true,
+      candidates: [
+        { kind: 'lan', hostname: '192.168.1.40', port: 3080, scheme: 'http' },
+        { kind: 'wan', hostname: `x.${INSTANCE}.connect.test`, port: 24900 },
+      ],
+      relay: { url: `https://relay.example.test/relay/${INSTANCE}`, enabled: false },
+    }), { status: 200 })) as typeof fetch
+
+    const plan = await negotiateConnection(MATCHMAKER, INSTANCE, fetchImpl)
+    if (plan.kind !== 'direct') throw new Error('expected a direct plan')
+    expect(plan.candidates[0].url).toBe('http://192.168.1.40:3080')
+    expect(plan.candidates[1].url).toBe(`https://x.${INSTANCE}.connect.test:24900`)
+  })
+})

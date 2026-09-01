@@ -13,6 +13,11 @@ export interface ConnectionCandidate {
   kind: 'lan' | 'wan'
   hostname: string
   port: number
+  /*
+   * Absent means https, which every production candidate is. A local-dev matchmaker emits plain-IP
+   * http candidates - there is no cert (or DNS zone) to validate against on a dev machine.
+   */
+  scheme?: 'https' | 'http'
 }
 
 // Negotiation API: GET https://api.cardinalapps.host/connect/:instanceId
