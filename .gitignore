@@ -37,3 +37,4 @@ servers/media/public/photos
 # Effort ledgers and overnight handoffs stay local; design docs are committed
 .claude/plans/*/LEDGER.md
 .claude/plans/*/MORNING.md
+.claude/plans/MORNING.md
