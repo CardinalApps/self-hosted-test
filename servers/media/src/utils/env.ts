@@ -36,6 +36,7 @@ export type ENV_VAR =
   'KIOSK_MODE' |
   'CONNECT_HOST' |
   'CONNECT_RELAY_HOST' |
+  'CONNECT_HTTPS_PORT' |
 
   // Publicly documented
   'CARDINAL_MEDIA_SERVER_PORT' |
@@ -66,7 +67,6 @@ export type ENV_VAR =
   'SQLITE_WAL' |
   'SQLITE_PATH' |
   'SECURE_COOKIES' |
-  'CONNECT_HTTPS_PORT' |
   'CONNECT_LAN_IPS'
 
 /**
