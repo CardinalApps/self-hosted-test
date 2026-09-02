@@ -393,3 +393,252 @@ export async function gotoCloudServices(page: Page): Promise<void> {
   await page.click('a[href="/admin/cloud-services"]')
   await page.waitForURL((url) => url.pathname === '/admin/cloud-services', { timeout: 10_000 })
 }
+
+/* The harness has no Cardinal Cloud, so the Uptime card's every source is served from here too:
+   the setting its switch reads, the status it paints its rows from, and the two endpoints that
+   turn the service on and off. The shapes are the Media Server's own. */
+
+export type RawUptimeError = {
+  at: string,
+  message: string,
+}
+
+export type RawUptimeStatus = {
+  enabled: boolean,
+  credential: boolean,
+  awaitingAccess: boolean,
+  lastAcknowledgedAt: string | null,
+  lastError: RawUptimeError | null,
+  nextPingAt: string | null,
+  pingIntervalSeconds: number,
+  gracePeriodSeconds: number,
+  recoveryEmail: boolean,
+  tokenExpiresAt: string | null,
+}
+
+export const UPTIME_ACKNOWLEDGED_AT = '2026-08-01T03:04:00.000Z'
+
+export const UPTIME_FAILED_AT = '2026-08-01T03:06:00.000Z'
+
+// What the stubbed cloud acknowledges a check-in asked for by hand at, later than any of the above
+export const UPTIME_CHECKED_IN_AT = '2026-08-01T04:10:00.000Z'
+
+export function uptimeStatus(overrides: Partial<RawUptimeStatus> = {}): RawUptimeStatus {
+  return {
+    enabled: true,
+    credential: true,
+    awaitingAccess: false,
+    lastAcknowledgedAt: UPTIME_ACKNOWLEDGED_AT,
+    lastError: null,
+    nextPingAt: '2026-08-01T03:05:00.000Z',
+    pingIntervalSeconds: 60,
+    gracePeriodSeconds: 300,
+    recoveryEmail: true,
+    tokenExpiresAt: '2027-08-01T03:00:00.000Z',
+    ...overrides,
+  }
+}
+
+export type RawServiceAccessFeature = {
+  slug: string,
+  name: string,
+  mode: string,
+  status: string,
+  requestedAt: string | null,
+  decidedAt: string | null,
+}
+
+/* One grant as the cloud IDP reports it. Pending is the queue entry a refused enable leaves behind;
+   an open feature is granted to every account whatever its own grant says. */
+export function uptimeFeature(status = 'pending', mode = 'gated'): RawServiceAccessFeature {
+  return {
+    slug: 'uptime',
+    name: 'Uptime',
+    mode,
+    status,
+    requestedAt: '2026-08-01T03:00:00.000Z',
+    decidedAt: null,
+  }
+}
+
+/* The words the stubbed cloud refuses a mint with. A spec asserts they are nowhere on the card:
+   the queue note is the app's own, not whatever the server said on the way past. */
+export const UPTIME_REFUSAL_MESSAGE = 'Stubbed cloud refusal for the Uptime mint.'
+
+type UptimeStubOptions = {
+  // Whether Uptime starts switched on. Drives both the setting and the stubbed status.
+  enabled?: boolean,
+  status?: Partial<RawUptimeStatus>,
+  // Any other slug this spec needs pinned alongside `enable_uptime`
+  settings?: Record<string, unknown>,
+  // What POST /uptime/enable answers with. Defaults to the service switched on.
+  enable?: { httpStatus: number, body?: unknown },
+  // What POST /uptime/disable answers with. Defaults to a clean switch-off.
+  disable?: { httpStatus: number, body?: unknown },
+  // What POST /uptime/check-in answers with. Defaults to an acknowledged check-in.
+  checkIn?: { httpStatus: number, body?: unknown },
+  // What the cloud IDP reports about this account's grants
+  features?: RawServiceAccessFeature[],
+}
+
+export type UptimeCalls = {
+  enables: string[],
+  disables: string[],
+  // The check-ins the card asked for by hand, newest last
+  checkIns: string[],
+  // The feature slugs the card asked the cloud IDP to withdraw, newest last
+  retractions: string[][],
+  /* The settings the drawer wrote, newest last. Recorded here rather than by
+     `captureSettingsWrites` because the drawer's selects are driven by the settings the app syncs
+     back: a stub that answered the PATCH but kept serving the old values would bounce a select to
+     its previous choice and have it write a second time. */
+  settings: Record<string, unknown>[],
+}
+
+/*
+ * Registers every Uptime route and resolves with the calls the card made. The switch is server
+ * state rather than a client setting — the Media Server flips `enable_uptime` itself once the
+ * credential is minted — so the stub remembers the flip and the settings route answers with it.
+ */
+export async function stubUptime(page: Page, options: UptimeStubOptions = {}): Promise<UptimeCalls> {
+  const calls: UptimeCalls = { enables: [], disables: [], checkIns: [], retractions: [], settings: [] }
+  const enable = options.enable ?? { httpStatus: 201 }
+  const disable = options.disable ?? { httpStatus: 201 }
+  const checkIn = options.checkIn ?? { httpStatus: 200 }
+
+  let enabled = options.enabled ?? false
+  let features = options.features ?? []
+
+  /* On with no credential: the server has the owner's ask and cannot check in with it. A mint that
+     lands is the only thing that ends it, which is what the enable route below does. */
+  let awaiting = options.status?.awaitingAccess === true
+
+  // Set once a check-in asked for by hand has been acknowledged, so the status the card re-reads moves
+  let checkedInAt: string | null = null
+
+  // Everything this stub has been asked to hold, including whatever the drawer has since written
+  const stored: Record<string, unknown> = { ...options.settings }
+
+  const current = (): RawUptimeStatus => uptimeStatus({
+    enabled,
+    ...options.status,
+    credential: !awaiting,
+    awaitingAccess: awaiting,
+    ...(checkedInAt ? { lastAcknowledgedAt: checkedInAt, lastError: null } : {}),
+  })
+
+  await page.route('**/api/v1/settings/admin', async (route) => {
+    /* Turning the service on and off re-reads the settings, so one of these is usually still in
+       flight when a spec ends — and a request whose page has gone has nobody left to answer. */
+    try {
+      const response = await route.fetch()
+      const body = await response.json() as { settings?: Record<string, unknown> }
+
+      await json(route, 200, {
+        ...body,
+        settings: { ...body.settings, enable_uptime: enabled, ...stored },
+      })
+    } catch {
+      // The page is gone; there is nothing left to serve it to
+    }
+  })
+
+  // So that a switch in the drawer cannot reach the developer's own media server
+  await page.route('**/api/v1/settings', async (route) => {
+    if (route.request().method() !== 'PATCH') {
+      await route.fallback()
+      return
+    }
+
+    const body = route.request().postDataJSON() as { settings?: Record<string, unknown> }
+    const written = body?.settings ?? {}
+
+    calls.settings.push(written)
+    Object.assign(stored, written)
+
+    await json(route, 200, { settings: written })
+  })
+
+  await page.route('**/api/v1/uptime/status', (route) => json(route, 200, current()))
+
+  await page.route('**/api/v1/uptime/enable', async (route) => {
+    calls.enables.push(route.request().url())
+
+    /* An accepted mint switches the service on, and so does a refusal for want of access: the
+       Media Server records the owner having asked, which is the queue entry the card reads. */
+    const queued = (enable.body as { code?: string } | undefined)?.code === 'service_access_required'
+
+    if (enable.httpStatus < 400 || queued) {
+      enabled = true
+      awaiting = queued
+
+      // The Media Server checks in as soon as it holds the credential, so the status it answers
+      // with already carries the acknowledgement
+      if (!queued) {
+        checkedInAt = UPTIME_CHECKED_IN_AT
+      }
+    }
+
+    await json(route, enable.httpStatus, enable.body ?? current())
+  })
+
+  await page.route('**/api/v1/uptime/disable', async (route) => {
+    calls.disables.push(route.request().url())
+
+    // Switching off ends a wait as well as a running service, credential and all
+    if (disable.httpStatus < 400) {
+      enabled = false
+      awaiting = false
+    }
+
+    await json(route, disable.httpStatus, disable.body ?? { ...current(), warnings: [] })
+  })
+
+  /* One check-in on the spot, answered the way the Media Server does: with the status the check-in
+     left behind, whose acknowledgement has moved. */
+  await page.route('**/api/v1/uptime/check-in', async (route) => {
+    calls.checkIns.push(route.request().url())
+
+    if (checkIn.httpStatus < 400) {
+      checkedInAt = UPTIME_CHECKED_IN_AT
+    }
+
+    await json(route, checkIn.httpStatus, checkIn.body ?? current())
+  })
+
+  /* The card reads the account's grants straight from the cloud IDP rather than through the Media
+     Server, so an unstubbed spec would reach whatever auth server the dev build points at. */
+  await page.route('**/user/service-access', (route) => json(route, 200, { features }))
+
+  /* Withdrawing a queue entry, as the card does on the way out. Registered after the grants route
+     and modelled rather than merely recorded: the real auth server drops the request, so a card
+     that re-read the old grants would paint the wait it just withdrew. */
+  await page.route('**/user/service-access/retractions', async (route) => {
+    const body = route.request().postDataJSON() as { features?: string[] }
+    const slugs = body?.features ?? []
+
+    calls.retractions.push(slugs)
+    features = features.filter((feature) => !slugs.includes(feature.slug))
+
+    await json(route, 200, { retracted: slugs })
+  })
+
+  return calls
+}
+
+// The Uptime card's footer is the only way into its drawer
+export async function openUptimeDrawer(page: Page): Promise<void> {
+  await page.click('[data-testid="uptime-configure"]')
+  await page.waitForSelector('.configure-uptime-drawer', { timeout: 10_000 })
+}
+
+/*
+ * Picks a value out of one of the drawer's selects. The options are buttons carrying their own
+ * value, so nothing here reads a label.
+ */
+export async function chooseSelectValue(page: Page, name: string, value: string): Promise<void> {
+  const select = page.locator(`.custom-select[data-name="${name}"]`)
+
+  await select.locator('.typing-area .upper').click()
+  await select.locator(`button.option[value="${value}"]`).click()
+}

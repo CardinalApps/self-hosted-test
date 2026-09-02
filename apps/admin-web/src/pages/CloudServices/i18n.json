@@ -634,5 +634,83 @@
   },
   "cb.restore.error.unknown": {
     "en": "This snapshot could not be restored. Try again in a moment."
+  },
+  "up.title": {
+    "en": "Uptime"
+  },
+  "up.desc": {
+    "en": "Monitor your server's uptime and get an email alert if it becomes unreachable."
+  },
+  "up.configure": {
+    "en": "Configure"
+  },
+  "up.check-in.button": {
+    "en": "Check in now"
+  },
+  "up.check-in.error": {
+    "en": "The check-in could not be sent. Try again in a moment."
+  },
+  "up.footer.off": {
+    "en": "Nothing is watching this media server."
+  },
+  "up.queued.desc": {
+    "en": "This server is queued for Uptime."
+  },
+  "up.declined.desc": {
+    "en": "Cardinal declined Uptime for this account."
+  },
+  "up.enable.error": {
+    "en": "Uptime could not be turned on. Try again in a moment."
+  },
+  "up.disable.error": {
+    "en": "Uptime could not be turned off. Try again in a moment."
+  },
+  "up.disable.warnings.title": {
+    "en": "Uptime is off on this server, but Cardinal may not know it yet."
+  },
+  "up.card.status.label": {
+    "en": "Status"
+  },
+  "up.card.status.off": {
+    "en": "Disabled"
+  },
+  "up.card.status.ok": {
+    "en": "Checking in"
+  },
+  "up.card.status.pending": {
+    "en": "Waiting for the first check-in"
+  },
+  "up.card.status.awaiting-access": {
+    "en": "Waiting for access to Uptime"
+  },
+  "up.card.status.error": {
+    "en": "Unable to reach Cardinal Cloud since {date}"
+  },
+  "up.card.last-seen.label": {
+    "en": "Last check-in"
+  },
+  "up.card.last-seen.never": {
+    "en": "Never"
+  },
+  "up.drawer.title": {
+    "en": "Configure Uptime"
+  },
+  "up.drawer.interval.title": {
+    "en": "Check-in frequency"
+  },
+  "up.drawer.interval.desc": {
+    "en": "How often this media server tells Cardinal that it is still running."
+  },
+  "up.drawer.grace.title": {
+    "en": "Grace period"
+  },
+  "up.drawer.grace.desc": {
+    "en": "How long Cardinal waits after a missed check-in before emailing you. A longer grace period means fewer emails about brief blips."
+  },
+  "up.drawer.recovery.title": {
+    "en": "Email me when it comes back"
+  },
+  "up.drawer.recovery.desc": {
+    "en": "Send a second email once this media server starts checking in again."
   }
 }

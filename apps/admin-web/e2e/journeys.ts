@@ -44,4 +44,6 @@ export const JOURNEYS: Journey[] = [
   { id: 'secure-backups-status', name: 'Read a saved backup\'s status and switch the sections it covers' },
   { id: 'secure-backups-schedule-switch', name: 'Stop and resume a saved backup\'s scheduled runs from the status drawer' },
   { id: 'secure-backups-reset', name: 'Reset a backup, returning the server to never having had one' },
+  { id: 'uptime-card', name: 'Switch Uptime on and off, and read what its check-ins are doing' },
+  { id: 'uptime-configure', name: 'Change the Uptime check-in frequency, grace period and recovery email' },
 ]

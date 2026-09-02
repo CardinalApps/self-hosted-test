@@ -17,7 +17,8 @@
   }
 
   .remote-access-status,
-  .secure-backups-status {
+  .secure-backups-status,
+  .uptime-status {
     .status-value {
       display: inline-flex;
       align-items: center;
@@ -27,6 +28,18 @@
         font-size: 12px;
         color: var(--text-color-3);
       }
+    }
+  }
+
+  /* The failure's own words, under the sentence that dates it */
+  .uptime-status .status-value {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+
+    .status-detail {
+      color: var(--text-color-3);
+      font-size: 12px;
     }
   }
 }
@@ -57,6 +70,7 @@
 
 .configure-remote-access-drawer,
 .configure-secure-backups-drawer,
+.configure-uptime-drawer,
 .backup-status-drawer {
   .alert {
     margin-top: 10px;

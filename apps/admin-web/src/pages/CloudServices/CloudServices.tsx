@@ -12,6 +12,7 @@ import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import PopularityDataPool from './cards/PopularityDataPool'
 import RemoteAccess from './cards/RemoteAccess'
 import SecureBackups from './cards/SecureBackups'
+import Uptime from './cards/Uptime'
 
 import i18n from './i18n.json'
 import './styles.css'
@@ -41,6 +42,7 @@ function CloudServices() {
       {/* The Secure Backups card carries a summary that grows with what the backup covers, so the
           row takes its height from the tallest card rather than cropping it at a fixed one */}
       <CardGrid rowHeight='auto'>
+        <Uptime />
         <PopularityDataPool />
         <RemoteAccess />
         <SecureBackups />

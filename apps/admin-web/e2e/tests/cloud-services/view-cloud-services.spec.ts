@@ -6,16 +6,17 @@ import { enableCloudBackups, gotoCloudServices, signOutOfCloud, stubBackups } fr
 // switch stays disabled. That is the state this asserts — the card still has to render.
 
 test(
-  'the page renders all three cloud service cards',
+  'the page renders every cloud service card',
   { tag: '@journey:view-cloud-services' },
   async ({ page }) => {
     await loginAsGuest(page)
     await gotoCloudServices(page)
 
     await expect(page.locator('#secure-backups-card')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('#uptime-card')).toBeVisible({ timeout: 10_000 })
 
-    // Only Secure Backups carries an id of its own; the three share the card class
-    await expect(page.locator('.cloud-service-card')).toHaveCount(3, { timeout: 10_000 })
+    // Only Secure Backups and Uptime carry an id of their own; all four share the card class
+    await expect(page.locator('.cloud-service-card')).toHaveCount(4, { timeout: 10_000 })
   },
 )
 
