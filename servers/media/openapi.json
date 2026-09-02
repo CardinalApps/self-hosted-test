@@ -7034,6 +7034,196 @@
           }
         ]
       }
+    },
+    "/api/v1/uptime/enable": {
+      "post": {
+        "operationId": "UptimeController_enable",
+        "summary": "🛡️ Turn Uptime on.",
+        "description": "Issues an Uptime credential from Cardinal Cloud for this server and starts checking in. Requires the cloud account JWT header.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeStatusResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The cloud account may not use Uptime."
+          }
+        },
+        "tags": [
+          "Uptime"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/uptime/disable": {
+      "post": {
+        "operationId": "UptimeController_disable",
+        "summary": "🛡️ Turn Uptime off.",
+        "description": "Stops checking in and tells Cardinal Cloud that the silence is deliberate, so it is not reported as an outage. When the cloud account JWT header is present, the Uptime credential is also revoked with Cardinal Cloud.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeDisableResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeDisableResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Uptime"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/uptime/check-in": {
+      "post": {
+        "operationId": "UptimeController_checkIn",
+        "summary": "🛡️ Check in now.",
+        "description": "Sends one check-in to Cardinal Cloud immediately and answers with the status it left behind. The scheduled check-ins carry on unchanged. A check-in already in flight is not duplicated; the status still comes back.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          },
+          "409": {
+            "description": "Possible reasons: Uptime is not turned on for this server, or this server holds no Uptime credential to check in with."
+          }
+        },
+        "tags": [
+          "Uptime"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/uptime/status": {
+      "get": {
+        "operationId": "UptimeController_status",
+        "summary": "🛡️ Get the Uptime status.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Read</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UptimeStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Uptime"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
     }
   },
   "info": {
@@ -9980,6 +10170,161 @@
         },
         "required": [
           "origin"
+        ]
+      },
+      "UptimeLastErrorResponse": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When this server recorded the failure, ISO 8601."
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the last check-in did not reach Cardinal Cloud."
+          }
+        },
+        "required": [
+          "at",
+          "message"
+        ]
+      },
+      "UptimeStatusResponse": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether Uptime is on for this server."
+          },
+          "credential": {
+            "type": "boolean",
+            "description": "Whether this server holds an Uptime credential to check in with."
+          },
+          "awaitingAccess": {
+            "type": "boolean",
+            "description": "Whether Uptime is on for this server but no credential has been issued to it yet, so no check-ins are being sent."
+          },
+          "lastAcknowledgedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When Cardinal Cloud last acknowledged a check-in, ISO 8601."
+          },
+          "lastError": {
+            "nullable": true,
+            "description": "The most recent check-in failure. Cleared by the next check-in that succeeds.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UptimeLastErrorResponse"
+              }
+            ]
+          },
+          "nextPingAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the next check-in is due, ISO 8601. Null while no check-ins are scheduled."
+          },
+          "pingIntervalSeconds": {
+            "type": "number",
+            "description": "How often this server checks in, in seconds."
+          },
+          "gracePeriodSeconds": {
+            "type": "number",
+            "description": "How long Cardinal Cloud waits after a missed check-in before emailing, in seconds."
+          },
+          "recoveryEmail": {
+            "type": "boolean",
+            "description": "Whether Cardinal Cloud also emails once check-ins resume."
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expiry of the stored cloud credential, ISO 8601."
+          }
+        },
+        "required": [
+          "enabled",
+          "credential",
+          "awaitingAccess",
+          "lastAcknowledgedAt",
+          "lastError",
+          "nextPingAt",
+          "pingIntervalSeconds",
+          "gracePeriodSeconds",
+          "recoveryEmail",
+          "tokenExpiresAt"
+        ]
+      },
+      "UptimeDisableResponse": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether Uptime is on for this server."
+          },
+          "credential": {
+            "type": "boolean",
+            "description": "Whether this server holds an Uptime credential to check in with."
+          },
+          "awaitingAccess": {
+            "type": "boolean",
+            "description": "Whether Uptime is on for this server but no credential has been issued to it yet, so no check-ins are being sent."
+          },
+          "lastAcknowledgedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When Cardinal Cloud last acknowledged a check-in, ISO 8601."
+          },
+          "lastError": {
+            "nullable": true,
+            "description": "The most recent check-in failure. Cleared by the next check-in that succeeds.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UptimeLastErrorResponse"
+              }
+            ]
+          },
+          "nextPingAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the next check-in is due, ISO 8601. Null while no check-ins are scheduled."
+          },
+          "pingIntervalSeconds": {
+            "type": "number",
+            "description": "How often this server checks in, in seconds."
+          },
+          "gracePeriodSeconds": {
+            "type": "number",
+            "description": "How long Cardinal Cloud waits after a missed check-in before emailing, in seconds."
+          },
+          "recoveryEmail": {
+            "type": "boolean",
+            "description": "Whether Cardinal Cloud also emails once check-ins resume."
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expiry of the stored cloud credential, ISO 8601."
+          },
+          "warnings": {
+            "description": "What could not be said to Cardinal Cloud while turning Uptime off. Uptime is off on this server either way; a non-empty list means the cloud may not know yet.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "credential",
+          "awaitingAccess",
+          "lastAcknowledgedAt",
+          "lastError",
+          "nextPingAt",
+          "pingIntervalSeconds",
+          "gracePeriodSeconds",
+          "recoveryEmail",
+          "tokenExpiresAt",
+          "warnings"
         ]
       }
     }

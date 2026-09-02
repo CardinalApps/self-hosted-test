@@ -257,6 +257,30 @@ export default {
   "settings.enable-cloud-backups-photos.desc": {
     "en": "Include this server's photo libraries in Secure Backups.",
   },
+  "settings.enable-uptime.label": {
+    "en": "Enable Uptime",
+  },
+  "settings.enable-uptime.desc": {
+    "en": "Let Cardinal watch this Media Server and email you when it stops responding.",
+  },
+  "settings.uptime-ping-interval.label": {
+    "en": "Check-in frequency",
+  },
+  "settings.uptime-ping-interval.desc": {
+    "en": "How often this Media Server tells Cardinal that it is still running.",
+  },
+  "settings.uptime-grace-period.label": {
+    "en": "Grace period",
+  },
+  "settings.uptime-grace-period.desc": {
+    "en": "How long Cardinal waits after a missed check-in before emailing you. A longer grace period means fewer emails about brief blips.",
+  },
+  "settings.uptime-recovery-email.label": {
+    "en": "Email me when it comes back",
+  },
+  "settings.uptime-recovery-email.desc": {
+    "en": "Send a second email once this Media Server starts checking in again.",
+  },
   "settings.inactive-session-timeout.label": {
     "en": "Session timeout",
   },

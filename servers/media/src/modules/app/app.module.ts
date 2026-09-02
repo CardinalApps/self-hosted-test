@@ -48,6 +48,7 @@ import { PopularityModule } from '../popularity/popularity.module'
 import { RecommendationModule } from '../recommendation/recommendation.module'
 import { TelemetryModule } from '../telemetry/telemetry.module'
 import { TranscodingModule } from '../transcoding/transcoding.module'
+import { UptimeModule } from '../uptime/uptime.module'
 import { WaveformModule } from '../waveform/waveform.module'
 
 import { HTTPLoggerMiddleware } from '../../middleware/HTTPLogger.middleware'
@@ -178,6 +179,7 @@ const resolvePostgresHost = () => {
     RelayModule,
     PingModule,
     TranscodingModule,
+    UptimeModule,
     WaveformModule,
     // Serve static SPAs, for static files like images use "useStaticAssets" in main.js
     ...(getCurrentMode() !== Mode.DEVELOPMENT ? [

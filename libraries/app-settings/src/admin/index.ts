@@ -13,6 +13,10 @@ import { ENABLE_CLOUD_BACKUPS_PHOTOS_SLUG, enableCloudBackupsPhotosFactory } fro
 import { CLOUD_ACCOUNTS_CAN_JOIN_SLUG, cloudAccountsCanJoinFactory } from './cloud_accounts_can_join'
 import { ENABLE_BACKUP_UPLOAD_LIMIT_SLUG, enableBackupUploadLimitFactory } from './enable_backup_upload_limit'
 import { BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG, backupUploadLimitFactory } from './backup_upload_limit_mb_per_second'
+import { ENABLE_UPTIME_SLUG, enableUptimeFactory } from './enable_uptime'
+import { UPTIME_PING_INTERVAL_SLUG, uptimePingIntervalFactory } from './uptime_ping_interval'
+import { UPTIME_GRACE_PERIOD_SLUG, uptimeGracePeriodFactory } from './uptime_grace_period'
+import { UPTIME_RECOVERY_EMAIL_SLUG, uptimeRecoveryEmailFactory } from './uptime_recovery_email'
 
 export const adminFields = {
   [SERVER_NAME_SLUG]: serverNameFactory,
@@ -30,4 +34,8 @@ export const adminFields = {
   [CLOUD_ACCOUNTS_CAN_JOIN_SLUG]: cloudAccountsCanJoinFactory,
   [ENABLE_BACKUP_UPLOAD_LIMIT_SLUG]: enableBackupUploadLimitFactory,
   [BACKUP_UPLOAD_LIMIT_MB_PER_SECOND_SLUG]: backupUploadLimitFactory,
+  [ENABLE_UPTIME_SLUG]: enableUptimeFactory,
+  [UPTIME_PING_INTERVAL_SLUG]: uptimePingIntervalFactory,
+  [UPTIME_GRACE_PERIOD_SLUG]: uptimeGracePeriodFactory,
+  [UPTIME_RECOVERY_EMAIL_SLUG]: uptimeRecoveryEmailFactory,
 }

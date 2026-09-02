@@ -158,4 +158,20 @@ export const OPTIONS = {
     name: 'connect_https_port',
     default: undefined,
   },
+  // Long-lived credential for Uptime, held apart from the other cloud
+  // credentials so each service can be revoked without touching the others
+  UPTIME_SERVER_TOKEN: <Option>{
+    name: 'uptime_server_token',
+    default: undefined,
+  },
+  // ISO timestamp of the last ping the intake server acknowledged
+  UPTIME_LAST_ACK_AT: <Option>{
+    name: 'uptime_last_ack_at',
+    default: undefined,
+  },
+  // The last ping failure, as JSON: { at: ISO string, message: string }
+  UPTIME_LAST_ERROR: <Option>{
+    name: 'uptime_last_error',
+    default: undefined,
+  },
 }

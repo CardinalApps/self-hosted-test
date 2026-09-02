@@ -143,3 +143,10 @@ export const settingSlug = (slug: AllSettingsSlugs): AllSettingsSlugs | false =>
     return false
   }
 }
+
+/**
+ * The Uptime durations, and the mapping the Media Server turns a chosen one
+ * into seconds with. Re-exported so consumers reach them the same way they
+ * reach the rest of this package.
+ */
+export { UPTIME_INTERVAL_OPTIONS, uptimeIntervalSeconds } from './admin/uptime_ping_interval'
