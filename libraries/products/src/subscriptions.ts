@@ -30,6 +30,8 @@ export type SubscriptionTier = {
     backup_quota_bytes: number,
     // Multiplies the monthly restore-coverage accrual minted by a paid invoice.
     backup_coverage_accrual_multiplier: number,
+    // Whether the tier may point a Media Server at the Uptime monitoring service.
+    uptime: boolean,
   },
   prices: {
     /*
@@ -60,6 +62,7 @@ export const SUBSCRIPTIONS = {
       relay_quota_bytes: 0,
       backup_quota_bytes: 0,
       backup_coverage_accrual_multiplier: 1.0,
+      uptime: true,
     },
     prices: {},
   },
@@ -78,6 +81,7 @@ export const SUBSCRIPTIONS = {
       relay_quota_bytes: 0,
       backup_quota_bytes: 0,
       backup_coverage_accrual_multiplier: 1.0,
+      uptime: true,
     },
     prices: {
       monthly: 'early_adopter',
@@ -95,6 +99,7 @@ export const SUBSCRIPTIONS = {
       relay_quota_bytes: 35_000_000_000,
       backup_quota_bytes: 100_000_000_000,
       backup_coverage_accrual_multiplier: 1.0,
+      uptime: true,
     },
     prices: {
       monthly: 'starter_monthly',
@@ -113,6 +118,7 @@ export const SUBSCRIPTIONS = {
       relay_quota_bytes: 100_000_000_000,
       backup_quota_bytes: 500_000_000_000,
       backup_coverage_accrual_multiplier: 1.0,
+      uptime: true,
     },
     prices: {
       monthly: 'pro_monthly',
@@ -131,6 +137,7 @@ export const SUBSCRIPTIONS = {
       relay_quota_bytes: 200_000_000_000,
       backup_quota_bytes: 1_000_000_000_000,
       backup_coverage_accrual_multiplier: 1.2,
+      uptime: true,
     },
     prices: {
       monthly: 'ultimate_monthly',

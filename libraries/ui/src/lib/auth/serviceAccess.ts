@@ -32,6 +32,8 @@ export const REMOTE_ACCESS_FEATURE_SLUGS = [
 
 export const CLOUD_BACKUPS_FEATURE = 'cloud_backups'
 
+export const UPTIME_FEATURE = 'uptime'
+
 // The code the cloud IDP refuses an ungranted account's server token with
 export const SERVICE_ACCESS_REQUIRED_CODE = 'service_access_required'
 
