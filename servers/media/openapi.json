@@ -786,7 +786,7 @@
       "post": {
         "operationId": "InvitationController_createInvitation",
         "summary": "🛡️ Create a new invitation.",
-        "description": "Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
+        "description": "Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account an approval link, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
         "parameters": [
           {
             "name": "CardinalTolkien",
@@ -825,6 +825,12 @@
           },
           "403": {
             "description": "Possible reasons: The user does not have sufficent capabilities; This server holds no invitations credential yet and the caller is not its owner."
+          },
+          "404": {
+            "description": "No Cardinal account can be invited under the given <code>targetPublicUserId</code>. The body carries the code <code>target_unavailable</code> and deliberately says no more."
+          },
+          "409": {
+            "description": "Cardinal Cloud refused the creation. The body carries the cloud's code: <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours."
           }
         },
         "tags": [
@@ -7161,6 +7167,9 @@
             ]
           },
           "expiresAt": {
+            "type": "string"
+          },
+          "targetPublicUserId": {
             "type": "string"
           }
         },

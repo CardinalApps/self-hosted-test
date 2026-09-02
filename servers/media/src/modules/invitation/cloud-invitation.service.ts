@@ -14,8 +14,11 @@ import { InvitationsAuthError, InvitationsTokenRefresher, RECONNECT_MESSAGE } fr
  */
 export type CloudInvitation = {
   invitationId: string,
-  shortcode: string,
+  /* A direct invitation reaches its one target by email, so it has no code and no link: both are
+     absent from every response describing one. */
+  shortcode?: string,
   url?: string,
+  targetPublicUserId?: string | null,
   instanceId: string,
   role: string,
   expiresAt: string,
@@ -35,6 +38,7 @@ export type CloudInvitation = {
 export const CLOUD_INVITATION_CODE = {
   NO_VALID_INVITATION: 'no_valid_invitation',
   DAILY_INVITATION_LIMIT: 'daily_invitation_limit',
+  TARGET_UNAVAILABLE: 'target_unavailable',
 } as const
 
 // Statuses that mean the cloud is having a bad day rather than refusing this particular call
@@ -138,7 +142,7 @@ export class CloudInvitationService {
   /**
    * Creates a single-use invitation for this server.
    */
-  async create(input: { role: string, expiresAt: string }): Promise<CloudInvitation> {
+  async create(input: { role: string, expiresAt: string, targetPublicUserId?: string }): Promise<CloudInvitation> {
     const response = await this.request('/invitations', 'POST', input)
 
     if (response.status !== 201) {

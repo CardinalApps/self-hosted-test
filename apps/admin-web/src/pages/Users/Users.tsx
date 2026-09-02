@@ -301,9 +301,9 @@ function Users() {
           <span data-testid="invitations-active-count" data-count={totalActiveInvitations}>
             {totalActiveInvitations
               ? totalActiveInvitations === 1
-                ? i18n['users.invite.some-active-links.singular'][lang]
-                : i18n['users.invite.some-active-links.plural'][lang].replace('{num}', totalActiveInvitations.toString())
-              : i18n['users.invite.no-active-links'][lang]
+                ? i18n['users.invite.some-pending.singular'][lang]
+                : i18n['users.invite.some-pending.plural'][lang].replace('{num}', totalActiveInvitations.toString())
+              : i18n['users.invite.no-pending'][lang]
             }
           </span>
         </CardGrid.Card>

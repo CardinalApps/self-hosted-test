@@ -92,14 +92,14 @@
   "users.invite-links.history.title": {
     "en": "History"
   },
-  "users.invite.no-active-links": {
-    "en": "No active invitations."
+  "users.invite.no-pending": {
+    "en": "No pending invitations."
   },
-  "users.invite.some-active-links.singular": {
-    "en": "1 active invitation."
+  "users.invite.some-pending.singular": {
+    "en": "1 pending invitation."
   },
-  "users.invite.some-active-links.plural": {
-    "en": "{num} active invitations."
+  "users.invite.some-pending.plural": {
+    "en": "{num} pending invitations."
   },
   "users.invite.confirm-delete.title": {
     "en": "Confirm Delete"
@@ -112,6 +112,36 @@
   },
   "users.invite.sent-invite-to-user": {
     "en": "Invitation sent."
+  },
+  "users.invite.user.create.notice": {
+    "en": "Invite a Cardinal cloud user to your self-hosted apps. The user will receive an email with the invitation code."
+  },
+  "users.invite.user.search.signed-out": {
+    "en": "Sign in with your Cardinal Account to search for people to invite. You can still invite anyone using a link."
+  },
+  "users.invite.user.search.limit": {
+    "en": "You have run too many searches. Try again in a few minutes."
+  },
+  "users.invite.user.search.unavailable": {
+    "en": "Cardinal could not be reached. Try again in a moment."
+  },
+  "users.invite.user.search.no-results": {
+    "en": "No Cardinal users found."
+  },
+  "users.invite.user.public-id": {
+    "en": "Cardinal ID"
+  },
+  "users.invite.user.title": {
+    "en": "Invite User"
+  },
+  "users.invite.user.send": {
+    "en": "Send invitation"
+  },
+  "users.invite.user.cancel": {
+    "en": "Cancel"
+  },
+  "users.invite.user.sent": {
+    "en": "{name} has been sent an email with the invitation."
   },
   "users.server.cloud-capacity": {
     "en": "Cloud Users"

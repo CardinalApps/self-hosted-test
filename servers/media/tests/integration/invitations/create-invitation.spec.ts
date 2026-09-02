@@ -231,12 +231,14 @@ describe('POST /api/v1/invitations', () => {
     await storeCredential()
     createReply = { status: 409, body: { code: 'daily_invitation_limit', message: 'The daily invitation limit was reached.' } }
 
-    return request(testApp.app.getHttpServer())
+    const res = await request(testApp.app.getHttpServer())
       .post('/api/v1/invitations')
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
       .send({ role: 'newcomer' })
       .expect(409)
+
+    expect(res.body.code).toBe('daily_invitation_limit')
   })
 
   // Refused for the caller's role, before the handler ever looks at the cloud account header
@@ -257,5 +259,104 @@ describe('POST /api/v1/invitations', () => {
       .post('/api/v1/invitations')
       .send({ role: 'newcomer' })
       .expect(401)
+  })
+})
+
+// -------------------------------------------------------------------------
+// POST /api/v1/invitations — direct invitations
+// -------------------------------------------------------------------------
+
+describe('POST /api/v1/invitations with a target', () => {
+  const directInvitation = {
+    ...cloudInvitation,
+    invitationId: '2f0e6a0a-1f3f-4a3a-9a52-4d2f4a3b1c22',
+    shortcode: undefined,
+    url: undefined,
+    targetPublicUserId: 'kcmrvfeahwtz',
+  }
+
+  it('hands the target to the cloud exactly as it was given', async () => {
+    await storeCredential()
+    createReply = { status: 201, body: directInvitation }
+
+    await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer', targetPublicUserId: 'KCMR-VFEA-HWTZ' })
+      .expect(201)
+
+    // Normalizing the identifier is the cloud's job; this server must not touch it
+    expect(stub.callsTo('POST', '/invitations')[0].body).toMatchObject({ targetPublicUserId: 'KCMR-VFEA-HWTZ' })
+  })
+
+  it('omits the target from the cloud call when none was asked for', async () => {
+    await storeCredential()
+
+    await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer' })
+      .expect(201)
+
+    expect(stub.callsTo('POST', '/invitations')[0].body).not.toHaveProperty('targetPublicUserId')
+  })
+
+  it('returns the direct invitation without a code or a link', async () => {
+    await storeCredential()
+    createReply = { status: 201, body: directInvitation }
+
+    const res = await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer', targetPublicUserId: 'kcmrvfeahwtz' })
+      .expect(201)
+
+    expect(res.body.targetPublicUserId).toBe('kcmrvfeahwtz')
+    expect(res.body.shortcode).toBeUndefined()
+    expect(res.body.url).toBeUndefined()
+  })
+
+  it('surfaces target_unavailable as a 404 carrying the cloud code', async () => {
+    await storeCredential()
+    createReply = { status: 404, body: { code: 'target_unavailable', message: 'That account cannot be invited.' } }
+
+    const res = await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer', targetPublicUserId: 'kcmrvfeahwtz' })
+      .expect(404)
+
+    expect(res.body.code).toBe('target_unavailable')
+  })
+
+  it('surfaces duplicate_target as a 409 carrying the cloud code', async () => {
+    await storeCredential()
+    createReply = { status: 409, body: { code: 'duplicate_target', message: 'That account already has a live invitation to this server.' } }
+
+    const res = await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer', targetPublicUserId: 'kcmrvfeahwtz' })
+      .expect(409)
+
+    expect(res.body.code).toBe('duplicate_target')
+  })
+
+  it('returns 400 for a target that is not a string', async () => {
+    await storeCredential()
+
+    await request(testApp.app.getHttpServer())
+      .post('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .send({ role: 'newcomer', targetPublicUserId: 12345 })
+      .expect(400)
+
+    expect(stub.callsTo('POST', '/invitations')).toHaveLength(0)
   })
 })

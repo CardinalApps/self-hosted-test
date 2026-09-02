@@ -17,4 +17,10 @@ export class CreateInvitationDto {
   @IsISO8601()
   @IsOptional()
   expiresAt?: string
+
+  /* Makes this a direct invitation for that one account. Normalizing and validating the identifier
+     is the cloud's job — this server only carries it. */
+  @IsString()
+  @IsOptional()
+  targetPublicUserId?: string
 }

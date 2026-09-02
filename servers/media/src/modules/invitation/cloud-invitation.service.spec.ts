@@ -145,6 +145,29 @@ describe('CloudInvitationService create', () => {
     expect(err.code).toBe('daily_invitation_limit')
     expect(err.message).toBe('The daily invitation limit was reached.')
   })
+
+  it('sends the target through untouched', async () => {
+    mockedAuthAPI.mockResolvedValue(cloudSays(201, { invitationId: 'inv-2', role: 'music_user', targetPublicUserId: 'kcmrvfeahwtz' }))
+
+    await makeService().create({ role: 'music_user', expiresAt: '2026-01-01T00:00:00.000Z', targetPublicUserId: 'KCMR-VFEA-HWTZ' })
+
+    expect(mockedAuthAPI).toHaveBeenCalledWith(
+      '/invitations',
+      'POST',
+      expect.objectContaining({ body: { role: 'music_user', expiresAt: '2026-01-01T00:00:00.000Z', targetPublicUserId: 'KCMR-VFEA-HWTZ' } }),
+    )
+  })
+
+  it('keeps the cloud\'s code when the target cannot be invited', async () => {
+    mockedAuthAPI.mockResolvedValue(cloudSays(404, { code: 'target_unavailable', message: 'That account cannot be invited.' }))
+
+    const err = await makeService().create({ role: 'music_user', expiresAt: '2026-01-01T00:00:00.000Z', targetPublicUserId: 'kcmrvfeahwtz' }).catch((e) => e)
+
+    expect(err.cloudAnswered).toBe(true)
+    expect(err.status).toBe(404)
+    expect(err.code).toBe('target_unavailable')
+  })
+
 })
 
 describe('CloudInvitationService revoke', () => {

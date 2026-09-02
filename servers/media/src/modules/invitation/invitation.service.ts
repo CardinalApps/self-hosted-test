@@ -67,6 +67,7 @@ export class InvitationService {
     return await this.cloudInvitationService.create({
       role: createInvitationsDto.role,
       expiresAt: createInvitationsDto.expiresAt || new Date(Date.now() + DEFAULT_LIFETIME).toISOString(),
+      ...(createInvitationsDto.targetPublicUserId && { targetPublicUserId: createInvitationsDto.targetPublicUserId }),
     })
   }
 }

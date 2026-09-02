@@ -155,8 +155,10 @@
     }
 
     form {
-      
-      footer {
+
+      /* A Card brings its own footer; this rule is for a form's bare footer element and must
+         not out-specify the Card's padding */
+      footer:not(.card-footer) {
         width: 100%;
         display: flex;
         justify-content: flex-end;

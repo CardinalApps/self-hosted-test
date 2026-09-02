@@ -5,7 +5,7 @@ import {
   invitationCode,
   invitationLink,
   isActiveInvitation,
-  parseInvitationError,
+  isDirectInvitation,
 } from './invitations'
 import type { InvitationStatus, InvitationType } from './invitations'
 
@@ -77,6 +77,38 @@ describe('isActiveInvitation', () => {
   })
 })
 
+describe('isDirectInvitation', () => {
+  /* A direct invitation is emailed to one account and carries neither a code nor a link, so the
+     target is the only thing that tells the two kinds of row apart. */
+  it('reads the target as what makes an invitation direct', () => {
+    expect(isDirectInvitation(invitation({
+      shortcode: undefined,
+      url: undefined,
+      targetPublicUserId: 'kcmrvfeahwtz',
+    }))).toBe(true)
+  })
+
+  it('reads a link invitation as not direct', () => {
+    expect(isDirectInvitation(invitation())).toBe(false)
+    expect(isDirectInvitation(invitation({ targetPublicUserId: null }))).toBe(false)
+    expect(isDirectInvitation(null)).toBe(false)
+    expect(isDirectInvitation(undefined)).toBe(false)
+  })
+})
+
+describe('a direct invitation row', () => {
+  const direct = invitation({ shortcode: undefined, url: undefined, targetPublicUserId: 'kcmrvfeahwtz' })
+
+  it('reports no code and no link rather than throwing', () => {
+    expect(invitationCode(direct)).toBeNull()
+    expect(invitationLink(direct)).toBeNull()
+  })
+
+  it('still counts towards the outstanding invitations', () => {
+    expect(activeInvitationCount([direct])).toBe(1)
+  })
+})
+
 describe('activeInvitationCount', () => {
   it('counts the outstanding rows out of a full history', () => {
     expect(activeInvitationCount([
@@ -92,40 +124,5 @@ describe('activeInvitationCount', () => {
     expect(activeInvitationCount([])).toBe(0)
     expect(activeInvitationCount(undefined)).toBe(0)
     expect(activeInvitationCount(null)).toBe(0)
-  })
-})
-
-describe('parseInvitationError', () => {
-  /* The owner-only refusal on the first invitation and the claimed-invitation refusal both explain
-     themselves in the message, so the message is what the admin has to end up reading. */
-  it('reads the status and message the server refused with', () => {
-    expect(parseInvitationError({
-      status: 403,
-      data: { statusCode: 403, message: 'Only the server owner can create the first invitation.' },
-    })).toEqual({ status: 403, message: 'Only the server owner can create the first invitation.' })
-
-    expect(parseInvitationError({
-      status: 409,
-      data: { statusCode: 409, message: 'This invitation has already been claimed.' },
-    })).toEqual({ status: 409, message: 'This invitation has already been claimed.' })
-  })
-
-  // Nest reports validation failures as an array of messages
-  it('takes the first of a list of messages', () => {
-    expect(parseInvitationError({
-      status: 400,
-      data: { statusCode: 400, message: ['role must be a valid role', 'expiresAt must be an ISO date'] },
-    }).message).toBe('role must be a valid role')
-  })
-
-  it('reads a plain string body as the message', () => {
-    expect(parseInvitationError({ status: 403, data: 'Only the server owner can do this.' }))
-      .toEqual({ status: 403, message: 'Only the server owner can do this.' })
-  })
-
-  it('reports no message rather than inventing one', () => {
-    expect(parseInvitationError({ status: 500, data: {} })).toEqual({ status: 500, message: null })
-    expect(parseInvitationError({ status: 'FETCH_ERROR', error: 'offline' })).toEqual({ status: null, message: null })
-    expect(parseInvitationError(undefined)).toEqual({ status: null, message: null })
   })
 })

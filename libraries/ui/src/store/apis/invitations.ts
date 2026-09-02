@@ -17,6 +17,9 @@ export type InvitationType = {
   createdAt: string,
   createdBy?: UserType,
   claimedByUserId?: string | null,
+  /* Set only on a direct invitation, which reaches its target by email: there is no code and no
+     link to show for one, so `url`/`shortcode` are absent on those rows. */
+  targetPublicUserId?: string | null,
   /* The share link and its code. `url`/`shortcode` are the cloud schema's names;
      `cloudLink`/`userFriendlyCode` are what the Media Server's own invitation entity called them.
      Read them through invitationLink()/invitationCode() rather than directly. */
@@ -29,11 +32,7 @@ export type InvitationType = {
 export type CreateInvitationRequest = {
   role: string,
   expiresAt?: string,
-}
-
-export type InvitationErrorInfo = {
-  status: number | null,
-  message: string | null,
+  targetPublicUserId?: string,
 }
 
 /**
@@ -50,6 +49,13 @@ export const invitationCode = (invitation?: InvitationType | null): string | nul
   return invitation?.shortcode || invitation?.userFriendlyCode || null
 }
 
+/**
+ * Whether this invitation was addressed to one account rather than issued as a shareable link.
+ */
+export const isDirectInvitation = (invitation?: InvitationType | null): boolean => {
+  return !!invitation?.targetPublicUserId
+}
+
 /* A bound invitation has been presented by someone who has not finished joining yet: it is still
    revocable and still holds the seat, so the counts an admin reads treat it as outstanding. */
 export const isActiveInvitation = (invitation?: InvitationType | null): boolean => {
@@ -61,33 +67,6 @@ export const isActiveInvitation = (invitation?: InvitationType | null): boolean 
  */
 export const activeInvitationCount = (invitations?: InvitationType[] | null): number => {
   return (invitations || []).filter(isActiveInvitation).length
-}
-
-/**
- * Reads the status and the server's own message out of an RTK Query error, so refusals the server
- * explains in prose (the owner-only first invitation, a claimed invitation that cannot be revoked)
- * reach the admin in the server's words rather than as a generic failure.
- */
-export const parseInvitationError = (error?: unknown): InvitationErrorInfo => {
-  const err = error as { status?: unknown, data?: unknown } | undefined
-  const status = typeof err?.status === 'number' ? err.status : null
-  const data = err?.data
-
-  if (typeof data === 'string') {
-    return { status, message: data }
-  }
-
-  const message = (data as { message?: unknown })?.message
-
-  if (typeof message === 'string') {
-    return { status, message }
-  }
-
-  if (Array.isArray(message) && typeof message[0] === 'string') {
-    return { status, message: message[0] }
-  }
-
-  return { status, message: null }
 }
 
 export const invitationApi = baseMediaServerApi

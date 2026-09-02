@@ -23,6 +23,7 @@ import {
   InvitationType,
   invitationCode,
   invitationLink,
+  isDirectInvitation,
   useCreateInvitationMutation,
   useGetInvitationsQuery,
   useDeleteInvitationMutation,
@@ -40,7 +41,9 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
   const [createInvitation, createInvitationResult] = useCreateInvitationMutation({})
   const [deleteInvitation, deleteInvitationResult] = useDeleteInvitationMutation()
   const res = useGetInvitationsQuery({})
-  const data = res?.data?.[0] || []
+  /* The cloud lists every invitation this server has. A direct invitation has no code and no link,
+     so it belongs to the other tab and would be an empty row here. */
+  const data = (res?.data?.[0] || []).filter((invitation) => !isDirectInvitation(invitation))
 
   const handleCreateInvitiationLink = (e, values) => {
     createInvitation({
@@ -174,7 +177,12 @@ function InvitationLinks({ getExpiration }: DrawIntitationTabType) {
                         </Span>
                       </P>
                       <P truncate={true}>
-                        <Span>{getExpiration(invitation?.expiresAt)}</Span>
+                        {/* A claimed or revoked row keeps its future date, so the clock alone would read as active */}
+                        <Span>
+                          {invitation?.status === 'active'
+                            ? getExpiration(invitation?.expiresAt)
+                            : i18n[`users.invite.status.${invitation?.status}`]?.[lang] || invitation?.status}
+                        </Span>
                       </P>
                       <P truncate={true}>
                         <Span>

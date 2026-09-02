@@ -14,7 +14,7 @@ import {
   Req,
   ServiceUnavailableException,
 } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiConflictResponse, ApiNotFoundResponse, ApiTags } from '@nestjs/swagger'
 
 import { InvitationService } from './invitation.service'
 import { CloudInvitation, CloudInvitationError } from './cloud-invitation.service'
@@ -81,13 +81,19 @@ export class InvitationController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new invitation.',
-    description: 'Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.',
+    description: 'Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account an approval link, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.',
     capabilities: ['Invitations.Create'],
     cloudUserHeader: true,
     errors: {
       400: ['The cloud account JWT header is missing'],
       403: ['This server holds no invitations credential yet and the caller is not its owner'],
     },
+  })
+  @ApiNotFoundResponse({
+    description: 'No Cardinal account can be invited under the given <code>targetPublicUserId</code>. The body carries the code <code>target_unavailable</code> and deliberately says no more.',
+  })
+  @ApiConflictResponse({
+    description: 'Cardinal Cloud refused the creation. The body carries the cloud\'s code: <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours.',
   })
   async createInvitation(
     @Body() createInvitationsDto: CreateInvitationDto,
@@ -135,6 +141,10 @@ export class InvitationController {
  * Cloud refusals keep their status on the way out. An unreachable cloud is not a refusal and must
  * not read as one, and a credential the cloud has stopped honouring is something the owner has to
  * act on rather than a fault in the request.
+ *
+ * The cloud's machine-readable `code` travels with the refusal too, because an admin client has to
+ * tell one 409 from another — a daily limit reached and a target already invited want different
+ * words on screen and neither can be recovered from prose.
  */
 function asHttpError(error: unknown): unknown {
   if (error instanceof CloudInvitationError) {
@@ -143,16 +153,16 @@ function asHttpError(error: unknown): unknown {
     }
     // 401 is the stored credential itself being refused, which the owner has to put right
     if (error.status === 400 || error.status === 401) {
-      return new BadRequestException(error.message)
+      return new BadRequestException(refusalBody(error, 400))
     }
     if (error.status === 403) {
-      return new ForbiddenException(error.message)
+      return new ForbiddenException(refusalBody(error, 403))
     }
     if (error.status === 404) {
-      return new NotFoundException(error.message)
+      return new NotFoundException(refusalBody(error, 404))
     }
     if (error.status === 409) {
-      return new ConflictException(error.message)
+      return new ConflictException(refusalBody(error, 409))
     }
     return new BadGatewayException(error.message)
   }
@@ -162,4 +172,13 @@ function asHttpError(error: unknown): unknown {
   }
 
   return error
+}
+
+// A codeless refusal keeps the plain-string body Nest builds for it, so nothing else on the wire moves
+function refusalBody(error: CloudInvitationError, statusCode: number): string | Record<string, unknown> {
+  if (!error.code) {
+    return error.message
+  }
+
+  return { statusCode, message: error.message, code: error.code }
 }
