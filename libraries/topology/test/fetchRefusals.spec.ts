@@ -10,6 +10,7 @@ import { fetchAuthAPI } from '../src/auth/edge/fetchAuthAPI'
 import { fetchRemoteAccessAPI } from '../src/remote-access/edge/fetchRemoteAccessAPI'
 import { fetchPopularityAPI } from '../src/popularity/edge/fetchPopularityAPI'
 import { fetchIntakeAPI } from '../src/intake/edge/fetchIntakeAPI'
+import { fetchUptimeAPI } from '../src/uptime/edge/fetchUptimeAPI'
 
 const realFetch = globalThis.fetch
 
@@ -56,7 +57,7 @@ function stubRefusal({ statusText = 'Bad Request', body }: RefusalOptions) {
 }
 
 /*
- * Every fetcher refuses the same way, except the intake one, which wraps the reason so it can
+ * Every fetcher refuses the same way, except the two intake ones, which wrap the reason so it can
  * carry a rate-limit hint alongside it.
  */
 const FETCHERS = [
@@ -64,6 +65,7 @@ const FETCHERS = [
   { name: 'fetchRemoteAccessAPI', call: () => fetchRemoteAccessAPI('/user', 'GET', 'production'), unwrap: (reason) => reason },
   { name: 'fetchPopularityAPI', call: () => fetchPopularityAPI('/user', 'GET', 'production'), unwrap: (reason) => reason },
   { name: 'fetchIntakeAPI', call: () => fetchIntakeAPI('/user', 'GET', 'production'), unwrap: (reason) => reason?.message },
+  { name: 'fetchUptimeAPI', call: () => fetchUptimeAPI('/uptime/health', 'GET', 'production'), unwrap: (reason) => reason?.message },
 ]
 
 describe.each(FETCHERS)('$name refusals', ({ call, unwrap }) => {
