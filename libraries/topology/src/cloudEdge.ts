@@ -90,8 +90,8 @@ export const CloudEdge = {
 
 // Data-plane hostname for the Backups Gateway Worker. NOT a CloudEdge entry: clients never
 // hardcode it — sessions return gatewayUrl at runtime; this seeds the Backup Server's config.
-// Naming TBD (design open question) — confirm before the first gateway deploy.
-export const BACKUPS_GATEWAY_HOSTNAME = 'backups-data.cardinalapps.host'
+// On the cloud zone, not cardinalapps.host: that zone is reserved for Remote Access.
+export const BACKUPS_GATEWAY_HOSTNAME = 'backups-io.cardinalcloud.io'
 
 /**
  * Returns the URL of a Cardinal Cloud service.
