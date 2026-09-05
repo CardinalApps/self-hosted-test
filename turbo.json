@@ -24,6 +24,8 @@
     "RATE_LIMIT_IP_WHITELIST",
     "TRENDS_REFRESH_INTERVAL_MINUTES",
     "TRUST_PROXY",
+    "UPTIME_LOOKUP_AUDIENCE",
+    "UPTIME_LOOKUP_OBJECT_IDS",
     "npm_package_version"
   ],
   "tasks": {
