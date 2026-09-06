@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common'
+
 import { PopularityService } from './popularity.service'
 
 import { popularityAPI } from '../../utils/cloud'
@@ -55,8 +57,17 @@ function getWindowStart(service: PopularityService): Date | null {
 }
 
 describe('PopularityService', () => {
+  let log: jest.SpyInstance
+  let debug: jest.SpyInstance
+
   beforeEach(() => {
     jest.clearAllMocks()
+    log = jest.spyOn(Logger, 'log').mockImplementation()
+    debug = jest.spyOn(Logger, 'debug').mockImplementation()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   it('opens the window on the first eligible request without sending', async () => {
@@ -126,6 +137,44 @@ describe('PopularityService', () => {
     await flush()
 
     expect(popularityAPI).not.toHaveBeenCalled()
+  })
+
+  it('logs how many of the collected plays qualified', async () => {
+    const playedAt = new Date(Date.now() - 60_000)
+    const { service } = createService([
+      historyEntry(playedAt, RECORDING_ID),
+      historyEntry(playedAt),
+      historyEntry(playedAt, 'not-a-uuid'),
+    ])
+    elapseInterval(service)
+
+    service.maybeSend(JWT, paidUser)
+    await flush()
+
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenCalledWith('Contributed 1 of 3 recently played tracks to the Popularity Data Pool', 'Popularity')
+  })
+
+  it('logs an empty batch rather than skipping it silently', async () => {
+    const { service } = createService([historyEntry(new Date()), historyEntry(new Date())])
+    elapseInterval(service)
+
+    service.maybeSend(JWT, paidUser)
+    await flush()
+
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenCalledWith('Contributed 0 of 2 recently played tracks to the Popularity Data Pool', 'Popularity')
+  })
+
+  it('drops the line to debug when nothing was played in the window', async () => {
+    const { service } = createService([])
+    elapseInterval(service)
+
+    service.maybeSend(JWT, paidUser)
+    await flush()
+
+    expect(log).not.toHaveBeenCalled()
+    expect(debug).toHaveBeenCalledWith('Contributed 0 of 0 recently played tracks to the Popularity Data Pool', 'Popularity')
   })
 
   it('advances the window after a send so the next request does not resend', async () => {
