@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import {
-  CloudService,
   Endpoint,
   HTTPMethod,
   MixedAppEnv,
   fetchAuthAPI,
-  getCloudServiceURL,
+  fetchBackupsAPI,
 } from '@cardinalapps/topology/dist/cjs'
 
 import { DatabaseService } from '../database/database.service'
@@ -106,17 +105,16 @@ export class BackupsCloudService {
    */
   async request(endpoint: Endpoint, method: HTTPMethod, body?: Record<string, unknown>): Promise<BackupsProxyResponse> {
     const token = await this.tokenRefresher.getCurrentToken()
-    const url = `${getCloudServiceURL(getCurrentMode() as MixedAppEnv, CloudService.BACKUPS)}${endpoint}`
 
-    const response = await fetch(url, {
-      method,
+    const response = await fetchBackupsAPI<Response>(endpoint, method, getCurrentMode() as MixedAppEnv, {
       headers: {
         ...outboundHeaders(),
+        // The fetcher sets Accept on writes only, and the reads made here want it too
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
         Authorization: `Bearer ${token}`,
       },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      body,
+      returnRawResponse: true,
     })
 
     return {
