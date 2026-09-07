@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { EventSource, type FetchLike } from 'eventsource'
+import { mediaServerAPI } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
 
 import { MEDIA_SERVER_HOST } from '../../env'
 import { authorizedFetchHeaders, getJWT, isJwtExpiringSoon, JWT_TYPE } from '../lib/auth/jwt'
@@ -45,7 +46,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
 
     /* Auth headers are built at request time, so every connection attempt — including
        the automatic retries after a network error — carries the current tokens */
-    const fetchWithAuthHeaders: FetchLike = (url, init) => fetch(url, {
+    const fetchWithAuthHeaders: FetchLike = (url, init) => mediaServerAPI(url, {
       ...init,
       headers: {
         ...init.headers,

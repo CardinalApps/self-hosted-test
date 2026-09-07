@@ -1,3 +1,5 @@
+import { mediaServerAPI } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
+
 // The Media Server endpoint that answers without a token, the same one the dial walk probes.
 export const INSTANCE_PROBE_PATH = '/api/v1/instance'
 
@@ -32,10 +34,12 @@ export const classifyProbeStatus = (status: number): ProbeFailureReason | null =
  * Confirms the resolved connection actually carries traffic before the app commits to it. The dial
  * walk already proved any direct candidate, but a relay URL is handed over untested and is where
  * metering refusals surface — so this runs on both paths and the caller gets one answer either way.
+ * The relay admits nothing without the cloud token, which mediaServerAPI carries; a bare fetch
+ * here reads every relayed server as offline.
  */
 export const probeMediaServerOrigin = async (
   origin: string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof mediaServerAPI = mediaServerAPI,
 ): Promise<ProbeOutcome> => {
   let response: Response
 

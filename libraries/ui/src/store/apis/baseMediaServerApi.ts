@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolkit/query"
+import { mediaServerAPI } from "@cardinalapps/topology/src/media-server/edge/mediaServerAPI"
 import { MEDIA_SERVER_HOST } from "../../../env"
 import { prepareRTKQueryHeaders } from "../../lib/mediaServer/prepareRTKQueryHeaders"
 import { runTokenRefresh } from "../../lib/mediaServer/mediaServerAPI"
@@ -25,6 +26,7 @@ const rawBaseQuery: ReturnType<typeof fetchBaseQuery> = (args, api, extraOptions
     currentBaseQuery = fetchBaseQuery({
       baseUrl: `${MEDIA_SERVER_HOST}/api/v1`,
       prepareHeaders: prepareRTKQueryHeaders,
+      fetchFn: mediaServerAPI,
     })
   }
 

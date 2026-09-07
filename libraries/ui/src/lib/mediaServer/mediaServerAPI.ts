@@ -1,3 +1,6 @@
+// Aliased: this module's own default export is the JSON-level mediaServerAPI built on top of it.
+import { mediaServerAPI as fetchMediaServer } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
+
 import { JWT_TYPE, getJWT, authorizedFetchHeaders, isJwtExpiringSoon } from '../auth/jwt'
 
 import { MEDIA_SERVER_HOST } from '../../../env'
@@ -153,7 +156,7 @@ const mediaServerAPI = async <T>(
     ? JSON.stringify(options.body)
     : undefined
 
-  const res = await fetch(url, {
+  const res = await fetchMediaServer(url, {
     method: method,
     headers: options.headers as HeadersInit,
     body: body,

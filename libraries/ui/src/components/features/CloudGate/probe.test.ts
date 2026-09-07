@@ -1,6 +1,12 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { registerBearerTokenProvider, resetBearerTokenProvider } from '@cardinalapps/topology/src/bearerToken'
 
 import { classifyProbeStatus, probeMediaServerOrigin, INSTANCE_PROBE_PATH } from './probe'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  resetBearerTokenProvider()
+})
 
 const respond = (status: number, body?: unknown) => ({
   status,
@@ -32,6 +38,18 @@ describe('probeMediaServerOrigin', () => {
     await probeMediaServerOrigin('https://relay.test/relay/abc', fetchImpl as unknown as typeof fetch)
 
     expect(fetchImpl).toHaveBeenCalledWith(`https://relay.test/relay/abc${INSTANCE_PROBE_PATH}`)
+  })
+
+  it('carries the cloud token by default, which is what the relay admits a probe on', async () => {
+    registerBearerTokenProvider(async () => 'cloud-token')
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, { instanceId: 'abc' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const outcome = await probeMediaServerOrigin('https://relay.test/relay/abc')
+
+    expect(outcome.ok).toBe(true)
+    expect(fetchMock.mock.calls[0][0]).toBe(`https://relay.test/relay/abc${INSTANCE_PROBE_PATH}`)
+    expect(new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers).get('CardinalTolkien')).toBe('cloud-token')
   })
 
   it('returns the instance body on success', async () => {

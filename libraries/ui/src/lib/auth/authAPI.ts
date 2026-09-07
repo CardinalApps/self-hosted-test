@@ -1,6 +1,8 @@
-import { JWT_TYPE, getJWT, authorizedFetchHeaders, shouldRenewJwt } from './jwt'
+import { fetchAuthAPI } from '@cardinalapps/topology/src/auth/edge/fetchAuthAPI'
+import type { Endpoint, HTTPMethod } from '@cardinalapps/topology/src/cloudEdge'
 
-import { CLOUD_AUTH_HOST } from '../../../env'
+import { JWT_TYPE, getJWT, authorizedFetchHeaders, shouldRenewJwt } from './jwt'
+import { getMode } from '../env/mode'
 
 export type Method = 'GET' | 'POST' | 'HEAD' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'PUT'
 
@@ -124,11 +126,10 @@ const authAPI = async <T>(
     ? JSON.stringify(options.body)
     : undefined
 
-  const res = await fetch(`${CLOUD_AUTH_HOST}${endpoint}`, {
-    method,
+  const res = await fetchAuthAPI<Response>(endpoint as Endpoint, method as HTTPMethod, getMode(), {
     headers: options.headers as HeadersInit,
-    credentials: 'include',
-    body,
+    body: options.body,
+    returnRawResponse: true,
   })
 
   if (!options.skipMiddleware) {
