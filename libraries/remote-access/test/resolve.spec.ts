@@ -161,6 +161,88 @@ describe('resolveConnection', () => {
     expect((probe.mock.calls[0][1] as RequestInit).signal!.aborted).toBe(true)
   })
 
+  describe('local network access permission', () => {
+    // A LAN probe that answers only after `delayMs`, standing in for a fetch held behind the browser's prompt
+    const fetchAnsweringLanAfter = (delayMs: number): jest.Mock => jest.fn((url: string, init?: RequestInit) => {
+      if (!url.startsWith(LAN_URL)) return Promise.resolve({ ok: true, status: 200 })
+
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve({ ok: true, status: 200 }), delayMs)
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer)
+          reject(init.signal?.reason ?? new Error('aborted'))
+        })
+      })
+    })
+
+    it('skips the LAN candidates outright when access has been denied', async () => {
+      const probe = fetchProbing({ [LAN_URL]: 'ok', [WAN_URL]: 'ok' })
+
+      const resolved = await resolveConnection(directPlan(), {
+        fetchImpl: asFetch(probe),
+        localNetworkAccess: async () => 'denied',
+      })
+
+      expect(resolved).toMatchObject({ kind: 'direct', origin: WAN_URL })
+      expect(probe).toHaveBeenCalledTimes(1)
+      expect(probe.mock.calls[0][0]).toBe(`${WAN_URL}${DIRECT_PROBE_PATH}`)
+    })
+
+    it('gives a LAN candidate the prompt budget while the browser is still asking', async () => {
+      const probe = fetchAnsweringLanAfter(40)
+
+      const resolved = await resolveConnection(directPlan(), {
+        fetchImpl: asFetch(probe),
+        candidateTimeoutMs: 10,
+        localNetworkPromptTimeoutMs: 500,
+        localNetworkAccess: async () => 'prompt',
+      })
+
+      expect(resolved).toMatchObject({ kind: 'direct', origin: LAN_URL })
+      expect(probe).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets a pending prompt outlive the walk deadline', async () => {
+      const probe = fetchAnsweringLanAfter(40)
+
+      const resolved = await resolveConnection(directPlan(), {
+        fetchImpl: asFetch(probe),
+        candidateTimeoutMs: 10,
+        deadlineMs: 10,
+        localNetworkPromptTimeoutMs: 500,
+        localNetworkAccess: async () => 'prompt',
+      })
+
+      expect(resolved).toMatchObject({ kind: 'direct', origin: LAN_URL })
+    })
+
+    it('keeps the ordinary budget once access is granted or the browser has no such gate', async () => {
+      for (const state of ['granted', 'unsupported'] as const) {
+        const probe = fetchAnsweringLanAfter(40)
+
+        const resolved = await resolveConnection(directPlan(), {
+          fetchImpl: asFetch(probe),
+          candidateTimeoutMs: 10,
+          localNetworkPromptTimeoutMs: 500,
+          localNetworkAccess: async () => state,
+        })
+
+        expect(resolved).toMatchObject({ kind: 'direct', origin: WAN_URL })
+      }
+    })
+
+    it('asks about the permission once per walk, and not at all for a WAN-only plan', async () => {
+      const localNetworkAccess = jest.fn(async () => 'granted' as const)
+      const probe = fetchProbing({ [LAN_URL]: 'error', [WAN_URL]: 'ok' })
+
+      await resolveConnection(directPlan({ candidates: [LAN, LAN, WAN] }), { fetchImpl: asFetch(probe), localNetworkAccess })
+      expect(localNetworkAccess).toHaveBeenCalledTimes(1)
+
+      await resolveConnection(directPlan({ candidates: [WAN] }), { fetchImpl: asFetch(probe), localNetworkAccess })
+      expect(localNetworkAccess).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('stops walking once the overall deadline is spent and falls back to the relay', async () => {
     const probe = fetchProbing({ [LAN_URL]: 'hang', [WAN_URL]: 'hang' })
 

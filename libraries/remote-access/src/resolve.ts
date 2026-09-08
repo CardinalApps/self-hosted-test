@@ -13,6 +13,38 @@ export const DEFAULT_CANDIDATE_TIMEOUT_MS = 2000
 export const DEFAULT_DIRECT_RETRY_INTERVAL_MS = 5 * 60 * 1000
 
 /*
+ * How long a LAN candidate may take while the browser asks the user whether the page may reach
+ * devices on the local network. Chrome holds the first such fetch until the prompt is answered, so
+ * the ordinary candidate budget would read every unanswered prompt as a dead candidate.
+ */
+export const DEFAULT_LOCAL_NETWORK_PROMPT_TIMEOUT_MS = 60 * 1000
+
+export type LocalNetworkAccessState = 'granted' | 'prompt' | 'denied' | 'unsupported'
+
+type PermissionsLike = {
+  query?: (descriptor: { name: string }) => Promise<{ state: string }>,
+}
+
+/*
+ * Chrome (138 and later) gates a public page's requests to private addresses behind a per-site
+ * permission and reports its state through the Permissions API. A browser without the gate, and a
+ * runtime with no Permissions API at all, answers `unsupported`, which the walk treats as granted.
+ */
+export async function queryLocalNetworkAccess(): Promise<LocalNetworkAccessState> {
+  try {
+    const permissions = (globalThis as { navigator?: { permissions?: PermissionsLike } }).navigator?.permissions
+
+    if (typeof permissions?.query !== 'function') return 'unsupported'
+
+    const { state } = await permissions.query({ name: 'local-network-access' })
+
+    return state === 'granted' || state === 'prompt' || state === 'denied' ? state : 'unsupported'
+  } catch {
+    return 'unsupported'
+  }
+}
+
+/*
  * The connection a client should actually use, after the plan's candidates have been dialed.
  * `origin` is a base URL to prefix onto API paths — for a direct hit it is the candidate's origin,
  * for the relay it is whatever the matchmaker advertised, which carries a per-instance path prefix.
@@ -29,6 +61,10 @@ export interface ResolveConnectionOptions {
   // Optional ceiling on the whole walk. Once spent, remaining candidates are skipped and the relay stands in.
   deadlineMs?: number
   signal?: AbortSignal
+  // Reports whether the page may reach the local network; defaults to the browser's Permissions API.
+  localNetworkAccess?: () => Promise<LocalNetworkAccessState>
+  // Budget for a LAN candidate while that permission is still being asked for.
+  localNetworkPromptTimeoutMs?: number
 }
 
 /*
@@ -46,6 +82,8 @@ export async function resolveConnection(
     candidateTimeoutMs = DEFAULT_CANDIDATE_TIMEOUT_MS,
     deadlineMs,
     signal,
+    localNetworkAccess = queryLocalNetworkAccess,
+    localNetworkPromptTimeoutMs = DEFAULT_LOCAL_NETWORK_PROMPT_TIMEOUT_MS,
   } = opts
 
   const attemptedAt = Date.now()
@@ -60,13 +98,25 @@ export async function resolveConnection(
   }
 
   const deadlineAt = deadlineMs === undefined ? null : attemptedAt + deadlineMs
+  // Asked once, on the first LAN candidate; WAN and relay paths never touch the local network.
+  let localNetwork: LocalNetworkAccessState | null = null
 
   for (const candidate of plan.candidates) {
     throwIfAborted(signal)
 
-    const budgetMs = deadlineAt === null
-      ? candidateTimeoutMs
-      : Math.min(candidateTimeoutMs, deadlineAt - Date.now())
+    if (candidate.kind === 'lan') {
+      if (localNetwork === null) localNetwork = await localNetworkAccess()
+      // The user has already said no; dialing would only fail slowly.
+      if (localNetwork === 'denied') continue
+    }
+
+    /* A pending permission prompt is the user being asked a question, so it gets its own budget and
+       the walk's deadline does not cut it short — an unanswered prompt must not read as a dead LAN. */
+    const prompting = candidate.kind === 'lan' && localNetwork === 'prompt'
+    const timeoutMs = prompting ? localNetworkPromptTimeoutMs : candidateTimeoutMs
+    const budgetMs = deadlineAt === null || prompting
+      ? timeoutMs
+      : Math.min(timeoutMs, deadlineAt - Date.now())
 
     if (budgetMs <= 0) break
 
