@@ -14,6 +14,18 @@ import {
 } from '../utils/jwt'
 import { denyAuthUncacheable } from './auth-cache-headers'
 
+/*
+ * A client asking for a session — login or refresh — may still carry the access token it is about
+ * to replace: expired after its fifteen minutes, or issued by another Media Server when a
+ * Cardinal-hosted app moves between servers. That token says nothing about the user this request
+ * is for, so on these routes one that fails verification is treated as absent rather than ending
+ * the session the request exists to create.
+ */
+const SESSION_ROUTE = /\/auth\/(login|refresh)(\/|\?|$)/
+
+export const isSessionRequest = (request: { originalUrl?: string, url?: string }): boolean =>
+  SESSION_ROUTE.test(request.originalUrl ?? request.url ?? '')
+
 /**
  * This middleware reads the JWT in the Authorization header and verifies the
  * token if one is present. If the token is valid, the associated local user
@@ -51,6 +63,10 @@ export class AttachLocalUserToRequest implements NestMiddleware {
     }
 
     const tokenStatus = this.tokenService.verifyAccessToken(localUserJWT)
+
+    if (tokenStatus !== 'valid' && isSessionRequest(request)) {
+      return next()
+    }
 
     if (tokenStatus === 'expired') {
       // Tell the client to refresh — do not force a full logout
