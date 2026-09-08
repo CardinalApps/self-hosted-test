@@ -31,6 +31,19 @@ export const shouldToastHTTPError = (action: unknown): boolean => {
   return !isServiceAccessRefusal(payload)
 }
 
+/* A request that never left the browser — a network failure, or one the browser refused under CORS
+   or a permission — carries no request in its meta, and Firefox reports that as a thrown TypeError
+   from the URL constructor. The toast then names the error alone. */
+export const requestPathname = (url: unknown): string | null => {
+  if (typeof url !== 'string' || url === '') return null
+
+  try {
+    return new URL(url).pathname
+  } catch {
+    return null
+  }
+}
+
 /**
  * Automatically dispatches toasts with error messages from the API.
  */
@@ -41,14 +54,14 @@ logHTTPErrorMiddleware.startListening({
 
     // @ts-expect-error
     const queryMeta = action?.meta?.baseQueryMeta
-    const u = new URL(queryMeta?.request?.url)
+    const path = requestPathname(queryMeta?.request?.url)
 
     const title = error?.data?.message
       ? `${error?.data?.statusCode} - ${error?.data?.message}`
       : 'Network Error'
 
-    const body = queryMeta
-      ? `<code>${queryMeta?.request?.method} ${u.pathname}</code>`
+    const body = queryMeta && path
+      ? `<code>${queryMeta?.request?.method} ${path}</code>`
       : undefined
 
     store.dispatch(toastActions.addToQueue({
