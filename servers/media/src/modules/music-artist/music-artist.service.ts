@@ -67,6 +67,14 @@ export class MusicArtistService {
       relations: {
         ...relations,
       },
+      /*
+        An artist hangs several independent to-many branches off one row: its own
+        tracks, its releases, its releases' tracks and their cover thumbnails. One
+        joined query multiplies them together, so an artist with 1,336 tracks across
+        85 releases asks the driver to build 2.1 million row objects and takes the
+        heap with it. Loading each relation in its own query keeps the cost linear.
+      */
+      relationLoadStrategy: 'query',
     })
 
     if (!musicArtist.length) {

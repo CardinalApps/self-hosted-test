@@ -57,6 +57,9 @@ export class MusicTrackService {
       relations: {
         ...relations,
       },
+      // The track's artists and its release's thumbnails multiply when joined into
+      // one query. See MusicArtistService.get.
+      relationLoadStrategy: 'query',
     })
 
     if (!musicTrack.length) {

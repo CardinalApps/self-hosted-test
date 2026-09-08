@@ -70,6 +70,9 @@ export class MusicReleaseService {
         relations: {
           ...relations,
         },
+        // Artists, genres, thumbnails and the tracks' own metadata and artists all
+        // multiply together when they are joined into one query. See MusicArtistService.get.
+        relationLoadStrategy: 'query',
       })
 
       if (!musicRelease.length) {

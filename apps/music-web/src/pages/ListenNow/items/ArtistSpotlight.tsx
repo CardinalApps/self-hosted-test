@@ -48,8 +48,11 @@ function ArtistSpotlight({ position = 0 }: ArtistSpotlightProps) {
 
   const spotlight = data?.spotlight
 
+  /* The card renders nothing but the summary, and both relations default to on
+     server side, so a spotlighted artist with a deep catalogue would otherwise
+     ship its entire discography to draw one hero image. */
   const { data: artist } = useGetMusicArtistQuery(
-    { id: spotlight?.musicArtistId ?? '', summary: true },
+    { id: spotlight?.musicArtistId ?? '', summary: true, releases: false, tracks: false },
     { skip: !spotlight },
   )
 
