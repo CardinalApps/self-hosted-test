@@ -31,15 +31,23 @@ import { OriginApp } from '../../decorators/OriginApp'
 import { CardinalApp } from '../../utils/apps'
 import { envVar } from '../../utils/env'
 import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
-import { REFRESH_COOKIE_PATH } from './refresh-cookie'
+import { REFRESH_COOKIE_PATH, isCrossSiteRequest, refreshCookiePolicy } from './refresh-cookie'
 
 const secureCookies = envVar('SECURE_COOKIES', false) as boolean
 
-const REFRESH_COOKIE_BASE = {
-  httpOnly: true,
-  secure: secureCookies,
-  sameSite: (secureCookies ? 'strict' : 'lax') as 'strict' | 'lax',
-  path: REFRESH_COOKIE_PATH,
+// The refresh tolkien's attributes for this request; the cross-site rule is in refreshCookiePolicy.
+function refreshCookieOptions(req: Request, maxAge: number | null) {
+  const policy = refreshCookiePolicy({
+    crossSite: isCrossSiteRequest(req.headers.origin, req.headers.host),
+    secureCookies,
+  })
+
+  return {
+    httpOnly: true,
+    path: REFRESH_COOKIE_PATH,
+    ...policy,
+    ...(maxAge !== null ? { maxAge } : {}),
+  }
 }
 
 const loginEndpointDescription =
@@ -87,6 +95,7 @@ export class LoginController {
   async login(
     @Body() loginDetails: LoginDetails,
     @OriginApp() originApp,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LoginResponse> {
     try {
@@ -105,8 +114,7 @@ export class LoginController {
       const sessionTimeout = await this.tokenService.getSessionTimeout()
       const cookieName = await this.tokenService.getRefreshCookieName()
       const maxAge = await this.tokenService.getRefreshCookieMaxAge()
-      const cookieOptions = maxAge !== null ? { ...REFRESH_COOKIE_BASE, maxAge } : REFRESH_COOKIE_BASE
-      res.cookie(cookieName, loginResult.refreshToken, cookieOptions)
+      res.cookie(cookieName, loginResult.refreshToken, refreshCookieOptions(req, maxAge))
 
       delete loginResult.refreshToken
       loginResult.scope = (sessionTimeout === 'session' || sessionTimeout === 'memory') ? sessionTimeout : 'local'
@@ -183,8 +191,7 @@ export class LoginController {
     const sessionTimeout = await this.tokenService.getSessionTimeout()
     const newRefreshToken = await this.tokenService.createRefreshToken(payload.uid)
     const maxAge = await this.tokenService.getRefreshCookieMaxAge()
-    const cookieOptions = maxAge !== null ? { ...REFRESH_COOKIE_BASE, maxAge } : REFRESH_COOKIE_BASE
-    res.cookie(cookieName, newRefreshToken, cookieOptions)
+    res.cookie(cookieName, newRefreshToken, refreshCookieOptions(req, maxAge))
 
     return { JWT: newAccessToken, scope: (sessionTimeout === 'session' || sessionTimeout === 'memory') ? sessionTimeout : 'local' }
   }
