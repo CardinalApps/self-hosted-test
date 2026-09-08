@@ -28,6 +28,14 @@ import { fetchCloudServers, autoSelectableServer } from './servers'
 import type { CloudServerOption } from './servers'
 import { probeMediaServerOrigin } from './probe'
 import { classifyLoginFailure } from './loginFailure'
+import {
+  discardSession,
+  forgetServer,
+  hasResumableSession,
+  recallServer,
+  recordSessionServer,
+  rememberServer,
+} from './memory'
 
 import i18n from './i18n'
 
@@ -125,15 +133,21 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
     }
   }, [dispatch, session])
 
+  /* The server from last time wins when it is still on the list and dialable; otherwise the one
+     server there is nothing to choose between. Anything else is the user's pick. */
   useEffect(() => {
     if (serversState !== 'loaded' || selected) {
       return
     }
 
-    const only = autoSelectableServer(servers)
+    const remembered = recallServer()
+    const last = remembered
+      ? servers.find((server) => server.instanceId === remembered && server.connectable)
+      : undefined
+    const pick = last ?? autoSelectableServer(servers)
 
-    if (only) {
-      setSelected(only)
+    if (pick) {
+      setSelected(pick)
       setAutoSelected(true)
     }
   }, [serversState, servers, selected])
@@ -185,6 +199,18 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
         return
       }
 
+      /* A session this server issued, still inside its access token, carries on as it is: the
+         app below restores it from the stored token on mount. Anything else — another server's
+         token, or one past its expiry — is dropped before signing in, so it never rides along on
+         the request that replaces it. */
+      if (hasResumableSession(selected.instanceId)) {
+        rememberServer(selected.instanceId)
+        loggedIn.current = true
+        setConnection('ready')
+        return
+      }
+
+      discardSession()
       dispatch(appActions.setCardinalApp(app))
       setStage('signing-in')
 
@@ -198,6 +224,8 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
           return
         }
 
+        recordSessionServer(selected.instanceId)
+        rememberServer(selected.instanceId)
         loggedIn.current = true
         setConnection('ready')
       } catch (error) {
@@ -227,6 +255,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, children }: Clo
   /* Everything the chosen server put in place, undone. The connect effect's own cleanup cancels
      whatever it had in flight, so what is left here is the state that outlives it. */
   const backToPicker = () => {
+    forgetServer()
     liveOrigin.current = null
     loggedIn.current = false
     setFailure(undefined)
