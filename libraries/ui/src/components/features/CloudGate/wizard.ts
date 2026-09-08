@@ -35,7 +35,10 @@ const LOCALES: Record<Languages, string> = { en: 'en-US' }
  */
 export const gateStepStates = (phase: GatePhase): GateStepStates => {
   switch (phase) {
+    /* Neither reaches the wizard — the gate draws its own blank while it resumes — but a phase
+       that fell through to the failure default below would be a lie if one ever did. */
     case 'resuming':
+    case 'resuming-connection':
       return { login: 'pending', servers: 'upcoming', connect: 'upcoming' }
 
     case 'signed-out':

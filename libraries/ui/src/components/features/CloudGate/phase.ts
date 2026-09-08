@@ -1,4 +1,5 @@
 import type { CloudServerOption } from './servers'
+import type { ResumeMode } from './resume'
 
 /* Why the gate stopped short of handing the app a working connection. Each one is a different
    thing for the user to go do, which is why they are not folded into one error. */
@@ -11,6 +12,7 @@ export type GateFailure =
 
 export type GatePhase =
   | 'resuming'
+  | 'resuming-connection'
   | 'signed-out'
   | 'loading-servers'
   | 'cloud-unreachable'
@@ -31,6 +33,8 @@ export type CloudGateInput = {
   selectedInstanceId?: string,
   connection: ConnectionState,
   failure?: GateFailure,
+  // What last time's connection let the gate skip, while that shortcut is still standing.
+  resume?: ResumeMode,
 }
 
 /*
@@ -40,6 +44,19 @@ export type CloudGateInput = {
  * that was running when it happened.
  */
 export const gatePhase = (input: CloudGateInput): GatePhase => {
+  /* A resume outranks the walk it is skipping, because none of the state below it has been asked
+     for yet. It never outranks a failure: the moment the shortcut turns out to be wrong the gate
+     is back to whatever the walk running behind it has reached. */
+  if (!input.failure) {
+    if (input.resume === 'app') {
+      return 'ready'
+    }
+
+    if (input.resume === 'connect') {
+      return 'resuming-connection'
+    }
+  }
+
   if (input.session === 'resuming') {
     return 'resuming'
   }

@@ -2,13 +2,23 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import {
   discardSession,
-  forgetServer,
+  forgetConnection,
   hasResumableSession,
+  recallConnection,
   recallServer,
   recordSessionServer,
-  rememberServer,
+  rememberConnection,
 } from './memory'
 import { getJWT, JWT_TYPE, MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, setJWT } from '../../../lib/auth/jwt'
+
+const LAST_SERVER_KEY = '@cardinal/cloud_gate_last_server'
+
+const connection = {
+  instanceId: 'inst-1',
+  name: 'Basement',
+  origin: 'https://basement.test',
+  kind: 'direct' as const,
+}
 
 // An unsigned JWT whose exp is `secondsFromNow` away; only the payload is read
 const jwtExpiringIn = (secondsFromNow: number): string => {
@@ -21,18 +31,49 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 
-describe('the last server', () => {
+describe('the last connection', () => {
   it('is remembered until forgotten', () => {
+    expect(recallConnection()).toBeNull()
+
+    rememberConnection(connection)
+    expect(recallConnection()).toEqual(connection)
+
+    rememberConnection({ ...connection, origin: 'https://relay.test/r/inst-1', kind: 'relay' })
+    expect(recallConnection()).toEqual({ ...connection, origin: 'https://relay.test/r/inst-1', kind: 'relay' })
+
+    forgetConnection()
+    expect(recallConnection()).toBeNull()
+  })
+
+  it('names the server on its own, which is all the picker needs', () => {
     expect(recallServer()).toBeNull()
 
-    rememberServer('inst-1')
+    rememberConnection(connection)
     expect(recallServer()).toBe('inst-1')
 
-    rememberServer('inst-2')
-    expect(recallServer()).toBe('inst-2')
-
-    forgetServer()
+    forgetConnection()
     expect(recallServer()).toBeNull()
+  })
+
+  /* Builds before this one wrote the id and nothing else. That server is still worth auto-selecting;
+     it just has no origin to resume against. */
+  it('still names the server from a record that predates the origin', () => {
+    localStorage.setItem(LAST_SERVER_KEY, 'inst-legacy')
+
+    expect(recallServer()).toBe('inst-legacy')
+    expect(recallConnection()).toBeNull()
+  })
+
+  it('refuses a record missing anything the resume needs', () => {
+    localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ instanceId: 'inst-1', name: 'Basement' }))
+    expect(recallConnection()).toBeNull()
+    expect(recallServer()).toBe('inst-1')
+
+    localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ ...connection, kind: 'carrier-pigeon' }))
+    expect(recallConnection()).toBeNull()
+
+    localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ ...connection, origin: '' }))
+    expect(recallConnection()).toBeNull()
   })
 })
 

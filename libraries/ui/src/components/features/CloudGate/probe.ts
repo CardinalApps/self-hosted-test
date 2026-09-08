@@ -40,13 +40,24 @@ export const classifyProbeStatus = (status: number): ProbeFailureReason | null =
 export const probeMediaServerOrigin = async (
   origin: string,
   fetchImpl: typeof mediaServerAPI = mediaServerAPI,
+  // Caps a probe of an origin nothing has vouched for. Without one, an address that drops packets
+  // rather than refusing them holds the probe for as long as the browser is willing to wait.
+  timeoutMs?: number,
 ): Promise<ProbeOutcome> => {
   let response: Response
 
+  const controller = timeoutMs ? new AbortController() : undefined
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined
+
   try {
-    response = await fetchImpl(`${origin}${INSTANCE_PROBE_PATH}`)
+    response = await fetchImpl(
+      `${origin}${INSTANCE_PROBE_PATH}`,
+      ...(controller ? [{ signal: controller.signal }] : []),
+    )
   } catch {
     return { ok: false, reason: 'unreachable' }
+  } finally {
+    clearTimeout(timer)
   }
 
   const failure = classifyProbeStatus(response.status)

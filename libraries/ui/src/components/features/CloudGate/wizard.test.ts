@@ -24,6 +24,7 @@ describe('gateStepStates', () => {
 
   it('shows the silent session resume as the login step working', () => {
     expect(gateStepStates('resuming')).toEqual({ login: 'pending', servers: 'upcoming', connect: 'upcoming' })
+    expect(gateStepStates('resuming-connection')).toEqual({ login: 'pending', servers: 'upcoming', connect: 'upcoming' })
   })
 
   it('shows the claims fetch as the server step working', () => {
@@ -60,6 +61,7 @@ describe('gateStepStates', () => {
   it('never leaves two steps current at once', () => {
     const phases: GatePhase[] = [
       'resuming',
+      'resuming-connection',
       'signed-out',
       'loading-servers',
       'cloud-unreachable',

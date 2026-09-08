@@ -81,6 +81,26 @@ describe('probeMediaServerOrigin', () => {
       .toEqual({ ok: false, reason: 'relay-limit' })
   })
 
+  it('sends no signal when it is given no budget', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(respond(200, { instanceId: 'abc' }))
+
+    await probeMediaServerOrigin('https://server.test', fetchImpl as unknown as typeof fetch)
+
+    expect(fetchImpl).toHaveBeenCalledWith(`https://server.test${INSTANCE_PROBE_PATH}`)
+  })
+
+  /* An address that drops packets rather than refusing them answers neither way, and the gate is
+     showing a blank screen for as long as it waits. */
+  it('gives up on an origin that never answers within its budget', async () => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>(
+      (_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+    ))
+
+    const outcome = await probeMediaServerOrigin('https://gone.test', fetchImpl as unknown as typeof fetch, 5)
+
+    expect(outcome).toEqual({ ok: false, reason: 'unreachable' })
+  })
+
   it('treats a network failure as unreachable', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
 

@@ -18,6 +18,24 @@ const input = (over: Partial<CloudGateInput> = {}): CloudGateInput => ({
 })
 
 describe('gatePhase', () => {
+  /* The point of the whole resume: a returning visitor is in the app before the cloud has been
+     asked anything, so none of the states the rest of this ordering waits on are settled yet. */
+  it('mounts the app on a resume that already has a session, ahead of everything else', () => {
+    expect(gatePhase(input({ resume: 'app', session: 'resuming', servers: 'idle' }))).toBe('ready')
+  })
+
+  it('shows the resume screen while a remembered connection is being reopened', () => {
+    expect(gatePhase(input({ resume: 'connect', session: 'resuming', servers: 'idle' }))).toBe('resuming-connection')
+  })
+
+  // The resume was a guess; anything that went wrong on it is the gate's business again
+  it('drops a resume the moment something fails', () => {
+    expect(gatePhase(input({ resume: 'app', failure: 'server-offline', selectedInstanceId: 'a' })))
+      .toBe('server-offline')
+    expect(gatePhase(input({ resume: 'connect', failure: 'relay-quota', selectedInstanceId: 'a' })))
+      .toBe('relay-quota')
+  })
+
   it('waits on the silent session resume before showing anything', () => {
     expect(gatePhase(input({ session: 'resuming', servers: 'error', failure: 'unlinked' }))).toBe('resuming')
   })
@@ -68,6 +86,7 @@ describe('isMounted', () => {
   it('is true only for the ready phase', () => {
     expect(isMounted('ready')).toBe(true)
     expect(isMounted('connecting')).toBe(false)
+    expect(isMounted('resuming-connection')).toBe(false)
     expect(isMounted('relay-quota')).toBe(false)
   })
 })
