@@ -6,8 +6,8 @@ import { CorsOrigin } from './cors-origin.entity'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
 
-// Any Cardinal hosted app, with or without a subdomain. HTTPS only.
-const CARDINAL_HOSTED_APPS_REGEX = /^https:\/\/([a-z0-9-]+\.)*cardinalapps\.io$/i
+// Any Cardinal hosted app, with or without a subdomain, on either of the hosted-app zones. HTTPS only.
+const CARDINAL_HOSTED_APPS_REGEX = /^https:\/\/([a-z0-9-]+\.)*cardinalapps\.(io|cloud)$/i
 
 // Loopback development origins on any port. HTTP only.
 const LOCALHOST_REGEX = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
@@ -99,10 +99,23 @@ export class CorsService {
     return !!result.affected
   }
 
-  // Matches the origin's hostname against the server's own hostnames (the
-  // Cardinal-assigned one, the live vanity one, and the user's BYO one), ignoring
-  // scheme and port — it's the same Media Server regardless of which port the
-  // client used, and the vanity name is on the same certificate as the assigned one
+  /**
+   * Returns the hostnames this server answers to over Remote Access: the
+   * Cardinal-assigned one, the live vanity one, and the user's BYO one. The
+   * vanity name is on the same certificate as the assigned one.
+   */
+  async getOwnHostnames(): Promise<string[]> {
+    const ownHostnames = [
+      await this.databaseService.getOption(OPTIONS.CONNECT_HOSTNAME.name),
+      await this.databaseService.getOption(OPTIONS.CONNECT_VANITY_HOSTNAME.name),
+      await this.databaseService.getOption(OPTIONS.CONNECT_BYO_HOSTNAME.name),
+    ]
+
+    return ownHostnames.filter((hostname): hostname is string => typeof hostname === 'string' && !!hostname)
+  }
+
+  // Matches the origin's hostname against the server's own hostnames, ignoring scheme and port:
+  // it's the same Media Server regardless of which port the client used
   private async matchesOwnHostname(origin: string): Promise<boolean> {
     let originHostname: string
     try {
@@ -111,15 +124,9 @@ export class CorsService {
       return false
     }
 
-    const ownHostnames = [
-      await this.databaseService.getOption(OPTIONS.CONNECT_HOSTNAME.name),
-      await this.databaseService.getOption(OPTIONS.CONNECT_VANITY_HOSTNAME.name),
-      await this.databaseService.getOption(OPTIONS.CONNECT_BYO_HOSTNAME.name),
-    ]
+    const ownHostnames = await this.getOwnHostnames()
 
-    return ownHostnames.some((hostname) => {
-      return typeof hostname === 'string' && !!hostname && hostname.toLowerCase() === originHostname
-    })
+    return ownHostnames.some((hostname) => hostname.toLowerCase() === originHostname)
   }
 
   // Loads the custom origins into the cache on first use

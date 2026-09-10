@@ -5,8 +5,16 @@ import { createTestApp, destroyTestApp, TestApp } from '../../../helpers/create-
 import { RelayRequestHandler } from '../../../../src/modules/remote-access/relay/relay-request-handler'
 import { ConnectSDKEvents } from '../../../../src/modules/remote-access/connect/connect-sdk.events'
 import { ConnectSDKService } from '../../../../src/modules/remote-access/connect/connect-sdk.service'
+import { UserService } from '../../../../src/modules/user/user.service'
+import { CloudUserService } from '../../../../src/modules/user/cloud-user.service'
 
-type SentMessage = { type: string, requestId: string, status?: number, totalBytes?: number }
+type SentMessage = {
+  type: string,
+  requestId: string,
+  status?: number,
+  totalBytes?: number,
+  headers?: Record<string, string | number | string[]>,
+}
 
 type Capture = {
   messages: SentMessage[],
@@ -92,6 +100,66 @@ describe('relay through the real Media Server app', () => {
     /* 403 (not 400/500) proves the route ran and the body-parser read the
        relayed body: an unknown userId is rejected by the auth logic itself */
     expect(startOf(capture, 'real-2')).toMatchObject({ status: 403 })
+  })
+
+  /*
+   * The relay strips the Host header and forwards the browser's Sec-Fetch-Site and Origin as they
+   * are, so the server's own cross-site verdict has to hold on what is left.
+   */
+  describe('sessions across the edge', () => {
+    const cloudUser = { userId: 'cloud-user-relay', role: 'active', confirmedEmail: true, subscription: 'free' }
+
+    function relayPost(requestId: string, path: string, body: Record<string, unknown>, headers: Record<string, string>) {
+      const payload = Buffer.from(JSON.stringify(body))
+      events.emit('relay:http:request', {
+        requestId,
+        method: 'POST',
+        path,
+        headers: { 'content-type': 'application/json', 'content-length': String(payload.length), ...headers },
+      })
+      events.emit('binary:frame', { requestId, chunk: payload })
+      events.emit('relay:http:request:end', { requestId })
+      return waitFor(() => !!endOf(capture, requestId))
+    }
+
+    it('sets no refresh cookie on a relayed login', async () => {
+      const guestAccount = await testApp.moduleRef.get(UserService).getGuestAccount()
+
+      await relayPost('relay-login', '/api/v1/auth/login', { userId: guestAccount.userId }, {
+        'cardinal-app': 'music',
+        'sec-fetch-site': 'cross-site',
+        'origin': 'https://music.cardinalapps.cloud',
+      })
+
+      const start = startOf(capture, 'relay-login')
+      expect(start).toMatchObject({ status: 201 })
+      expect(start.headers).not.toHaveProperty('set-cookie')
+      expect(JSON.parse(bodyOf(capture, 'relay-login').toString())).toHaveProperty('JWT')
+    })
+
+    it('refreshes a linked cloud account from its cloud token alone', async () => {
+      const userService = testApp.moduleRef.get(UserService)
+      const cloudUserService = testApp.moduleRef.get(CloudUserService)
+      // Restoring only this spy: the suite's relay capture spies have to outlive the test
+      const lookup = jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockResolvedValue(cloudUser)
+
+      await userService.createUser({
+        dto: { username: 'relay-linked-user', password: 'somepassword', role: 'administrator', cardinalJWT: 'linked.setup.token' },
+      })
+
+      await relayPost('relay-refresh', '/api/v1/auth/refresh', {}, {
+        'sec-fetch-site': 'cross-site',
+        'origin': 'https://music.cardinalapps.cloud',
+        'cardinaltolkien': 'a.valid.token',
+      })
+
+      const start = startOf(capture, 'relay-refresh')
+      expect(start).toMatchObject({ status: 201 })
+      expect(start.headers).not.toHaveProperty('set-cookie')
+      expect(JSON.parse(bodyOf(capture, 'relay-refresh').toString())).toHaveProperty('JWT')
+
+      lookup.mockRestore()
+    })
   })
 })
 

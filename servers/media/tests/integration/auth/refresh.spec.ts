@@ -328,5 +328,126 @@ describe('POST /api/v1/auth/refresh', () => {
 
       expect(typeof response.body.JWT).toBe('string')
     })
+
+    /*
+     * A Cardinal-hosted app reaches this server through the Remote Access edge, which is another
+     * site to the browser: the refresh cookie never rides along. The cloud token is the whole
+     * identity there, and it is enough on its own for an account that is linked here.
+     */
+    describe('across sites', () => {
+      it('issues a new access tolkien from the cloud token alone, and sets no cookie', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockResolvedValue(cloudUser)
+
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .set('CardinalTolkien', 'a.valid.token')
+          .expect(201)
+
+        expect(typeof response.body.JWT).toBe('string')
+        expect(response.body.scope).toBe('local')
+        expect(getSetCookies(response)).toHaveLength(0)
+
+        const me = await request(testApp.app.getHttpServer())
+          .get('/api/v1/users/current')
+          .set('Authorization', `Bearer ${response.body.JWT}`)
+          .expect(200)
+
+        expect(me.body.localUser.cardinalId).toBe(cloudUser.userId)
+      })
+
+      it('decides cross-site from the Origin when the browser sends no Sec-Fetch-Site', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockResolvedValue(cloudUser)
+
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Origin', 'https://music.cardinalapps.cloud')
+          .set('CardinalTolkien', 'a.valid.token')
+          .expect(201)
+
+        expect(typeof response.body.JWT).toBe('string')
+        expect(getSetCookies(response)).toHaveLength(0)
+      })
+
+      it('names the missing cloud token when nothing at all is sent', async () => {
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .expect(401)
+
+        expect(response.body.code).toBe(AUTH_ERROR_CODE.CLOUD_TOKEN_REQUIRED)
+      })
+
+      it('refuses a cloud token the cloud rejected with the cloud token code', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockRejectedValue(
+          new CloudUserLookupError('Invalid or expired token.', true),
+        )
+
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .set('CardinalTolkien', 'a.stale.token')
+          .expect(401)
+
+        expect(response.body.code).toBe(AUTH_ERROR_CODE.CLOUD_TOKEN_REQUIRED)
+      })
+
+      // The credential is sound, the account simply is not a member: the client must keep the cloud sign-in
+      it('refuses a cloud account with no link here, without the cloud token code', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockResolvedValue({ ...cloudUser, userId: 'cloud-stranger' })
+
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .set('CardinalTolkien', 'a.strangers.token')
+          .expect(401)
+
+        expect(response.body.code).toBeUndefined()
+        expect(getSetCookies(response)).toHaveLength(0)
+      })
+
+      it('answers 503 when the cloud cannot be reached, and the session survives it', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        const lookup = jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockRejectedValue(
+          new CloudUserLookupError('The Cardinal cloud could not be reached.', false),
+        )
+
+        const outage = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .set('CardinalTolkien', 'a.valid.token')
+          .expect(503)
+
+        expect(outage.body.code).toBe(AUTH_ERROR_CODE.CLOUD_UNAVAILABLE)
+        expect(getSetCookies(outage)).toHaveLength(0)
+
+        lookup.mockResolvedValue(cloudUser)
+
+        await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'cross-site')
+          .set('CardinalTolkien', 'a.valid.token')
+          .expect(201)
+      })
+
+      // Same-site callers are held to the cookie, or the Session timeout would stop meaning anything
+      it('does not let a same-site caller stand in a cloud token for a missing cookie', async () => {
+        const cloudUserService = moduleRef.get(CloudUserService)
+        const lookup = jest.spyOn(cloudUserService, 'getCardinalCloudUser').mockResolvedValue(cloudUser)
+
+        const response = await request(testApp.app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .set('Sec-Fetch-Site', 'same-origin')
+          .set('CardinalTolkien', 'a.valid.token')
+          .expect(401)
+
+        expect(response.body.code).toBeUndefined()
+        expect(lookup).not.toHaveBeenCalled()
+      })
+    })
   })
 })

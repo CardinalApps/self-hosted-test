@@ -562,7 +562,7 @@
       "post": {
         "operationId": "LoginController_login",
         "summary": "🛡️ Log into a Cardinal app.",
-        "description": "Logs the user into a client application that is hosted (bundled web app) or served by this server.\n\nIf logging into the Guest Account, no credentials are required. If logging into a Cardinal Account, a valid Cardinal SSO token is required.\n\nThe client app <strong>must</strong> set the <code>cardinal-app</code> header for this request.\n\nOnly the capability corresponding to the application that you are trying to log into will be validated.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>AdminApp.Login</code> <code>MusicApp.Login</code> <code>PhotosApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "Logs the user into a client application that is hosted (bundled web app) or served by this server.\n\nIf logging into the Guest Account, no credentials are required. If logging into a Cardinal Account, a valid Cardinal SSO token is required.\n\nThe client app <strong>must</strong> set the <code>cardinal-app</code> header for this request.\n\nOnly the capability corresponding to the application that you are trying to log into will be validated.\n\nA same-site login also receives the httpOnly refresh cookie. A cross-site login (a Cardinal-hosted app reaching this server through Remote Access, detected with <code>Sec-Fetch-Site</code> or the <code>Origin</code> header) receives no cookie, since the browser would never send it back; that session is kept alive by the Cardinal Account token instead, see <code>/auth/refresh</code>.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>AdminApp.Login</code> <code>MusicApp.Login</code> <code>PhotosApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "cardinal-app",
@@ -614,8 +614,8 @@
     "/api/v1/auth/refresh": {
       "post": {
         "operationId": "LoginController_refresh",
-        "summary": "Refresh access token using the httpOnly cookie.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "Refresh the access token using the httpOnly cookie, or a linked Cardinal Account token from another site.",
+        "description": "Issues a new short-lived access token.\n\n<strong>Same-site callers</strong> (the bundled web apps, or any app served from one of this server's own hostnames) send the httpOnly refresh cookie that <code>/auth/login</code> set. The cookie is rotated on every refresh, and its lifetime follows the Admin app's Session timeout setting.\n\n<strong>Cross-site callers</strong> (a Cardinal-hosted app reaching this server through Remote Access) have no cookie to send, so they send the <code>CardinalTolkien</code> header instead. When the Cardinal cloud vouches for that token and the cloud account is linked to an account on this server, a new access token is issued for the linked account and no cookie is set. That session lasts as long as the Cardinal Account's own session does; the Session timeout setting does not apply to it.\n\nA cloud-linked account is validated against the cloud on every refresh, whichever credential it sent.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
         "parameters": [
           {
             "name": "CardinalTolkien",
@@ -630,7 +630,7 @@
             "description": ""
           },
           "401": {
-            "description": "Possible reasons: The authorization token is invalid; A cloud-linked account sent no cloud token, or one the cloud no longer accepts (code <code>cloud_token_required</code>). The local session is unaffected: sign back into the Cardinal account and retry."
+            "description": "Possible reasons: The authorization token is invalid; A cloud-linked account sent no cloud token, or one the cloud no longer accepts (code <code>cloud_token_required</code>). The local session is unaffected: sign back into the Cardinal account and retry; A cross-site caller sent a cloud token whose Cardinal account is not linked to an account on this server (no code)."
           },
           "503": {
             "description": "The Cardinal cloud could not be reached to verify a cloud-linked account (code <code>cloud_unavailable</code>). Nothing about the session has changed."
@@ -654,6 +654,133 @@
         },
         "tags": [
           "Authentication"
+        ]
+      }
+    },
+    "/api/v1/cors-origins": {
+      "get": {
+        "operationId": "CorsController_getCorsOrigins",
+        "summary": "🛡️ Get the custom CORS origins.",
+        "description": "Get the user-configured origins that are allowed to use the API, in addition to the built-in allowlist.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Read</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CorsOrigin"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "CORS Origins"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "CorsController_addCorsOrigin",
+        "summary": "🛡️ Add a custom CORS origin.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCorsOriginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorsOrigin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The origin is not a well-formed http(s) URL."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "CORS Origins"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cors-origins/{id}": {
+      "delete": {
+        "operationId": "CorsController_deleteCorsOrigin",
+        "summary": "🛡️ Delete a custom CORS origin.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "CORS Origins"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
         ]
       }
     },
@@ -6908,133 +7035,6 @@
         ]
       }
     },
-    "/api/v1/cors-origins": {
-      "get": {
-        "operationId": "CorsController_getCorsOrigins",
-        "summary": "🛡️ Get the custom CORS origins.",
-        "description": "Get the user-configured origins that are allowed to use the API, in addition to the built-in allowlist.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Read</code></h3>",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CorsOrigin"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "CORS Origins"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      },
-      "post": {
-        "operationId": "CorsController_addCorsOrigin",
-        "summary": "🛡️ Add a custom CORS origin.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddCorsOriginDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CorsOrigin"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Possible reasons: Request validation failed, see response for details; The origin is not a well-formed http(s) URL."
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "CORS Origins"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/cors-origins/{id}": {
-      "delete": {
-        "operationId": "CorsController_deleteCorsOrigin",
-        "summary": "🛡️ Delete a custom CORS origin.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "CORS Origins"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
     "/api/v1/uptime/enable": {
       "post": {
         "operationId": "UptimeController_enable",
@@ -7340,6 +7340,56 @@
         "required": [
           "JWT",
           "user"
+        ]
+      },
+      "CorsOrigin": {
+        "type": "object",
+        "properties": {
+          "corsOriginId": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "addedByUserId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corsOriginId",
+          "origin",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "AddCorsOriginDto": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "The origin to allow, as a well-formed http:// or https:// URL. Only the scheme, host, and port are kept.",
+            "example": "https://birdhouse.example.com:8123"
+          }
+        },
+        "required": [
+          "origin"
         ]
       },
       "CreateInvitationDto": {
@@ -10120,56 +10170,6 @@
         },
         "required": [
           "name"
-        ]
-      },
-      "CorsOrigin": {
-        "type": "object",
-        "properties": {
-          "corsOriginId": {
-            "type": "string"
-          },
-          "origin": {
-            "type": "string"
-          },
-          "addedByUserId": {
-            "type": "string"
-          },
-          "id": {
-            "type": "number"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "deletedAt": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "corsOriginId",
-          "origin",
-          "id",
-          "createdAt",
-          "updatedAt",
-          "deletedAt"
-        ]
-      },
-      "AddCorsOriginDto": {
-        "type": "object",
-        "properties": {
-          "origin": {
-            "type": "string",
-            "description": "The origin to allow, as a well-formed http:// or https:// URL. Only the scheme, host, and port are kept.",
-            "example": "https://birdhouse.example.com:8123"
-          }
-        },
-        "required": [
-          "origin"
         ]
       },
       "UptimeLastErrorResponse": {

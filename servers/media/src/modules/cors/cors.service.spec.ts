@@ -77,6 +77,38 @@ describe('CorsService.isOriginAllowed', () => {
       const { service } = makeService()
       expect(await service.isOriginAllowed('https://music.cardinalapps.ioz')).toBe(false)
     })
+
+    it('allows https subdomains and the apex of cardinalapps.cloud', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloud')).toBe(true)
+      expect(await service.isOriginAllowed('https://cardinalapps.cloud')).toBe(true)
+    })
+
+    it('denies lookalikes and http on cardinalapps.cloud', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://cardinalapps.cloud.evil.com')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloud.evil.com')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloudz')).toBe(false)
+      expect(await service.isOriginAllowed('http://music.cardinalapps.cloud')).toBe(false)
+    })
+
+    it('does not allow every TLD under the cardinalapps name', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://music.cardinalapps.host')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.com')).toBe(false)
+    })
+  })
+
+  describe('own hostnames', () => {
+    it('lists the hostnames this server answers to, skipping unset ones', async () => {
+      const { service } = makeService([], {
+        [OPTIONS.CONNECT_HOSTNAME.name]: 'abc123.connect.cardinalapps.host',
+        [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: '',
+        [OPTIONS.CONNECT_BYO_HOSTNAME.name]: 'media.example.com',
+      })
+
+      expect(await service.getOwnHostnames()).toEqual(['abc123.connect.cardinalapps.host', 'media.example.com'])
+    })
   })
 
   describe('own hostname', () => {

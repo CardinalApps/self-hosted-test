@@ -285,7 +285,7 @@ export default {
     "en": "Session timeout",
   },
   "settings.inactive-session-timeout.desc": {
-    "en": "How long users stay logged in for after their last activity. Changing this setting takes up to 15 minutes to apply. Reducing the timeout will not immediately expire existing sessions.",
+    "en": "How long users stay logged in for after their last activity when they sign in through an app this server serves. Sessions opened from a Cardinal-hosted app over Remote Access follow the Cardinal Account's own session instead. Changing this setting takes up to 15 minutes to apply. Reducing the timeout will not immediately expire existing sessions.",
   },
   "settings.shortcut-set.label": {
     "en": "Shortcut set",

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
 
+import { CorsModule } from '../cors/cors.module'
 import { DatabaseModule } from '../database/database.module'
 import { InvitationModule } from '../invitation/invitation.module'
 import { SettingsModule } from '../settings/settings.module'
@@ -19,6 +20,7 @@ import { LocalAuthStrategy } from './strategies/local.service'
     JwtModule.register({
       secret: getSigningSecret(),
     }),
+    CorsModule,
     DatabaseModule,
     InvitationModule,
     SettingsModule,
