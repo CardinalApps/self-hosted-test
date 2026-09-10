@@ -35,8 +35,16 @@ export type CloudApp = {
   provider: InfrastructureProvider,
   service: CloudService,
   entry: Record<TopologicalEnv, string>,
+  browserEntry?: Record<TopologicalEnv, string>,
 }
 
+/*
+  `entry` is the address servers use. `browserEntry`, where present, is the address a page a
+  person opens should use instead: the account portal and the IDP live on cardinalapps.cloud so
+  that the session cookie the IDP sets is first-party to every Cardinal-hosted app. The old names
+  stay as aliases for the servers in the field that have `entry` compiled in, and for the
+  self-hosted bundles that open the old portal origin as their SSO popup.
+*/
 export const CloudEdge = {
   account: {
     provider: InfrastructureProvider.AZURE,
@@ -45,6 +53,10 @@ export const CloudEdge = {
       dev: 'http://localhost:3077',
       prod: 'https://account.cardinalapps.io',
     },
+    browserEntry: {
+      dev: 'http://localhost:3077',
+      prod: 'https://account.cardinalapps.cloud',
+    },
   },
   auth: {
     provider: InfrastructureProvider.AZURE,
@@ -52,6 +64,10 @@ export const CloudEdge = {
     entry: {
       dev: 'http://localhost:4013',
       prod: 'https://auth.cardinalcloud.io',
+    },
+    browserEntry: {
+      dev: 'http://localhost:4013',
+      prod: 'https://auth-api.cardinalapps.cloud',
     },
   },
   backups: {
@@ -93,6 +109,15 @@ export const CloudEdge = {
 // On the cloud zone, not cardinalapps.host: that zone is reserved for Remote Access.
 export const BACKUPS_GATEWAY_HOSTNAME = 'backups-io.cardinalcloud.io'
 
+// Maps the shorthand and long form env names onto the topology's two environments
+const resolveEnv = (mixedEnv: MixedAppEnv): TopologicalEnv | undefined => {
+  if (mixedEnv === 'dev' || mixedEnv === 'development') {
+    return TopologicalEnv.DEV
+  } else if (mixedEnv === 'prod' || mixedEnv === 'production') {
+    return TopologicalEnv.PROD
+  }
+}
+
 /**
  * Returns the URL of a Cardinal Cloud service.
  */
@@ -100,12 +125,22 @@ export const getCloudServiceURL = (
   mixedEnv: MixedAppEnv,
   service: CloudService,
 ) => {
-  let resolvedEnv
-  if (mixedEnv === 'dev' || mixedEnv === 'development') {
-    resolvedEnv = TopologicalEnv.DEV
-  } else if (mixedEnv === 'prod' || mixedEnv === 'production') {
-    resolvedEnv = TopologicalEnv.PROD
-  }
+  const resolvedEnv = resolveEnv(mixedEnv)
   // @ts-ignore
   return CloudEdge[service].entry[resolvedEnv]
+}
+
+/**
+ * Returns the URL a browser page should use for a Cardinal Cloud service. Falls back to the
+ * server address for services that have no separate browser-facing one.
+ */
+export const getCloudServiceBrowserURL = (
+  mixedEnv: MixedAppEnv,
+  service: CloudService,
+) => {
+  const resolvedEnv = resolveEnv(mixedEnv)
+  // @ts-ignore
+  const app = CloudEdge[service]
+  // @ts-ignore
+  return (app.browserEntry ?? app.entry)[resolvedEnv]
 }
