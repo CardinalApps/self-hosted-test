@@ -12,6 +12,7 @@ import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import Loading from '../../layout/Loading'
 
 import { ACCOUNT_APP_HOST } from '../../../../env'
+import { getPortalOrigin, resolveSSOOrigin } from './ssoOrigin'
 
 import './SSOLogin.css'
 
@@ -55,7 +56,7 @@ const SSOLogin = ({
   onSSOSuccess,
   onPopupClosed,
   label = 'Sign in with Cardinal Cloud',
-  ssoUrl = ACCOUNT_APP_HOST,
+  ssoUrl,
   serverName = '(Not set)',
   invitationCode,
   style,
@@ -63,6 +64,7 @@ const SSOLogin = ({
   const dispatch = useAppDispatch()
   const ssoFlowWindow = useRef(null)
   const ssoWindowClosedInterval = useRef(null)
+  const portalOrigin = useRef<string | null>(null)
   const [ssoFlowIsOpen, setSSOFlowIsOpen] = useState(false)
   const [nonce, setNonce] = useState(uuid())
 
@@ -79,8 +81,10 @@ const SSOLogin = ({
       throw new Error('Got untrusted message')
     }
 
+    const trustedOrigin = resolveSSOOrigin(ssoUrl, portalOrigin.current, ACCOUNT_APP_HOST)
+
     // Popup says it's ready - send our app ID
-    if (e.origin === ssoUrl && e?.data?.CARDINAL_SSO_READY) {
+    if (e.origin === trustedOrigin && e?.data?.CARDINAL_SSO_READY) {
       const dataToSend: IPCHandshakeMessageData = {
         appId,
         nonce,
@@ -89,17 +93,17 @@ const SSOLogin = ({
         userAgentString: navigator.userAgent,
         debug,
       }
-      ssoFlowWindow.current.postMessage(dataToSend, ssoUrl)
+      ssoFlowWindow.current.postMessage(dataToSend, trustedOrigin)
       if (debug) console.log('Sent initial postMessage', dataToSend)
     }
 
     // Popup got the app ID - handshake complete
-    if (e.origin === ssoUrl && e?.data?.[IPC_HANDSHAKE_SUCCESS_SIGNAL]) {
+    if (e.origin === trustedOrigin && e?.data?.[IPC_HANDSHAKE_SUCCESS_SIGNAL]) {
       if (debug) console.log('Cardinal SSO popup initial handshake complete')
     }
 
     // New SSO flow uses this property with the JWT attached
-    if (e.origin === ssoUrl && e?.data?.[IPC_SSO_DONE_SIGNAL]) {
+    if (e.origin === trustedOrigin && e?.data?.[IPC_SSO_DONE_SIGNAL]) {
       const JWT = e?.data?.JWT
       const exchangeToken = e?.data?.exchangeToken
       setJwt(JWT, JWT_TYPE.CLOUD_USER)
@@ -181,6 +185,7 @@ const SSOLogin = ({
           newWin.location.href = debug
             ? `${res.interactiveLoginUrl}?${SSO_DEBUG_PARAM}`
             : res.interactiveLoginUrl
+          portalOrigin.current = getPortalOrigin(res.interactiveLoginUrl)
           ssoFlowWindow.current = newWin
           setSSOFlowIsOpen(true)
         })
