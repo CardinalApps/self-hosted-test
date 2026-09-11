@@ -259,7 +259,7 @@ const UserMenu = ({
                               <div className="user-dropdown-button-group">
                                 <ul >
                                   <li>
-                                    <Button href="https://account.cardinalapps.io" target="_blank" icon="fas fa-user-circle">
+                                    <Button href="https://account.cardinalapps.cloud" target="_blank" icon="fas fa-user-circle">
                                       {i18n['user-menu.my-account']['en']}
                                     </Button>
                                   </li>
@@ -296,7 +296,7 @@ const UserMenu = ({
                         : <div className="logged-out-items">
                             <ul>
                               <li className="accent">
-                                <a href="https://account.cardinalapps.io" className="accent-button" target="_blank">
+                                <a href="https://account.cardinalapps.cloud" className="accent-button" target="_blank">
                                   <span>{i18n['user-menu.create-account-c2a']['en']}</span>
                                 </a>
                               </li>

@@ -78,7 +78,7 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
       {isCurrentUser && isCloudUser && (
         <Drawer.Section>
           <div>
-            <Button href="https://account.cardinalapps.io" arrowText={true} target='_blank'>
+            <Button href="https://account.cardinalapps.cloud" arrowText={true} target='_blank'>
               {i18n['users.settings.actions.cloud-portal-link'][lang]}
             </Button>
           </div>

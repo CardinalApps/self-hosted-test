@@ -157,7 +157,7 @@ export class ClaimService {
     try {
       await this.databaseService.saveOption(OPTIONS.CLAIM_ID.name, res.claimId)
       await this.databaseService.saveOption(OPTIONS.CLAIMED_AT.name, res.claimedAt)
-      Logger.log('Successfully claimed this Media Server instance with Cardinal cloud; see your claims at account.cardinalapps.io/account/claims', 'Claim')
+      Logger.log('Successfully claimed this Media Server instance with Cardinal cloud; see your claims at account.cardinalapps.cloud/account/claims', 'Claim')
     } catch (err) {
       Logger.log(err, 'Claim')
     }
