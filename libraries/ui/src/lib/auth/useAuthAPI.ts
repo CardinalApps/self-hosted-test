@@ -3,6 +3,7 @@ import type { Endpoint, HTTPMethod } from '@cardinalapps/topology/src/cloudEdge'
 
 import { authorizedFetchHeaders } from './jwt'
 import { getMode } from '../env/mode'
+import { CLOUD_AUTH_HOST } from '../../../env'
 
 const defaults = {
   body: {},
@@ -26,6 +27,7 @@ export default function useAuthAPI() {
     }
 
     fetchAuthAPI<Response>(endpoint as Endpoint, method as HTTPMethod, getMode(), {
+      baseUrl: CLOUD_AUTH_HOST,
       headers: options.headers,
       body: options?.body,
       returnRawResponse: true,

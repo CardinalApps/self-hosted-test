@@ -4,6 +4,9 @@ type FetchAuthAPIOptions = {
   headers?: HeadersInit,
   body?: Record<string, unknown>,
   returnRawResponse?: boolean,
+  /* The IDP address to dial instead of the server-facing one. A page has to reach the IDP on the
+     address that is same-site to it, or the browser withholds the refresh cookie. */
+  baseUrl?: string,
 }
 
 const defaultsOptions = {
@@ -29,7 +32,7 @@ export function fetchAuthAPI<T>(
       }
     }
 
-    const url = getCloudServiceURL(env, CloudService.AUTH)
+    const url = options.baseUrl ?? getCloudServiceURL(env, CloudService.AUTH)
 
     fetch(`${url}${endpoint}`, {
       method: method,
