@@ -32,6 +32,12 @@ export const MESSAGE_TYPES = {
   RELAY_ABORT: 'relay:abort',
 } as const
 
+/*
+ * Query parameter that carries the cloud token on a relayed GET/HEAD a browser makes by plain URL:
+ * a media element's `src` cannot set headers. Same name as the header it stands in for.
+ */
+export const RELAY_CLOUD_TOKEN_QUERY_PARAM = 'cardinaltolkien'
+
 export const DEFAULT_MEDIA_SERVER_PORT = 24900
 
 export const WSS_PATH = '/connect'

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import * as defaultEnv from './env'
 import * as cloudEnv from './env.cloud'
-import { setMediaServerHost } from './env.cloud'
+import { isRelayedConnection, setMediaServerHost } from './env.cloud'
 
 describe('env.cloud', () => {
   beforeEach(() => {
@@ -22,27 +22,41 @@ describe('env.cloud', () => {
   })
 
   it('exposes the origin set at runtime', () => {
-    setMediaServerHost('https://abc.connect.cardinalapps.host')
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
 
     expect(cloudEnv.MEDIA_SERVER_HOST).toBe('https://abc.connect.cardinalapps.host')
   })
 
   it('switches to another origin when the user picks a different server', () => {
-    setMediaServerHost('https://abc.connect.cardinalapps.host')
-    setMediaServerHost('https://relay.cardinalapps.host/abc')
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
 
-    expect(cloudEnv.MEDIA_SERVER_HOST).toBe('https://relay.cardinalapps.host/abc')
+    expect(cloudEnv.MEDIA_SERVER_HOST).toBe('https://relay.cardinalapps.host/relay/abc')
   })
 
   it('clears the origin when set back to null', () => {
-    setMediaServerHost('https://abc.connect.cardinalapps.host')
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
     setMediaServerHost(null)
 
     expect(cloudEnv.MEDIA_SERVER_HOST).toBeNull()
   })
 
+  it('knows when the origin is the relay, and forgets it with the origin', () => {
+    expect(isRelayedConnection()).toBe(false)
+
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
+    expect(isRelayedConnection()).toBe(true)
+
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    expect(isRelayedConnection()).toBe(false)
+
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
+    setMediaServerHost(null)
+    expect(isRelayedConnection()).toBe(false)
+  })
+
   it('drops a trailing slash so that appended paths keep a single separator', () => {
-    setMediaServerHost('https://abc.connect.cardinalapps.host/')
+    setMediaServerHost('https://abc.connect.cardinalapps.host/', 'direct')
 
     expect(`${cloudEnv.MEDIA_SERVER_HOST}/api/v1/instance`).toBe('https://abc.connect.cardinalapps.host/api/v1/instance')
   })
@@ -64,5 +78,9 @@ describe('env', () => {
 
   it('resolves the media server origin from the window origin in a production build', () => {
     expect(defaultEnv.MEDIA_SERVER_HOST).toBe(window.location.origin)
+  })
+
+  it('is never relayed', () => {
+    expect(defaultEnv.isRelayedConnection()).toBe(false)
   })
 })

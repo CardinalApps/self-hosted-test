@@ -101,7 +101,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
        cloud token they carry — have to be in place while this initialiser is still running. */
     if (plan) {
       registerCloudTokenRefreshProvider(() => dispatch(cloudRefreshToken()).unwrap())
-      setMediaServerHost(plan.origin)
+      setMediaServerHost(plan.origin, plan.kind)
     }
 
     return plan
@@ -262,7 +262,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       }
 
       liveOrigin.current = origin
-      setMediaServerHost(origin)
+      setMediaServerHost(origin, kind)
       rememberConnection({ instanceId: selected.instanceId, name: selected.name, origin, kind })
 
       if (loggedIn.current) {

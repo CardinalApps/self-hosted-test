@@ -8,6 +8,7 @@ import { SupportedLang } from '@cardinalapps/app-settings/src/types'
 import { audioSelectors, audioActions, Player } from '../../store/slices/music'
 import { CACHED_SEEK_SESSION_STORAGE_KEY, PLAYBACK_STATE, REPEAT_MODE } from '../../store/slices/music/constants'
 import { authorizedFetchHeaders, getJwt, JWT_TYPE } from '../../lib/auth/jwt'
+import { withRelayCredential } from '../../lib/mediaServer/resourceUrl'
 import { settingsSelectors } from '../../store/slices/settings'
 import { useUpsertHistoryEntryMutation } from '../../store/apis/musicHistory'
 import next from '../../store/slices/music/thunks/next'
@@ -20,7 +21,9 @@ import i18n from './i18n'
 const howls = {}
 const streamUrl = (id) => {
   const token = getJwt(JWT_TYPE.MEDIA_SERVER_USER)
-  return `${MEDIA_SERVER_HOST}/api/v1/music/stream/${id}?transcode&bitrate=320${token ? `&token=${token}` : ''}`
+  return withRelayCredential(
+    `${MEDIA_SERVER_HOST}/api/v1/music/stream/${id}?transcode&bitrate=320${token ? `&token=${token}` : ''}`,
+  )
 }
 
 export const getHowl = (playerId) => howls?.[playerId]

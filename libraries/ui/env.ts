@@ -18,3 +18,6 @@ export const MEDIA_SERVER_HOST =
   mode === MODE_DEV ? 'http://localhost:3080'
     : typeof window === 'undefined' ? ''
       : window.location.origin
+
+// A self-hosted app is served by the Media Server it talks to; nothing sits between them.
+export const isRelayedConnection = (): boolean => false
