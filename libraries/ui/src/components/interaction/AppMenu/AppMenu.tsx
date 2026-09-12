@@ -8,6 +8,8 @@ import { settingsSelectors } from '../../../store/slices/settings'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { getOtherAppUrl } from '../../../lib/net/otherAppUrl'
 
+import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
+
 import Popout from '../../layout/Popout'
 import type { PopoutAnchor } from '../../layout/Popout'
 import BrandLogo from '../../layout/BrandLogo'
@@ -46,9 +48,10 @@ const AppMenu = ({
   const { lang } = useSelector(settingsSelectors.current)
   const [isOpen, setIsOpen] = useState(false)
   const { position, origin } = ALIGN_TO_ANCHOR[align]
+  const connection = useMediaServerConnection()
 
   const apps = APPS
-    .map((entry) => ({ ...entry, url: getOtherAppUrl(entry.app, '') }))
+    .map((entry) => ({ ...entry, url: getOtherAppUrl(entry.app, '', connection) }))
     .filter((entry): entry is typeof entry & { url: string } => !!entry.url)
 
   // Every app here lives on the Media Server, so a session with no way to reach it has no menu

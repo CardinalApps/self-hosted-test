@@ -12,6 +12,18 @@ export const AppBasePaths = {
   [CardinalApp.CINEMA]: '/cinema',
 }
 
+/*
+  The port each app's own dev server listens on, which is where its pages are in dev: one Vite
+  server per app, rather than the single Media Server that serves them all in a build. Must match
+  the `--port` in that app's `dev` script.
+*/
+export const AppDevPorts = {
+  [CardinalApp.ADMIN]: 3090,
+  [CardinalApp.MUSIC]: 3094,
+  [CardinalApp.PHOTOS]: 3092,
+  [CardinalApp.CINEMA]: 3096,
+}
+
 export enum CardinalEnv {
   DESKTOP = 'desktop', // When running in Electron
   CLOUD = 'cloud', // When hosted by photos.cardinalapps.io

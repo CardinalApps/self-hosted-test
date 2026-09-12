@@ -5,6 +5,8 @@ import { appSelectors } from '../store/slices/app'
 import { CardinalApp } from '../lib/env/cardinal'
 import { getOtherAppUrl } from '../lib/net/otherAppUrl'
 
+import useMediaServerConnection from './useMediaServerConnection'
+
 export type ContextAwareLink = {
   // Whether the destination is inside this app, and so a router link rather than a navigation
   internal: boolean,
@@ -20,11 +22,12 @@ export type ContextAwareLink = {
  */
 export default function useContextAwareLink(destinationApp: CardinalApp, path: string): ContextAwareLink {
   const currentApp = useSelector(appSelectors.app)
+  const connection = useMediaServerConnection()
 
   if (currentApp !== destinationApp) {
     return {
       internal: false,
-      path: getOtherAppUrl(destinationApp, path),
+      path: getOtherAppUrl(destinationApp, path, connection),
     }
   }
 
