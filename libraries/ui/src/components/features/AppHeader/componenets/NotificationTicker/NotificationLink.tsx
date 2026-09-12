@@ -45,6 +45,11 @@ const NotificationLink = ({
     onNavigate?.()
   }
 
+  if (!link.path) {
+    // Nothing to link to over a relayed connection; clicking still marks the notification read
+    return <span className={className} style={style} onClick={onClick}>{children}</span>
+  }
+
   if (link.internal && Link) {
     return <Link className={className} style={style} to={link.path} target={target} onClick={onClick}>{children}</Link>
   }

@@ -2,14 +2,9 @@
  * @file For client side routing.
  */
 
-import { slug } from "./slugify"
+import { CardinalApp } from "../env/cardinal"
 
-export enum BasePaths {
-  admin = '/admin',
-  music = '/music',
-  photos = '/photos',
-  cinema = '/cinema',
-}
+import { slug } from "./slugify"
 
 export enum AdminRoutes {
   root                        = '/',
@@ -61,9 +56,9 @@ export enum CinemaRoutes {
 }
 
 /**
- * Returns a URL for a route in any Cardinal app. Components should reach this through the
- * useAppUrl hook, which knows the app it is running in; only that tells a link within this app
- * from one that leaves it, and a build Cardinal hosts cannot read it from its own URL.
+ * Returns the in-app path of a route, for the app whose route table it belongs to. Components
+ * should reach this through the useAppUrl hook, which knows which app is running; a link that
+ * leaves the app is not a path at all and goes through useContextAwareLink instead.
  *
  * Params are set like...
  * 
@@ -82,38 +77,26 @@ export enum CinemaRoutes {
 export const getAppUrl = (
   route: keyof typeof AdminRoutes | keyof typeof MusicRoutes | keyof typeof PhotoRoutes | keyof typeof CinemaRoutes,
   options?: {
-    // The app the link goes to. Defaults to the one doing the linking.
-    app?: keyof typeof BasePaths,
-    // The app doing the linking.
-    currentApp?: keyof typeof BasePaths,
+    app?: CardinalApp,
     params?: Record<string, string>,
   },
 ): string => {
-  let path = ''
-  const app = options?.app ?? options?.currentApp
+  let url = ''
 
-  switch (app) {
-    case 'admin':
-      path = AdminRoutes[route]
+  switch (options?.app) {
+    case CardinalApp.ADMIN:
+      url = AdminRoutes[route]
       break
-    case 'music':
-      path = MusicRoutes[route]
+    case CardinalApp.MUSIC:
+      url = MusicRoutes[route]
       break
-    case 'photos':
-      path = PhotoRoutes[route]
+    case CardinalApp.PHOTOS:
+      url = PhotoRoutes[route]
       break
-    case 'cinema':
-      path = CinemaRoutes[route]
+    case CardinalApp.CINEMA:
+      url = CinemaRoutes[route]
       break
   }
-
-  /*
-    A link to another app leaves this bundle, so it carries that app's base path; a link within this
-    app must not, because the router is already mounted wherever the app was served from.
-  */
-  let url = app && app !== options?.currentApp
-    ? `${BasePaths[app]}${path}`
-    : `${path}`
 
   if (options?.params) {
     for (const [key, value] of Object.entries(options.params)) {

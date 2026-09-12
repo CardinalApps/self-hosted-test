@@ -19,6 +19,24 @@ export enum CardinalEnv {
   VANILLA = 'vanilla', // When started by create-react-app
 }
 
+/*
+  Declared by the bundler for the builds Cardinal hosts, and by nothing else. The bundler replaces
+  the identifier itself, `typeof` included, so this reads the value wherever one was defined and
+  undefined everywhere else - a self-hosted bundle, storybook, the website, the native app.
+*/
+declare const __CARDINAL_APP__: string | undefined
+
+/*
+  The app this bundle was built for, which only the build knows: the entry a Cardinal-hosted build
+  boots through names its app, but module scope runs before any of it. Defined for those builds
+  only - a Media Server serves each app under its own path, where the URL says it.
+*/
+export const getAppFromBuild = (): CardinalApp | undefined => {
+  const app = typeof __CARDINAL_APP__ === 'undefined' ? undefined : __CARDINAL_APP__
+
+  return app && Object.values(CardinalApp).includes(app as CardinalApp) ? app as CardinalApp : undefined
+}
+
 /**
  * Gets the running app from its base path in the URL (see AppBasePaths). Only a Media Server serves
  * the apps under those paths, so this reads nothing on a build Cardinal hosts, in the storybook

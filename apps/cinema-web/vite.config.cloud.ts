@@ -47,6 +47,13 @@ const cloudEntry = (): Plugin => ({
 export default defineConfig({
   plugins: [cloudEnv(), cloudEntry(), react()],
   base: '/',
+  /*
+    This build is served at the root of its own domain, so nothing in the URL says which app it is.
+    Code that runs before the app mounts reads it from here.
+  */
+  define: {
+    __CARDINAL_APP__: JSON.stringify('cinema'),
+  },
   resolve: {
     alias: [
       { find: '@cardinalapps/ui/env', replacement: CLOUD_ENV },

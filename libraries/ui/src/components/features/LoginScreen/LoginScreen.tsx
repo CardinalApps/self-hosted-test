@@ -26,7 +26,7 @@ import { settingsSelectors } from '../../../store/slices/settings'
 //import set from '../../../store/slices/settings/thunks/set'
 import logout from '../../../store/slices/mediaServerUser/thunks/logout'
 
-import { AppBasePaths, CardinalApp } from '../../../lib/env/cardinal'
+import { CardinalApp } from '../../../lib/env/cardinal'
 
 import i18n from './i18n'
 
@@ -59,6 +59,7 @@ const LoginScreen = ({
   const dispatch = useAppDispatch()
   let app = useSelector(appSelectors.app)
   if (overrideApp) app = overrideApp
+  const basePath = useSelector(appSelectors.basePath)
   //const cloudUserLoggedIn = useSelector(cloudUserSelectors.loggedIn)
   const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   //const currentCloudUser = useSelector(cloudUserSelectors.current)
@@ -68,7 +69,8 @@ const LoginScreen = ({
   const [showLocalAccountForm, setShowLocalAccountForm] = useState(false)
 
   const getBg = () => {
-    const base = AppBasePaths[app]
+    // Where this build is mounted, which is the app's own path on a Media Server and the root of the domain Cardinal hosts it on
+    const base = basePath === '/' ? '' : basePath
 
     switch (app) {
       case 'music':

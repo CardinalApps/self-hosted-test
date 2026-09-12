@@ -2,24 +2,22 @@ import { useCallback } from 'react'
 import { useSelector } from 'react-redux'
 
 import { appSelectors } from '../store/slices/app'
-import { getAppFromUrl } from '../lib/env/cardinal'
-import { getAppUrl, BasePaths } from '../lib/net/router'
-
-type AppUrlOptions = Parameters<typeof getAppUrl>[1]
+import { getAppFromBuild, getAppFromUrl } from '../lib/env/cardinal'
+import { getAppUrl } from '../lib/net/router'
 
 /**
- * Builds a URL for a route, from the app that is doing the linking. Pass `app` in the options to
- * link to another Cardinal app, which adds that app's base path.
+ * Builds the path of a route in the app that is running. A link to another Cardinal app is not a
+ * path on this origin at all, so it goes through useContextAwareLink instead.
  */
 export default function useAppUrl() {
   const appInStore = useSelector(appSelectors.app)
-  // The store is authoritative, but it is populated on mount; the URL covers the render before that
-  const currentApp = (appInStore ?? getAppFromUrl()) as keyof typeof BasePaths | undefined
+  // The store is authoritative, but it is populated on mount; the other two cover the render before that
+  const app = appInStore ?? getAppFromBuild() ?? getAppFromUrl()
 
   return useCallback(
-    (route: Parameters<typeof getAppUrl>[0], options?: Omit<AppUrlOptions, 'currentApp'>) => {
-      return getAppUrl(route, { ...options, currentApp })
+    (route: Parameters<typeof getAppUrl>[0], options?: { params?: Record<string, string> }) => {
+      return getAppUrl(route, { ...options, app })
     },
-    [currentApp],
+    [app],
   )
 }

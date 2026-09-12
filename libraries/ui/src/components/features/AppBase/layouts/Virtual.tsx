@@ -8,7 +8,9 @@ import {
   layoutActions,
   layoutSelectors,
 } from '../../../../store/slices/layout'
-import useAppUrl from '../../../../hooks/useAppUrl'
+import useContextAwareLink from '../../../../hooks/useContextAwareLink'
+import { CardinalApp } from '../../../../lib/env/cardinal'
+import { AdminRoutes } from '../../../../lib/net/router'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
 import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import useElementSize from '../../../../hooks/useElementSize'
@@ -85,7 +87,7 @@ function VirtualLayout({
   emptyButton,
   ...props
 }: PropsWithChildren<VirtualProps>) {
-  const appUrl = useAppUrl()
+  const indexingLink = useContextAwareLink(CardinalApp.ADMIN, AdminRoutes.indexing)
   const dispatch = useAppDispatch()
   const libraries = useAppSelector(librarySelectors.current)
   const boxRef = useRef(null)
@@ -238,8 +240,8 @@ function VirtualLayout({
             shadow={1}
             bg={1}
             header={<Icon fa="fas fa-info-circle" hoverType={null} />}
-            footer={!!emptyButton && (
-              <Button href={appUrl('indexing', { app: 'admin' })} solid={true}>
+            footer={!!emptyButton && !!indexingLink.path && (
+              <Button href={indexingLink.path} solid={true}>
                 {i18n['virtual.empty.button']['en']}
               </Button>
             )}

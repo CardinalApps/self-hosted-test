@@ -13,6 +13,7 @@ import { CardinalApp } from '../../../../lib/env/cardinal'
 
 import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import useContextAwareLink from '../../../../hooks/useContextAwareLink'
+import type { ContextAwareLink } from '../../../../hooks/useContextAwareLink'
 import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
 import useHasCapability from '../../../../hooks/useHasCapability'
@@ -89,42 +90,32 @@ const ActivityIcon = () => {
   }, [])
 
   /**
-   * Create a context aware link to the indexing page.
+   * Create a context aware link to one of the admin app's pages.
    */
-  const indexingLink = (children) => {
-    if (contextAwareIndexingLink.internal) {
+  const contextAwareLink = (link: ContextAwareLink, children) => {
+    // Nothing to link to over a relayed connection, so the row reads as plain text
+    if (!link.path) {
+      return children
+    }
+
+    if (link.internal) {
       return (
-        <Link to={contextAwareIndexingLink.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
+        <Link to={link.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
           {children}
         </Link>
       )
-    } else {
-      return (
-        <a href={contextAwareIndexingLink.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
-          {children}
-        </a>
-      )
     }
+
+    return (
+      <a href={link.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
+        {children}
+      </a>
+    )
   }
 
-  /**
-   * Create a context aware link to the indexing page.
-   */
-  const jobsLink = (children) => {
-    if (contextAwareIndexingLink.internal) {
-      return (
-        <Link to={contextAwareJobsLink.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
-          {children}
-        </Link>
-      )
-    } else {
-      return (
-        <a href={contextAwareJobsLink.path} target={open_apps_in_new_tab ? '_blank' : '_self'}>
-          {children}
-        </a>
-      )
-    }
-  }
+  const indexingLink = (children) => contextAwareLink(contextAwareIndexingLink, children)
+
+  const jobsLink = (children) => contextAwareLink(contextAwareJobsLink, children)
 
   return (
     <Popout

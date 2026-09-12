@@ -8,7 +8,7 @@ import mediaServerLogout from '../mediaServerUser/thunks/logout'
 import { globalActions } from '../../constants/actions'
 
 import { STORE_KEY } from './constants'
-import { CardinalApp, getAppFromUrl } from '../../../lib/env/cardinal'
+import { CardinalApp, getAppFromBuild, getAppFromUrl } from '../../../lib/env/cardinal'
 
 /*
  * Seed every default for the running app so the UI has sane values before the first server sync -
@@ -16,7 +16,7 @@ import { CardinalApp, getAppFromUrl } from '../../../lib/env/cardinal'
  * unthemed while that request is in flight would flash. Server values overlay these on sync.
  * Falls back to admin outside a known app (eg. storybook, kiosk).
  */
-const currentApp = getAppFromUrl() || CardinalApp.ADMIN
+const currentApp = getAppFromBuild() || getAppFromUrl() || CardinalApp.ADMIN
 const seededDefaults = getDefaultSettings(currentApp, 'en')
 const langSetting = getSetting('lang')(currentApp, 'en')
 
