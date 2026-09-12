@@ -1,3 +1,12 @@
+/**
+ * @file The store of addresses this build talks to: the Cardinal Cloud services, and the Media
+ * Server. This is the default half of the pair the bundler swaps, env.cloud.ts being the one for
+ * the builds Cardinal hosts. A self-hosted app is served by the Media Server it talks to, so that
+ * origin is the browser's own and never moves. The API matches the cloud module so that consumers
+ * need not know which they got - with a constant in place of the mutable state, and a subscription
+ * that has nothing to report.
+ */
+
 import { CloudService, getCloudServiceURL } from '@cardinalapps/topology/src/cloudEdge'
 
 import { getMode, MODE_DEV } from './src/lib/env/mode'

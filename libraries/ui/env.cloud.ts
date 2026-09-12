@@ -1,3 +1,12 @@
+/**
+ * @file The store of addresses this build talks to: the Cardinal Cloud services, and the Media
+ * Server. Swapped in for env.ts by the bundler for the builds Cardinal hosts, which are not served
+ * by a Media Server and so cannot read its origin from the browser. That origin is whichever server
+ * the user picked, over whichever path the connection walk settled on, so it is mutable state with
+ * a subscription rather than a constant: the walk writes it, and readers either read it per call or
+ * listen for the move. Anything holding a URL built from it goes stale otherwise.
+ */
+
 import { CloudService, getCloudServiceBrowserURL } from '@cardinalapps/topology/src/cloudEdge'
 
 import { getMode } from './src/lib/env/mode'
