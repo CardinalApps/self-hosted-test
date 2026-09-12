@@ -13,7 +13,7 @@ export enum WebsiteUrl {
 
 export enum AuthServerUrl {
   DEVELOPMENT = 'http://localhost:4013',
-  PRODUCTION = 'https://auth.cardinalcloud.io',
+  PRODUCTION = 'https://auth-api.cardinalapps.cloud',
 }
 
 export type LatestRelease = {
