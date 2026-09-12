@@ -86,6 +86,8 @@ type CloudScript = {
   renew?: (attempt: number) => { status: number, body: unknown },
   commit?: (attempt: number) => { status: number, body: unknown },
   blob?: (contentId: string, attempt: number) => { status: number, body: unknown } | null,
+  // Nothing to answer with, only the chance to throw the way a lost connection does
+  manifest?: (attempt: number) => void,
 }
 
 let calls: CloudCall[] = []
@@ -169,6 +171,13 @@ function handleGateway(href: string, bytes: Buffer | null): [number, unknown] {
   const key = url.pathname.split('/').slice(3).join('/')
 
   if (key.startsWith('manifests/')) {
+    script.manifest?.(countAttempt('manifest'))
+
+    // The gateway stores a manifest create-only, so a repeat of the same bytes is a dedupe hit
+    if (stored.has(key)) {
+      return [200, { status: 'already_exists' }]
+    }
+
     stored.set(key, bytes)
     return [201, { status: 'created' }]
   }
@@ -833,6 +842,85 @@ describe('a gateway that stops the session mid-run', () => {
 
     expect(job.status).toBe(JobStatus.ERRORED)
     expect(job.errorMessage).toContain('max_bytes_exceeded')
+    expect(commits()).toHaveLength(0)
+  }, 120000)
+})
+
+// ---------------------------------------------------------------------------
+// A finalize the network interrupts
+// ---------------------------------------------------------------------------
+
+describe('a finalize that loses its connection', () => {
+  const lostConnection = () => {
+    throw Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }),
+    })
+  }
+
+  let realRetryDelay: number
+
+  beforeAll(() => {
+    realRetryDelay = CloudBackupJobService.retryDelayMs
+    // The cadence itself is a unit test's business; this one is about the outcome
+    CloudBackupJobService.retryDelayMs = 10
+  })
+
+  afterAll(() => {
+    CloudBackupJobService.retryDelayMs = realRetryDelay
+  })
+
+  it('puts the manifest again and still commits the run', async () => {
+    const config = await createConfig()
+
+    armCloud({
+      manifest: (attempt) => {
+        if (attempt === 1) lostConnection()
+      },
+    })
+
+    const job = await runBackup(await createJobFor(config))
+
+    expect(job.status).toBe(JobStatus.COMPLETED)
+    expect(commits()).toHaveLength(1)
+    expect(gatewayCalls().filter((call) => call.url.includes('/manifests/'))).toHaveLength(2)
+
+    const { entries } = await readManifest()
+    expect(entries.length).toBeGreaterThan(0)
+  }, 120000)
+
+  it('accepts the commit that landed when only its answer was lost', async () => {
+    const config = await createConfig()
+
+    armCloud({
+      commit: (attempt) => {
+        if (attempt === 1) lostConnection()
+
+        // The cloud ends a session once, so the repeat of a commit that landed is refused as ended
+        return { status: 409, body: { error: 'refused', reason: 'session_ended' } }
+      },
+    })
+
+    const job = await runBackup(await createJobFor(config))
+
+    expect(job.status).toBe(JobStatus.COMPLETED)
+    expect(commits()).toHaveLength(2)
+
+    const updated = await backupConfigRepository.findOne({ where: { id: config.id } })
+    expect(updated.lastSnapshotAt).toBeTruthy()
+  }, 120000)
+
+  it('gives up eventually, reporting the hop and the cause rather than "fetch failed"', async () => {
+    const config = await createConfig()
+
+    armCloud({ manifest: () => lostConnection() })
+
+    const job = await runBackup(await createJobFor(config))
+
+    expect(job.status).toBe(JobStatus.ERRORED)
+    expect(job.errorMessage).toContain('ECONNRESET')
+    expect(job.errorMessage).toContain('gateway.test')
+    expect(job.errorMessage).toContain('/manifests/')
+    expect(job.errorMessage).not.toContain('session-token-1')
     expect(commits()).toHaveLength(0)
   }, 120000)
 })

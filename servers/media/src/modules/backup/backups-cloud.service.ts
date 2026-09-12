@@ -1,16 +1,19 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import {
+  CloudService,
   Endpoint,
   HTTPMethod,
   MixedAppEnv,
   fetchAuthAPI,
   fetchBackupsAPI,
+  getCloudServiceURL,
 } from '@cardinalapps/topology/dist/cjs'
 
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
 import { getCurrentMode } from '../../utils/env'
 import { outboundHeaders } from '../../utils/cloud'
+import { OutboundRequestError, failureReason, requestTarget } from '../../utils/outbound'
 
 import { BackupsTokenRefresher } from './backups-token-refresher'
 import { BackupsProxyResponse, StorageClass } from './types'
@@ -105,17 +108,32 @@ export class BackupsCloudService {
    */
   async request(endpoint: Endpoint, method: HTTPMethod, body?: Record<string, unknown>): Promise<BackupsProxyResponse> {
     const token = await this.tokenRefresher.getCurrentToken()
+    const env = getCurrentMode() as MixedAppEnv
 
-    const response = await fetchBackupsAPI<Response>(endpoint, method, getCurrentMode() as MixedAppEnv, {
-      headers: {
-        ...outboundHeaders(),
-        // The fetcher sets Accept on writes only, and the reads made here want it too
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body,
-      returnRawResponse: true,
-    })
+    let response: Response
+
+    try {
+      response = await fetchBackupsAPI<Response>(endpoint, method, env, {
+        headers: {
+          ...outboundHeaders(),
+          // The fetcher sets Accept on writes only, and the reads made here want it too
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body,
+        returnRawResponse: true,
+      })
+    } catch (error) {
+      // A call that never reached the service, named here or nowhere: undici only says `fetch failed`
+      const failure = new OutboundRequestError(
+        requestTarget(method, `${getCloudServiceURL(env, CloudService.BACKUPS)}${endpoint}`),
+        failureReason(error),
+      )
+
+      Logger.error(failure.message, 'Backups')
+
+      throw failure
+    }
 
     return {
       status: response.status,

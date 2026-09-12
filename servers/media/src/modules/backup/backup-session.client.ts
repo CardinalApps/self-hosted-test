@@ -1,5 +1,7 @@
-import { Injectable, Scope } from '@nestjs/common'
+import { Injectable, Logger, Scope } from '@nestjs/common'
 import { Endpoint } from '@cardinalapps/topology/dist/cjs'
+
+import { OutboundRequestError, failureReason, requestTarget } from '../../utils/outbound'
 
 import { BackupsCloudService } from './backups-cloud.service'
 import { BackupsProxyResponse } from './types'
@@ -207,7 +209,7 @@ export class BackupSessionClient {
   async *getObject(path: string): AsyncGenerator<Uint8Array> {
     const token = await this.currentToken()
 
-    const response = await fetch(`${this.session.gatewayUrl}/s/${this.session.sessionId}/${path}`, {
+    const response = await this.gatewayFetch('GET', `${this.session.gatewayUrl}/s/${this.session.sessionId}/${path}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -377,7 +379,9 @@ export class BackupSessionClient {
   ): Promise<BackupsProxyResponse> {
     const token = await this.currentToken()
 
-    const response = await fetch(`${this.session.gatewayUrl}/s/${this.session.sessionId}/${path}`, {
+    const url = `${this.session.gatewayUrl}/s/${this.session.sessionId}/${path}`
+
+    const response = await this.gatewayFetch('PUT', url, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -407,6 +411,23 @@ export class BackupSessionClient {
     }
 
     return parsed
+  }
+
+  /**
+   * One request to the gateway, with a connection-level failure named. undici raises every one of
+   * them as a bare `fetch failed`, which says neither where the request was going nor what went
+   * wrong underneath it.
+   */
+  private async gatewayFetch(method: string, url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(url, init)
+    } catch (error) {
+      const failure = new OutboundRequestError(requestTarget(method, url), failureReason(error))
+
+      Logger.error(failure.message, 'Backups')
+
+      throw failure
+    }
   }
 
   private async collectParts(source: AsyncIterable<Uint8Array>, sizes: number[]): Promise<Buffer[]> {

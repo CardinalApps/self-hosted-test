@@ -28,11 +28,12 @@ import { DatabaseService } from '../../database/database.service'
 import { SettingsService } from '../../settings/settings.service'
 import { CardinalApp } from '../../../utils/apps'
 import { OPTIONS } from '../../../utils/options'
+import { describeError, retryOutbound } from '../../../utils/outbound'
 
 import { BackupConfig } from '../../backup/entities/backup-config.entity'
 import { BackupRecord } from '../../backup/entities/backup-record.entity'
 import { BackupManifestBuilder } from '../../backup/backup-manifest.builder'
-import { BackupSessionClient } from '../../backup/backup-session.client'
+import { BackupSessionClient, BackupSessionRefusedError } from '../../backup/backup-session.client'
 import {
   BackupWorkScope,
   applyBackupWorkPredicate,
@@ -43,6 +44,15 @@ import { TokenBucket, resolveUploadLimit, throttleUpload } from '../../backup/up
 
 // How many candidates are hashed and measured at a time while the run is being planned
 const PLAN_PAGE_SIZE = 200
+
+/*
+ * Knobs. A finalize that fails throws away a whole uploaded snapshot, so both of its hops are worth
+ * a few seconds of patience. Repeating either is safe: the gateway stores a manifest create-only
+ * and answers a repeat of the same bytes with `already_exists`, and the cloud claims a session
+ * exactly once, so a commit that landed answers a repeat with `session_ended`.
+ */
+export const FINALIZE_ATTEMPTS = 3
+export const FINALIZE_RETRY_DELAY_MS = 2000
 
 type RunState = {
   config: BackupConfig,
@@ -87,6 +97,9 @@ export class CloudBackupJobService implements JobProcessor {
   ) {}
 
   private run: RunState | null = null
+
+  // The finalize backoff, mutable so tests do not have to wait out real seconds
+  static retryDelayMs = FINALIZE_RETRY_DELAY_MS
 
   /**
    * Everything that has to be true before the first byte moves: the config resolves, the files it
@@ -197,7 +210,7 @@ export class CloudBackupJobService implements JobProcessor {
       return await this._taskEnd(task, JobTaskStatus.COMPLETED)
     } catch (error) {
       return await this._taskEnd(task, JobTaskStatus.ERRORED, {
-        results: { message: error.message },
+        results: { message: describeError(error) },
       })
     }
   }
@@ -212,15 +225,31 @@ export class CloudBackupJobService implements JobProcessor {
     const target = manifestPath(config.cloudBackupId, snapshotAt)
     const { bytes, sha256, fileCount, totalLogicalBytes } = await this.buildManifest()
 
-    await this.sessionClient.putManifest(target, bytes)
+    const retry = { attempts: FINALIZE_ATTEMPTS, delayMs: CloudBackupJobService.retryDelayMs }
 
-    await this.sessionClient.commit({
-      manifestPath: target,
-      manifestSha256: sha256,
-      bytesAdded: this.sessionClient.transferredBytes,
-      fileCount,
-      totalLogicalBytes,
-    })
+    await retryOutbound(async () => await this.sessionClient.putManifest(target, bytes), retry)
+
+    await retryOutbound(async (attempt) => {
+      try {
+        await this.sessionClient.commit({
+          manifestPath: target,
+          manifestSha256: sha256,
+          bytesAdded: this.sessionClient.transferredBytes,
+          fileCount,
+          totalLogicalBytes,
+        })
+      } catch (error) {
+        /*
+         * The attempt whose answer was lost landed after all: the cloud ends a session exactly once,
+         * so the snapshot it was committing exists and there is nothing left to do.
+         */
+        if (attempt > 1 && error instanceof BackupSessionRefusedError && error.reason === 'session_ended') {
+          return
+        }
+
+        throw error
+      }
+    }, retry)
 
     await this.backupConfigRepository.update({ id: config.id }, {
       lastRunAt: snapshotAt,

@@ -1,4 +1,7 @@
+import { Logger } from '@nestjs/common'
+
 import {
+  BackupSessionClient,
   MAX_PART_BYTES,
   MIN_PART_BYTES,
   SESSION_RENEW_LEAD_MS,
@@ -7,6 +10,8 @@ import {
   refusalMessageKey,
   shouldRenewSession,
 } from './backup-session.client'
+import { BackupsCloudService } from './backups-cloud.service'
+import { OutboundRequestError } from '../../utils/outbound'
 
 describe('shouldRenewSession', () => {
   const now = new Date('2026-08-23T12:00:00.000Z')
@@ -80,5 +85,67 @@ describe('refusalMessageKey', () => {
 
   it('falls back to a stable key for a reason it has never seen', () => {
     expect(refusalMessageKey(undefined)).toMatch(/^[a-z0-9_.]+$/)
+  })
+})
+
+describe('a gateway request the connection loses', () => {
+  const coded = (code: string, message: string) => Object.assign(new Error(message), { code })
+
+  function makeClient(): BackupSessionClient {
+    const cloud = {
+      request: jest.fn(async () => ({
+        status: 201,
+        body: {
+          sessionId: 'session-1',
+          token: 'session-token-1',
+          gatewayUrl: 'https://gateway.test',
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+          maxBytes: 10 * 1024 * 1024,
+        },
+      })),
+    }
+
+    return new BackupSessionClient(cloud as unknown as BackupsCloudService)
+  }
+
+  let fetchSpy: jest.SpyInstance
+  let logged: string[]
+
+  beforeEach(() => {
+    logged = []
+    jest.spyOn(Logger, 'error').mockImplementation((message: unknown) => logged.push(String(message)) as unknown as void)
+    fetchSpy = jest.spyOn(global, 'fetch' as never)
+      .mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: coded('ECONNRESET', 'socket hang up') }) as never)
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  it('raises a failure that names the request and the cause', async () => {
+    const client = makeClient()
+    await client.open('backup-1', 10, 1)
+
+    const failure = await client.putManifest('manifests/backup-1/snap.zst', Buffer.from('manifest'))
+      .then(() => null, (error: Error) => error)
+
+    expect(failure).toBeInstanceOf(OutboundRequestError)
+    expect(failure.message).toContain('PUT gateway.test/s/session-1/manifests/backup-1/snap.zst')
+    expect(failure.message).toContain('ECONNRESET')
+  })
+
+  it('logs that same line, without the token or the query', async () => {
+    const client = makeClient()
+    await client.open('backup-1', 10, 1)
+
+    await client.putManifest('manifests/backup-1/snap.zst?uploadId=secret', Buffer.from('manifest')).catch(() => null)
+
+    const line = logged.find((entry) => entry.includes('manifests/backup-1/snap.zst'))
+
+    expect(line).toContain('PUT gateway.test/s/session-1/manifests/backup-1/snap.zst')
+    expect(line).toContain('ECONNRESET')
+    expect(line).not.toContain('session-token-1')
+    expect(line).not.toContain('uploadId')
   })
 })

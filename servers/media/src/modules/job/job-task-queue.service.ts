@@ -23,6 +23,7 @@ import { JobProcessor } from './types'
 import { getTaskConcurrency, jobTypeDefaults } from './job-type-registry'
 
 import { log, LogModule, LogLevel } from '../../utils/logging'
+import { describeError } from '../../utils/outbound'
 
 import { QueueService } from '../../utils/queue'
 
@@ -454,9 +455,11 @@ export class JobTaskQueueService implements QueueService {
       try {
         await worker.finalizeRun(this.job)
       } catch (error) {
-        Logger.error(`Could not finalize job ${this.job.id} (${this.job.type})`, 'Jobs')
+        // `error.message` alone is undici's `fetch failed`, which names neither the hop nor the cause
+        finalizeError = describeError(error)
+
+        Logger.error(`Could not finalize job ${this.job.id} (${this.job.type}): ${finalizeError}`, 'Jobs')
         Logger.error(error)
-        finalizeError = error.message
       }
     }
 
