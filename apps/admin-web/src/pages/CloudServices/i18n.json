@@ -155,6 +155,36 @@
   "ra.https.error": {
     "en": "Error"
   },
+  "ra.status.relay-only": {
+    "en": "Relay only"
+  },
+  "ra.cert.label": {
+    "en": "Certificate"
+  },
+  "ra.cert.state.none": {
+    "en": "None"
+  },
+  "ra.cert.state.pending": {
+    "en": "Being issued"
+  },
+  "ra.cert.state.live": {
+    "en": "Active"
+  },
+  "ra.cert.state.failed": {
+    "en": "Couldn't be issued"
+  },
+  "ra.cert.pending.desc": {
+    "en": "Apps reach this server through the relay while Cardinal issues its certificate. The direct URL appears once the certificate is live."
+  },
+  "ra.cert.failed.desc": {
+    "en": "Cardinal could not issue a certificate for this server's address, so apps reach it through the relay. The server keeps retrying on its own."
+  },
+  "ra.cert.failed.reason": {
+    "en": "Reason: {reason}"
+  },
+  "ra.cert.retry": {
+    "en": "Retries in {wait}."
+  },
   "ra.vanity.title": {
     "en": "Custom address"
   },

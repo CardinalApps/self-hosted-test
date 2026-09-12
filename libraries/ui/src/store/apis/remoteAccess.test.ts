@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { connectUrls, parseVanityError } from './remoteAccess'
+import { connectDisplay, connectUrls, parseVanityError } from './remoteAccess'
 import type { ConnectStatus } from './remoteAccess'
 
 const status = (overrides: Partial<ConnectStatus> = {}): ConnectStatus => ({
@@ -100,5 +100,81 @@ describe('connectUrls', () => {
 
   it('has no vanity URL without a name', () => {
     expect(connectUrls(status(), null).vanity).toBeNull()
+  })
+})
+
+describe('connectDisplay', () => {
+  it('is connected only when a live certificate backs the channel', () => {
+    const live = status({ certificate: { state: 'live', reason: null, retryAt: null, expiresAt: '2026-12-01T00:00:00.000Z' } })
+
+    expect(connectDisplay(live)).toEqual({
+      state: 'connected',
+      certificate: 'live',
+      reason: null,
+      retryAt: null,
+    })
+  })
+
+  // The bug this state exists for: the channel is up, so the card used to claim a direct URL it had none of
+  it('reports a connected channel with a failed certificate as relay only, with the reason and retry', () => {
+    const failed = status({
+      certificate: {
+        state: 'failed',
+        reason: 'dns-01 challenge timed out',
+        retryAt: '2026-09-12T18:42:00.000Z',
+        expiresAt: null,
+      },
+    })
+
+    expect(connectDisplay(failed)).toEqual({
+      state: 'relay_only',
+      certificate: 'failed',
+      reason: 'dns-01 challenge timed out',
+      retryAt: '2026-09-12T18:42:00.000Z',
+    })
+  })
+
+  it('reports a pending certificate as relay only', () => {
+    const pending = status({ certificate: { state: 'pending', reason: null, retryAt: null, expiresAt: null } })
+
+    expect(connectDisplay(pending)).toMatchObject({ state: 'relay_only', certificate: 'pending' })
+  })
+
+  /* `none` is Remote Access off or a server that has not registered — neither of which is something
+     to claim a connection over, however the control channel reports itself. */
+  it('has nothing to claim for a certificate state of none', () => {
+    const none = status({ certificate: { state: 'none', reason: null, retryAt: null, expiresAt: null } })
+
+    expect(connectDisplay(none)).toMatchObject({ state: 'disconnected', certificate: 'none' })
+  })
+
+  it('is disconnected whenever the channel is not connected, whatever the certificate says', () => {
+    const certificate = { state: 'live' as const, reason: null, retryAt: null, expiresAt: null }
+
+    expect(connectDisplay(status({ state: 'connecting', certificate })).state).toBe('disconnected')
+    expect(connectDisplay(status({ state: 'not_approved', certificate })).state).toBe('disconnected')
+    expect(connectDisplay(status({ state: 'suspended', certificate })).state).toBe('disconnected')
+    expect(connectDisplay(status({ state: 'auth_failed', certificate })).state).toBe('disconnected')
+  })
+
+  it('has nothing to report before the first status lands', () => {
+    expect(connectDisplay(undefined)).toEqual({
+      state: 'disconnected',
+      certificate: 'none',
+      reason: null,
+      retryAt: null,
+    })
+  })
+
+  /* A Media Server from before the field sends no certificate at all. Its running listener is proof
+     of one, which keeps the card reading as it did against an old server. */
+  it('reads a missing certificate off the HTTPS listener', () => {
+    expect(connectDisplay(status())).toMatchObject({ state: 'connected', certificate: 'live' })
+
+    const stopped = status({ https: { state: 'stopped', port: null, certExpiresAt: null, lastError: null } })
+    expect(connectDisplay(stopped)).toMatchObject({ state: 'relay_only', certificate: 'pending' })
+
+    const errored = status({ https: { state: 'error', port: 8443, certExpiresAt: null, lastError: 'EADDRINUSE' } })
+    expect(connectDisplay(errored)).toMatchObject({ state: 'relay_only', certificate: 'pending' })
   })
 })

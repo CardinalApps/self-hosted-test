@@ -21,7 +21,7 @@ import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import useServiceAccess from '@cardinalapps/ui/src/hooks/useServiceAccess'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
-import { formatTimeUntil } from '@cardinalapps/ui/src/lib/formatting/time'
+import { formatDate, formatTimeUntil } from '@cardinalapps/ui/src/lib/formatting/time'
 
 import {
   REMOTE_ACCESS_FEATURE_SLUGS,
@@ -29,6 +29,7 @@ import {
 } from '@cardinalapps/ui/src/lib/auth/serviceAccess'
 
 import {
+  connectDisplay,
   connectUrls,
   parseVanityError,
   useGetConnectStatusQuery,
@@ -43,6 +44,7 @@ import {
   useReleaseVanityMutation,
 } from '@cardinalapps/ui/src/store/apis/remoteAccess'
 import type {
+  CertificateState,
   ConnectionState,
   CorsOriginType,
   HttpsListenerStatus,
@@ -331,6 +333,10 @@ function ConfigureRemoteAccessDrawer({ onClose }: ConfigureRemoteAccessDrawerPro
   const vanityName = vanity?.primary ?? null
   const { assigned: assignedUrl, vanity: vanityUrl } = connectUrls(status, vanityName)
 
+  /* The direct path needs a certificate, not just a connection: until one is live the only thing
+     answering for this server is the relay, and the address below would not resolve. */
+  const display = connectDisplay(status)
+
   /* The row answers for the relay path, not the control channel: a connected server with the relay
      switched off is not "Active" here. Off — globally or per-path — is a settled answer. */
   const connectionItem = (state: ConnectionState): ListItem[] => [{
@@ -353,6 +359,40 @@ function ConfigureRemoteAccessDrawer({ onClose }: ConfigureRemoteAccessDrawerPro
       // Same settled-answer rule as the relay row: a listener that is off by choice is not "Stopped"
       value: enabled && directEnabled ? labels[https.state] : i18n['ra.status.disabled'][lang],
     }]
+  }
+
+  const certificateItem = (state: CertificateState): ListItem[] => {
+    const labels: Record<CertificateState, string> = {
+      none: i18n['ra.cert.state.none'][lang],
+      pending: i18n['ra.cert.state.pending'][lang],
+      live: i18n['ra.cert.state.live'][lang],
+      failed: i18n['ra.cert.state.failed'][lang],
+    }
+
+    return [{
+      id: 'certificate',
+      label: i18n['ra.cert.label'][lang],
+      title: state === 'live' && status?.certificate?.expiresAt
+        ? formatDate(status.certificate.expiresAt)
+        : undefined,
+      // Same settled-answer rule as the rows above: a path that is off by choice reports nothing else
+      value: enabled && directEnabled ? labels[state] : i18n['ra.status.disabled'][lang],
+    }]
+  }
+
+  // The reason issuance gave and when the server tries again, for the alert under the rows
+  const certificateFailure = (): string => {
+    const parts = [i18n['ra.cert.failed.desc'][lang]]
+
+    if (display.reason) {
+      parts.push(i18n['ra.cert.failed.reason'][lang].replace('{reason}', display.reason))
+    }
+
+    if (display.retryAt) {
+      parts.push(i18n['ra.cert.retry'][lang].replace('{wait}', formatTimeUntil(display.retryAt)))
+    }
+
+    return parts.join(' ')
   }
 
   const vanityItem = (name: string, state: VanityState | null): ListItem[] => {
@@ -506,7 +546,8 @@ function ConfigureRemoteAccessDrawer({ onClose }: ConfigureRemoteAccessDrawerPro
           <List
             layout="compact"
             items={[
-              ...urlItem('direct-url', directEnabled ? assignedUrl : null),
+              ...urlItem('direct-url', directEnabled && display.certificate === 'live' ? assignedUrl : null),
+              ...(status ? certificateItem(display.certificate) : []),
               ...(status ? httpsItem(status.https) : []),
               ...(SHOW_UPNP ? [{
                 id: 'upnp',
@@ -523,6 +564,21 @@ function ConfigureRemoteAccessDrawer({ onClose }: ConfigureRemoteAccessDrawerPro
               ...(SHOW_UPNP && upnpEnabled && portMapper ? upnpStatusItem(portMapper) : []),
             ]}
           />
+
+          {/* Both waits are Cardinal's to end, so neither offers anything to click here */}
+          {directEnabled && display.state === 'relay_only' && display.certificate === 'pending' && (
+            <Alert
+              type="info"
+              message={i18n['ra.cert.pending.desc'][lang]}
+            />
+          )}
+
+          {directEnabled && display.certificate === 'failed' && (
+            <Alert
+              type="warning"
+              message={certificateFailure()}
+            />
+          )}
 
           {SHOW_UPNP && portMapper?.state === 'failed' && portMapper.reason === 'docker_bridge' && (
             <Alert
