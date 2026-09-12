@@ -10031,6 +10031,42 @@
           "lastError"
         ]
       },
+      "ConnectCertificateStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "live",
+              "failed"
+            ],
+            "description": "Where certificate issuance for the assigned hostname stands. `none` means Remote Access is disabled or this server has not registered yet, `pending` means an issuance order is expected or under way, `live` means a certificate is in hand, and `failed` means the last attempt was refused or errored. Issuance is a separate asynchronous stage from the control channel, so a `connected` state says nothing about it."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the last issuance attempt failed, as reported by the Remote Access Server. Null unless `state` is `failed`."
+          },
+          "retryAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When issuance will be attempted again, ISO 8601. Null unless `state` is `failed`, and null there too when nothing can be promised."
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Expiry of the certificate in hand, ISO 8601. Null unless `state` is `live`."
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "retryAt",
+          "expiresAt"
+        ]
+      },
       "ConnectStatusResponse": {
         "type": "object",
         "properties": {
@@ -10092,6 +10128,14 @@
                 "$ref": "#/components/schemas/ConnectHttpsStatus"
               }
             ]
+          },
+          "certificate": {
+            "description": "Where certificate issuance stands. A `directUrl` is only reachable once this is `live`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectCertificateStatus"
+              }
+            ]
           }
         },
         "required": [
@@ -10104,7 +10148,8 @@
           "publicPort",
           "directUrl",
           "relayUrl",
-          "https"
+          "https",
+          "certificate"
         ]
       },
       "VanityAvailabilityResponse": {

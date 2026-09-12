@@ -125,6 +125,13 @@ export const OPTIONS = {
     name: 'connect_vanity_hostname',
     default: undefined,
   },
+  // Where certificate issuance for the Cardinal-assigned hostname stands, as JSON:
+  // { state, reason, retryAt, expiresAt }. The Remote Access Server narrates it over the control
+  // channel, because that channel being up says nothing about whether a certificate ever arrived
+  CONNECT_CERT_STATE: <Option>{
+    name: 'connect_cert_state',
+    default: undefined,
+  },
   // Long-lived credential for the backup service, held separately from the
   // Remote Access one: a scheduled run has no signed-in user to borrow a token
   // from, and the two features are enabled and disabled independently

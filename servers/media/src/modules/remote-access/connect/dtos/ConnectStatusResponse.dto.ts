@@ -14,6 +14,23 @@ export class ConnectHttpsStatus {
   lastError: string | null
 }
 
+export class ConnectCertificateStatus {
+  @ApiProperty({
+    enum: ['none', 'pending', 'live', 'failed'],
+    description: 'Where certificate issuance for the assigned hostname stands. `none` means Remote Access is disabled or this server has not registered yet, `pending` means an issuance order is expected or under way, `live` means a certificate is in hand, and `failed` means the last attempt was refused or errored. Issuance is a separate asynchronous stage from the control channel, so a `connected` state says nothing about it.',
+  })
+  state: string
+
+  @ApiProperty({ nullable: true, description: 'Why the last issuance attempt failed, as reported by the Remote Access Server. Null unless `state` is `failed`.' })
+  reason: string | null
+
+  @ApiProperty({ nullable: true, description: 'When issuance will be attempted again, ISO 8601. Null unless `state` is `failed`, and null there too when nothing can be promised.' })
+  retryAt: string | null
+
+  @ApiProperty({ nullable: true, description: 'Expiry of the certificate in hand, ISO 8601. Null unless `state` is `live`.' })
+  expiresAt: string | null
+}
+
 export class ConnectStatusResponse {
   @ApiProperty({ description: 'Whether Remote Access is enabled on this server.' })
   enabled: boolean
@@ -47,4 +64,7 @@ export class ConnectStatusResponse {
 
   @ApiProperty({ type: ConnectHttpsStatus, description: 'State of the listener that answers direct connections.' })
   https: ConnectHttpsStatus
+
+  @ApiProperty({ type: ConnectCertificateStatus, description: 'Where certificate issuance stands. A `directUrl` is only reachable once this is `live`.' })
+  certificate: ConnectCertificateStatus
 }

@@ -128,6 +128,49 @@ describe('discriminated unions narrow on `type`', () => {
     expect(info.candidates.map((c) => c.kind)).toEqual(['lan', 'wan'])
   })
 
+  test('ServerToMediaMessage cert:pending narrows on subject and attempt', () => {
+    const msg: ServerToMediaMessage = {
+      type: 'cert:pending',
+      subject: '*.abc.connect.cardinalapps.host',
+      attempt: 1,
+    }
+    if (msg.type === 'cert:pending') {
+      expect(msg.subject).toBe('*.abc.connect.cardinalapps.host')
+      expect(msg.attempt).toBe(1)
+    } else {
+      throw new Error('narrowing failed')
+    }
+  })
+
+  test('ServerToMediaMessage cert:failed carries the reason and the retry time', () => {
+    const msg: ServerToMediaMessage = {
+      type: 'cert:failed',
+      reason: 'DNS-01 propagation timed out',
+      retryAt: '2026-01-01T01:00:00.000Z',
+      attempt: 2,
+    }
+    if (msg.type === 'cert:failed') {
+      expect(msg.reason).toBe('DNS-01 propagation timed out')
+      expect(msg.retryAt).toBe('2026-01-01T01:00:00.000Z')
+      expect(msg.attempt).toBe(2)
+    } else {
+      throw new Error('narrowing failed')
+    }
+  })
+
+  // A ceiling suspending issuance has no window end to quote, so the field is nullable, not absent.
+  test('ServerToMediaMessage cert:failed accepts a null retryAt', () => {
+    const msg: ServerToMediaMessage = {
+      type: 'cert:failed',
+      reason: 'issuance suspended for this account',
+      retryAt: null,
+      attempt: 7,
+    }
+    if (msg.type === 'cert:failed') {
+      expect(msg.retryAt).toBeNull()
+    }
+  })
+
   test('relay:http:request narrows on path/method/headers', () => {
     const msg: ServerToMediaMessage = {
       type: 'relay:http:request',

@@ -24,6 +24,13 @@ export const MESSAGE_TYPES = {
   PONG: 'pong',
   CONFIG_UPDATE: 'config:update',
   CERT_UPDATE: 'cert:update',
+  /*
+   * The two stages of certificate issuance that `cert:update` cannot express: an order is under way,
+   * and an attempt failed. Forward-compat additions — an older Media Server ignores both, and its
+   * certificate state stays as accurate as it ever was.
+   */
+  CERT_PENDING: 'cert:pending',
+  CERT_FAILED: 'cert:failed',
   RELAY_HTTP_REQUEST: 'relay:http:request',
   // Signals end-of-request-body so the Media Server knows to close its synthesized IncomingMessage. Sent after the controller has piped the entire request body as binary frames. Forward-compat addition: older Media Servers will ignore unknown JSON message types.
   RELAY_HTTP_REQUEST_END: 'relay:http:request:end',

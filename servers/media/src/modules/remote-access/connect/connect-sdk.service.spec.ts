@@ -1,4 +1,6 @@
 /* eslint-disable turbo/no-undeclared-env-vars -- tests drive the advertised port through the real env vars */
+import * as fs from 'fs'
+import * as path from 'path'
 import { EventEmitter } from 'node:events'
 import { Logger } from '@nestjs/common'
 import {
@@ -156,6 +158,10 @@ async function advance(ms: number) {
   jest.advanceTimersByTime(ms)
   await flush()
 }
+
+const FIXTURES = path.join(__dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'certs')
+const CERT_A = fs.readFileSync(path.join(FIXTURES, 'cert-a.pem'), 'utf8')
+const KEY_A = fs.readFileSync(path.join(FIXTURES, 'key-a.pem'), 'utf8')
 
 const ENABLED_OPTIONS = {
   [OPTIONS.CONNECT_ENABLED.name]: 'true',
@@ -1409,5 +1415,210 @@ describe('ConnectSDKService vanity proxy', () => {
 
     await expect(service.getVanity()).rejects.toBeInstanceOf(VanityUnavailableError)
     expect(mockedFetchRemoteAccessAPI).not.toHaveBeenCalled()
+  })
+})
+
+describe('ConnectSDKService certificate state', () => {
+  // Brings the socket up and registers, optionally with a certificate in the payload
+  async function register(cert?: { cert_pem: string, key_pem: string, not_after: string }, options = ENABLED_OPTIONS) {
+    const harness = makeService(options)
+    await harness.service.connect()
+    await flush()
+    harness.sockets[0].open()
+    await flush()
+    harness.sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: 'instance-1234.connect.cardinalapps.host',
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      ...(cert ? { cert } : {}),
+      config: {},
+    })
+    await flush()
+    return harness
+  }
+
+  it('reports none before this server has ever registered', async () => {
+    const { service } = makeService()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'none',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  /* A register carrying no certificate is a cloud that has not issued one yet, and an order is
+     expected to follow — the whole point of the field is that `connected` does not mean reachable. */
+  it('reports pending after registering without a certificate', async () => {
+    const { service } = await register()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'pending',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  it('reports live after registering with a certificate, with the expiry the listener reports', async () => {
+    const { service } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: '2126-07-16T23:24:07.000Z' })
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: '2126-07-16T23:24:07.000Z',
+    })
+  })
+
+  it('flips to pending when the Remote Access Server announces an order', async () => {
+    const { service, sockets } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' })
+
+    sockets[0].receive({ type: 'cert:pending', subject: '*.instance-1234.connect.cardinalapps.host', attempt: 1 })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('pending')
+  })
+
+  it('records a failure with its reason and retry time, and says so in the log', async () => {
+    const warn = jest.spyOn(Logger, 'warn').mockImplementation(() => undefined)
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() + 3_600_000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'dns-01 propagation timed out', retryAt, attempt: 2 })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'failed',
+      reason: 'dns-01 propagation timed out',
+      retryAt,
+      expiresAt: null,
+    })
+    expect(warn.mock.calls.flat().join(' ')).toContain('dns-01 propagation timed out')
+    warn.mockRestore()
+  })
+
+  it('accepts a failure with no retry time to promise', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'issuance is suspended for this account', retryAt: null, attempt: 9 })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toMatchObject({ state: 'failed', retryAt: null })
+  })
+
+  it('flips a failure to live when the certificate finally arrives', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt: null, attempt: 1 })
+    await flush()
+    sockets[0].receive({ type: 'cert:update', cert_pem: CERT_A, key_pem: KEY_A })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: '2126-07-16T23:24:07.000Z',
+    })
+  })
+
+  /* The cloud will not try again until the cooldown lapses, so a bare register inside that window
+     must not replace the reason the owner is looking at with an empty promise of progress. */
+  it('keeps a failure that is still inside its retry window across a re-registration', async () => {
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() + 3_600_000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt, attempt: 1 })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: 'instance-1234.connect.cardinalapps.host',
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toMatchObject({ state: 'failed', reason: 'acme down', retryAt })
+  })
+
+  it('goes back to pending on a re-registration once the retry window has lapsed', async () => {
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() - 1000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt, attempt: 1 })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: 'instance-1234.connect.cardinalapps.host',
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('pending')
+  })
+
+  it('a register carrying a certificate overrides a failure that has not expired', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({
+      type: 'cert:failed',
+      reason: 'acme down',
+      retryAt: new Date(Date.now() + 3_600_000).toISOString(),
+      attempt: 1,
+    })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: 'instance-1234.connect.cardinalapps.host',
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      cert: { cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' },
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('live')
+  })
+
+  it('resets to none when Remote Access is disabled', async () => {
+    const { service, sockets } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' })
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt: null, attempt: 1 })
+    await flush()
+    await service.disconnect()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'none',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  it('reads a stored value that is not the JSON it expects as nothing known yet', async () => {
+    const { service } = makeService({ ...ENABLED_OPTIONS, [OPTIONS.CONNECT_CERT_STATE.name]: 'not json' })
+
+    expect((await service.getStatus()).certificate.state).toBe('none')
+  })
+
+  // An unreadable certificate is still a certificate in hand; only the expiry is unknown.
+  it('reports live with a null expiry when the delivered certificate cannot be parsed', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:update', cert_pem: 'NOT-A-CERT', key_pem: 'NOT-A-KEY' })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
   })
 })
