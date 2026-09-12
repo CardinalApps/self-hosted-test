@@ -20,19 +20,21 @@ export enum CardinalEnv {
 }
 
 /**
- * Gets the app base path from the URL (see AppBasePaths). This can return
- * undefined in some cases, like the sandbox app in storybook or in kiosk mode.
+ * Gets the running app from its base path in the URL (see AppBasePaths). Only a Media Server serves
+ * the apps under those paths, so this reads nothing on a build Cardinal hosts, in the storybook
+ * sandbox, or in kiosk mode.
  */
-export const getAppBasePathFromUrl = (): string | undefined => {
+export const getAppFromUrl = (): CardinalApp | undefined => {
   let found = undefined
 
   if (typeof window !== 'undefined') {
     for (const [app, basePath] of Object.entries(AppBasePaths)) {
       if (window.location.pathname.startsWith(basePath)) {
-        found = app
+        found = app as CardinalApp
       }
     }
   }
 
   return found
 }
+

@@ -10,7 +10,7 @@ import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layo
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
 import UserTag from '@cardinalapps/ui/src/components/interaction/UserTag'
 import ProgressCircle from '@cardinalapps/ui/src/components/layout/ProgressCircle'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { RouterContext } from '@cardinalapps/ui/src/context/router'
 
 import i18n from './i18n.json'
@@ -29,6 +29,7 @@ function MusicHistoryInfiniteScroll({
   virtualViewName,
   toolbarName,
 }: MusicHistoryInfiniteScrollProps) {
+  const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
   const { lang } = useAppSelector(settingsSelectors.current)
   const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
@@ -86,13 +87,13 @@ function MusicHistoryInfiniteScroll({
               hasControls={false}
               coverSize={{ width: 30, height: 30 }}
               releaseLink={musicRelease?.musicReleaseId
-                ? getAppUrl('release', { params: { ':id': musicRelease.musicReleaseId.toString() } })
+                ? appUrl('release', { params: { ':id': musicRelease.musicReleaseId.toString() } })
                 : undefined}
             />
           </div>
           <div className="track-col">
             {musicRelease?.musicReleaseId
-              ? <Link to={getAppUrl('release', { params: { ':id': musicRelease.musicReleaseId } })}>{historyEntry.track?.title}</Link>
+              ? <Link to={appUrl('release', { params: { ':id': musicRelease.musicReleaseId } })}>{historyEntry.track?.title}</Link>
               : historyEntry.track?.title}
           </div>
           <div className="date-col">

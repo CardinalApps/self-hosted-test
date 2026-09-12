@@ -7,7 +7,7 @@ import Tags from '@cardinalapps/ui/src/components/interaction/Tags'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useReleaseCovers } from '@cardinalapps/ui/src/hooks/useReleaseCovers'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { useGetMusicArtistQuery } from '@cardinalapps/ui/src/store/apis/musicArtists'
 import {
@@ -39,6 +39,7 @@ type ArtistSpotlightProps = {
 
 // The spotlighted artist of the day, with the reason it was picked
 function ArtistSpotlight({ position = 0 }: ArtistSpotlightProps) {
+  const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
 
   const {
@@ -100,7 +101,7 @@ function ArtistSpotlight({ position = 0 }: ArtistSpotlightProps) {
       kicker={`${i18n['artist-spotlight.title'][lang]} #${position + 1}`}
       date={formatShortDate(new Date(), lang)}
       title={spotlight.name}
-      titleLink={getAppUrl('artist', {
+      titleLink={appUrl('artist', {
         params: {
           ':id': spotlight.musicArtistId,
         },

@@ -3,7 +3,7 @@ import { useContext, useMemo } from "react"
 import { RouterContext } from "@cardinalapps/ui/src/context/router"
 import { MusicReleaseType } from "@cardinalapps/ui/src/store/apis/musicReleases"
 import List from "@cardinalapps/ui/src/components/interaction/List"
-import { getAppUrl } from "@cardinalapps/ui/src/lib/net/router"
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 
 type ReleaseMetaProps = {
   release: MusicReleaseType,
@@ -18,6 +18,7 @@ type TrackMetaValue = string | number | boolean
 function ReleaseMeta({
   release,
 }: ReleaseMetaProps) {
+  const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
 
   // Tallies every track metadata value by key so that fields can show the release-wide consensus value
@@ -128,7 +129,7 @@ function ReleaseMeta({
                           <span key={artist.musicArtistId as string || index}>
                             {index > 0 && ', '}
                             {Link && artist.musicArtistId
-                              ? <Link to={getAppUrl('artist', { params: { ':id': artist.musicArtistId as string } })}>{artist.name as string}</Link>
+                              ? <Link to={appUrl('artist', { params: { ':id': artist.musicArtistId as string } })}>{artist.name as string}</Link>
                               : artist.name as string
                             }
                           </span>

@@ -10,7 +10,7 @@ import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useReleasesCoverColors } from '@cardinalapps/ui/src/hooks/useReleasesCoverColors'
 import { useReleaseCovers } from '@cardinalapps/ui/src/hooks/useReleaseCovers'
 import { secondsToMMSS } from '@cardinalapps/ui/src/lib/formatting/time'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import { useGetMusicArtistQuery } from '@cardinalapps/ui/src/store/apis/musicArtists'
@@ -36,6 +36,7 @@ const TOOLBAR_NAME = 'music-artist-toolbar'
 const NO_COVER_COLOR = 'var(--text-color-4)'
 
 function ArtistPage() {
+  const appUrl = useAppUrl()
   const { useParams } = useContext(RouterContext)
   const params = useParams()
   const artistId = params?.id as string
@@ -164,9 +165,9 @@ function ArtistPage() {
   const releaseLinks = useMemo(() => Object.fromEntries(
     discography.map((entry) => [
       entry.musicReleaseId,
-      getAppUrl('release', { params: { ':id': entry.musicReleaseId } }),
+      appUrl('release', { params: { ':id': entry.musicReleaseId } }),
     ]),
-  ), [discography])
+  ), [discography, appUrl])
 
   return (
     // The page title is the category rather than the artist, so it would head the page wrongly

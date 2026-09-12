@@ -5,7 +5,7 @@ import Tags from '@cardinalapps/ui/src/components/interaction/Tags'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useReleaseCovers } from '@cardinalapps/ui/src/hooks/useReleaseCovers'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { useGetMusicReleaseQuery } from '@cardinalapps/ui/src/store/apis/musicReleases'
 import {
@@ -37,6 +37,7 @@ type ReleaseSpotlightProps = {
 
 // The spotlighted release of the day, with the reason it was picked
 function ReleaseSpotlight({ position = 0 }: ReleaseSpotlightProps) {
+  const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
 
   const {
@@ -90,7 +91,7 @@ function ReleaseSpotlight({ position = 0 }: ReleaseSpotlightProps) {
       kicker={`${i18n['release-spotlight.title'][lang]} #${position + 1}`}
       date={formatShortDate(new Date(), lang)}
       title={spotlight.title}
-      titleLink={getAppUrl('release', {
+      titleLink={appUrl('release', {
         params: {
           ':id': spotlight.musicReleaseId,
         },

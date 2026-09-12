@@ -8,7 +8,7 @@ import {
   layoutActions,
   layoutSelectors,
 } from '../../../../store/slices/layout'
-import { getAppUrl } from '../../../../lib/net/router'
+import useAppUrl from '../../../../hooks/useAppUrl'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
 import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import useElementSize from '../../../../hooks/useElementSize'
@@ -85,6 +85,7 @@ function VirtualLayout({
   emptyButton,
   ...props
 }: PropsWithChildren<VirtualProps>) {
+  const appUrl = useAppUrl()
   const dispatch = useAppDispatch()
   const libraries = useAppSelector(librarySelectors.current)
   const boxRef = useRef(null)
@@ -238,7 +239,7 @@ function VirtualLayout({
             bg={1}
             header={<Icon fa="fas fa-info-circle" hoverType={null} />}
             footer={!!emptyButton && (
-              <Button href={getAppUrl('indexing', { app: 'admin' })} solid={true}>
+              <Button href={appUrl('indexing', { app: 'admin' })} solid={true}>
                 {i18n['virtual.empty.button']['en']}
               </Button>
             )}

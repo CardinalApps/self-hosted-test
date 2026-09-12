@@ -5,7 +5,7 @@ import PhotoAlbumCard from '@cardinalapps/ui/src/components/interaction/PhotoAlb
 
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { CommonOrderParams } from '@cardinalapps/ui/src/store/types/api'
 import { ITEMS_PER_RTK_PAGE } from '@cardinalapps/ui/src/store/utils/infiniteScroll'
 import {
@@ -31,6 +31,7 @@ function PhotoAlbumsInfiniteScroll({
   virtualViewName,
   toolbarName,
 }: PhotoAlbumsInfiniteScrollProps) {
+  const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
   const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
   const { [virtualViewName]: virtualViewValues } = useAppSelector(layoutSelectors.virtualViews)
@@ -71,7 +72,7 @@ function PhotoAlbumsInfiniteScroll({
         numEntries={album?.numEntries}
         sizeInBytes={album?.size}
         thumbnails={album?.thumbnails}
-        albumLink={getAppUrl('photo_album', {
+        albumLink={appUrl('photo_album', {
           params: {
             ':id': album?.photoAlbumId?.toString() || '',
           },

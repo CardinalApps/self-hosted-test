@@ -61,9 +61,10 @@ export enum CinemaRoutes {
 }
 
 /**
- * Returns a URL for any Cardinal app. If no app is sepcified in the options,
- * the current app will be used.
- * 
+ * Returns a URL for a route in any Cardinal app. Components should reach this through the
+ * useAppUrl hook, which knows the app it is running in; only that tells a link within this app
+ * from one that leaves it, and a build Cardinal hosts cannot read it from its own URL.
+ *
  * Params are set like...
  * 
  *     {
@@ -81,20 +82,15 @@ export enum CinemaRoutes {
 export const getAppUrl = (
   route: keyof typeof AdminRoutes | keyof typeof MusicRoutes | keyof typeof PhotoRoutes | keyof typeof CinemaRoutes,
   options?: {
+    // The app the link goes to. Defaults to the one doing the linking.
     app?: keyof typeof BasePaths,
+    // The app doing the linking.
+    currentApp?: keyof typeof BasePaths,
     params?: Record<string, string>,
   },
 ): string => {
   let path = ''
-  let app = options?.app
-
-  // Get app based on current URL
-  if (!app) {
-    const currentUrlBase = window?.location?.pathname?.split('/')?.[1]
-    if (currentUrlBase in BasePaths) {
-      app = currentUrlBase as keyof typeof BasePaths
-    }
-  }
+  const app = options?.app ?? options?.currentApp
 
   switch (app) {
     case 'admin':
@@ -111,9 +107,12 @@ export const getAppUrl = (
       break
   }
 
-  // Only add the app prefix if the app is explicitly given in the options
-  let url = options?.app
-    ? `${BasePaths[options?.app]}/${path}`
+  /*
+    A link to another app leaves this bundle, so it carries that app's base path; a link within this
+    app must not, because the router is already mounted wherever the app was served from.
+  */
+  let url = app && app !== options?.currentApp
+    ? `${BasePaths[app]}${path}`
     : `${path}`
 
   if (options?.params) {

@@ -6,11 +6,12 @@ import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 import { MusicReleaseType, useGetMusicReleasesQuery } from '@cardinalapps/ui/src/store/apis/musicReleases'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 
 import i18n from '../i18n.json'
 
 function RecentlyAddedReleases() {
+  const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
   const libraries = useAppSelector(librarySelectors.current)
 
@@ -44,12 +45,12 @@ function RecentlyAddedReleases() {
             artistName={musicRelease?.artist?.name}
             //releaseYear={musicRelease.year}
             coverSize={{ width: 220, height: 220 }}
-            releaseLink={getAppUrl('release', {
+            releaseLink={appUrl('release', {
               params: {
                 ':id': musicRelease?.musicReleaseId?.toString() || '',
               },
             })}
-            artistLink={getAppUrl('artist', {
+            artistLink={appUrl('artist', {
               params: {
                 ':id': musicRelease?.artist?.musicArtistId?.toString() || '',
               },

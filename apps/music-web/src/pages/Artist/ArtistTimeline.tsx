@@ -10,7 +10,7 @@ import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import { formatBytes } from '@cardinalapps/ui/src/components/interaction/DiskMap'
 import { secondsToMMSS } from '@cardinalapps/ui/src/lib/formatting/time'
 import { isFavorite } from '@cardinalapps/ui/src/lib/media/ratings'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import type { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 
@@ -39,6 +39,7 @@ const SKELETON_ROWS = 4
  * got tagged still land in the right place.
  */
 function ArtistTimeline({ discography, loading = false, tracksPending = false }: ArtistTimelineProps) {
+  const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
   const { lang } = useSelector(settingsSelectors.current)
 
@@ -97,7 +98,7 @@ function ArtistTimeline({ discography, loading = false, tracksPending = false }:
         {discography.map((entry, index) => {
           const previous = discography[index - 1]
           const gap = previous?.year && entry.year ? previous.year - entry.year : 0
-          const releaseLink = getAppUrl('release', { params: { ':id': entry.musicReleaseId } })
+          const releaseLink = appUrl('release', { params: { ':id': entry.musicReleaseId } })
 
           const facts = [
             template('music-artist.timeline.tracks', { count: String(entry.numTracks) }),

@@ -8,7 +8,7 @@ import {
 } from '@cardinalapps/ui/src/store/apis/musicArtists'
 import { CommonOrderParams } from '@cardinalapps/ui/src/store/types/api'
 import { ITEMS_PER_RTK_PAGE } from '@cardinalapps/ui/src/store/utils/infiniteScroll'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layouts/Virtual'
 import MusicArtist from '@cardinalapps/ui/src/components/interaction/MusicArtist'
 import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
@@ -25,6 +25,7 @@ function ReleasesInfiniteScroll({
   virtualViewName,
   toolbarName,
 }: TracksInfiniteScrollProps) {
+  const appUrl = useAppUrl()
   const libraries = useAppSelector(librarySelectors.current)
   const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
   const { [virtualViewName]: virtualViewValues } = useAppSelector(layoutSelectors.virtualViews)
@@ -64,7 +65,7 @@ function ReleasesInfiniteScroll({
         name={musicArtist?.name}
         numReleases={musicArtist?.releases?.length || 0}
         numTracks={musicArtist?.tracks?.length || 0}
-        link={getAppUrl('artist', {
+        link={appUrl('artist', {
           params: {
             ':id': musicArtist?.musicArtistId?.toString() || '',
           },
