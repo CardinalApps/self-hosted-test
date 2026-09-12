@@ -5,13 +5,14 @@ import refreshToken from '../../../../store/slices/mediaServerUser/thunks/refres
 import { globalActions } from '../../../../store/constants/actions'
 
 import { deleteJwt, getJWT, JWT_TYPE } from '../../../../lib/auth/jwt'
+import { runTokenRefresh } from '../../../../lib/mediaServer/mediaServerAPI'
 import { cloudLogout, isCloudTokenRequired } from '../../../../lib/auth/cloudSession'
 
 import i18n from '../i18n'
 
-// Prevents concurrent 401 responses from triggering multiple simultaneous
-// refresh attempts
-let isRefreshing = false
+// The refresh a burst of 401s rides on, teardown included: a session is lost once, not once per
+// refusal in the burst
+let refreshInFlight: Promise<void> | null = null
 
 /* Tear down whatever session state is left and send the user back to the login screen. Only the
    Media Server's own tolkien goes: the Cardinal account is shared with every other Cardinal app in
@@ -34,6 +35,29 @@ export function fullLogout(dispatch, lang, serverErrorMessage) {
   }
 
   dispatch(healthCheck())
+}
+
+/* Renews the session once for however many refusals arrive together, sharing the mutex the RTK
+   base query and the event stream refresh through. Failure is the end of the session, so it is
+   handled inside the shared promise and never surfaces to the callers waiting on it. */
+function refreshSessionOnce(dispatch, lang, serverErrorMessage): Promise<void> {
+  if (!refreshInFlight) {
+    refreshInFlight = (runTokenRefresh() ?? dispatch(refreshToken()).unwrap())
+      .then(() => undefined)
+      .catch((error) => {
+        // A refused cloud credential takes the Cardinal sign-in down too; a local-only failure leaves it
+        if (isCloudTokenRequired(error)) {
+          cloudLogout(dispatch)
+        }
+
+        fullLogout(dispatch, lang, serverErrorMessage)
+      })
+      .finally(() => {
+        refreshInFlight = null
+      })
+  }
+
+  return refreshInFlight
 }
 
 // Reads the refusal's code without spending the body, which the caller still has to read
@@ -77,23 +101,7 @@ export default async function handle401(res, endpoint, method, body, dispatch, l
     return
   }
 
-  if (isRefreshing) return
-
-  isRefreshing = true
-
-  try {
-    await dispatch(refreshToken()).unwrap()
-    // Refresh succeeded — new access token is now in storage.
-    // The in-flight request that got the 401 has already failed; the next
-    // request from the UI will use the fresh token automatically.
-  } catch (error) {
-    // A refused cloud credential takes the Cardinal sign-in down too; a local-only failure leaves it
-    if (isCloudTokenRequired(error)) {
-      cloudLogout(dispatch)
-    }
-
-    fullLogout(dispatch, lang, serverErrorMessage)
-  } finally {
-    isRefreshing = false
-  }
+  /* The in-flight request that got the 401 has already failed; the next request from the UI picks
+     up whatever this leaves in storage, so waiting here is what keeps that one authorized. */
+  await refreshSessionOnce(dispatch, lang, serverErrorMessage)
 }

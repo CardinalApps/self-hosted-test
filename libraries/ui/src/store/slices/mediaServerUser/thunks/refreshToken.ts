@@ -1,6 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { setJWT, getJWT, JWT_TYPE, isJwtExpiringSoon } from '../../../../lib/auth/jwt'
+import { runCloudTokenRefresh } from '../../../../lib/auth/authAPI'
 import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import refreshCloudToken from '../../cloudUser/thunks/refreshToken'
 
@@ -22,7 +23,10 @@ const refreshToken = createAsyncThunk<
   const cloudJWT = getJWT(JWT_TYPE.CLOUD_USER)
   if (cloudJWT && isJwtExpiringSoon(cloudJWT, 30)) {
     try {
-      await dispatch(refreshCloudToken()).unwrap()
+      /* Through the shared mutex, so this joins whatever refresh the waking requests already
+         started rather than spending a second refresh tolkien against the same cookie. The
+         dispatch is the fallback for an app that registered no provider. */
+      await (runCloudTokenRefresh() ?? dispatch(refreshCloudToken()).unwrap())
     } catch {
       // If the cloud refresh fails (e.g. its own refresh cookie has expired),
       // proceed and let the Media Server reject, triggering a full logout.

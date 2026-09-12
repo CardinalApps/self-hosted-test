@@ -4,12 +4,23 @@ import { EventSource, type FetchLike } from 'eventsource'
 import { mediaServerAPI } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
 
 import { MEDIA_SERVER_HOST } from '../../env'
-import { authorizedFetchHeaders, getJWT, isJwtExpiringSoon, JWT_TYPE } from '../lib/auth/jwt'
+import { getJWT, isJwtExpiringSoon, JWT_TYPE } from '../lib/auth/jwt'
 import { runTokenRefresh } from '../lib/mediaServer/mediaServerAPI'
+import { mediaServerAuthHeaders } from '../lib/mediaServer/mediaServerAuthHeaders'
 import { mediaServerUserSelectors } from '../store/slices/mediaServerUser'
 
 const RECONNECT_BASE_DELAY_MS = 1000
 const RECONNECT_MAX_DELAY_MS = 30000
+
+/* Auth headers are built at request time, so every connection attempt — including the automatic
+   retries after a network error — carries the current tokens. */
+export const authorizedSseFetch: FetchLike = async (url, init) => mediaServerAPI(url, {
+  ...init,
+  headers: {
+    ...init.headers,
+    ...await mediaServerAuthHeaders(),
+  },
+})
 
 /**
  * Establishes a connection to an API endpoint that implements server-side
@@ -43,16 +54,6 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
     let failedAttempts = 0
     let disposed = false
-
-    /* Auth headers are built at request time, so every connection attempt — including
-       the automatic retries after a network error — carries the current tokens */
-    const fetchWithAuthHeaders: FetchLike = (url, init) => mediaServerAPI(url, {
-      ...init,
-      headers: {
-        ...init.headers,
-        ...authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER),
-      },
-    })
 
     // Schedules a reconnection with exponential backoff
     const scheduleReconnect = () => {
@@ -90,7 +91,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
       }
 
       const source = new EventSource(`${MEDIA_SERVER_HOST}/api/v${apiVersion}${endpoint}`, {
-        fetch: fetchWithAuthHeaders,
+        fetch: authorizedSseFetch,
       })
       eventSource = source
 

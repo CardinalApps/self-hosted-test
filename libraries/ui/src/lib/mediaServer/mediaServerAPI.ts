@@ -2,6 +2,7 @@
 import { mediaServerAPI as fetchMediaServer } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
 
 import { JWT_TYPE, getJWT, authorizedFetchHeaders, isJwtExpiringSoon } from '../auth/jwt'
+import { cloudBearerTokenProvider } from '../auth/cloudBearerToken'
 
 import { MEDIA_SERVER_HOST } from '../../../env'
 
@@ -123,9 +124,10 @@ const mediaServerAPI = async <T>(
     }
   }
 
-  // Cloud user JWT
+  /* Cloud user JWT, through the renewing read: an expired one gets no further than the relay, and
+     a burst of requests waking together shares the one refresh behind it. */
   if (options.sendCloudUserJWT) {
-    const cloudJWT = getJWT(JWT_TYPE.CLOUD_USER)
+    const cloudJWT = await cloudBearerTokenProvider()
     if (cloudJWT) {
       options.headers = {
         ...options?.headers,
