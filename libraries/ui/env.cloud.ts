@@ -24,13 +24,38 @@ export let MEDIA_SERVER_HOST: string | null = null
 
 export type MediaServerConnectionKind = 'direct' | 'relay'
 
+export type MediaServerHostListener = (origin: string | null, kind: MediaServerConnectionKind | null) => void
+
 let connectionKind: MediaServerConnectionKind | null = null
+
+const listeners = new Set<MediaServerHostListener>()
 
 export function setMediaServerHost(origin: null): void
 export function setMediaServerHost(origin: string, kind: MediaServerConnectionKind): void
 export function setMediaServerHost(origin: string | null, kind: MediaServerConnectionKind = 'direct'): void {
-  MEDIA_SERVER_HOST = origin === null ? null : origin.replace(/\/+$/, '')
-  connectionKind = origin === null ? null : kind
+  const nextOrigin = origin === null ? null : origin.replace(/\/+$/, '')
+  const nextKind = origin === null ? null : kind
+  const changed = nextOrigin !== MEDIA_SERVER_HOST || nextKind !== connectionKind
+
+  MEDIA_SERVER_HOST = nextOrigin
+  connectionKind = nextKind
+
+  if (changed) {
+    listeners.forEach((listener) => listener(nextOrigin, nextKind))
+  }
+}
+
+/*
+  Hears every move to another origin, or to another path to the same one. Requests read the origin
+  per call and follow it on their own; this is for the streams a media element is already playing,
+  which keep the URL they were created with. Returns the unsubscribe.
+*/
+export function subscribeToMediaServerHost(listener: MediaServerHostListener): () => void {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 /*

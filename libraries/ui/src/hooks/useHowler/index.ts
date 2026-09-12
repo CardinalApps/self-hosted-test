@@ -13,7 +13,7 @@ import { settingsSelectors } from '../../store/slices/settings'
 import { useUpsertHistoryEntryMutation } from '../../store/apis/musicHistory'
 import next from '../../store/slices/music/thunks/next'
 
-import { MEDIA_SERVER_HOST } from '../../../env'
+import { MEDIA_SERVER_HOST, subscribeToMediaServerHost } from '../../../env'
 import { toastActions } from '../../store/slices/toast'
 
 import i18n from './i18n'
@@ -73,10 +73,12 @@ export default function useHowler() {
   /**
    * Creates a new Howl instance for a player. Includes callbacks for
    * synchronizing the playback with Redux.
+   *
+   * `resume` rebuilds the same stream from another origin: it picks up at the
+   * given position in the state the player is already in, and records no
+   * history, since nothing new started playing.
    */
-  const createHowl = (playerId) => {
-    const player = Object.values(players).find((player) => player.id === playerId)
-
+  const createHowl = (player: Player, resume?: { seconds: number, playing: boolean }) => {
     // FIXME the onerror cb fires every time, I think because there is no public
     // URL for the audio file?
     const howl = new Howl({
@@ -84,7 +86,7 @@ export default function useHowler() {
       format: ['mp3'],
       html5: true,
       preload: true,
-      autoplay: player.state === PLAYBACK_STATE.PLAYING,
+      autoplay: resume ? resume.playing : player.state === PLAYBACK_STATE.PLAYING,
       xhr: {
         method: 'GET',
         headers: authorizedFetchHeaders(JWT_TYPE.MEDIA_SERVER_USER),
@@ -127,7 +129,7 @@ export default function useHowler() {
     const timeout: ReturnType<typeof setTimeout> = setTimeout(() => {
       howl.unload()
       // Provide fromTrackId in case the user has manually clicked "next" while this is loading
-      dispatch(next({ playerId, fromTrackId: player.trackId }))
+      dispatch(next({ playerId: player.id, fromTrackId: player.trackId }))
       dispatch(toastActions.addToQueue({
         title: i18n['howler.playback-timeout'][lang],
         ttl: 5000,
@@ -139,8 +141,10 @@ export default function useHowler() {
       clearTimeout(timeout)
       // Howl may be destroyed before load is complete
       if (howl) {
-        saveMusicHistory(player.id, player.trackId, player?.currentQueueItem?.queueItemId)
-        howl.seek(player.currentSeconds)
+        if (!resume) {
+          saveMusicHistory(player.id, player.trackId, player?.currentQueueItem?.queueItemId)
+        }
+        howl.seek(resume ? resume.seconds : player.currentSeconds)
         dispatch(audioActions.loaded({ playerId: player.id, maxConcurrentPlayingPlayers: maxConcurrentAudioStreams }))
       }
     })
@@ -167,6 +171,12 @@ export default function useHowler() {
     return howl
   }
 
+  // The connection listener below outlives every render, so it reaches createHowl through this
+  const createHowlRef = useRef(createHowl)
+  useEffect(() => {
+    createHowlRef.current = createHowl
+  })
+
   /**
    * Reinitialize all howls on app init.
    */
@@ -174,10 +184,38 @@ export default function useHowler() {
     // Look for new players and create Howls we don't have
     Object.values(players).forEach((player) => {
       if (!hasHowl(player.id)) {
-        howls[player.id] = createHowl(player.id)
+        howls[player.id] = createHowl(player)
       }
     })
   }, [])
+
+  /*
+   * A Cardinal-hosted app can move to another path to the same server mid-session — the
+   * remembered LAN origin turns out to be dead and the walk lands on the relay — and a Howl keeps
+   * the URL it was created with. Rebuild every stream on the new origin where it left off, so a
+   * track that was about to fail carries on instead. Redux, not the Howl, says whether it should
+   * be playing: a stream that never got going still has to start. A self-hosted build never
+   * changes origin, so this never fires there.
+   */
+  useEffect(() => subscribeToMediaServerHost((origin) => {
+    if (!origin) {
+      return
+    }
+
+    Object.values(playersRef.current).forEach((player) => {
+      const howl = getHowl(player.id)
+      if (!howl) {
+        return
+      }
+
+      const position = howl.seek()
+      howl.unload()
+      howls[player.id] = createHowlRef.current(player, {
+        seconds: typeof position === 'number' ? position : player.currentSeconds ?? 0,
+        playing: player.state === PLAYBACK_STATE.PLAYING,
+      })
+    })
+  }), [])
 
   /**
    * When there is a change in Player IDs.
@@ -204,7 +242,7 @@ export default function useHowler() {
         howl.unload()
         delete howls[player.id]
       }
-      howls[player.id] = createHowl(player.id)
+      howls[player.id] = createHowl(player)
     })
   }, [loadingIds])
 

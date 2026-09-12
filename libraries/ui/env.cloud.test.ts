@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import * as defaultEnv from './env'
 import * as cloudEnv from './env.cloud'
-import { isRelayedConnection, setMediaServerHost } from './env.cloud'
+import { isRelayedConnection, setMediaServerHost, subscribeToMediaServerHost } from './env.cloud'
 
 describe('env.cloud', () => {
   beforeEach(() => {
@@ -61,6 +61,46 @@ describe('env.cloud', () => {
     expect(`${cloudEnv.MEDIA_SERVER_HOST}/api/v1/instance`).toBe('https://abc.connect.cardinalapps.host/api/v1/instance')
   })
 
+  /* A stream a media element is already playing keeps the URL it was created with, so whoever holds
+     one has to hear about a move to another path to the same server. */
+  it('tells subscribers when the origin or the path to it changes', () => {
+    const heard: unknown[][] = []
+    subscribeToMediaServerHost((origin, kind) => heard.push([origin, kind]))
+
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
+    setMediaServerHost(null)
+
+    expect(heard).toEqual([
+      ['https://abc.connect.cardinalapps.host', 'direct'],
+      ['https://relay.cardinalapps.host/relay/abc', 'relay'],
+      [null, null],
+    ])
+  })
+
+  it('stays quiet when the origin is set to what it already is', () => {
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+
+    const heard: unknown[][] = []
+    subscribeToMediaServerHost((origin, kind) => heard.push([origin, kind]))
+
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    setMediaServerHost('https://abc.connect.cardinalapps.host/', 'direct')
+
+    expect(heard).toEqual([])
+  })
+
+  it('stops telling a subscriber that has unsubscribed', () => {
+    const heard: unknown[][] = []
+    const unsubscribe = subscribeToMediaServerHost((origin, kind) => heard.push([origin, kind]))
+
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    unsubscribe()
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
+
+    expect(heard).toEqual([['https://abc.connect.cardinalapps.host', 'direct']])
+  })
+
   /* The portal and the IDP live on cardinalapps.cloud so that the IDP's cookie is first-party to the
      Cardinal-hosted apps. Only this module follows them there. */
   it('points at the browser-facing cloud service hosts in a production build', () => {
@@ -82,5 +122,13 @@ describe('env', () => {
 
   it('is never relayed', () => {
     expect(defaultEnv.isRelayedConnection()).toBe(false)
+  })
+
+  it('has no origin changes to report', () => {
+    const heard: unknown[] = []
+    const unsubscribe = defaultEnv.subscribeToMediaServerHost((origin) => heard.push(origin))
+
+    expect(heard).toEqual([])
+    expect(unsubscribe).toBeTypeOf('function')
   })
 })

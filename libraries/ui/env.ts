@@ -21,3 +21,8 @@ export const MEDIA_SERVER_HOST =
 
 // A self-hosted app is served by the Media Server it talks to; nothing sits between them.
 export const isRelayedConnection = (): boolean => false
+
+export type MediaServerHostListener = (origin: string | null, kind: 'direct' | 'relay' | null) => void
+
+// The origin above never changes, so there is nothing for a subscriber to hear.
+export const subscribeToMediaServerHost: (listener: MediaServerHostListener) => () => void = () => () => {}
