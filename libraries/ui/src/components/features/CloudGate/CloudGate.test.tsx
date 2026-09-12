@@ -11,6 +11,10 @@ import { store } from '../../../store'
 import { setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { MEDIA_SERVER_HOST, setMediaServerHost } from '../../../../env.cloud'
+import { remoteAccessActions } from '../../../store/slices/remoteAccess'
+
+// The Cardinal-hosted build swaps env.ts for env.cloud.ts through a bundler alias; this is that alias.
+vi.mock('../../../../env', () => import('../../../../env.cloud'))
 
 /* The gate's own screens are covered by the pure phase and wizard modules. What only a real render
    can show is the ordering the whole change turns on: the app below is mounted, and the origin it
@@ -146,5 +150,62 @@ describe('CloudGate', () => {
     expect(container.textContent).toBe('reopening')
 
     await settle()
+  })
+
+  /* The dial walk runs behind the resume and routinely answers while the resume's sign-in is still
+     in flight. A sign-in that lands on the origin the app is still pointed at is the session,
+     whichever of the two got there first; dropping it leaves a working token in storage behind a
+     screen that never changes. */
+  it('hands the app over when the walk answers while the resume sign-in is in flight', async () => {
+    rememberConnection(connection)
+    setJWT(jwtExpiringIn(600), JWT_TYPE.CLOUD_USER)
+
+    let finishLogin: (response: Response) => void = () => undefined
+    const json = (body: object, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.includes('/api/v1/instance')) {
+        return Promise.resolve(json({ instanceId: connection.instanceId }))
+      }
+
+      if (url.includes('/api/v1/auth/login')) {
+        return new Promise<Response>((resolve) => { finishLogin = resolve })
+      }
+
+      return new Promise<Response>(() => undefined)
+    }))
+
+    render()
+    await settle()
+    await settle()
+
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/api/v1/auth/login'))).toBe(true)
+
+    // The walk lands on the same origin the resume already dialled
+    await act(async () => {
+      store.dispatch(remoteAccessActions.connectionRequested({ instanceId: connection.instanceId }))
+      store.dispatch(remoteAccessActions.connectionWalked({
+        instanceId: connection.instanceId,
+        resolved: {
+          kind: 'direct',
+          origin: connection.origin,
+          candidate: { kind: 'lan', hostname: 'basement.test', port: 443, protocol: 'https', url: connection.origin },
+          attemptedAt: Date.now(),
+        } as never,
+      }))
+    })
+
+    expect(container.textContent).toBe('')
+
+    await act(async () => {
+      finishLogin(json({ user: { userId: 'u1' }, JWT: jwtExpiringIn(900), scope: 'local' }, 201))
+    })
+    await settle()
+
+    expect(container.textContent).toContain(APP_MARKER)
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien_instance')).toBe(connection.instanceId)
   })
 })

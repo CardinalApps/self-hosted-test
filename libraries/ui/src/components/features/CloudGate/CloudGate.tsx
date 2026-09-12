@@ -124,6 +124,11 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   const liveOrigin = useRef<string | null>(null)
   const loggedIn = useRef(false)
 
+  // The origin a probe-and-sign-in is running for, so a rerun for that same origin does not start another
+  const dialing = useRef<string | null>(null)
+  const mounted = useRef(true)
+  useEffect(() => () => { mounted.current = false }, [])
+
   const phase = gatePhase({
     session,
     servers: serversState,
@@ -223,19 +228,24 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     const fromMemory = !resolved
     const origin = resolved?.origin ?? resume?.origin
 
-    if (!origin || liveOrigin.current === origin) {
+    if (!origin || liveOrigin.current === origin || dialing.current === origin) {
       return
     }
 
-    let cancelled = false
     const kind = resolved ? (resolved.kind === 'relay' ? 'relay' : 'direct') : resume!.kind
 
+    /* Stale once a dial for another origin has taken over, or the gate is gone. A rerun of this
+       effect for the same origin is not a takeover: the walk answering with the address the resume
+       already dialled changes nothing, and the sign-in in flight is the one that hands over. */
+    const superseded = () => !mounted.current || dialing.current !== origin
+
     const connect = async () => {
+      dialing.current = origin
       setConnection((current) => current === 'ready' ? current : 'connecting')
 
       const probe = await probeMediaServerOrigin(origin, undefined, fromMemory ? RESUME_PROBE_TIMEOUT_MS : undefined)
 
-      if (cancelled) {
+      if (superseded()) {
         return
       }
 
@@ -289,7 +299,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
           redirectOutOfNextLoginPageVisit: false,
         })).unwrap()
 
-        if (cancelled) {
+        if (superseded()) {
           return
         }
 
@@ -298,16 +308,18 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
         handedOver()
       } catch (error) {
         // The origin is proven by now, so it stays remembered; what failed is the account's side of it.
-        if (!cancelled) {
+        if (!superseded()) {
           dropResume()
           setFailure(classifyLoginFailure(error))
         }
       }
     }
 
-    connect()
-
-    return () => { cancelled = true }
+    connect().finally(() => {
+      if (dialing.current === origin) {
+        dialing.current = null
+      }
+    })
   }, [app, dispatch, selected, resolved, resume, dropResume, handedOver])
 
   const handleSSOSuccess = (_JWT?: string, exchangeToken?: string) => {
@@ -329,6 +341,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     dropResume()
     liveOrigin.current = null
     loggedIn.current = false
+    dialing.current = null
     setFailure(undefined)
     setConnection('idle')
     setStage('dialing')
