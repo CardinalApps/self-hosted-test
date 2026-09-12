@@ -48,11 +48,13 @@ import remoteAccessBeforeStoreInit from './slices/remoteAccess/lifecycle/beforeS
  * Utils
  */
 import getCachedStore from './utils/getCachedStore'
+import migrateCachedStore from './utils/migrateCachedStore'
 import mergeCachedStore from './utils/mergeCachedStore'
 import createDefaultStore from './utils/createDefaultStore'
 import deletePendingRTKCache from './utils/deletePendingRTKCache'
 import triggerLifecycle from './utils/triggerLifecycle'
-import { getStorageKey } from './utils/getStorageKey'
+import setCachedStore from './utils/setCachedStore'
+import clearCachedStore from './utils/clearCachedStore'
 import deleteInfiniteQueryCache from './utils/deleteInfiniteQueryCache'
 import deleteApiCache from './utils/deleteApiCache'
 import isResetAppRequested from './utils/isResetAppRequested'
@@ -84,40 +86,60 @@ const slices = {
 const rootReducer = combineSlices(...Object.values(slices))
 export type RootState = ReturnType<typeof rootReducer>
 
+/*
+ * Build the state the store boots with by overlaying the cached store onto a fresh one, and clean
+ * up some RTK API calls along the way.
+ *
+ * A cache can be any shape at all - it was written by whichever bundle the tab last ran - so every
+ * step that reads it happens behind a catch. Booting without the cache costs the user a queue and
+ * some scroll positions; failing to boot is a white page, thrown while this module is still being
+ * imported and long before there is an error boundary mounted to show anything else.
+ */
+const createPreloadedState = (useCache: boolean): RootState => {
+  const preloadedState = createDefaultStore(slices)
+
+  if (!useCache) {
+    return preloadedState
+  }
+
+  try {
+    mergeCachedStore(preloadedState, migrateCachedStore(getCachedStore()))
+
+    // FIXME delete these two once all of the RTK APIs extend the base
+    deletePendingRTKCache(preloadedState)
+    deleteInfiniteQueryCache(preloadedState)
+
+    // This replaces the above two
+    deleteApiCache(preloadedState)
+
+    // Before store init lifecycle
+    triggerLifecycle(preloadedState, [
+      musicBeforeStoreInit,
+      remoteAccessBeforeStoreInit,
+    ])
+
+    return preloadedState
+  } catch (e) {
+    console.error(e?.message)
+    clearCachedStore()
+
+    return createDefaultStore(slices)
+  }
+}
+
 /**
- * Create a new initial store and hydrate it with the cached store if one
- * exists. Also clean up some RTK API calls before hydrating.
+ * Create a new store, hydrated with the cached store if one survived.
  */
 const createStore = () => {
   const resetAppRequested = isResetAppRequested()
-  const preloadedState = createDefaultStore(slices)
-  const cachedStore = resetAppRequested ? {} : getCachedStore()
 
   if (resetAppRequested) {
-    try {
-      localStorage.removeItem(getStorageKey())
-    } catch (e) {
-      console.error(e?.message)
-    }
-
+    clearCachedStore()
     deleteAllJWTs()
     clearResetAppQueryParam()
   }
 
-  mergeCachedStore(preloadedState, cachedStore)
-
-  // FIXME delete these two once all of the RTK APIs extend the base
-  deletePendingRTKCache(preloadedState)
-  deleteInfiniteQueryCache(preloadedState)
-
-  // This replaces the above two
-  deleteApiCache(preloadedState)
-
-  // Before store init lifecycle
-  triggerLifecycle(preloadedState, [
-    musicBeforeStoreInit,
-    remoteAccessBeforeStoreInit,
-  ])
+  const preloadedState = createPreloadedState(!resetAppRequested)
 
   const store = configureStore({
     reducer: rootReducer,
@@ -147,7 +169,7 @@ const createStore = () => {
   // Cache the store to localStorage
   const save = () => {
     try {
-      localStorage.setItem(getStorageKey(), JSON.stringify(store.getState()) || '{}')
+      setCachedStore(store.getState())
       storeLastSavedAt = Date.now()
     } catch (e) {
       console.error(e?.message)

@@ -20,6 +20,22 @@
   }
 }
 
+.crash-error-reset {
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--text-color-1, #403f3f);
+  background-color: var(--button-bg-solid, #ebebeb);
+  border: 1px solid var(--border-color-1, #dedede);
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--button-bg-hover, #e2e2e2);
+  }
+}
+
 /* The top level error boundary renders directly into the root element, which has no height of its own */
 #root > .crash-error {
   height: 100dvh;

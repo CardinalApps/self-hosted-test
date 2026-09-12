@@ -4,6 +4,9 @@ const i18n: StringList = {
   "crash-error.message": {
     "en": "The app has crashed.",
   },
+  "crash-error.reset": {
+    "en": "Reset the app and reload",
+  },
   "crash-error.img-alt": {
     "en": "Cartoon image from The Simpsons of a Cardinal bird squashed by a collapsed bird house that Homer tried his best to build, but ultimately failed at.",
   },
