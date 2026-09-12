@@ -35,25 +35,20 @@ export type CloudApp = {
   provider: InfrastructureProvider,
   service: CloudService,
   entry: Record<TopologicalEnv, string>,
-  browserEntry?: Record<TopologicalEnv, string>,
 }
 
 /*
-  `entry` is the address servers use. `browserEntry`, where present, is the address a page a
-  person opens should use instead: the account portal and the IDP live on cardinalapps.cloud so
-  that the session cookie the IDP sets is first-party to every Cardinal-hosted app. The old names
-  stay as aliases for the servers in the field that have `entry` compiled in, and for the
-  self-hosted bundles that open the old portal origin as their SSO popup.
+  `entry` is the canonical address of each service: the account portal and every edge API answer on
+  cardinalapps.cloud, so the session cookie the IDP sets is first-party to every Cardinal-hosted
+  app. The cardinalcloud.io and account.cardinalapps.io names stay live as aliases, purely for the
+  servers and bundles already in the field that have the old address compiled in. Remote Access
+  keeps its own zone.
 */
 export const CloudEdge = {
   account: {
     provider: InfrastructureProvider.AZURE,
     name: 'Account Portal',
     entry: {
-      dev: 'http://localhost:3077',
-      prod: 'https://account.cardinalapps.io',
-    },
-    browserEntry: {
       dev: 'http://localhost:3077',
       prod: 'https://account.cardinalapps.cloud',
     },
@@ -63,10 +58,6 @@ export const CloudEdge = {
     name: 'Authentication',
     entry: {
       dev: 'http://localhost:4013',
-      prod: 'https://auth.cardinalcloud.io',
-    },
-    browserEntry: {
-      dev: 'http://localhost:4013',
       prod: 'https://auth-api.cardinalapps.cloud',
     },
   },
@@ -75,7 +66,7 @@ export const CloudEdge = {
     name: 'Secure Backups',
     entry: {
       dev: 'http://localhost:4046',
-      prod: 'https://backups.cardinalcloud.io',
+      prod: 'https://backups-api.cardinalapps.cloud',
     },
   },
   intake: {
@@ -83,7 +74,7 @@ export const CloudEdge = {
     name: 'Intake',
     entry: {
       dev: 'http://localhost:4024',
-      prod: 'https://intake.cardinalcloud.io',
+      prod: 'https://intake-api.cardinalapps.cloud',
     },
   },
   popularity: {
@@ -91,7 +82,7 @@ export const CloudEdge = {
     name: 'Popularity Data Pool',
     entry: {
       dev: 'http://localhost:4042',
-      prod: 'https://popularity.cardinalcloud.io',
+      prod: 'https://popularity-api.cardinalapps.cloud',
     },
   },
   'remote-access': {
@@ -106,8 +97,8 @@ export const CloudEdge = {
 
 // Data-plane hostname for the Backups Gateway Worker. NOT a CloudEdge entry: clients never
 // hardcode it — sessions return gatewayUrl at runtime; this seeds the Backup Server's config.
-// On the cloud zone, not cardinalapps.host: that zone is reserved for Remote Access.
-export const BACKUPS_GATEWAY_HOSTNAME = 'backups-io.cardinalcloud.io'
+// On cardinalapps.cloud, not cardinalapps.host: that zone is reserved for Remote Access.
+export const BACKUPS_GATEWAY_HOSTNAME = 'backups-io.cardinalapps.cloud'
 
 // Maps the shorthand and long form env names onto the topology's two environments
 const resolveEnv = (mixedEnv: MixedAppEnv): TopologicalEnv | undefined => {
@@ -128,19 +119,4 @@ export const getCloudServiceURL = (
   const resolvedEnv = resolveEnv(mixedEnv)
   // @ts-ignore
   return CloudEdge[service].entry[resolvedEnv]
-}
-
-/**
- * Returns the URL a browser page should use for a Cardinal Cloud service. Falls back to the
- * server address for services that have no separate browser-facing one.
- */
-export const getCloudServiceBrowserURL = (
-  mixedEnv: MixedAppEnv,
-  service: CloudService,
-) => {
-  const resolvedEnv = resolveEnv(mixedEnv)
-  // @ts-ignore
-  const app = CloudEdge[service]
-  // @ts-ignore
-  return (app.browserEntry ?? app.entry)[resolvedEnv]
 }

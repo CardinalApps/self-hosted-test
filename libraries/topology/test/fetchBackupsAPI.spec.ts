@@ -41,7 +41,7 @@ describe('fetchBackupsAPI()', () => {
   test('resolves the endpoint against the prod control plane', async () => {
     await fetchBackupsAPI('/admin/stats', 'GET', 'prod')
 
-    expect(requests[0].url).toBe('https://backups.cardinalcloud.io/admin/stats')
+    expect(requests[0].url).toBe('https://backups-api.cardinalapps.cloud/admin/stats')
   })
 
   test('attaches the bearer header when the caller asks for the access token', async () => {

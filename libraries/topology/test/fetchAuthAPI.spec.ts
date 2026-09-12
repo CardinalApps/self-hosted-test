@@ -27,7 +27,7 @@ describe('fetchAuthAPI()', () => {
   test('resolves the endpoint against the server-facing IDP address by default', async () => {
     await fetchAuthAPI('/auth/refresh', 'POST', 'prod')
 
-    expect(requests[0].url).toBe('https://auth.cardinalcloud.io/auth/refresh')
+    expect(requests[0].url).toBe('https://auth-api.cardinalapps.cloud/auth/refresh')
   })
 
   /* A page fetches the IDP on the address that is same-site to it, or the browser withholds the

@@ -41,7 +41,7 @@ describe('fetchUptimeAPI()', () => {
   test('resolves the endpoint against the prod intake server', async () => {
     await fetchUptimeAPI('/uptime/health', 'GET', 'prod')
 
-    expect(requests[0].url).toBe('https://intake.cardinalcloud.io/uptime/health')
+    expect(requests[0].url).toBe('https://intake-api.cardinalapps.cloud/uptime/health')
   })
 
   test('attaches the bearer header when the caller asks for the access token', async () => {

@@ -101,19 +101,16 @@ describe('env.cloud', () => {
     expect(heard).toEqual([['https://abc.connect.cardinalapps.host', 'direct']])
   })
 
-  /* The portal and the IDP live on cardinalapps.cloud so that the IDP's cookie is first-party to the
-     Cardinal-hosted apps. Only this module follows them there. */
-  it('points at the browser-facing cloud service hosts in a production build', () => {
+  it('points at the cloud service hosts in a production build', () => {
     expect(cloudEnv.CLOUD_AUTH_HOST).toBe('https://auth-api.cardinalapps.cloud')
     expect(cloudEnv.ACCOUNT_APP_HOST).toBe('https://account.cardinalapps.cloud')
   })
 })
 
 describe('env', () => {
-  // Self-hosted bundles in the field open this exact portal origin as their SSO popup.
-  it('keeps the cloud service hosts on the server addresses in a production build', () => {
-    expect(defaultEnv.CLOUD_AUTH_HOST).toBe('https://auth.cardinalcloud.io')
-    expect(defaultEnv.ACCOUNT_APP_HOST).toBe('https://account.cardinalapps.io')
+  it('resolves the same cloud service hosts as a Cardinal-hosted build', () => {
+    expect(defaultEnv.CLOUD_AUTH_HOST).toBe('https://auth-api.cardinalapps.cloud')
+    expect(defaultEnv.ACCOUNT_APP_HOST).toBe('https://account.cardinalapps.cloud')
   })
 
   it('resolves the media server origin from the window origin in a production build', () => {
