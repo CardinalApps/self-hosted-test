@@ -2,7 +2,7 @@
   "name": "@cardinalapps/photos-web",
   "description": "Cardinal Photos web app.",
   "license": "Licensed under the Freehold License (freeholdlicense.com)",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "author": "Brian <brian@cardinalapps.io> (https://github.com/briiian)",
   "homepage": "/photos",
   "type": "module",
