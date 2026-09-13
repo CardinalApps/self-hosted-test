@@ -12,6 +12,7 @@ import { getJWT, setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { MEDIA_SERVER_HOST, setMediaServerHost } from '../../../../env.cloud'
 import { remoteAccessActions } from '../../../store/slices/remoteAccess'
+import { toastActions } from '../../../store/slices/toast'
 
 // The Cardinal-hosted build swaps env.ts for env.cloud.ts through a bundler alias; this is that alias.
 vi.mock('../../../../env', () => import('../../../../env.cloud'))
@@ -158,6 +159,37 @@ describe('CloudGate', () => {
     expect(getJWT(JWT_TYPE.CLOUD_USER)).toBeFalsy()
     expect(container.querySelector('[data-testid="cloud-gate-message"][data-tone="danger"]')).toBeNull()
     expect(container.querySelector('.cloud-gate-landing')).not.toBeNull()
+  })
+
+  // Store-backed toasts have no Toaster while the app is unmounted; the gate has to carry them itself
+  it('shows queued toasts on its own screens', async () => {
+    const json = (body: object, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.includes('/auth/refresh')) {
+        return Promise.resolve(json({ message: 'Missing refresh token.' }, 401))
+      }
+
+      return new Promise<Response>(() => undefined)
+    }))
+
+    render()
+    await settle()
+    await settle()
+
+    await act(async () => {
+      store.dispatch(toastActions.addToQueue({ type: 'danger', title: 'refused', body: '<p>refused</p>' }))
+    })
+
+    expect(container.querySelector('.cloud-gate-landing')).not.toBeNull()
+    expect(container.querySelectorAll('.cloud-gate .single-toast').length).toBe(1)
+
+    await act(async () => {
+      store.dispatch(toastActions.flushQueue())
+    })
   })
 
   /* No session to hand the app, so the gate holds the screen while it reopens the remembered

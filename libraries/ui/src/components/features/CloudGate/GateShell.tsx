@@ -7,6 +7,7 @@ import BrandLogo from '../../layout/BrandLogo'
 import type { BrandLogoIcon } from '../../layout/BrandLogo/BrandLogo'
 import Card from '../../layout/Card'
 import H2 from '../../typography/H2'
+import { Toaster } from '../../interaction/Toast'
 import useAppliedTheme from '../../../hooks/useAppliedTheme'
 import { useAppIconColors } from '../../../hooks/useAppIconColors'
 import type { CardinalApp } from '../../../lib/env/cardinal'
@@ -89,6 +90,8 @@ function GateShell({ app, icon, appName, iconSrc, palette, statusIndicator, chil
           {!!statusIndicator && <div className="cloud-gate-status">{statusIndicator}</div>}
         </Card>
       </motion.div>
+      {/* The app's own Toaster is not mounted while the gate is up, and the queue is store-backed */}
+      <Toaster className="toaster" />
     </div>
   )
 }
