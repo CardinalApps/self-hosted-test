@@ -18,6 +18,7 @@ import cloudRefreshToken from '../../../store/slices/cloudUser/thunks/refreshTok
 import { registerCloudTokenRefreshProvider } from '../../../lib/auth/authAPI'
 import { attemptCookieBootstrap } from '../../../lib/auth/cookieBootstrap'
 import { getJWT, JWT_TYPE } from '../../../lib/auth/jwt'
+import { isCredentialRejection } from '../../../lib/auth/cloudSession'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import type { Languages } from '../../../types/i18n'
 
@@ -157,7 +158,18 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
         setServers(list.servers)
         setServersState('loaded')
       })
-      .catch(() => setServersState('error'))
+      .catch((error) => {
+        /* A refused credential whose refresh also failed has already been dropped by the 401
+           handler; that is the session ending, not the cloud being down. A refusal that left a
+           token behind was answered by a refresh, and the retry offered below will carry it. */
+        if (isCredentialRejection(error) && !getJWT(JWT_TYPE.CLOUD_USER)) {
+          setServersState('idle')
+          setSession('signed-out')
+          return
+        }
+
+        setServersState('error')
+      })
   }, [])
 
   /* The refresh provider has to be in place before the bootstrap runs, or a returning visitor whose

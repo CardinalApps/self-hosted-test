@@ -8,7 +8,7 @@ import { Provider } from 'react-redux'
 import CloudGate from './CloudGate'
 import { recordSessionServer, rememberConnection } from './memory'
 import { store } from '../../../store'
-import { setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
+import { getJWT, setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { MEDIA_SERVER_HOST, setMediaServerHost } from '../../../../env.cloud'
 import { remoteAccessActions } from '../../../store/slices/remoteAccess'
@@ -125,6 +125,39 @@ describe('CloudGate', () => {
     expect(MEDIA_SERVER_HOST).toBeNull()
 
     await settle()
+  })
+
+  /* A stored token the auth server refuses, and a refresh it refuses too, is a session that has
+     ended (the 401 handler drops the token). The gate has to move to sign-in, not report the cloud
+     down and offer a retry that can only fail the same way. */
+  it('returns to sign-in when the server list is refused and the token cannot be renewed', async () => {
+    setJWT(jwtExpiringIn(600), JWT_TYPE.CLOUD_USER)
+
+    const json = (body: object, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.includes('/user/claims') || url.includes('/user/server-slots') || url.includes('/user')) {
+        return Promise.resolve(json({ message: 'Unauthorized' }, 401))
+      }
+
+      if (url.includes('/auth/refresh')) {
+        return Promise.resolve(json({ message: 'Missing refresh token.' }, 401))
+      }
+
+      return new Promise<Response>(() => undefined)
+    }))
+
+    render()
+    await settle()
+    await settle()
+    await settle()
+
+    expect(getJWT(JWT_TYPE.CLOUD_USER)).toBeFalsy()
+    expect(container.querySelector('[data-testid="cloud-gate-message"][data-tone="danger"]')).toBeNull()
+    expect(container.querySelector('.cloud-gate-landing')).not.toBeNull()
   })
 
   /* No session to hand the app, so the gate holds the screen while it reopens the remembered
