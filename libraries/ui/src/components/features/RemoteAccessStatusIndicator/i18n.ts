@@ -7,6 +7,12 @@ const i18n: StringList = {
   "ra-status.direct": {
     "en": "Direct",
   },
+  "ra-status.lan": {
+    "en": "LAN",
+  },
+  "ra-status.wan": {
+    "en": "Direct (WAN)",
+  },
   "ra-status.relay": {
     "en": "Relay",
   },

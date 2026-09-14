@@ -1,0 +1,71 @@
+.cloud-status-icon {
+
+  .status-dots {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 100%;
+    border: 1px solid var(--border-color-2);
+    position: relative;
+    overflow: hidden;
+    z-index: 5;
+
+    &[data-status="connected"] {
+      background-color: var(--border-color-1);
+    }
+
+    &[data-status="loading"] {
+      background-color: none;
+      border-style: dashed;
+      border-width: 2px;
+    }
+
+    &[data-status="not-connected"] {
+      background-color: none;
+    }
+  }
+
+  .current-status {
+
+    .server {
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+
+      &:last-of-type {
+        margin-bottom: 0;
+      }
+    }
+
+    .server-name {
+      display: flex;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      align-items: center;
+
+      i {
+        min-width: 20px;
+        font-size: 13px;
+        color: var(--text-color-2);
+      }
+    }
+
+    .realtime {
+      font-weight: 400;
+      font-size: 13px;
+      padding-left: 25px;
+
+      .success-check {
+        margin-left: 6px;
+        color: var(--success);
+        font-size: 10px;
+      }
+    }
+  }
+}

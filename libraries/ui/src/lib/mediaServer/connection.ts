@@ -1,9 +1,11 @@
-import { MEDIA_SERVER_HOST, isRelayedConnection } from '../../../env'
+import { MEDIA_SERVER_HOST, getMediaServerConnectionKind, isRelayedConnection } from '../../../env'
 
 export type MediaServerConnection = {
   origin: string | null,
   // Whether the origin is the relay's rather than the Media Server's own
   relayed: boolean,
+  // The path the origin is reached over; null when there is none to speak of, which a self-hosted app never has
+  kind: 'direct' | 'relay' | null,
 }
 
 /*
@@ -14,4 +16,5 @@ export type MediaServerConnection = {
 export const currentConnection = (): MediaServerConnection => ({
   origin: MEDIA_SERVER_HOST,
   relayed: isRelayedConnection(),
+  kind: getMediaServerConnectionKind(),
 })

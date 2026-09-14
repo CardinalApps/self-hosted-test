@@ -1,0 +1,13 @@
+.connection-path {
+  padding-left: 25px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+
+  .host {
+    min-width: 0;
+    color: var(--text-color-2);
+    word-break: break-all;
+  }
+}

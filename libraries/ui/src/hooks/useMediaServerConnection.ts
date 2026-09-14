@@ -16,7 +16,7 @@ export default function useMediaServerConnection(): MediaServerConnection {
     // The walk can settle before this mounts, and a self-hosted app is connected from the start
     setConnection(currentConnection())
 
-    return subscribeToMediaServerHost((origin, kind) => setConnection({ origin, relayed: kind === 'relay' }))
+    return subscribeToMediaServerHost((origin, kind) => setConnection({ origin, relayed: kind === 'relay', kind }))
   }, [])
 
   return connection

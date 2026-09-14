@@ -67,3 +67,9 @@ export function subscribeToMediaServerHost(listener: MediaServerHostListener): (
   header, so those URLs get it in the query on this path and on this path only.
 */
 export const isRelayedConnection = (): boolean => connectionKind === 'relay'
+
+/*
+  The path the origin was set over. On a resumed visit this is what the gate remembered, which is
+  the only word on the path until the dial walk has answered.
+*/
+export const getMediaServerConnectionKind = (): MediaServerConnectionKind | null => connectionKind

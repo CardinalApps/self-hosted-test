@@ -6,7 +6,11 @@ import { cloudUserSelectors } from '../../../../store/slices/cloudUser'
 import MenuButton from '../../../interaction/MenuButton'
 import Icon from '../../../typography/Icon'
 
+import ConnectionPath, { useConnectionPath } from './ConnectionPath'
+
 import i18n from '../i18n'
+
+import './CloudStatusIcon.css'
 
 const STATUS_DOTS = {
   connected: 'connected',
@@ -21,6 +25,7 @@ const CloudStatusIcon = () => {
   const cloudUserLoading = useSelector(cloudUserSelectors.loading)
   const cloudServicesConnected = useSelector(cloudUserSelectors.loggedIn)
   const { lang } = useSelector(settingsSelectors.current)
+  const { path } = useConnectionPath()
 
   const getMediaServerStatus = () => {
     if (mediaServerStatusConnected) {
@@ -53,29 +58,19 @@ const CloudStatusIcon = () => {
         <div className="status-dots">
           <div
             className="status-dot"
-            title={`${i18n['cloud-status-icon.media-server.title'][lang]}: ${i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}`}
-            data-status={getMediaServerStatus()}
+            title={`${i18n['cloud-status-icon.cloud-services.title'][lang]}: ${currentMediaServerUser?.designation === 'guest_account' ? i18n['cloud-status-icon.guest-account'][lang] : i18n[`cloud-status-icon.dots.${getCloudStatus()}`][lang]}`}
+            data-status={getCloudStatus()}
           />
           <div
             className="status-dot"
-            title={`${i18n['cloud-status-icon.cloud-services.title'][lang]}: ${currentMediaServerUser?.designation === 'guest_account' ? i18n['cloud-status-icon.guest-account'][lang] : i18n[`cloud-status-icon.dots.${getCloudStatus()}`][lang]}`}
-            data-status={getCloudStatus()}
+            title={`${i18n['cloud-status-icon.media-server.title'][lang]}: ${i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}`}
+            data-status={getMediaServerStatus()}
           />
         </div>
       }
     >
       <MenuButton.Section className="current-status">
-        <div className="server">
-          <p className="server-name">
-            <Icon fa="fas fa-home" />
-            {i18n['cloud-status-icon.media-server.title'][lang]}
-          </p>
-          <p className="realtime">
-            {i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}
-            {getMediaServerStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
-          </p>
-        </div>
-        <div className="server">
+        <div className="server" data-service="cloud">
           <p className="server-name">
             <Icon fa="fas fa-cloud" />
             {i18n['cloud-status-icon.cloud-services.title'][lang]}
@@ -85,25 +80,21 @@ const CloudStatusIcon = () => {
             {getCloudStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
           </p>
         </div>
-      </MenuButton.Section>
-      <MenuButton.Section
-        className="status-overview"
-        title={i18n['cloud-status-icon.dots.legend'][lang]}
-      >
-        <ul className="dot-legend">
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.connected} />
-            <span>{i18n['cloud-status-icon.dots.connected'][lang]}</span>
-          </li>
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.loading} />
-            <span>{i18n['cloud-status-icon.dots.loading'][lang]}</span>
-          </li>
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.not_connected} />
-            <span>{i18n['cloud-status-icon.dots.not-connected'][lang]}</span>
-          </li>
-        </ul>
+        <div className="server" data-service="media-server">
+          <p className="server-name">
+            <Icon fa="fas fa-home" />
+            {i18n['cloud-status-icon.media-server.title'][lang]}
+          </p>
+          {/* A known path says more than "connected" does; the plain line stands in where there is none */}
+          {path
+            ? <ConnectionPath />
+            : (
+              <p className="realtime">
+                {i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}
+                {getMediaServerStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
+              </p>
+            )}
+        </div>
       </MenuButton.Section>
     </MenuButton>
   )

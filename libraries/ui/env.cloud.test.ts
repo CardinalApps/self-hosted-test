@@ -2,7 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import * as defaultEnv from './env'
 import * as cloudEnv from './env.cloud'
-import { isRelayedConnection, setMediaServerHost, subscribeToMediaServerHost } from './env.cloud'
+import {
+  getMediaServerConnectionKind,
+  isRelayedConnection,
+  setMediaServerHost,
+  subscribeToMediaServerHost,
+} from './env.cloud'
 
 describe('env.cloud', () => {
   beforeEach(() => {
@@ -53,6 +58,19 @@ describe('env.cloud', () => {
     setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
     setMediaServerHost(null)
     expect(isRelayedConnection()).toBe(false)
+  })
+
+  it('names the path the origin was set over, and forgets it with the origin', () => {
+    expect(getMediaServerConnectionKind()).toBeNull()
+
+    setMediaServerHost('https://abc.connect.cardinalapps.host', 'direct')
+    expect(getMediaServerConnectionKind()).toBe('direct')
+
+    setMediaServerHost('https://relay.cardinalapps.host/relay/abc', 'relay')
+    expect(getMediaServerConnectionKind()).toBe('relay')
+
+    setMediaServerHost(null)
+    expect(getMediaServerConnectionKind()).toBeNull()
   })
 
   it('drops a trailing slash so that appended paths keep a single separator', () => {

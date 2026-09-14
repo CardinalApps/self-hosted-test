@@ -13,9 +13,6 @@ const i18n: StringList = {
   "cloud-status-icon.current": {
     "en": "Current Status",
   },
-  "cloud-status-icon.dots.legend": {
-    "en": "Legend",
-  },
   "cloud-status-icon.dots.connected": {
     "en": "Connected",
   },
@@ -30,6 +27,18 @@ const i18n: StringList = {
   },
   "cloud-status-icon.reachable": {
     "en": "Cardinal's cloud services are online",
+  },
+  "connection-path.lan": {
+    "en": "Connected to the server over the local network",
+  },
+  "connection-path.wan": {
+    "en": "Connected to the server directly over the internet",
+  },
+  "connection-path.direct": {
+    "en": "Connected to the server directly",
+  },
+  "connection-path.relay": {
+    "en": "Connected through Cardinal's relay, which counts against the account's relay allowance",
   },
   "activity-icon.title": {
     "en": "Activity",

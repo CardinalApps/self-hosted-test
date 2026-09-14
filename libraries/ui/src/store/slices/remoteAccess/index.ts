@@ -58,8 +58,24 @@ const remoteAccessSlice = createSlice({
   },
 })
 
+// The env module strips a trailing slash from an origin it is given; the matchmaker's relay URL may carry one
+const sameOrigin = (a: string, b: string): boolean => a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+
 export const remoteAccessSelectors = {
   entry: (instanceId: string) => (state): RemoteAccessEntry | undefined => state[STORE_KEY]?.[instanceId],
+  /* The walk that landed on an origin, whichever server it was for. A cloud app knows the origin it
+     is pointed at but not the instance behind it; this is how it finds the walk's word on the path. */
+  walkedTo: (origin: string | null) => (state): ResolvedConnection | undefined => {
+    if (!origin) {
+      return undefined
+    }
+
+    const entries: RemoteAccessEntry[] = Object.values(state[STORE_KEY] ?? {})
+
+    return entries
+      .map((entry) => entry.resolved)
+      .find((resolved) => resolved && resolved.kind !== 'offline' && sameOrigin(resolved.origin, origin))
+  },
 }
 
 export const remoteAccessActions = remoteAccessSlice.actions

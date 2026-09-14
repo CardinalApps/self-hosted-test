@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import type { ConnectionPlan } from '@cardinalapps/remote-access/src/negotiate'
 
-import remoteAccessSlice, { initialState, remoteAccessActions } from './index'
+import remoteAccessSlice, { initialState, remoteAccessActions, remoteAccessSelectors } from './index'
+import { STORE_KEY } from './constants'
 
 const INSTANCE = 'test-instance-1'
 
@@ -93,5 +94,40 @@ describe('remoteAccess slice', () => {
 
     expect(state[INSTANCE].resolved).toBeUndefined()
     expect(state[INSTANCE].status).toBe('direct')
+  })
+
+  describe('walkedTo', () => {
+    const lanResolved = {
+      kind: 'direct' as const,
+      origin: 'https://192-168-2-50.a.connect.cardinalapps.host:24900',
+      candidate: { kind: 'lan' as const, hostname: '192-168-2-50.a.connect.cardinalapps.host', port: 24900, url: 'https://192-168-2-50.a.connect.cardinalapps.host:24900' },
+      attemptedAt: 1000,
+    }
+
+    const walkedState = (resolved: Parameters<typeof remoteAccessActions.connectionWalked>[0]['resolved']) => {
+      let state = reducer(initialState, remoteAccessActions.connectionResolved({ instanceId: INSTANCE, plan: directPlan }))
+      state = reducer(state, remoteAccessActions.connectionWalked({ instanceId: INSTANCE, resolved }))
+      return { [STORE_KEY]: state }
+    }
+
+    it('finds the walk that landed on an origin', () => {
+      expect(remoteAccessSelectors.walkedTo(lanResolved.origin)(walkedState(lanResolved))).toEqual(lanResolved)
+    })
+
+    // The env module strips a trailing slash from what it is given; the matchmaker's relay URL may carry one
+    it('matches an origin whichever of the two carries a trailing slash', () => {
+      const relayResolved = { kind: 'relay' as const, origin: 'https://relay.test/relay/a/', attemptedAt: 1000 }
+
+      expect(remoteAccessSelectors.walkedTo('https://relay.test/relay/a')(walkedState(relayResolved))).toEqual(relayResolved)
+      expect(remoteAccessSelectors.walkedTo(`${lanResolved.origin}/`)(walkedState(lanResolved))).toEqual(lanResolved)
+    })
+
+    it('finds nothing for another origin, an unwalked plan, or no origin at all', () => {
+      expect(remoteAccessSelectors.walkedTo('https://elsewhere.test')(walkedState(lanResolved))).toBeUndefined()
+      expect(remoteAccessSelectors.walkedTo(null)(walkedState(lanResolved))).toBeUndefined()
+
+      const unwalked = { [STORE_KEY]: reducer(initialState, remoteAccessActions.connectionResolved({ instanceId: INSTANCE, plan: directPlan })) }
+      expect(remoteAccessSelectors.walkedTo(directPlan.url)(unwalked)).toBeUndefined()
+    })
   })
 })

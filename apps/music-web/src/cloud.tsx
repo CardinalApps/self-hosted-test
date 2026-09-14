@@ -8,6 +8,7 @@ import CloudGate from '@cardinalapps/ui/src/components/features/CloudGate'
 import CrashError from '@cardinalapps/ui/src/components/layout/CrashError'
 import { ErrorBoundary } from '@cardinalapps/ui/src/lib/react-error-boundary'
 import { store } from '@cardinalapps/ui/src/store'
+import { appActions } from '@cardinalapps/ui/src/store/slices/app'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 
 import { CARDINAL_CLOUD_APP_ID } from './env'
@@ -29,6 +30,7 @@ import '@cardinalapps/ui/public/fonts/FontAwesome/css/all.css'
 const el = document.getElementById("root")
 if (el) {
   const root = createRoot(el)
+  store.dispatch(appActions.setCloudHosted(true))
   root.render(
     <Provider store={store}>
       <ErrorBoundary fallback={<CrashError />}>

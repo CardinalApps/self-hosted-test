@@ -18,7 +18,7 @@ describe('useMediaServerConnection', () => {
 
     const { result } = renderHook(() => useMediaServerConnection())
 
-    expect(result.current).toEqual({ origin: 'http://192.168.2.50:24900', relayed: false })
+    expect(result.current).toEqual({ origin: 'http://192.168.2.50:24900', relayed: false, kind: 'direct' })
   })
 
   /* The regression this test exists for: a walk that starts on the LAN can fall back to the relay
@@ -30,7 +30,7 @@ describe('useMediaServerConnection', () => {
 
     act(() => setMediaServerHost('https://api.cardinalapps.host/relay/abc', 'relay'))
 
-    expect(result.current).toEqual({ origin: 'https://api.cardinalapps.host/relay/abc', relayed: true })
+    expect(result.current).toEqual({ origin: 'https://api.cardinalapps.host/relay/abc', relayed: true, kind: 'relay' })
   })
 
   it('hears the connection drop', () => {
@@ -40,6 +40,6 @@ describe('useMediaServerConnection', () => {
 
     act(() => setMediaServerHost(null))
 
-    expect(result.current).toEqual({ origin: null, relayed: false })
+    expect(result.current).toEqual({ origin: null, relayed: false, kind: null })
   })
 })

@@ -42,4 +42,10 @@ describe('indicatorState', () => {
       expect(i18n[`ra-status.${state}`]?.en).toBeTruthy()
     }
   })
+
+  // The badge is also used to name which path a cloud app is on, which is finer than direct or relay
+  it('has copy for the two kinds of direct path', () => {
+    expect(i18n['ra-status.lan']?.en).toBeTruthy()
+    expect(i18n['ra-status.wan']?.en).toBeTruthy()
+  })
 })
