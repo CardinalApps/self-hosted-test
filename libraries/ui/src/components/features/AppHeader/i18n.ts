@@ -1,6 +1,6 @@
 import { StringList } from "../../../types/i18n"
 
-const i18n: StringList = {
+const i18n = {
   "cloud-status-icon.media-server.title": {
     "en": "Media Server",
   },
@@ -88,6 +88,6 @@ const i18n: StringList = {
   "cinema-title": {
     "en": "Cinema",
   },
-}
+} satisfies StringList
 
 export default i18n

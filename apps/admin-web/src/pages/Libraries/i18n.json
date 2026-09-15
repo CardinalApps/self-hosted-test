@@ -84,7 +84,7 @@
     "en": "Delete library"
   },
   "libraries.edit.confirm-delete.message": {
-    "en": "Are you sure you want to delete the library \"{{library}}\"?"
+    "en": "Are you sure you want to delete the library \"{library}\"?"
   },
   "libraries.table.user-count.none": {
     "en": "Not shared with anyone."

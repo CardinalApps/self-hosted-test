@@ -1,10 +1,8 @@
-import { useSelector } from 'react-redux'
-
 import { useAppSelector } from '../../../../../hooks/useAppSelector'
 import useMediaServerConnection from '../../../../../hooks/useMediaServerConnection'
+import { useStrings } from '../../../../../hooks/useStrings'
 import { appSelectors } from '../../../../../store/slices/app'
 import { remoteAccessSelectors } from '../../../../../store/slices/remoteAccess'
-import { settingsSelectors } from '../../../../../store/slices/settings'
 import { StatusBadge } from '../../../RemoteAccessStatusIndicator/RemoteAccessStatusIndicator'
 
 import { connectionHost, connectionPath } from './path'
@@ -28,7 +26,7 @@ export const useConnectionPath = () => {
 
 // The path as a status line: the badge and the host
 const ConnectionPath = () => {
-  const { lang } = useSelector(settingsSelectors.current)
+  const t = useStrings(i18n)
   const { path, host } = useConnectionPath()
 
   if (!path) {
@@ -36,7 +34,7 @@ const ConnectionPath = () => {
   }
 
   return (
-    <p className="connection-path" title={i18n[`connection-path.${path}`][lang]}>
+    <p className="connection-path" title={t(`connection-path.${path}`)}>
       <StatusBadge state={path} />
       <span className="host">{host}</span>
     </p>
