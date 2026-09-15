@@ -38,3 +38,6 @@ servers/media/public/photos
 .claude/plans/*/LEDGER.md
 .claude/plans/*/MORNING.md
 .claude/plans/MORNING.md
+
+# wrangler local state
+.wrangler/
