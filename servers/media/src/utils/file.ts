@@ -26,15 +26,21 @@ export type EmbeddedMetadataType =
  */
 export const makeMediaFilePathRelative = (filePath: string): string => {
   const mediaDirs = getMediaDirs()
-  let relativePath: string
+  let matchedDir = ''
 
+  /*
+    The longest matching media directory wins, so a TV_DIR nested inside
+    MOVIES_DIR (or the other way round) always resolves to the same one.
+  */
   Object.values(mediaDirs).forEach((mediaDir) => {
-    if (filePath.startsWith(mediaDir)) {
-      relativePath = filePath.replace(mediaDir, '')
+    if (mediaDir && filePath.startsWith(mediaDir) && mediaDir.length > matchedDir.length) {
+      matchedDir = mediaDir
     }
   })
 
-  if (!relativePath) throw new Error('The file path does not contain an active media directory')
+  if (!matchedDir) throw new Error('The file path does not contain an active media directory')
+
+  let relativePath = filePath.slice(matchedDir.length)
 
   // Ensure leading slash
   if (!relativePath.startsWith(path.sep)) {

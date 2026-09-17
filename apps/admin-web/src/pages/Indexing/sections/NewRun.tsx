@@ -152,24 +152,24 @@ function Indexer() {
             />
           </span>
         </div>
-        <div className={'indexingRow'} title="Coming soon">
+        <div className={'indexingRow'}>
           <strong>{i18n['options.index-movies'][lang]}</strong>
           <span className="run-control">
             <ToggleSwitch
               name="index_movies"
               value={indexMovies}
-              disabled={true}
+              disabled={indexingServiceState === 'indexing' || indexingServiceState === 'paused'}
               onChange={(val) => dispatch(indexingActions.setRunOptions({ indexMovies: val }))}
             />
           </span>
         </div>
-        <div className={'indexingRow'} title="Coming soon">
+        <div className={'indexingRow'}>
           <strong>{i18n['options.index-tv'][lang]}</strong>
           <span className="run-control">
             <ToggleSwitch
               name="index_tv"
               value={indexTV}
-              disabled={true}
+              disabled={indexingServiceState === 'indexing' || indexingServiceState === 'paused'}
               onChange={(val) => dispatch(indexingActions.setRunOptions({ indexTV: val }))}
             />
           </span>

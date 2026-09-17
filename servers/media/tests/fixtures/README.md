@@ -8,8 +8,17 @@ to ingest.
 
 ```
 music/   — existing MP3 fixtures (artist/release/track tree)
-movies/  — two single-file movies (Sample Movie (2020), Another Movie (2019))
-tv/      — one show, one season, one episode (Sample Show / Season 01 / S01E01)
+movies/  — every movie folder rule, good and bad: movie folders, a loose file,
+           editions, parts, versions across grouping folders, brace id tags, a
+           bracketed year, a name with no year, an extras folder with a feature
+           beside it and one without, plus poster/backdrop/folder/fanart art and
+           .en.srt / .en.forced.srt sidecars
+tv/      — every TV folder rule: season folders, Specials, a multi-episode file,
+           episodes with no season folder, a season folder the file disagrees
+           with, show extras and season extras, a file with no episode marker, a
+           file at the library root, and show/season/episode artwork
+video/   — probe fixtures for the shared video core: one container per code
+           path, plus the subtitle files the SRT/ASS converters read
 photos/  — three photos: two bare files in mixed formats (jpg + png) and one
            jpg carrying Exif device, date and GPS tags
 empty/   — empty directory (kept by .gitkeep) for "library with no media" tests
@@ -30,6 +39,29 @@ look like real media to the indexer probe.
   library via `seedLibrary({ paths: [fixturePath('music')] })` etc.
 - `apps/admin-web/e2e/tests/indexing/*` — exercises the indexing pipeline
   against `music/` for the quick-scan path; `empty/` for the no-media path.
+
+## Regenerating the cinema fixtures
+
+`movies/` and `tv/` are generated, never hand-edited:
+
+```sh
+node servers/media/tests/fixtures/generate-cinema-fixtures.mjs
+```
+
+Every entry maps to a ✅ or ❌ case in the movies and TV folder rules, so adding
+a rule means adding a line to the script's `MOVIES` or `TV` list. The integration
+specs in `tests/integration/cinema/` assert on the exact counts these produce.
+
+The same script builds a browsable sample library with real, watchable files:
+
+```sh
+node servers/media/tests/fixtures/generate-cinema-fixtures.mjs --out ~/cardinal-sample --playable
+```
+
+`--out <dir>` writes `<dir>/movies` and `<dir>/tv` instead of the fixtures
+directory, and `--playable` swaps the one-second 128x96 clips for ten seconds of
+640x360 moving picture with a tone (a few MB in total). Point `MOVIES_DIR` and
+`TV_DIR` at those two folders to walk the Cinema app in a browser.
 
 ## Regenerating
 
@@ -71,3 +103,66 @@ require('sharp')({ create: { width: 64, height: 48, channels: 3, background: { r
 The photo integration specs assert on those exact tag values (Paris, 2024-03-10,
 "Cardinal"/"Test Camera"), so regenerating it with different values will fail
 `tests/integration/photos/photo-indexing.spec.ts`.
+
+## video/
+
+Probe and streaming fixtures for `servers/media/src/modules/video`. Each one
+exists for a specific branch of the header readers, so replacing one with a
+different shape will fail the reader specs.
+
+| File | Size | Why it exists |
+|---|---|---|
+| `tagged.mkv` | 13.5 KB | Matroska with a Title, file-level `IMDB`/`GENRE` tags, an `eng` audio track named "English Stereo", a forced `eng` SRT track and an attached `cover.jpg` |
+| `tagged.webm` | 13.1 KB | The same EBML walk with DocType `webm`, VP9 + Opus |
+| `itunes.mp4` | 14.1 KB | MP4 with the iTunes atoms `©nam ©day ©gen desc tvsh tvsn tves stik` and a `covr` picture, moov first |
+| `video-only.mp4` | 3.9 KB | No audio track, so only the MP4 track reader can produce a duration |
+| `chapters.mp4` | 14.3 KB | Two chapters, written by ffmpeg both as a Nero `chpl` box and as a `tref/chap` text track, so one file covers both chapter readers |
+| `chapters.ffmetadata` | 127 B | The chapter list `-map_chapters` reads; kept so the fixture is reproducible |
+| `trailing-moov.mp4` | 13.6 KB | No `+faststart`, so `moov` sits behind `mdat` |
+| `rotated.mov` | 13.6 KB | QuickTime major brand `qt  ` with a 90 degree clockwise display matrix |
+| `cover.jpg` | 241 B | The source of the MKV attachment; the spec compares the two byte for byte |
+| `sample.srt` | 106 B | SubRip input for the WebVTT converter |
+| `sample.ass` | 349 B | ASS input, including an override tag and a `\N` line break |
+
+### Regenerating the cinema fixtures
+
+`movies/` and `tv/` are generated, never hand-edited:
+
+```sh
+node servers/media/tests/fixtures/generate-cinema-fixtures.mjs
+```
+
+Every entry maps to a ✅ or ❌ case in the movies and TV folder rules, so adding
+a rule means adding a line to the script's `MOVIES` or `TV` list. The integration
+specs in `tests/integration/cinema/` assert on the exact counts these produce.
+
+The same script builds a browsable sample library with real, watchable files:
+
+```sh
+node servers/media/tests/fixtures/generate-cinema-fixtures.mjs --out ~/cardinal-sample --playable
+```
+
+`--out <dir>` writes `<dir>/movies` and `<dir>/tv` instead of the fixtures
+directory, and `--playable` swaps the one-second 128x96 clips for ten seconds of
+640x360 moving picture with a tone (a few MB in total). Point `MOVIES_DIR` and
+`TV_DIR` at those two folders to walk the Cinema app in a browser.
+
+## Regenerating
+
+```sh
+node servers/media/tests/fixtures/generate-video-fixtures.mjs
+```
+
+The script writes every file above with the bundled `ffmpeg-static` binary
+(`FFMPEG_BIN` overrides the path) and fails if any of them exceeds 100 KB.
+
+Two things about it are not obvious:
+
+- ffmpeg only accepts `-display_rotation` as an *input* option and counts
+  counter-clockwise, so `rotated.mov` is a stream copy of `trailing-moov.mp4`
+  with `-display_rotation -90`. `-metadata:s:v rotate=90` writes no matrix at
+  all in ffmpeg 7.
+- The MKV needs more than a title before ffmpeg emits a `Tags` element, which
+  is why `IMDB` and `GENRE` are there.
+- `chapters.mp4` carries a `title` for the same reason: ffmpeg writes `chpl`
+  only inside a `udta` box, and it writes no `udta` when there is no metadata.

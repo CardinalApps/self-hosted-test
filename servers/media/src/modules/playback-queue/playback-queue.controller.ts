@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Get,
   Query,
   NotFoundException,
@@ -13,6 +14,12 @@ import {
 import {
   ApiTags,
 } from '@nestjs/swagger'
+import {
+  getMediaServerRole,
+  hasCapability,
+  MediaServerCapability,
+  MediaServerRoleNames,
+} from '@cardinalapps/access-control/dist/cjs'
 
 import { PlaybackQueue } from './playback-queue.entity'
 import { QueueService } from './playback-queue.service'
@@ -43,18 +50,39 @@ export class PlaybackQueueController {
     private readonly eventService: EventService,
   ) {}
 
+  /*
+    Queues are shared between the media apps, and the capabilities guard requires every
+    capability it is given, so "a Music user or a Cinema user" cannot be expressed as a
+    route-level list. It is checked here instead, the way the reset and settings endpoints
+    already do it, and declared to the docs as a manual any-of.
+  */
+  private assertMediaAppUser(user: User): void {
+    const granted = (user?.roles || []).flatMap((assignment) => getMediaServerRole(assignment.role as MediaServerRoleNames)?.capabilities || [])
+    const mediaApps: MediaServerCapability[] = ['MusicApp.Login', 'CinemaApp.Login']
+
+    if (!mediaApps.some((capability) => hasCapability<MediaServerCapability>(capability, granted))) {
+      throw new ForbiddenException()
+    }
+  }
+
   /**
    * Get a queue.
    */
   @Get(':id')
   @StandardEndpoint({
     summary: 'Get a queue.',
-    capabilities: ['MusicTracks.Read'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async getPlaybackQueue(
     @Param() { id }: GetPlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueue> {
+    this.assertMediaAppUser(user)
+
     const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {
@@ -70,12 +98,18 @@ export class PlaybackQueueController {
   @Get('/')
   @StandardEndpoint({
     summary: 'Query queues.',
-    capabilities: ['MusicTracks.Read'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async queryPlaybackQueues(
     @Query() query: QueryPlaybackQueuesDto,
     @CurrentUser() user: User,
   ): Promise<[PlaybackQueue[], number]> {
+    this.assertMediaAppUser(user)
+
     return await this.playbackQueueService.query(user, query)
   }
 
@@ -84,14 +118,20 @@ export class PlaybackQueueController {
    */
   @Get('/:id/items')
   @StandardEndpoint({
-    summary: 'Query queue items.',
-    capabilities: ['MusicTracks.Read'],
+    summary: 'Query the items of a queue.',
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async queryPlaybackQueueItems(
     @Param() { id }: GetPlaybackQueueDto,
     @Query() query: QueryPlaybackQueueItemsDto,
     @CurrentUser() user: User,
   ): Promise<[PlaybackQueueItem[], number]> {
+    this.assertMediaAppUser(user)
+
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
     }
@@ -105,13 +145,19 @@ export class PlaybackQueueController {
   @Patch('/:id/items/:queueItemId')
   @StandardEndpoint({
     summary: 'Move a queue item behind another one.',
-    capabilities: ['MusicTracks.Play'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async movePlaybackQueueItem(
     @Param() { id, queueItemId }: MovePlaybackQueueItemParamsDto,
     @Body() { afterQueueItemId }: MovePlaybackQueueItemDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueueItem[]> {
+    this.assertMediaAppUser(user)
+
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
     }
@@ -125,12 +171,18 @@ export class PlaybackQueueController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new queue.',
-    capabilities: ['MusicTracks.Play'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async createPlaybackQueue(
     @CurrentUser() user: User,
     @Body() createPlaybackQueueDto: CreatePlaybackQueueDto,
   ): Promise<PlaybackQueue> {
+    this.assertMediaAppUser(user)
+
     const queue = await this.playbackQueueService.create(createPlaybackQueueDto, user)
     return queue
   }
@@ -141,12 +193,18 @@ export class PlaybackQueueController {
   @Delete(':id')
   @StandardEndpoint({
     summary: 'Delete a queue.',
-    capabilities: ['MusicTracks.Play'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async deletePlaybackQueue(
     @Param() { id }: DeletePlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<boolean> {
+    this.assertMediaAppUser(user)
+
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
     }
@@ -161,13 +219,19 @@ export class PlaybackQueueController {
   @Post('/:id/extend')
   @StandardEndpoint({
     summary: 'Add items to a queue.',
-    capabilities: ['MusicTracks.Play'],
+    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot log into any app that uses playback queues'],
+    },
   })
   async extend(
     @Param() { id }: GetPlaybackQueueDto,
     @CurrentUser() user: User,
     @Body() { items, insert }: ExtendPlaybackQueueDto,
   ): Promise<PlaybackQueueItem[]> {
+    this.assertMediaAppUser(user)
+
     const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {

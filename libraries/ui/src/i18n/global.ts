@@ -20,6 +20,9 @@ const i18n = {
   "job.cloud_restore.name": {
     "en": "Secure Backups restore",
   },
+  "job.cinema_artwork_thumbnails.name": {
+    "en": "Cinema artwork thumbnails",
+  },
   "job.status.in_queue": {
     "en": "In queue",
   },

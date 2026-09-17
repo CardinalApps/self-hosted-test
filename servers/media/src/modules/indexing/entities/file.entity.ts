@@ -13,6 +13,7 @@ import { BaseEntity } from '../../../entities/base.entity'
 import { User } from '../../user/user.entity'
 import { MusicTrack } from '../../music-track/music-track.entity'
 import { Photo } from '../../photo/photo.entity'
+import { Video } from '../../video/video.entity'
 
 import { Run } from './run.entity'
 import { JobTask } from '../../job/job-task.entity'
@@ -39,6 +40,10 @@ export class File extends BaseEntity {
   @OneToOne(() => Photo, (photo) => photo.file, { onDelete: 'CASCADE' })
   @JoinColumn()
   photo?: Photo
+
+  // Inverse side only: Video owns the join column (see Video.file)
+  @OneToOne(() => Video, (video) => video.file)
+  video?: Video
 
   @Column({ unique: true })
   fileId: string

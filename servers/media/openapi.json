@@ -3477,7 +3477,10 @@
             "in": "query",
             "schema": {
               "enum": [
-                "music_track"
+                "music_track",
+                "movie",
+                "tv_show",
+                "tv_episode"
               ],
               "type": "string"
             }
@@ -4689,6 +4692,1412 @@
         ]
       }
     },
+    "/api/v1/cinema/movies": {
+      "get": {
+        "operationId": "MovieController_getMovies",
+        "summary": "🛡️ Query movies.",
+        "description": "Sortable by title, year or the date the movie was indexed. `q` searches the title, `genre` takes a cinema genre id, `watched` filters on whether this user finished the movie, and `libraries` restricts the results to the files under those libraries.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "genres",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "artwork",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "genre",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "watched",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "favorites",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "libraries",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "orderBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "title",
+              "enum": [
+                "title",
+                "year",
+                "createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/movie/{id}": {
+      "get": {
+        "operationId": "MovieController_getMovie",
+        "summary": "🛡️ Get a single movie.",
+        "description": "The movie with its versions (each one the parts of one edition or resolution, with the video, its embedded tracks and its chapters), the sidecar subtitle files read from disk at request time, the extras, the genres, the artwork rows and this user's resume position.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/movie/{id}/artwork": {
+      "get": {
+        "operationId": "CinemaArtworkController_getMovieArtwork",
+        "summary": "🛡️ Get a movie's artwork image.",
+        "description": "Returns one rendered size of one kind of a movie's artwork, as an image.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop",
+                "still",
+                "banner",
+                "logo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "small_nocrop",
+              "enum": [
+                "small_nocrop",
+                "medium_nocrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The artwork image."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          },
+          "404": {
+            "description": "Possible reasons: No artwork of this kind and size exists for this movie."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/tv/{ownerType}/{id}/artwork": {
+      "get": {
+        "operationId": "CinemaArtworkController_getTvArtwork",
+        "summary": "🛡️ Get a show, season or episode artwork image.",
+        "description": "Returns one rendered size of one kind of a show's, season's or episode's artwork, as an image.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVShows.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "ownerType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "show",
+                "season",
+                "episode"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop",
+                "still",
+                "banner",
+                "logo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "small_nocrop",
+              "enum": [
+                "small_nocrop",
+                "medium_nocrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The artwork image."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          },
+          "404": {
+            "description": "Possible reasons: No artwork of this kind and size exists for this item."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/genres": {
+      "get": {
+        "operationId": "CinemaController_getGenres",
+        "summary": "🛡️ Query cinema genres.",
+        "description": "Genres shared by movies and shows, each with the number of movies and shows that carry it.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaGenres.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "orderBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "sortName",
+              "enum": [
+                "name",
+                "sortName",
+                "createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/counts": {
+      "get": {
+        "operationId": "CinemaController_getCounts",
+        "summary": "🛡️ Get the size of the cinema library.",
+        "description": "The number of movies, shows, episodes and unsorted video files in the library.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/unsorted": {
+      "get": {
+        "operationId": "CinemaController_getUnsorted",
+        "summary": "🛡️ Query unsorted video files.",
+        "description": "Video files that were indexed but could not be matched to a movie or an episode. They still play, through the movie stream endpoint.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/videos": {
+      "get": {
+        "operationId": "CinemaController_getVideos",
+        "summary": "🛡️ Get videos by their ids.",
+        "description": "Hydrates playback queue items: each video with its embedded tracks, chapters, sidecar subtitles and the movie or episode it belongs to. The response keeps the order of the requested ids.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaApp.Login</code></h3>",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/subtitles/{videoId}": {
+      "get": {
+        "operationId": "CinemaController_getSubtitle",
+        "summary": "🛡️ Get a subtitle file as WebVTT.",
+        "description": "Serves a subtitle file that sits next to the video. The name must be a plain sibling of the video file with a convertible extension (srt, vtt, ass, ssa); anything else is a 404.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaApp.Login</code></h3>",
+        "parameters": [
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/movie/stream/{videoId}": {
+      "get": {
+        "operationId": "CinemaController_streamMovie",
+        "summary": "🛡️ Stream a movie.",
+        "description": "Direct play with Range support. Unsorted video files stream here too.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Play</code></h3>",
+        "parameters": [
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/episode/stream/{videoId}": {
+      "get": {
+        "operationId": "CinemaController_streamEpisode",
+        "summary": "🛡️ Stream a TV episode.",
+        "description": "Direct play with Range support.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVEpisodes.Play</code></h3>",
+        "parameters": [
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/shows": {
+      "get": {
+        "operationId": "TvController_getShows",
+        "summary": "🛡️ Query TV shows.",
+        "description": "Sortable by title, year, the date the show was indexed or the date of its newest episode. `q` searches the title, `genre` takes a cinema genre id, and `libraries` restricts the results to the shows whose episode files live under those libraries.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVShows.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "genres",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "artwork",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "genre",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "favorites",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "libraries",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "orderBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "title",
+              "enum": [
+                "title",
+                "year",
+                "createdAt",
+                "newestEpisodeAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/show/{id}": {
+      "get": {
+        "operationId": "TvController_getShow",
+        "summary": "🛡️ Get a single TV show.",
+        "description": "The show with its genres, artwork rows, extras, and its seasons carrying each season's episode count and how many of them this user has finished. Specials sort last.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVShows.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/show/{id}/episodes": {
+      "get": {
+        "operationId": "TvController_getShowEpisodes",
+        "summary": "🛡️ Query the episodes of a TV show.",
+        "description": "Pass `season` to limit the results to one season number (0 is the specials season). Each episode carries its playable videos and this user's progress through it.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVEpisodes.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "number",
+              "enum": [
+                "number",
+                "createdAt",
+                "airDate"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/episodes": {
+      "get": {
+        "operationId": "TvController_getEpisodes",
+        "summary": "🛡️ Query TV episodes.",
+        "description": "Episodes of every show, newest first by default, which is what the recently added shelf is built from. Pass `show` to scope it to one show.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVEpisodes.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "orderBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "airDate"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "libraries",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/episode/{id}": {
+      "get": {
+        "operationId": "TvController_getEpisode",
+        "summary": "🛡️ Get a single TV episode.",
+        "description": "The episode with its show and season, its versions (each one the parts of one file set, with the video, its embedded tracks and its chapters), the sidecar subtitle files read from disk at request time, the artwork rows and this user's resume position.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVEpisodes.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/history/continue-watching": {
+      "get": {
+        "operationId": "CinemaHistoryController_getContinueWatching",
+        "summary": "🛡️ Get the continue watching shelf.",
+        "description": "Worked out from the history at request time, not stored in advance: one entry per movie or episode the user watched at least a minute of and has not finished, most recently watched first.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaHistory.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/history/next-up": {
+      "get": {
+        "operationId": "CinemaHistoryController_getNextUp",
+        "summary": "🛡️ Get the next up shelf.",
+        "description": "For every show with at least one finished episode, the first unfinished episode after the furthest one finished. Specials are never offered. Shows are ordered by the most recent completion.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaHistory.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/history": {
+      "get": {
+        "operationId": "CinemaHistoryController_queryHistory",
+        "summary": "🛡️ Query watch history for the currently logged in user.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>CinemaHistory.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "updatedAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "CinemaHistoryController_upsertHistoryEntry",
+        "summary": "🛡️ Save watch progress.",
+        "description": "Upserts the viewing that belongs to the given queue item. The queue item must belong to the caller and reference the given video. Progress is the position over the video's duration, and a viewing counts as watched from 90% onwards, after which it stays watched.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaHistory.Create</code></h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertCinemaHistoryEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CinemaHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The queue item does not reference that video."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The queue item belongs to another user."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CinemaHistoryController_deleteHistoryEntries",
+        "summary": "🛡️ Delete watch history entries.",
+        "description": "Pass the playback entry ids to delete, or `all` to clear the caller's history. Deleting an entry takes away the resume position it carried.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaHistory.Delete</code></h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCinemaHistoryEntriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; Neither ids nor all was given."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/thumbnails": {
       "delete": {
         "operationId": "ThumbnailController_deleteThumbnailFileCache",
@@ -4818,7 +6227,7 @@
             "name": "type",
             "required": true,
             "in": "query",
-            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore",
+            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore, cinema_artwork_thumbnails",
             "schema": {
               "type": "array",
               "items": {
@@ -4979,7 +6388,8 @@
                 "heic_to_jpeg",
                 "generate_track_waveform",
                 "upload_file",
-                "restore_file"
+                "restore_file",
+                "create_cinema_artwork_thumbnail"
               ],
               "type": "string"
             }
@@ -6034,7 +7444,7 @@
       "get": {
         "operationId": "PlaybackQueueController_getPlaybackQueue",
         "summary": "🛡️ Get a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6060,7 +7470,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6078,7 +7488,7 @@
       "delete": {
         "operationId": "PlaybackQueueController_deletePlaybackQueue",
         "summary": "🛡️ Delete a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [],
         "responses": {
           "200": {
@@ -6095,7 +7505,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6115,7 +7525,7 @@
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueues",
         "summary": "🛡️ Query queues.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "type",
@@ -6180,7 +7590,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6198,7 +7608,7 @@
       "post": {
         "operationId": "PlaybackQueueController_createPlaybackQueue",
         "summary": "🛡️ Create a new queue.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6225,7 +7635,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6244,8 +7654,8 @@
     "/api/v1/playback-queues/{id}/items": {
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueueItems",
-        "summary": "🛡️ Query queue items.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
+        "summary": "🛡️ Query the items of a queue.",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6339,7 +7749,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6359,7 +7769,7 @@
       "patch": {
         "operationId": "PlaybackQueueController_movePlaybackQueueItem",
         "summary": "🛡️ Move a queue item behind another one.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6406,7 +7816,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -6426,7 +7836,7 @@
       "post": {
         "operationId": "PlaybackQueueController_extend",
         "summary": "🛡️ Add items to a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6465,7 +7875,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
           }
         },
         "tags": [
@@ -8312,9 +9722,795 @@
           "deletedAt"
         ]
       },
+      "VideoStream": {
+        "type": "object",
+        "properties": {
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          },
+          "streamIndex": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "object"
+          },
+          "codec": {
+            "type": "string"
+          },
+          "codecString": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isForced": {
+            "type": "boolean"
+          },
+          "isHearingImpaired": {
+            "type": "boolean"
+          },
+          "channels": {
+            "type": "number"
+          },
+          "channelLayout": {
+            "type": "string"
+          },
+          "sampleRate": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "bitrate": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video",
+          "streamIndex",
+          "kind",
+          "codec",
+          "isDefault",
+          "isForced",
+          "isHearingImpaired",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "VideoChapter": {
+        "type": "object",
+        "properties": {
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          },
+          "chapterIndex": {
+            "type": "number"
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "endMs": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video",
+          "chapterIndex",
+          "startMs",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "VideoMetadata": {
+        "type": "object",
+        "properties": {
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          },
+          "metadataType": {
+            "type": "object"
+          },
+          "metadataFormat": {
+            "type": "object"
+          },
+          "metaKey": {
+            "type": "string"
+          },
+          "metaValue": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video",
+          "metadataFormat",
+          "metaKey",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "TvEpisode": {
+        "type": "object",
+        "properties": {
+          "tvEpisodeId": {
+            "type": "string"
+          },
+          "season": {
+            "$ref": "#/components/schemas/TvSeason"
+          },
+          "videos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CinemaVideo"
+            }
+          },
+          "number": {
+            "type": "number"
+          },
+          "endNumber": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortTitle": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "airDate": {
+            "type": "string"
+          },
+          "runtimeSeconds": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tvEpisodeId",
+          "season",
+          "number",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "TvSeason": {
+        "type": "object",
+        "properties": {
+          "tvSeasonId": {
+            "type": "string"
+          },
+          "show": {
+            "$ref": "#/components/schemas/TvShow"
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvEpisode"
+            }
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "episodeCount": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tvSeasonId",
+          "show",
+          "number",
+          "episodeCount",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "TvShow": {
+        "type": "object",
+        "properties": {
+          "tvShowId": {
+            "type": "string"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CinemaGenre"
+            }
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvSeason"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortTitle": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number"
+          },
+          "identityKey": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "contentRating": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "imdbId": {
+            "type": "string"
+          },
+          "tmdbId": {
+            "type": "string"
+          },
+          "tvdbId": {
+            "type": "string"
+          },
+          "seasonCount": {
+            "type": "number"
+          },
+          "episodeCount": {
+            "type": "number"
+          },
+          "totalRuntimeSeconds": {
+            "type": "number"
+          },
+          "newestEpisodeAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tvShowId",
+          "title",
+          "identityKey",
+          "seasonCount",
+          "episodeCount",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "CinemaGenre": {
+        "type": "object",
+        "properties": {
+          "cinemaGenreId": {
+            "type": "string"
+          },
+          "movies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movie"
+            }
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvShow"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cinemaGenreId",
+          "name",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "Movie": {
+        "type": "object",
+        "properties": {
+          "movieId": {
+            "type": "string"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CinemaGenre"
+            }
+          },
+          "videos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CinemaVideo"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortTitle": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number"
+          },
+          "identityKey": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "contentRating": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": "string"
+          },
+          "runtimeSeconds": {
+            "type": "number"
+          },
+          "primaryVersionLabel": {
+            "type": "string"
+          },
+          "studio": {
+            "type": "string"
+          },
+          "imdbId": {
+            "type": "string"
+          },
+          "tmdbId": {
+            "type": "string"
+          },
+          "tvdbId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "movieId",
+          "title",
+          "identityKey",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "CinemaVideo": {
+        "type": "object",
+        "properties": {
+          "cinemaVideoId": {
+            "type": "string"
+          },
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          },
+          "movie": {
+            "$ref": "#/components/schemas/Movie"
+          },
+          "episode": {
+            "$ref": "#/components/schemas/TvEpisode"
+          },
+          "season": {
+            "$ref": "#/components/schemas/TvSeason"
+          },
+          "show": {
+            "$ref": "#/components/schemas/TvShow"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "extra",
+              "unsorted"
+            ]
+          },
+          "edition": {
+            "type": "string"
+          },
+          "partNumber": {
+            "type": "number"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "extraType": {
+            "type": "string",
+            "enum": [
+              "trailer",
+              "teaser",
+              "deleted_scene",
+              "behind_the_scenes",
+              "featurette",
+              "interview",
+              "scene",
+              "short",
+              "bloopers",
+              "other"
+            ]
+          },
+          "extraTitle": {
+            "type": "string"
+          },
+          "itemFolder": {
+            "type": "string"
+          },
+          "seasonFolder": {
+            "type": "string"
+          },
+          "showFolder": {
+            "type": "string"
+          },
+          "sortKey": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cinemaVideoId",
+          "video",
+          "role",
+          "sortKey",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "Video": {
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string"
+          },
+          "file": {
+            "$ref": "#/components/schemas/File"
+          },
+          "streams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoStream"
+            }
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoChapter"
+            }
+          },
+          "metadata": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoMetadata"
+            }
+          },
+          "cinemaVideo": {
+            "$ref": "#/components/schemas/CinemaVideo"
+          },
+          "container": {
+            "type": "object"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "frameRate": {
+            "type": "number"
+          },
+          "videoCodec": {
+            "type": "string"
+          },
+          "videoCodecString": {
+            "type": "string"
+          },
+          "bitDepth": {
+            "type": "number"
+          },
+          "hdrFormat": {
+            "type": "string"
+          },
+          "audioCodec": {
+            "type": "string"
+          },
+          "audioChannels": {
+            "type": "number"
+          },
+          "bitrate": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hasEmbeddedArtwork": {
+            "type": "boolean"
+          },
+          "probeProvider": {
+            "type": "object"
+          },
+          "probeVersion": {
+            "type": "number"
+          },
+          "probedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "videoId",
+          "file",
+          "container",
+          "rotation",
+          "hasEmbeddedArtwork",
+          "probeProvider",
+          "probeVersion",
+          "probedAt",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "CinemaHistory": {
+        "type": "object",
+        "properties": {
+          "playbackEntryId": {
+            "type": "string"
+          },
+          "queueItem": {
+            "$ref": "#/components/schemas/PlaybackQueueItem"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "video": {
+            "$ref": "#/components/schemas/Video"
+          },
+          "movie": {
+            "$ref": "#/components/schemas/Movie"
+          },
+          "episode": {
+            "$ref": "#/components/schemas/TvEpisode"
+          },
+          "positionSeconds": {
+            "type": "number"
+          },
+          "progress": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "playbackEntryId",
+          "user",
+          "video",
+          "positionSeconds",
+          "progress",
+          "completed",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
       "PlaybackQueueItem": {
         "type": "object",
         "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "music_track",
+              "video"
+            ]
+          },
           "queueItemId": {
             "type": "string"
           },
@@ -8324,8 +10520,8 @@
           "history": {
             "$ref": "#/components/schemas/MusicHistory"
           },
-          "mediaType": {
-            "type": "string"
+          "cinemaHistory": {
+            "$ref": "#/components/schemas/CinemaHistory"
           },
           "mediaId": {
             "type": "string"
@@ -8350,9 +10546,9 @@
           }
         },
         "required": [
+          "mediaType",
           "queueItemId",
           "queue",
-          "mediaType",
           "mediaId",
           "position",
           "id",
@@ -8974,7 +11170,8 @@
               "photo_thumbnails",
               "generate_waveforms",
               "cloud_backup",
-              "cloud_restore"
+              "cloud_restore",
+              "cinema_artwork_thumbnails"
             ],
             "type": "string"
           },
@@ -9068,7 +11265,8 @@
               "heic_to_jpeg",
               "generate_track_waveform",
               "upload_file",
-              "restore_file"
+              "restore_file",
+              "create_cinema_artwork_thumbnail"
             ]
           },
           "target": {
@@ -9142,6 +11340,9 @@
           },
           "photo": {
             "$ref": "#/components/schemas/Photo"
+          },
+          "video": {
+            "$ref": "#/components/schemas/Video"
           },
           "fileId": {
             "type": "string"
@@ -9348,7 +11549,10 @@
           "mediaType": {
             "type": "string",
             "enum": [
-              "music_track"
+              "music_track",
+              "movie",
+              "tv_show",
+              "tv_episode"
             ]
           },
           "mediaId": {
@@ -9369,14 +11573,20 @@
       "Rating": {
         "type": "object",
         "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "music_track",
+              "movie",
+              "tv_show",
+              "tv_episode"
+            ]
+          },
           "ratingId": {
             "type": "string"
           },
           "rating": {
             "type": "number"
-          },
-          "mediaType": {
-            "type": "string"
           },
           "mediaId": {
             "type": "string"
@@ -9401,9 +11611,9 @@
           }
         },
         "required": [
+          "mediaType",
           "ratingId",
           "rating",
-          "mediaType",
           "mediaId",
           "user",
           "id",
@@ -9539,6 +11749,41 @@
           "photo"
         ]
       },
+      "UpsertCinemaHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "queueItemId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "queueItemId",
+          "videoId",
+          "seconds"
+        ]
+      },
+      "DeleteCinemaHistoryEntriesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "CreateJobDto": {
         "type": "object",
         "properties": {
@@ -9550,7 +11795,8 @@
               "photo_thumbnails",
               "generate_waveforms",
               "cloud_backup",
-              "cloud_restore"
+              "cloud_restore",
+              "cinema_artwork_thumbnails"
             ]
           },
           "parameters": {

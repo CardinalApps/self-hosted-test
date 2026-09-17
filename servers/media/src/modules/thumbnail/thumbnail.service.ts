@@ -15,8 +15,25 @@ import {
 } from './types'
 
 import { touchAppDir, getAppDir } from '../../utils/env'
-import { SupportedPhotoFileExtensions, AllSupportedFileExtensions, canonicalExtension, SupportedCinemaFileExtensions, SupportedMusicFileExtensions } from '../../utils/media'
+import { SupportedPhotoFileExtensions, canonicalExtension } from '../../utils/media'
 import { log, LogModule, LogLevel } from '../../utils/logging'
+
+/**
+ * The file types sharp can be handed directly. Music and video files reach this service as
+ * artwork read out of them, never as the source file itself, so their extensions do not belong
+ * here: a container that gets this far fails inside the worker thread instead of at the door.
+ */
+export const ThumbnailSourceExtensions: readonly string[] = Object.freeze([
+  ...Object.values(SupportedPhotoFileExtensions),
+  'webp',
+])
+
+/**
+ * Whether a thumbnail can be rendered from a file of this type.
+ */
+export function isThumbnailSourceExtension(extension: string): boolean {
+  return ThumbnailSourceExtensions.includes((extension ?? '').toLowerCase().replace(/^\./, ''))
+}
 
 @Injectable()
 export class ThumbnailService {
@@ -63,7 +80,7 @@ export class ThumbnailService {
         files: {},
       }
 
-      if (!AllSupportedFileExtensions.includes(sourceFileExtensionLowercase as SupportedPhotoFileExtensions | SupportedCinemaFileExtensions | SupportedMusicFileExtensions)) {
+      if (!isThumbnailSourceExtension(sourceFileExtensionLowercase)) {
         Logger.error(`Unsupported file type ${sourceFileExtension}, ${options?.absoluteFilePath ? options.absoluteFilePath : options?.fileName}`, 'Thumbnails')
         createdThumbnails.status = 'error'
         return allThumbnailsResolve(createdThumbnails)

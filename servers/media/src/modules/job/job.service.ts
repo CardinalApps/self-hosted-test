@@ -165,6 +165,11 @@ export class JobService {
       autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.PHOTO_THUMBNAILS } }))
     }
 
+    // For new movies or TV
+    if (payload?.movies?.indexed || payload?.tv?.indexed) {
+      autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.CINEMA_ARTWORK_THUMBNAILS } }))
+    }
+
     if (autoCreatedJobs.length) {
       log(LogModule.JOBS, LogLevel.INFO, `Automatically starting jobs: ${autoCreatedJobs.map((job) => job.type).join(', ')}`)
     } else {

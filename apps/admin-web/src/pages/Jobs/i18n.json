@@ -41,6 +41,9 @@
   "job.cloud_restore.name": {
     "en": "Secure Backups restore"
   },
+  "job.cinema_artwork_thumbnails.name": {
+    "en": "Cinema artwork thumbnails"
+  },
   "start-new-job": {
     "en": "Start a new job"
   },
@@ -112,6 +115,12 @@
   },
   "job.cloud_restore.desc": {
     "en": "<p>Downloads files from a backup snapshot and puts them back into your libraries. Files that are already on this server are skipped.</p>"
+  },
+  "job.cinema_artwork_thumbnails.title": {
+    "en": "Cinema artwork thumbnails"
+  },
+  "job.cinema_artwork_thumbnails.desc": {
+    "en": "<p>Finds the posters, backdrops and episode stills for your movies and TV, and creates thumbnails of them in various sizes.</p>"
   },
   "active-job": {
     "en": "Active job"

@@ -44,4 +44,7 @@ export enum RunLogEvent {
   RUN_NO_CHANGE = 'run_no_change',
   SCAN_RECOVERED = 'scan_recovered',
   SCAN_INCOMPLETE = 'scan_incomplete',
+  FILE_UNSORTED = 'file_unsorted',
+  CINEMA_NAME_SUSPECT = 'cinema_name_suspect',
+  CINEMA_NAME_MISMATCH = 'cinema_name_mismatch',
 }

@@ -96,6 +96,27 @@ export class DatabaseService {
          ON photo_album_entry (photo_album_id) WHERE deleted_at IS NULL`,
       `CREATE INDEX IF NOT EXISTS idx_photo_album_entry_active_photo_id
          ON photo_album_entry (photo_id) WHERE deleted_at IS NULL`,
+      /*
+        Cinema uniqueness lives here rather than in a @Unique decorator, because
+        a plain unique constraint counts soft-deleted rows and a de-indexed
+        movie, show, season or episode could then never come back.
+      */
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_movie_active_identity_key
+         ON movie (identity_key) WHERE deleted_at IS NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_show_active_identity_key
+         ON tv_show (identity_key) WHERE deleted_at IS NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_season_active_show_number
+         ON tv_season (show_id, "number") WHERE deleted_at IS NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_episode_active_season_number
+         ON tv_episode (season_id, "number") WHERE deleted_at IS NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_movie_active_sort_title
+         ON movie (sort_title) WHERE deleted_at IS NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_movie_active_created_at
+         ON movie (created_at) WHERE deleted_at IS NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_tv_show_active_sort_title
+         ON tv_show (sort_title) WHERE deleted_at IS NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_video_active_file_id
+         ON video (file_id) WHERE deleted_at IS NULL`,
     ]
 
     for (const sql of indexes) {
@@ -115,6 +136,10 @@ export class DatabaseService {
          ON music_track_artists_music_artist (music_artist_id)`,
       `CREATE INDEX IF NOT EXISTS idx_music_artist_releases_music_release_id
          ON music_artist_releases_music_release (music_release_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_movie_genres_cinema_genre_id
+         ON movie_genres_cinema_genre (cinema_genre_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_tv_show_genres_cinema_genre_id
+         ON tv_show_genres_cinema_genre (cinema_genre_id)`,
     ]
 
     for (const sql of indexes) {

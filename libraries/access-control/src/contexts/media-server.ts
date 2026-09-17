@@ -35,7 +35,9 @@ export const MediaServerAspects = [
   'CinemaCollections',
   'CinemaPlaylists',
   'Movies',
+  'TVShows',
   'TVEpisodes',
+  'CinemaGenres',
 ] as const
 
 export type MediaServerAspect = typeof MediaServerAspects[number]
@@ -128,15 +130,23 @@ export const MediaServerCapabilities = [
 
   'TVChannels.Read',
 
+  'CinemaHistory.Create',
   'CinemaHistory.Read',
+  'CinemaHistory.Delete',
 
   'CinemaCollections.Read',
 
   'CinemaPlaylists.Read',
 
   'Movies.Read',
+  'Movies.Play',
+
+  'TVShows.Read',
 
   'TVEpisodes.Read',
+  'TVEpisodes.Play',
+
+  'CinemaGenres.Read',
 ] as const
 
 /**
@@ -190,7 +200,6 @@ const ALL_PHOTOS_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> 
   'Photos.*',
   'PhotoFaces.*',
   'PhotoAlbums.*',
-  'PhotoAlbums.*',
 ]
 const ALL_CINEMA_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> = [
   'CinemaApp.*',
@@ -199,7 +208,9 @@ const ALL_CINEMA_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> 
   'CinemaCollections.*',
   'CinemaPlaylists.*',
   'Movies.*',
+  'TVShows.*',
   'TVEpisodes.*',
+  'CinemaGenres.*',
 ]
 
 /**

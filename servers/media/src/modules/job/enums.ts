@@ -5,6 +5,7 @@ export enum JobType {
   GENERATE_WAVEFORMS = 'generate_waveforms',
   CLOUD_BACKUP = 'cloud_backup',
   CLOUD_RESTORE = 'cloud_restore',
+  CINEMA_ARTWORK_THUMBNAILS = 'cinema_artwork_thumbnails',
 }
 
 /*
@@ -19,6 +20,7 @@ export const RUNNABLE_JOB_TYPES: readonly JobType[] = [
   JobType.GENERATE_WAVEFORMS,
   JobType.CLOUD_BACKUP,
   JobType.CLOUD_RESTORE,
+  JobType.CINEMA_ARTWORK_THUMBNAILS,
 ] as const
 
 export enum JobStatus {
@@ -39,6 +41,7 @@ export enum JobTaskType {
   GENERATE_TRACK_WAVEFORM = 'generate_track_waveform',
   UPLOAD_FILE = 'upload_file',
   RESTORE_FILE = 'restore_file',
+  CREATE_CINEMA_ARTWORK_THUMBNAIL = 'create_cinema_artwork_thumbnail',
 }
 
 export enum JobTaskStatus {

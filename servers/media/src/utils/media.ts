@@ -50,12 +50,23 @@ export const musicFileMimeType = (file: { extension: string, mimeType?: string |
 }
 
 /**
- * Supported cinema file types.
+ * Supported video file types. Everything here can be probed in pure JS and
+ * direct-played by at least one browser; the legacy containers (avi, wmv, ts,
+ * m2ts, flv, mpg) arrive with the FFmpeg phase.
  */
-export enum SupportedCinemaFileExtensions {
+export enum SupportedVideoFileExtensions {
   MKV = 'mkv',
   MP4 = 'mp4',
+  M4V = 'm4v',
+  MOV = 'mov',
+  WEBM = 'webm',
 }
+
+/**
+ * @deprecated - Renamed to SupportedVideoFileExtensions. Kept for one release.
+ */
+export const SupportedCinemaFileExtensions = SupportedVideoFileExtensions
+export type SupportedCinemaFileExtensions = SupportedVideoFileExtensions
 
 /**
  * Every supported file type.
@@ -63,7 +74,7 @@ export enum SupportedCinemaFileExtensions {
 export const AllSupportedFileExtensions = Object.freeze([
   ...Object.values(SupportedPhotoFileExtensions),
   ...Object.values(SupportedMusicFileExtensions),
-  ...Object.values(SupportedCinemaFileExtensions),
+  ...Object.values(SupportedVideoFileExtensions),
 ])
 
 /**
@@ -113,7 +124,7 @@ export const fileExtensionToAppType = (extension: string): MediaAppType | null =
     return MediaAppType.PHOTOS
   } else if (Object.values(SupportedMusicFileExtensions).some((ext) => extension === ext)) {
     return MediaAppType.MUSIC
-  } else if (Object.values(SupportedCinemaFileExtensions).some((ext) => extension === ext)) {
+  } else if (Object.values(SupportedVideoFileExtensions).some((ext) => extension === ext)) {
     return MediaAppType.CINEMA
   }
 

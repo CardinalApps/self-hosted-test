@@ -4,6 +4,8 @@ import * as path from 'path'
 import { DynamicQueueType, QueueSeedMediaType, QueueType } from './modules/playback-queue/dtos/CreatePlaybackQueue.dto'
 import { StateChangeAction } from './modules/indexing/enums'
 import { InvitationType } from './modules/invitation/invitation.entity'
+import { RatingMediaType } from './modules/rating/rating.entity'
+import { PlaybackQueueItemMediaType } from './modules/playback-queue/playback-queue-item.entity'
 
 /*
   The @nestjs/swagger CLI plugin only reads files matching its DTO filename suffix, and it
@@ -57,6 +59,33 @@ describe('openapi.json enum fidelity', () => {
     })
   })
 
+  describe('PlaybackQueueItem', () => {
+    it('emits mediaType as a string enum rather than the object a string union degrades to', () => {
+      expect(schemas.PlaybackQueueItem.properties.mediaType).toMatchObject({
+        type: 'string',
+        enum: ['music_track', 'video'],
+      })
+    })
+  })
+
+  describe('Rating', () => {
+    it('emits mediaType as a string enum rather than the object a string union degrades to', () => {
+      expect(schemas.Rating.properties.mediaType).toMatchObject({
+        type: 'string',
+        enum: ['music_track', 'movie', 'tv_show', 'tv_episode'],
+      })
+    })
+  })
+
+  describe('SetRatingDto', () => {
+    it('emits mediaType as a string enum carrying every media type ratings cover', () => {
+      expect(schemas.SetRatingDto.properties.mediaType).toMatchObject({
+        type: 'string',
+        enum: ['music_track', 'movie', 'tv_show', 'tv_episode'],
+      })
+    })
+  })
+
   describe('StateChangeActionDto', () => {
     it('emits action as a string enum', () => {
       expect(schemas.StateChangeActionDto.properties.action).toMatchObject({
@@ -83,6 +112,14 @@ describe('openapi.json enum fidelity', () => {
         'fresh_release',
       ])
       expect(Object.values(QueueSeedMediaType)).toEqual(['music_release', 'music_artist'])
+    })
+
+    it('pins the rating media types', () => {
+      expect(Object.values(RatingMediaType)).toEqual(['music_track', 'movie', 'tv_show', 'tv_episode'])
+    })
+
+    it('pins the queue item media types', () => {
+      expect(Object.values(PlaybackQueueItemMediaType)).toEqual(['music_track', 'video'])
     })
 
     it('pins the indexing and invitation values', () => {

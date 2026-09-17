@@ -164,3 +164,56 @@ describe('Invitation management is reserved for the server owner', () => {
     expect(hasCapability('Invitations.Read', MediaServerRoles.administrator.capabilities)).toEqual(true)
   })
 })
+
+describe('Cinema capabilities', () => {
+  const CINEMA_CAPABILITIES = [
+    'CinemaApp.Login',
+    'Movies.Read',
+    'Movies.Play',
+    'TVShows.Read',
+    'TVEpisodes.Read',
+    'TVEpisodes.Play',
+    'CinemaGenres.Read',
+    'CinemaHistory.Create',
+    'CinemaHistory.Read',
+    'CinemaHistory.Delete',
+  ]
+
+  test('Registered in the master lists', () => {
+    for (const aspect of ['Movies', 'TVShows', 'TVEpisodes', 'CinemaGenres', 'CinemaHistory']) {
+      expect(MediaServerAspects).toContain(aspect)
+    }
+
+    for (const capability of CINEMA_CAPABILITIES) {
+      expect(MediaServerCapabilities).toContain(capability)
+    }
+  })
+
+  test.each(['media_apps_user', 'cinema_user'])('Granted in full to the %s role', (role) => {
+    for (const capability of CINEMA_CAPABILITIES) {
+      expect(hasCapability(capability, MediaServerRoles[role].capabilities)).toEqual(true)
+    }
+  })
+
+  // Watching is the whole point of a role that only holds the login capability, so it must not reach it
+  test('Withheld from the newcomer role apart from logging in', () => {
+    expect(hasCapability('CinemaApp.Login', MediaServerRoles.newcomer.capabilities)).toEqual(true)
+
+    for (const capability of CINEMA_CAPABILITIES.filter((cap) => cap !== 'CinemaApp.Login')) {
+      expect(hasCapability(capability, MediaServerRoles.newcomer.capabilities)).toEqual(false)
+    }
+  })
+
+  test.each(['music_user', 'photos_user'])('Withheld from the %s role', (role) => {
+    for (const capability of CINEMA_CAPABILITIES) {
+      expect(hasCapability(capability, MediaServerRoles[role].capabilities)).toEqual(false)
+    }
+  })
+
+  // The guard ANDs its list, so playing needs an aspect of its own per stream endpoint
+  test('Playing is a separate capability from reading', () => {
+    expect(hasCapability('Movies.Play', ['Movies.Read'])).toEqual(false)
+    expect(hasCapability('TVEpisodes.Play', ['TVEpisodes.Read'])).toEqual(false)
+    expect(hasCapabilities(['Movies.Read', 'Movies.Play'], ['Movies.*'])).toEqual(true)
+  })
+})

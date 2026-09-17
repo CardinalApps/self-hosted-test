@@ -20,13 +20,14 @@ function FileCounts() {
   const totalPhotoFilesIndexed = useAppSelector(indexingSelectors.totalPhotoFilesIndexed)
   const totalMovieFilesIndexed = useAppSelector(indexingSelectors.totalMovieFilesIndexed)
   const totalTVFilesIndexed = useAppSelector(indexingSelectors.totalTVFilesIndexed)
+  const serverState = useAppSelector(indexingSelectors.serverState)
 
-  /**
-   * On page load, fetch the total file counts.
-   */
+  // On page load, and again whenever a run finishes, fetch the total file counts
   useEffect(() => {
-    dispatch(fetchTotalFileCounts())
-  }, [])
+    if (serverState === null || serverState === 'idle' || serverState === 'completed') {
+      dispatch(fetchTotalFileCounts())
+    }
+  }, [serverState])
 
   return (
     <CardGrid.Card

@@ -21,12 +21,13 @@ import {
 } from './events'
 
 import { RunStates, RunType, IndexingStates, FileOnDiskIndexingOperation, RunLogEvent } from './enums'
-import { InMemoryRun, InMemoryRunMediaCounts, FileToIndexInQueue, NewRunOptions, InMemoryRunPublic, RunWithCounts } from './types'
+import { CinemaIndexResult, InMemoryRun, InMemoryRunMediaCounts, FileToIndexInQueue, NewRunOptions, InMemoryRunPublic, RunWithCounts } from './types'
 
 import { ScannerService, ScanResults } from './scanner.service'
 import { fileBytesChanged } from './file-hasher.service'
 import { PhotoIndexingService } from './media/indexing.photos.service'
 import { MusicIndexingService } from './media/music/indexing.music.service'
+import { CinemaIndexingService } from './media/cinema/indexing.cinema.service'
 
 import { MusicArtist } from '../music-artist/music-artist.entity'
 import { MusicArtistMetadata } from '../music-artist/music-artist-metadata.entity'
@@ -37,6 +38,18 @@ import { MusicGenre } from '../music-genres/music-genre.entity'
 import { MusicTrack } from '../music-track/music-track.entity'
 import { MusicTrackMetadata } from '../music-track/music-track-metadata.entity'
 import { MusicHistory } from '../music-history/music-history.entity'
+
+import { Video } from '../video/video.entity'
+import { VideoStream } from '../video/video-stream.entity'
+import { VideoChapter } from '../video/video-chapter.entity'
+import { VideoMetadata } from '../video/video-metadata.entity'
+import { Movie } from '../movie/movie.entity'
+import { TvShow } from '../tv/tv-show.entity'
+import { TvSeason } from '../tv/tv-season.entity'
+import { TvEpisode } from '../tv/tv-episode.entity'
+import { CinemaVideo } from '../cinema/cinema-video.entity'
+import { CinemaGenre } from '../cinema/cinema-genre.entity'
+import { CinemaArtwork } from '../cinema/cinema-artwork.entity'
 
 import { UserService } from '../user/user.service'
 
@@ -49,6 +62,15 @@ import { log, LogModule, LogLevel } from '../../utils/logging'
 
 // How long a caller waits for a queued pause before it stops expecting one
 const PAUSE_TIMEOUT = ms('30 seconds')
+
+/**
+ * The modified time of a stat result, or null when the file system did not give
+ * one. Read from mtimeMs rather than `mtime instanceof Date`, which is false
+ * whenever fs and the caller come from different realms.
+ */
+const mtimeOf = (stats: fs.Stats): Date | null => {
+  return Number.isFinite(stats?.mtimeMs) ? new Date(stats.mtimeMs) : null
+}
 
 @Injectable()
 export class IndexingService {
@@ -71,6 +93,7 @@ export class IndexingService {
     private readonly scannerService: ScannerService,
     private readonly photoIndexingService: PhotoIndexingService,
     private readonly musicIndexingService: MusicIndexingService,
+    private readonly cinemaIndexingService: CinemaIndexingService,
     private readonly userService: UserService,
   ) {
     this.eventService.subscribePrivate(this, IndexingEvents.START, this.start.bind(this))
@@ -590,7 +613,25 @@ export class IndexingService {
    * lead to poor query plans until the autovacuum daemon catches up.
    */
   private async analyzeIndexedTables(): Promise<void> {
-    const tables = ['file', 'music_track', 'music_release', 'music_artist', 'music_track_metadata', 'music_release_metadata']
+    const tables = [
+      'file',
+      'music_track',
+      'music_release',
+      'music_artist',
+      'music_track_metadata',
+      'music_release_metadata',
+      'video',
+      'video_stream',
+      'video_chapter',
+      'video_metadata',
+      'movie',
+      'tv_show',
+      'tv_season',
+      'tv_episode',
+      'cinema_video',
+      'cinema_genre',
+      'cinema_artwork',
+    ]
     for (const table of tables) {
       await this.dataSource.query(`ANALYZE ${table}`)
     }
@@ -633,15 +674,15 @@ export class IndexingService {
 
     // When the scan is complete
     const onScanComplete = (scanResults: ScanResults) => {
-      //const musicFound = scanResults.foundMusic.length
+      const musicFound = scanResults.foundMusic.length
       const photosFound = scanResults.foundPhotos.length
-      //const moviesFound = scanResults.foundMovies.length
-      //const tvFound = scanResults.foundTV.length
+      const moviesFound = scanResults.foundMovies.length
+      const tvFound = scanResults.foundTV.length
       const completedPayload = this.getCurrentRunPublic()
 
       this.eventService.emitPublic(IndexingEvents.SCAN_COMPLETED, completedPayload)
 
-      log(LogModule.INDEXING, LogLevel.DEBUG, `Scan complete - found ${photosFound} photos`)
+      log(LogModule.INDEXING, LogLevel.DEBUG, `Scan complete - found ${musicFound} music, ${photosFound} photos, ${moviesFound} movies, ${tvFound} TV`)
 
       this.scannerAbortController = null
       this.clearFilesFoundInterval()
@@ -667,40 +708,44 @@ export class IndexingService {
    * instead of only in the application log.
    */
   private async recordScanVerification(scanResults: ScanResults): Promise<void> {
-    const verification = scanResults.musicVerification
-
-    if (!verification || !this.runEntity) {
+    if (!scanResults?.verification || !this.runEntity) {
       return
     }
 
-    try {
-      if (verification.recoveredFiles.length) {
-        await this.runLogRepository.save({
-          run: this.runEntity,
-          event: RunLogEvent.SCAN_RECOVERED,
-          mediaType: MediaType.MUSIC,
-          details: {
-            recovered: verification.recoveredFiles.length,
-            passes: verification.passes,
-          },
-        })
+    for (const [mediaType, verification] of Object.entries(scanResults.verification)) {
+      if (!verification) {
+        continue
       }
 
-      if (!verification.converged) {
-        await this.runLogRepository.save({
-          run: this.runEntity,
-          event: RunLogEvent.SCAN_INCOMPLETE,
-          mediaType: MediaType.MUSIC,
-          details: {
-            passes: verification.passes,
-            // Capped so a wide failure cannot balloon the row
-            unreadableDirs: verification.unreadableDirs.slice(0, 50),
-            unreadableDirCount: verification.unreadableDirs.length,
-          },
-        })
+      try {
+        if (verification.recoveredFiles.length) {
+          await this.runLogRepository.save({
+            run: this.runEntity,
+            event: RunLogEvent.SCAN_RECOVERED,
+            mediaType,
+            details: {
+              recovered: verification.recoveredFiles.length,
+              passes: verification.passes,
+            },
+          })
+        }
+
+        if (!verification.converged) {
+          await this.runLogRepository.save({
+            run: this.runEntity,
+            event: RunLogEvent.SCAN_INCOMPLETE,
+            mediaType,
+            details: {
+              passes: verification.passes,
+              // Capped so a wide failure cannot balloon the row
+              unreadableDirs: verification.unreadableDirs.slice(0, 50),
+              unreadableDirCount: verification.unreadableDirs.length,
+            },
+          })
+        }
+      } catch (error) {
+        Logger.error(`Could not record scan verification in the run log. ${error?.message}`, 'Indexing')
       }
-    } catch (error) {
-      Logger.error(`Could not record scan verification in the run log. ${error?.message}`, 'Indexing')
     }
   }
 
@@ -719,10 +764,14 @@ export class IndexingService {
    * 3. It's a file that we have seen before but it hasn't changed since we last
    *    saw it, so we can skip it.
    */
-  private async compareFileOnDiskAgainstIndex(absolutePath: string): Promise<FileOnDiskIndexingOperation> {
+  private async compareFileOnDiskAgainstIndex(absolutePath: string, mediaType: MediaType): Promise<FileOnDiskIndexingOperation> {
     const relativePath = makeMediaFilePathRelative(absolutePath)
+    /*
+      The same relative path can exist under /movies and /tv, so the media type
+      is part of the lookup or one library's file updates the other's row.
+    */
     const indexedReference = await this.fileRepository.findOne({
-      where: { relativePath },
+      where: { relativePath, mediaType },
     })
 
     if (!indexedReference) {
@@ -774,7 +823,7 @@ export class IndexingService {
       const mediaType = fileToIndex.mediaType
 
       //const fileName = filePath.split(path.sep).pop()
-      const requiredAction = await this.compareFileOnDiskAgainstIndex(filePath)
+      const requiredAction = await this.compareFileOnDiskAgainstIndex(filePath, mediaType)
 
       switch (requiredAction) {
         case FileOnDiskIndexingOperation.ADD:
@@ -836,7 +885,7 @@ export class IndexingService {
     }
 
     const size = stats.size || 0
-    const mtime = stats.mtime instanceof Date && isFinite(stats.mtime.getTime()) ? stats.mtime : null
+    const mtime = mtimeOf(stats)
 
     let app
 
@@ -853,6 +902,7 @@ export class IndexingService {
     await queryRunner.startTransaction()
 
     let file
+    let cinemaResult: CinemaIndexResult | null = null
 
     try {
       file = await queryRunner.manager.save(File, {
@@ -884,10 +934,18 @@ export class IndexingService {
           log(LogModule.INDEXING, LogLevel.DEBUG, `Indexed file: ${relativePath}`)
           break
 
-        // The file is a movie or a TV episode
+        // The file is a movie
         case MediaType.MOVIES:
+          cinemaResult = await this.cinemaIndexingService.indexMovieFile(file, queryRunner)
+          log(LogModule.INDEXING, LogLevel.DEBUG, `Indexed file: ${relativePath}`)
+          if (this.currentRun) this.currentRun[mediaType].added++
+          break
+
+        // The file is a TV episode
         case MediaType.TV:
-          log(LogModule.INDEXING, LogLevel.DEBUG, `Cannot index this cinema file yet ${relativePath}`)
+          cinemaResult = await this.cinemaIndexingService.indexTvFile(file, queryRunner)
+          log(LogModule.INDEXING, LogLevel.DEBUG, `Indexed file: ${relativePath}`)
+          if (this.currentRun) this.currentRun[mediaType].added++
           break
 
         default:
@@ -904,6 +962,8 @@ export class IndexingService {
         filePath: relativePath,
         mediaType,
       })
+
+      await this.recordCinemaNotes(cinemaResult, relativePath, mediaType)
 
       this.eventService.emitPrivate(IndexingEvents.FILE_INDEXED, {
         mediaType,
@@ -939,6 +999,26 @@ export class IndexingService {
   }
 
   /**
+   * Writes the run-log rows the cinema grammar asked for. They are written
+   * after the file's transaction commits, so a note can never roll a file back.
+   */
+  private async recordCinemaNotes(result: CinemaIndexResult | null, relativePath: string, mediaType: MediaType): Promise<void> {
+    if (!result?.notes?.length) {
+      return
+    }
+
+    for (const note of result.notes) {
+      await this.runLogRepository.save({
+        run: this.runEntity,
+        event: note.event,
+        filePath: relativePath,
+        mediaType,
+        details: { reason: note.reason },
+      })
+    }
+  }
+
+  /**
    * Handles skipping a file.
    */
   private async skipFile(absolutePath: string, mediaType: MediaType): Promise<void> {
@@ -970,7 +1050,7 @@ export class IndexingService {
 
     if (stats) {
       size = stats.size || 0
-      mtime = stats.mtime instanceof Date && isFinite(stats.mtime.getTime()) ? stats.mtime : null
+      mtime = mtimeOf(stats)
     } else {
       // The row keeps its existing size and mtime; undefined columns are not written
       Logger.error(`Error reading file stats for ${absolutePath} after retries`, 'Indexing')
@@ -980,10 +1060,12 @@ export class IndexingService {
     await queryRunner.connect()
     await queryRunner.startTransaction()
 
+    let cinemaResult: CinemaIndexResult | null = null
+
     try {
       const file = await queryRunner.manager.findOne(File, {
-        where: { relativePath },
-        relations: { musicTrack: true, photo: true },
+        where: { relativePath, mediaType },
+        relations: { musicTrack: true, photo: true, video: true },
       })
 
       await queryRunner.manager.save(File, {
@@ -1007,8 +1089,13 @@ export class IndexingService {
           break
 
         case MediaType.MOVIES:
+          cinemaResult = await this.cinemaIndexingService.updateMovieFile(file, queryRunner)
+          log(LogModule.INDEXING, LogLevel.DEBUG, `Updated file: ${relativePath}`)
+          break
+
         case MediaType.TV:
-          log(LogModule.INDEXING, LogLevel.DEBUG, `Cannot update this cinema file yet: ${relativePath}`)
+          cinemaResult = await this.cinemaIndexingService.updateTvFile(file, queryRunner)
+          log(LogModule.INDEXING, LogLevel.DEBUG, `Updated file: ${relativePath}`)
           break
 
         default:
@@ -1024,7 +1111,10 @@ export class IndexingService {
         event: RunLogEvent.FILE_UPDATED,
         filePath: relativePath,
         mediaType,
+        ...(cinemaResult?.diff && { diff: cinemaResult.diff }),
       })
+
+      await this.recordCinemaNotes(cinemaResult, relativePath, mediaType)
 
       this.eventService.emitPrivate(IndexingEvents.FILE_UPDATED, {
         mediaType,
@@ -1063,12 +1153,42 @@ export class IndexingService {
       if (this.dataSource.options.type === 'postgres') {
         // Truncate all tables in one statement so PostgreSQL can resolve
         // FK constraints between them without erroring
-        const tables = [RunLog, MusicHistory, MusicTrackMetadata, MusicArtistMetadata, MusicReleaseMetadata, MusicReleaseThumbnail, MusicTrack, File, MusicRelease, MusicArtist, MusicGenre, Run]
+        const tables = [
+          RunLog,
+          MusicHistory,
+          MusicTrackMetadata,
+          MusicArtistMetadata,
+          MusicReleaseMetadata,
+          MusicReleaseThumbnail,
+          MusicTrack,
+          CinemaArtwork,
+          CinemaVideo,
+          VideoMetadata,
+          VideoChapter,
+          VideoStream,
+          Video,
+          TvEpisode,
+          TvSeason,
+          TvShow,
+          Movie,
+          CinemaGenre,
+          File,
+          MusicRelease,
+          MusicArtist,
+          MusicGenre,
+          Run,
+        ]
           .map((e) => `"${this.dataSource.getMetadata(e).tableName}"`)
           .join(', ')
         await queryRunner.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`)
       } else {
-        // SQLite: clear() uses DELETE internally; order matters for FK checks
+        /*
+          SQLite: clear() uses DELETE internally, so order matters for FK checks
+          and the many-to-many junction tables have to go first by hand.
+        */
+        for (const junction of this.junctionTableNames()) {
+          await queryRunner.query(`DELETE FROM "${junction}"`)
+        }
         await queryRunner.manager.clear(RunLog)
         await queryRunner.manager.clear(MusicHistory)
         await queryRunner.manager.clear(MusicTrackMetadata)
@@ -1076,6 +1196,17 @@ export class IndexingService {
         await queryRunner.manager.clear(MusicReleaseMetadata)
         await queryRunner.manager.clear(MusicReleaseThumbnail)
         await queryRunner.manager.clear(MusicTrack)
+        await queryRunner.manager.clear(CinemaArtwork)
+        await queryRunner.manager.clear(CinemaVideo)
+        await queryRunner.manager.clear(VideoMetadata)
+        await queryRunner.manager.clear(VideoChapter)
+        await queryRunner.manager.clear(VideoStream)
+        await queryRunner.manager.clear(Video)
+        await queryRunner.manager.clear(TvEpisode)
+        await queryRunner.manager.clear(TvSeason)
+        await queryRunner.manager.clear(TvShow)
+        await queryRunner.manager.clear(Movie)
+        await queryRunner.manager.clear(CinemaGenre)
         await queryRunner.manager.clear(File)
         await queryRunner.manager.clear(MusicRelease)
         await queryRunner.manager.clear(MusicArtist)
@@ -1095,16 +1226,34 @@ export class IndexingService {
   }
 
   /**
+   * The many-to-many junction tables, which have no entity of their own and so
+   * cannot be cleared through the entity manager.
+   */
+  private junctionTableNames(): string[] {
+    return this.dataSource.entityMetadatas
+      .flatMap((metadata) => metadata.manyToManyRelations)
+      .map((relation) => relation.junctionEntityMetadata?.tableName)
+      .filter((name, index, all) => !!name && all.indexOf(name) === index)
+  }
+
+  /**
    * Deindexes files. This can soft delete files, or hard delete all files and
    * all their entities.
+   *
+   * De-indexing is the only thing that removes anything: indexing runs add and
+   * update, never delete. Empty movies, seasons and shows are pruned here and
+   * nowhere else.
    */
   async deindexFiles(ids, hardDelete = false): Promise<Record<string, boolean>> {
     const criteria = ids.map((id) => ({ fileId: id }))
     const deleted = {}
+    const deindexedFileIds: number[] = []
 
     for (const file of criteria) {
       try {
         let result
+
+        const row = await this.fileRepository.findOne({ where: { fileId: file.fileId }, withDeleted: true })
 
         if (hardDelete) {
           result = await this.fileRepository.delete(file)
@@ -1118,6 +1267,10 @@ export class IndexingService {
           continue
         }
 
+        if (row && !hardDelete) {
+          deindexedFileIds.push(row.id)
+        }
+
         log(LogModule.INDEXING, LogLevel.DEBUG, `Deindexed file ${file}`)
 
         deleted[file.fileId] = true
@@ -1125,6 +1278,17 @@ export class IndexingService {
         deleted[file.fileId] = false
         log(LogModule.INDEXING, LogLevel.DEBUG, `Could not deindex file ${file}`)
       }
+    }
+
+    try {
+      /*
+        The database cascade only fires on a hard delete, so a soft de-index has
+        to take the video rows down itself before anything can be pruned.
+      */
+      await this.cinemaIndexingService.softDeleteVideosForFiles(deindexedFileIds)
+      await this.cinemaIndexingService.pruneEmpty()
+    } catch (error) {
+      Logger.error(`Could not prune empty cinema rows. ${error?.message}`, 'Indexing')
     }
 
     return deleted

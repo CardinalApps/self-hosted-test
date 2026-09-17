@@ -13,6 +13,7 @@ import { PhotoVariationsJobService } from './jobs/photo-variations.service'
 import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
 import { CloudBackupJobService } from './jobs/cloud-backup.service'
 import { CloudRestoreJobService } from './jobs/cloud-restore.service'
+import { CinemaArtworkThumbnailsJobService } from './jobs/cinema-artwork-thumbnails.service'
 
 import { Job } from './job.entity'
 import { JobTask } from './job-task.entity'
@@ -29,6 +30,10 @@ import { WaveformModule } from '../waveform/waveform.module'
 import { LibraryModule } from '../library/library.module'
 import { BackupModule } from '../backup/backup.module'
 import { SettingsModule } from '../settings/settings.module'
+import { VideoModule } from '../video/video.module'
+import { CinemaModule } from '../cinema/cinema.module'
+import { MovieModule } from '../movie/movie.module'
+import { TvModule } from '../tv/tv.module'
 
 @Module({
   imports: [
@@ -44,6 +49,10 @@ import { SettingsModule } from '../settings/settings.module'
     WaveformModule,
     LibraryModule,
     SettingsModule,
+    VideoModule,
+    CinemaModule,
+    MovieModule,
+    TvModule,
     forwardRef(() => BackupModule),
   ],
   exports: [
@@ -57,6 +66,7 @@ import { SettingsModule } from '../settings/settings.module'
     GenerateWaveformsJobService,
     CloudBackupJobService,
     CloudRestoreJobService,
+    CinemaArtworkThumbnailsJobService,
   ],
   providers: [
     JobService,
@@ -68,6 +78,7 @@ import { SettingsModule } from '../settings/settings.module'
     GenerateWaveformsJobService,
     CloudBackupJobService,
     CloudRestoreJobService,
+    CinemaArtworkThumbnailsJobService,
   ],
   controllers: [
     JobController,

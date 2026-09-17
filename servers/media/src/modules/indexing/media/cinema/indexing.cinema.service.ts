@@ -1,0 +1,1073 @@
+import * as fs from 'fs'
+import * as path from 'path'
+import { Injectable, Logger } from '@nestjs/common'
+import { InjectDataSource } from '@nestjs/typeorm'
+import { DataSource, QueryRunner } from 'typeorm'
+
+import { File } from '../../entities/file.entity'
+import { RunLogDiff } from '../../entities/run-log.entity'
+import { RunLogEvent } from '../../enums'
+import { CinemaFileSystemStructureMetadata, CinemaIndexNote, CinemaIndexResult } from '../../types'
+import { IndexingEvents } from '../../events'
+
+import { Video } from '../../../video/video.entity'
+import { VideoStream } from '../../../video/video-stream.entity'
+import { VideoChapter } from '../../../video/video-chapter.entity'
+import { VideoMetadata } from '../../../video/video-metadata.entity'
+import { VideoProbeService } from '../../../video/video-probe.service'
+import { VideoProbeResult } from '../../../video/types'
+
+import { Movie } from '../../../movie/movie.entity'
+import { TvShow } from '../../../tv/tv-show.entity'
+import { TvSeason } from '../../../tv/tv-season.entity'
+import { TvEpisode } from '../../../tv/tv-episode.entity'
+import { CinemaVideo } from '../../../cinema/cinema-video.entity'
+import { CinemaGenre } from '../../../cinema/cinema-genre.entity'
+import { CinemaVideoRole } from '../../../cinema/enums'
+
+import { EventService } from '../../../event/event.service'
+
+import { MediaType } from '../../../../utils/media'
+import { getMediaDirs } from '../../../../utils/env'
+import {
+  getMetadataType,
+  getTrustedValuesFromFileStats,
+  makeMediaFilePathRelative,
+  serializeMetadataValue,
+} from '../../../../utils/file'
+import { sortableString } from '../../../../utils/string'
+import { log, LogLevel, LogModule } from '../../../../utils/logging'
+
+import { deriveVersionLabel, resolveMovie } from './movie-folder-structure'
+import { resolveEpisode } from './tv-folder-structure'
+import { movieIdentityKey, showIdentityKey } from './identity-key'
+import { MovieResolution, EpisodeResolution, CinemaNameNote } from './types'
+import {
+  buildMetadataSnapshot,
+  buildRunLogDiff,
+  diffMetadataSnapshots,
+} from './cinema-metadata-diff'
+import { VIDEO_FILE_EXTENSIONS } from './cinema-file-extensions'
+
+/*
+  Embedded tag keys the enrichment step actually reads. A change to one of these
+  is what makes a re-index redo the catalogue rows; everything else in the
+  container (and every fs-stat row) is stored but never re-runs the pipeline.
+*/
+const ENRICHMENT_KEYS = new Set([
+  'embedded:title',
+  'embedded:©nam',
+  'embedded:desc',
+  'embedded:ldes',
+  'embedded:©day',
+  'embedded:©gen',
+  'embedded:genre',
+  'embedded:iTunEXTC',
+  'embedded:iTunMOVI.studio',
+  'embedded:studio',
+  'embedded:tvsh',
+  'embedded:tvnn',
+  'embedded:movie:TITLE',
+  'embedded:movie:SYNOPSIS',
+  'embedded:movie:DESCRIPTION',
+  'embedded:movie:GENRE',
+  'embedded:movie:DATE_RELEASED',
+  'embedded:movie:LAW_RATING',
+  'embedded:movie:IMDB',
+  'embedded:movie:TMDB',
+  'embedded:movie:TVDB',
+  'embedded:episode:TITLE',
+  'embedded:episode:SYNOPSIS',
+  'embedded:episode:DESCRIPTION',
+  'embedded:collection:TITLE',
+  'embedded:collection:DESCRIPTION',
+  'embedded:collection:SYNOPSIS',
+  'embedded:collection:GENRE',
+])
+
+/*
+  The folder structure rows. These are identity, so any change to them relinks
+  the file to a different movie, show, season or episode.
+*/
+const IDENTITY_KEYS = new Set([
+  'fs-structure:role',
+  'fs-structure:title',
+  'fs-structure:year',
+  'fs-structure:edition',
+  'fs-structure:partNumber',
+  'fs-structure:versionLabel',
+  'fs-structure:extraType',
+  'fs-structure:extraTitle',
+  'fs-structure:showTitle',
+  'fs-structure:showYear',
+  'fs-structure:seasonNumber',
+  'fs-structure:episodeNumber',
+  'fs-structure:episodeEndNumber',
+  'fs-structure:episodeTitle',
+])
+
+const GENRE_SEPARATORS = /[,;/]/
+
+/**
+ * Indexes movie and TV files: one Video row per file with its streams, chapters
+ * and metadata rows, the catalogue rows the folder names identify, and the
+ * CinemaVideo link that says what the file means in the library.
+ *
+ * Everything is written through the caller's QueryRunner, top down, because on
+ * PostgreSQL a repository read cannot see rows the QueryRunner has inserted but
+ * not committed.
+ */
+@Injectable()
+export class CinemaIndexingService {
+  constructor(
+    @InjectDataSource()
+    private dataSource: DataSource,
+    private readonly videoProbeService: VideoProbeService,
+    private readonly eventService: EventService,
+  ) {}
+
+  /**
+   * Indexes a movie file for the first time.
+   */
+  async indexMovieFile(file: File, queryRunner: QueryRunner): Promise<CinemaIndexResult> {
+    return this.upsert(file, MediaType.MOVIES, queryRunner, false)
+  }
+
+  /**
+   * Re-indexes a movie file that was previously indexed.
+   */
+  async updateMovieFile(file: File, queryRunner: QueryRunner): Promise<CinemaIndexResult> {
+    return this.upsert(file, MediaType.MOVIES, queryRunner, true)
+  }
+
+  /**
+   * Indexes a TV file for the first time.
+   */
+  async indexTvFile(file: File, queryRunner: QueryRunner): Promise<CinemaIndexResult> {
+    return this.upsert(file, MediaType.TV, queryRunner, false)
+  }
+
+  /**
+   * Re-indexes a TV file that was previously indexed.
+   */
+  async updateTvFile(file: File, queryRunner: QueryRunner): Promise<CinemaIndexResult> {
+    return this.upsert(file, MediaType.TV, queryRunner, true)
+  }
+
+  // ---------------------------------------------------------------------------
+  // Core pipeline
+  // ---------------------------------------------------------------------------
+
+  /**
+   * The shared index and update path. On update the fresh metadata rows are
+   * diffed against the stored ones and the whole catalogue step is skipped when
+   * neither the folder structure nor an enrichment tag moved.
+   */
+  private async upsert(
+    file: File,
+    mediaType: MediaType,
+    queryRunner: QueryRunner,
+    isUpdate: boolean,
+  ): Promise<CinemaIndexResult> {
+    const libraryRoot = mediaType === MediaType.MOVIES ? getMediaDirs().movies : getMediaDirs().tv
+
+    if (!libraryRoot) {
+      throw new Error(`No ${mediaType} directory is configured`)
+    }
+
+    const probe = await this.probe(file.absolutePath)
+
+    const resolution = mediaType === MediaType.MOVIES
+      ? await resolveMovie(file.absolutePath, libraryRoot, (folder) => this.folderHoldsFeatureVideo(folder, queryRunner))
+      : resolveEpisode(file.absolutePath, libraryRoot)
+
+    const structure = mediaType === MediaType.MOVIES
+      ? this.movieStructure(resolution as MovieResolution, probe)
+      : this.episodeStructure(resolution as EpisodeResolution, probe)
+
+    const existingVideo = isUpdate
+      ? await queryRunner.manager.findOne(Video, { where: { file: { id: file.id } }, withDeleted: true })
+      : null
+
+    const newRows = [
+      ...this.embeddedRows(probe),
+      ...this.fsStatRows(file),
+      ...this.fsStructureRows(structure),
+    ]
+
+    let diff: RunLogDiff | undefined
+
+    if (isUpdate && existingVideo) {
+      const oldRows = await queryRunner.manager.find(VideoMetadata, { where: { video: { id: existingVideo.id } } })
+      const oldSnapshot = buildMetadataSnapshot(oldRows)
+      const newSnapshot = buildMetadataSnapshot(newRows)
+      const changes = diffMetadataSnapshots(oldSnapshot, newSnapshot, {
+        identity: IDENTITY_KEYS,
+        enrichment: ENRICHMENT_KEYS,
+      })
+
+      if (!changes.anyChanged) {
+        return { changed: false, notes: [] }
+      }
+
+      diff = buildRunLogDiff(oldSnapshot, newSnapshot, changes.changedKeys)
+    }
+
+    const video = await this.saveVideo(file, probe, existingVideo, queryRunner)
+
+    await queryRunner.manager.delete(VideoMetadata, { video: { id: video.id } })
+    await queryRunner.manager.save(VideoMetadata, newRows.map((row) => ({ ...row, video })))
+
+    const embedded = newRows.filter((row) => row.metadataFormat === 'embedded')
+
+    const link = mediaType === MediaType.MOVIES
+      ? await this.linkMovie(file, video, resolution as MovieResolution, structure, embedded, queryRunner)
+      : await this.linkEpisode(file, video, resolution as EpisodeResolution, structure, embedded, queryRunner)
+
+    this.eventService.emitPrivate(
+      isUpdate ? IndexingEvents.VIDEO_UPDATED : IndexingEvents.VIDEO_ADDED,
+      video as unknown as Record<string, unknown>,
+    )
+
+    log(LogModule.INDEXING, LogLevel.DEBUG, `Linked ${file.relativePath} as ${link.role}`)
+
+    return {
+      changed: true,
+      notes: this.toRunLogNotes(resolution.notes),
+      ...(diff && { diff }),
+    }
+  }
+
+  /**
+   * Probes the container. A probe failure is the file's error, never the run's.
+   */
+  private async probe(absolutePath: string): Promise<VideoProbeResult> {
+    try {
+      return await this.videoProbeService.probe(absolutePath)
+    } catch (error) {
+      throw new Error(`Could not probe the video container: ${error?.message}`)
+    }
+  }
+
+  /**
+   * Writes the Video row and replaces its stream and chapter rows.
+   */
+  private async saveVideo(
+    file: File,
+    probe: VideoProbeResult,
+    existing: Video | null,
+    queryRunner: QueryRunner,
+  ): Promise<Video> {
+    const primaryVideo = probe.streams.find((stream) => stream.kind === 'video')
+    const defaultAudio = probe.streams.find((stream) => stream.kind === 'audio' && stream.isDefault)
+      ?? probe.streams.find((stream) => stream.kind === 'audio')
+
+    const saved = await queryRunner.manager.save(Video, {
+      ...(existing && { id: existing.id }),
+      file,
+      container: probe.container,
+      durationSeconds: probe.durationSeconds ?? null,
+      width: probe.width ?? primaryVideo?.width ?? null,
+      height: probe.height ?? primaryVideo?.height ?? null,
+      rotation: probe.rotation ?? 0,
+      frameRate: probe.frameRate ?? null,
+      videoCodec: primaryVideo?.codec ?? null,
+      videoCodecString: primaryVideo?.codecString ?? null,
+      audioCodec: defaultAudio?.codec ?? null,
+      audioChannels: defaultAudio?.channels ?? null,
+      bitrate: primaryVideo?.bitrate ?? null,
+      title: probe.tags?.title != null ? String(probe.tags.title) : null,
+      hasEmbeddedArtwork: (probe.embeddedArtwork ?? []).length > 0,
+      probeProvider: probe.provider,
+      probeVersion: probe.providerVersion,
+      probedAt: new Date(),
+    } as Partial<Video>)
+
+    if (existing) {
+      await queryRunner.manager.restore(Video, { id: saved.id })
+      await queryRunner.manager.delete(VideoStream, { video: { id: saved.id } })
+      await queryRunner.manager.delete(VideoChapter, { video: { id: saved.id } })
+    }
+
+    if (probe.streams.length) {
+      await queryRunner.manager.save(VideoStream, probe.streams.map((stream) => ({
+        video: saved,
+        streamIndex: stream.index,
+        kind: stream.kind,
+        codec: stream.codec,
+        codecString: stream.codecString ?? null,
+        language: stream.language ?? null,
+        title: stream.title ?? null,
+        isDefault: !!stream.isDefault,
+        isForced: !!stream.isForced,
+        isHearingImpaired: !!stream.isHearingImpaired,
+        channels: stream.channels ?? null,
+        channelLayout: stream.channelLayout ?? null,
+        sampleRate: stream.sampleRate ?? null,
+        width: stream.width ?? null,
+        height: stream.height ?? null,
+        bitrate: stream.bitrate ?? null,
+      } as Partial<VideoStream>)))
+    }
+
+    if (probe.chapters.length) {
+      await queryRunner.manager.save(VideoChapter, probe.chapters.map((chapter) => ({
+        video: saved,
+        chapterIndex: chapter.index,
+        startMs: chapter.startMs,
+        endMs: chapter.endMs ?? null,
+        title: chapter.title ?? null,
+      } as Partial<VideoChapter>)))
+    }
+
+    return saved
+  }
+
+  // ---------------------------------------------------------------------------
+  // Metadata row builders
+  // ---------------------------------------------------------------------------
+
+  /**
+   * One row per flattened container tag, exactly as music does with the common
+   * and format objects music-metadata returns.
+   */
+  private embeddedRows(probe: VideoProbeResult): Partial<VideoMetadata>[] {
+    return Object.entries(probe.tags ?? {}).map(([metaKey, metaValue]) => ({
+      metadataType: getMetadataType(metaValue),
+      metadataFormat: 'embedded',
+      metaKey,
+      metaValue: serializeMetadataValue(metaValue),
+    } as Partial<VideoMetadata>))
+  }
+
+  /**
+   * The file system values that can be trusted, the same set music stores.
+   */
+  private fsStatRows(file: File): Partial<VideoMetadata>[] {
+    const stats = getTrustedValuesFromFileStats(file.absolutePath)
+
+    if (!stats) {
+      return []
+    }
+
+    return Object.entries(stats).map(([metaKey, metaValue]) => ({
+      metadataType: 'string',
+      metadataFormat: 'fs-stat',
+      metaKey,
+      metaValue: serializeMetadataValue(metaValue),
+    } as Partial<VideoMetadata>))
+  }
+
+  /**
+   * Everything the folder grammar read out of the path.
+   */
+  private fsStructureRows(structure: CinemaFileSystemStructureMetadata): Partial<VideoMetadata>[] {
+    return Object.entries(structure)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([metaKey, metaValue]) => ({
+        metadataType: 'string',
+        metadataFormat: 'fs-structure',
+        metaKey,
+        metaValue: serializeMetadataValue(metaValue),
+      } as Partial<VideoMetadata>))
+  }
+
+  /**
+   * Flattens a movie resolution into the folder structure metadata rows.
+   */
+  private movieStructure(resolution: MovieResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
+    const versionLabel = resolution.versionLabel ?? deriveVersionLabel(probe.height, this.hdrFormat(probe), probe.width)
+
+    return {
+      role: resolution.role,
+      title: resolution.identity.title,
+      year: resolution.identity.year ?? undefined,
+      edition: resolution.edition,
+      partNumber: resolution.partNumber,
+      versionLabel,
+      extraType: resolution.extraType,
+      extraTitle: resolution.extraTitle,
+      imdbId: resolution.identity.ids.imdb,
+      tmdbId: resolution.identity.ids.tmdb,
+      tvdbId: resolution.identity.ids.tvdb,
+      itemFolder: this.toRelativeFolder(resolution.movieFolder),
+    }
+  }
+
+  /**
+   * Flattens an episode resolution into the folder structure metadata rows.
+   */
+  private episodeStructure(resolution: EpisodeResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
+    const versionLabel = resolution.versionLabel ?? deriveVersionLabel(probe.height, this.hdrFormat(probe), probe.width)
+
+    return {
+      role: resolution.role,
+      showTitle: resolution.show?.title,
+      showYear: resolution.show?.year ?? undefined,
+      seasonNumber: resolution.season ?? undefined,
+      episodeNumber: resolution.episode ?? undefined,
+      episodeEndNumber: resolution.endEpisode,
+      episodeTitle: resolution.title,
+      versionLabel,
+      extraType: resolution.extraType,
+      extraTitle: resolution.extraTitle,
+      imdbId: resolution.show?.ids.imdb,
+      tmdbId: resolution.show?.ids.tmdb,
+      tvdbId: resolution.show?.ids.tvdb,
+      itemFolder: this.toRelativeFolder(resolution.itemFolder),
+      seasonFolder: this.toRelativeFolder(resolution.seasonFolder),
+      showFolder: this.toRelativeFolder(resolution.showFolder),
+    }
+  }
+
+  /**
+   * The phase 1 probe never reports HDR, but the seam is here for ffprobe.
+   */
+  private hdrFormat(probe: VideoProbeResult): string | undefined {
+    const value = probe.tags?.hdrFormat ?? probe.tags?.['com.apple.quicktime.hdr']
+    return value ? String(value) : undefined
+  }
+
+  // ---------------------------------------------------------------------------
+  // Catalogue: movies
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Gets or creates the movie the file belongs to and writes the link row.
+   */
+  private async linkMovie(
+    file: File,
+    video: Video,
+    resolution: MovieResolution,
+    structure: CinemaFileSystemStructureMetadata,
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<CinemaVideo> {
+    let movie: Movie | null = null
+
+    if (resolution.role !== CinemaVideoRole.UNSORTED) {
+      movie = await this.getOrCreateMovie(resolution, structure, embedded, queryRunner)
+    }
+
+    const link = await this.saveCinemaVideo(video, {
+      role: resolution.role,
+      edition: resolution.edition ?? null,
+      partNumber: resolution.partNumber ?? null,
+      versionLabel: structure.versionLabel ?? null,
+      extraType: resolution.extraType ?? null,
+      extraTitle: resolution.extraTitle ?? null,
+      itemFolder: structure.itemFolder ?? null,
+      seasonFolder: null,
+      showFolder: null,
+      movie,
+      episode: null,
+      season: null,
+      show: null,
+      sortKey: this.buildSortKey(file, resolution.partNumber, structure.versionLabel, resolution.edition),
+    }, queryRunner)
+
+    if (movie) {
+      await this.refreshMovieAggregates(movie, queryRunner)
+    }
+
+    return link
+  }
+
+  /**
+   * Finds, restores or creates the Movie the folder names, then enriches it
+   * from the container tags without ever overwriting what is already there.
+   */
+  private async getOrCreateMovie(
+    resolution: MovieResolution,
+    structure: CinemaFileSystemStructureMetadata,
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<Movie> {
+    const identityKey = movieIdentityKey(resolution.identity.title, resolution.identity.year)
+    const existing = await queryRunner.manager.findOne(Movie, { where: { identityKey }, withDeleted: true })
+
+    let movie = existing
+
+    if (existing?.deletedAt) {
+      await queryRunner.manager.restore(Movie, { id: existing.id })
+    }
+
+    if (!movie) {
+      const created = await queryRunner.manager.save(Movie, {
+        title: resolution.identity.title,
+        sortTitle: sortableString(resolution.identity.title),
+        year: resolution.identity.year ?? null,
+        identityKey,
+      } as Partial<Movie>)
+      movie = await queryRunner.manager.findOne(Movie, { where: { id: created.id } })
+      this.eventService.emitPublic(IndexingEvents.MOVIE_ADDED, movie as unknown as Record<string, unknown>)
+    }
+
+    const patch: Partial<Movie> = {}
+
+    this.fillWhenEmpty(patch, movie, 'overview', this.firstValue(embedded, ['ldes', 'desc', 'movie:SYNOPSIS', 'movie:DESCRIPTION']))
+    this.fillWhenEmpty(patch, movie, 'tagline', this.firstValue(embedded, ['movie:SUBTITLE']))
+    this.fillWhenEmpty(patch, movie, 'releaseDate', this.firstValue(embedded, ['©day', 'movie:DATE_RELEASED']))
+    this.fillWhenEmpty(patch, movie, 'contentRating', this.firstValue(embedded, ['iTunEXTC', 'movie:LAW_RATING']))
+    this.fillWhenEmpty(patch, movie, 'studio', this.firstValue(embedded, ['iTunMOVI.studio', 'studio']))
+    this.fillWhenEmpty(patch, movie, 'imdbId', structure.imdbId ?? this.firstValue(embedded, ['movie:IMDB']))
+    this.fillWhenEmpty(patch, movie, 'tmdbId', structure.tmdbId ?? this.firstValue(embedded, ['movie:TMDB']))
+    this.fillWhenEmpty(patch, movie, 'tvdbId', structure.tvdbId ?? this.firstValue(embedded, ['movie:TVDB']))
+
+    const genres = await this.getOrCreateGenres(embedded, queryRunner)
+
+    if (Object.keys(patch).length || genres.length) {
+      await queryRunner.manager.save(Movie, {
+        id: movie.id,
+        ...patch,
+        ...(genres.length && { genres }),
+      } as Partial<Movie>)
+      Object.assign(movie, patch)
+      this.eventService.emitPublic(IndexingEvents.MOVIE_UPDATED, movie as unknown as Record<string, unknown>)
+    }
+
+    return movie
+  }
+
+  /**
+   * Recomputes the movie columns that are denormalized at index time: the
+   * primary version's runtime and resolution label.
+   */
+  private async refreshMovieAggregates(movie: Movie, queryRunner: QueryRunner): Promise<void> {
+    const versions = await queryRunner.manager.find(CinemaVideo, {
+      where: { movie: { id: movie.id }, role: CinemaVideoRole.FEATURE },
+      relations: { video: { file: true } },
+      order: { sortKey: 'ASC' },
+    })
+
+    const live = versions.filter((version) => version.video?.file)
+    const primary = live[0]
+
+    await queryRunner.manager.save(Movie, {
+      id: movie.id,
+      runtimeSeconds: primary?.video?.durationSeconds ?? null,
+      primaryVersionLabel: primary?.versionLabel ?? null,
+    } as Partial<Movie>)
+  }
+
+  // ---------------------------------------------------------------------------
+  // Catalogue: TV
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Gets or creates show, season and episode top down, then writes the link row.
+   */
+  private async linkEpisode(
+    file: File,
+    video: Video,
+    resolution: EpisodeResolution,
+    structure: CinemaFileSystemStructureMetadata,
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<CinemaVideo> {
+    let show: TvShow | null = null
+    let season: TvSeason | null = null
+    let episode: TvEpisode | null = null
+
+    if (resolution.show) {
+      show = await this.getOrCreateShow(resolution, embedded, queryRunner)
+    }
+
+    const wantsSeason = show
+      && resolution.role !== CinemaVideoRole.UNSORTED
+      && resolution.season !== null
+      && resolution.season !== undefined
+
+    if (wantsSeason) {
+      season = await this.getOrCreateSeason(show, resolution.season, queryRunner)
+    }
+
+    if (season && resolution.role === CinemaVideoRole.FEATURE && resolution.episode !== null) {
+      episode = await this.getOrCreateEpisode(show, season, resolution, embedded, queryRunner)
+    }
+
+    const link = await this.saveCinemaVideo(video, {
+      role: resolution.role,
+      edition: null,
+      partNumber: null,
+      versionLabel: structure.versionLabel ?? null,
+      extraType: resolution.extraType ?? null,
+      extraTitle: resolution.extraTitle ?? null,
+      itemFolder: structure.itemFolder ?? null,
+      seasonFolder: structure.seasonFolder ?? null,
+      showFolder: structure.showFolder ?? null,
+      movie: null,
+      episode,
+      // Extras hang off the season or the show they sit in; episodes reach both through their season
+      season: episode ? null : season,
+      show: episode ? null : show,
+      sortKey: this.buildSortKey(file, null, structure.versionLabel, null),
+    }, queryRunner)
+
+    if (show) {
+      await this.refreshShowAggregates(show, queryRunner)
+    }
+
+    return link
+  }
+
+  /**
+   * Finds, restores or creates the show the folder names.
+   */
+  private async getOrCreateShow(
+    resolution: EpisodeResolution,
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<TvShow> {
+    const identityKey = showIdentityKey(resolution.show.title, resolution.show.year)
+    const existing = await queryRunner.manager.findOne(TvShow, { where: { identityKey }, withDeleted: true })
+
+    let show = existing
+
+    if (existing?.deletedAt) {
+      await queryRunner.manager.restore(TvShow, { id: existing.id })
+    }
+
+    if (!show) {
+      const created = await queryRunner.manager.save(TvShow, {
+        title: resolution.show.title,
+        sortTitle: sortableString(resolution.show.title),
+        year: resolution.show.year ?? null,
+        identityKey,
+      } as Partial<TvShow>)
+      show = await queryRunner.manager.findOne(TvShow, { where: { id: created.id } })
+      this.eventService.emitPublic(IndexingEvents.TV_SHOW_ADDED, show as unknown as Record<string, unknown>)
+    }
+
+    const patch: Partial<TvShow> = {}
+
+    this.fillWhenEmpty(patch, show, 'overview', this.firstValue(embedded, ['collection:DESCRIPTION', 'collection:SYNOPSIS']))
+    this.fillWhenEmpty(patch, show, 'network', this.firstValue(embedded, ['tvnn']))
+    this.fillWhenEmpty(patch, show, 'contentRating', this.firstValue(embedded, ['iTunEXTC', 'collection:LAW_RATING']))
+    this.fillWhenEmpty(patch, show, 'imdbId', resolution.show.ids.imdb ?? this.firstValue(embedded, ['collection:IMDB']))
+    this.fillWhenEmpty(patch, show, 'tmdbId', resolution.show.ids.tmdb ?? this.firstValue(embedded, ['collection:TMDB']))
+    this.fillWhenEmpty(patch, show, 'tvdbId', resolution.show.ids.tvdb ?? this.firstValue(embedded, ['collection:TVDB']))
+
+    const genres = await this.getOrCreateGenres(embedded, queryRunner)
+
+    if (Object.keys(patch).length || genres.length) {
+      await queryRunner.manager.save(TvShow, {
+        id: show.id,
+        ...patch,
+        ...(genres.length && { genres }),
+      } as Partial<TvShow>)
+      Object.assign(show, patch)
+      this.eventService.emitPublic(IndexingEvents.TV_SHOW_UPDATED, show as unknown as Record<string, unknown>)
+    }
+
+    return show
+  }
+
+  /**
+   * Finds, restores or creates one season of a show. A season that was
+   * de-indexed and comes back keeps its ids, and the history pointing at them.
+   */
+  private async getOrCreateSeason(show: TvShow, number: number, queryRunner: QueryRunner): Promise<TvSeason> {
+    const existing = await queryRunner.manager.findOne(TvSeason, {
+      where: { show: { id: show.id }, number },
+      withDeleted: true,
+    })
+
+    if (existing) {
+      if (existing.deletedAt) {
+        await queryRunner.manager.restore(TvSeason, { id: existing.id })
+      }
+      return existing
+    }
+
+    const created = await queryRunner.manager.save(TvSeason, { show, number } as Partial<TvSeason>)
+    return queryRunner.manager.findOne(TvSeason, { where: { id: created.id } })
+  }
+
+  /**
+   * Finds, restores or creates one episode. A multi-episode file is one row
+   * spanning the numbers it holds.
+   */
+  private async getOrCreateEpisode(
+    show: TvShow,
+    season: TvSeason,
+    resolution: EpisodeResolution,
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<TvEpisode> {
+    const existing = await queryRunner.manager.findOne(TvEpisode, {
+      where: { season: { id: season.id }, number: resolution.episode },
+      withDeleted: true,
+    })
+
+    let episode = existing
+
+    if (existing?.deletedAt) {
+      await queryRunner.manager.restore(TvEpisode, { id: existing.id })
+    }
+
+    const title = resolution.title
+      ?? this.firstValue(embedded, ['©nam', 'episode:TITLE', 'title'])
+      ?? `Episode ${resolution.episode}`
+
+    if (!episode) {
+      const created = await queryRunner.manager.save(TvEpisode, {
+        season,
+        number: resolution.episode,
+        endNumber: resolution.endEpisode ?? null,
+        title,
+        sortTitle: sortableString(title),
+      } as Partial<TvEpisode>)
+      episode = await queryRunner.manager.findOne(TvEpisode, { where: { id: created.id } })
+      this.eventService.emitPublic(IndexingEvents.TV_EPISODE_ADDED, {
+        ...episode,
+        tvShowId: show.tvShowId,
+      } as unknown as Record<string, unknown>)
+      return episode
+    }
+
+    const patch: Partial<TvEpisode> = {}
+
+    if (resolution.endEpisode !== undefined && episode.endNumber !== resolution.endEpisode) {
+      patch.endNumber = resolution.endEpisode
+    }
+
+    this.fillWhenEmpty(patch, episode, 'overview', this.firstValue(embedded, ['ldes', 'desc', 'episode:SYNOPSIS', 'episode:DESCRIPTION']))
+    this.fillWhenEmpty(patch, episode, 'airDate', this.firstValue(embedded, ['©day', 'episode:DATE_RELEASED']))
+
+    if (Object.keys(patch).length) {
+      await queryRunner.manager.save(TvEpisode, { id: episode.id, ...patch } as Partial<TvEpisode>)
+      Object.assign(episode, patch)
+      this.eventService.emitPublic(IndexingEvents.TV_EPISODE_UPDATED, episode as unknown as Record<string, unknown>)
+    }
+
+    return episode
+  }
+
+  /**
+   * Recomputes the show and season columns that are denormalized at index time.
+   */
+  private async refreshShowAggregates(show: TvShow, queryRunner: QueryRunner): Promise<void> {
+    const seasons = await queryRunner.manager.find(TvSeason, {
+      where: { show: { id: show.id } },
+      relations: { episodes: { videos: { video: { file: true } } } },
+    })
+
+    let episodeCount = 0
+    let seasonCount = 0
+    let totalRuntimeSeconds = 0
+    let newestEpisodeAt: Date | null = null
+
+    for (const season of seasons) {
+      const liveEpisodes = (season.episodes ?? []).filter((episode) => {
+        return (episode.videos ?? []).some((cinemaVideo) => cinemaVideo.video?.file)
+      })
+
+      await queryRunner.manager.save(TvSeason, { id: season.id, episodeCount: liveEpisodes.length } as Partial<TvSeason>)
+
+      episodeCount += liveEpisodes.length
+
+      if (liveEpisodes.length) {
+        seasonCount++
+      }
+
+      for (const episode of liveEpisodes) {
+        const duration = episode.videos?.[0]?.video?.durationSeconds
+        if (duration) {
+          totalRuntimeSeconds += duration
+        }
+        if (!newestEpisodeAt || episode.createdAt > newestEpisodeAt) {
+          newestEpisodeAt = episode.createdAt
+        }
+      }
+    }
+
+    await queryRunner.manager.save(TvShow, {
+      id: show.id,
+      seasonCount,
+      episodeCount,
+      totalRuntimeSeconds: totalRuntimeSeconds || null,
+      newestEpisodeAt,
+    } as Partial<TvShow>)
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Writes the link row that says what this video means in the library.
+   */
+  private async saveCinemaVideo(
+    video: Video,
+    fields: Partial<CinemaVideo>,
+    queryRunner: QueryRunner,
+  ): Promise<CinemaVideo> {
+    const existing = await queryRunner.manager.findOne(CinemaVideo, {
+      where: { video: { id: video.id } },
+      withDeleted: true,
+    })
+
+    if (existing?.deletedAt) {
+      await queryRunner.manager.restore(CinemaVideo, { id: existing.id })
+    }
+
+    const saved = await queryRunner.manager.save(CinemaVideo, {
+      ...(existing && { id: existing.id }),
+      video,
+      ...fields,
+    } as Partial<CinemaVideo>)
+
+    return queryRunner.manager.findOne(CinemaVideo, { where: { id: saved.id } })
+  }
+
+  /**
+   * Genres arrive as one tag holding several names separated by commas,
+   * semicolons or slashes.
+   */
+  private async getOrCreateGenres(
+    embedded: Partial<VideoMetadata>[],
+    queryRunner: QueryRunner,
+  ): Promise<CinemaGenre[]> {
+    const raw = this.firstValue(embedded, ['©gen', 'genre', 'movie:GENRE', 'collection:GENRE'])
+
+    if (!raw) {
+      return []
+    }
+
+    const names = raw
+      .split(GENRE_SEPARATORS)
+      .map((name) => name.trim())
+      .filter(Boolean)
+
+    const genres: CinemaGenre[] = []
+
+    for (const name of names) {
+      const existing = await queryRunner.manager.findOne(CinemaGenre, { where: { name }, withDeleted: true })
+
+      if (existing) {
+        if (existing.deletedAt) {
+          await queryRunner.manager.restore(CinemaGenre, { id: existing.id })
+        }
+        genres.push(existing)
+        continue
+      }
+
+      const created = await queryRunner.manager.save(CinemaGenre, {
+        name,
+        sortName: sortableString(name),
+      } as Partial<CinemaGenre>)
+      genres.push(await queryRunner.manager.findOne(CinemaGenre, { where: { id: created.id } }))
+    }
+
+    return genres
+  }
+
+  /**
+   * Orders the versions and parts of one movie or episode: part number first,
+   * then version label, then the file name so the order never flickers.
+   */
+  private buildSortKey(file: File, partNumber?: number | null, versionLabel?: string | null, edition?: string | null): string {
+    const part = String(partNumber ?? 0).padStart(4, '0')
+    return [part, versionLabel ?? '', edition ?? '', path.basename(file.relativePath)].join('|')
+  }
+
+  /**
+   * Only fills a column that is still empty. An enrichment source never
+   * overwrites a value that is already there.
+   */
+  private fillWhenEmpty<T>(patch: T, current: T, key: keyof T, value: unknown): void {
+    if (value == null || value === '') {
+      return
+    }
+    if (current[key] != null && current[key] !== '') {
+      return
+    }
+    patch[key] = value as T[keyof T]
+  }
+
+  /**
+   * The first of several metadata keys that carries a value.
+   */
+  private firstValue(rows: Partial<VideoMetadata>[], keys: string[]): string | undefined {
+    for (const key of keys) {
+      const row = rows.find((candidate) => candidate.metaKey === key)
+      if (row?.metaValue != null && row.metaValue !== '') {
+        return String(row.metaValue)
+      }
+    }
+    return undefined
+  }
+
+  /**
+   * Turns a folder path into the media-directory-relative form the artwork job
+   * and the detail endpoints look things up by.
+   */
+  private toRelativeFolder(absoluteFolder: string | null | undefined): string | undefined {
+    if (!absoluteFolder) {
+      return undefined
+    }
+
+    try {
+      return makeMediaFilePathRelative(absoluteFolder)
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * Maps the grammar's notes to the run log events the admin renders.
+   */
+  private toRunLogNotes(notes: CinemaNameNote[]): CinemaIndexNote[] {
+    return notes.map((note) => ({
+      event: note.kind === 'unsorted'
+        ? RunLogEvent.FILE_UNSORTED
+        : note.kind === 'mismatch'
+          ? RunLogEvent.CINEMA_NAME_MISMATCH
+          : RunLogEvent.CINEMA_NAME_SUSPECT,
+      reason: note.reason,
+    }))
+  }
+
+  /**
+   * Whether a movie folder holds a feature video, which is what decides that an
+   * `Extras` folder beside it belongs to a movie at all. The disk answers for
+   * files this run has not reached yet; the index answers for a folder whose
+   * feature has since been moved away.
+   */
+  private async folderHoldsFeatureVideo(folder: string, queryRunner: QueryRunner): Promise<boolean> {
+    try {
+      const entries = fs.readdirSync(folder, { withFileTypes: true })
+      const holdsVideo = entries.some((entry) => {
+        return entry.isFile() && VIDEO_FILE_EXTENSIONS.has(path.extname(entry.name).slice(1).toLowerCase())
+      })
+      if (holdsVideo) {
+        return true
+      }
+    } catch (error) {
+      log(LogModule.INDEXING, LogLevel.DEBUG, `Could not read ${folder} while resolving an extras folder`)
+    }
+
+    const itemFolder = this.toRelativeFolder(folder)
+
+    if (!itemFolder) {
+      return false
+    }
+
+    const indexed = await queryRunner.manager.count(CinemaVideo, {
+      where: { itemFolder, role: CinemaVideoRole.FEATURE },
+    })
+
+    return indexed > 0
+  }
+
+  // ---------------------------------------------------------------------------
+  // De-indexing
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Soft deletes the video rows behind files that were just de-indexed. The
+   * database cascade only fires on a hard delete, so a soft de-index has to
+   * take the video and its link row down itself.
+   */
+  async softDeleteVideosForFiles(fileIds: number[]): Promise<void> {
+    if (!fileIds.length) {
+      return
+    }
+
+    const videos = await this.dataSource.getRepository(Video).find({
+      where: fileIds.map((id) => ({ file: { id } })),
+      relations: { file: true },
+      withDeleted: true,
+    })
+
+    if (!videos.length) {
+      return
+    }
+
+    const videoIds = videos.map((video) => video.id)
+
+    await this.dataSource.getRepository(CinemaVideo).softDelete(
+      videoIds.map((id) => ({ video: { id } })),
+    )
+    await this.dataSource.getRepository(Video).softDelete(videoIds)
+  }
+
+  /**
+   * Soft deletes catalogue rows that no longer hold a playable file. Runs only
+   * after an explicit de-index; indexing runs never delete anything.
+   */
+  async pruneEmpty(): Promise<{ movies: number, episodes: number, seasons: number, shows: number }> {
+    const pruned = { movies: 0, episodes: 0, seasons: 0, shows: 0 }
+
+    const movies = await this.dataSource.getRepository(Movie).find({
+      relations: { videos: { video: { file: true } } },
+    })
+    const emptyMovies = movies
+      .filter((movie) => !(movie.videos ?? []).some((cinemaVideo) => cinemaVideo.video?.file))
+      .map((movie) => movie.id)
+
+    if (emptyMovies.length) {
+      await this.dataSource.getRepository(Movie).softDelete(emptyMovies)
+      pruned.movies = emptyMovies.length
+    }
+
+    const episodes = await this.dataSource.getRepository(TvEpisode).find({
+      relations: { videos: { video: { file: true } } },
+    })
+    const emptyEpisodes = episodes
+      .filter((episode) => !(episode.videos ?? []).some((cinemaVideo) => cinemaVideo.video?.file))
+      .map((episode) => episode.id)
+
+    if (emptyEpisodes.length) {
+      await this.dataSource.getRepository(TvEpisode).softDelete(emptyEpisodes)
+      pruned.episodes = emptyEpisodes.length
+    }
+
+    const seasons = await this.dataSource.getRepository(TvSeason).find({
+      relations: { episodes: true, show: true },
+    })
+    const emptySeasons = seasons.filter((season) => !(season.episodes ?? []).length)
+
+    if (emptySeasons.length) {
+      await this.dataSource.getRepository(TvSeason).softDelete(emptySeasons.map((season) => season.id))
+      pruned.seasons = emptySeasons.length
+    }
+
+    const shows = await this.dataSource.getRepository(TvShow).find({
+      relations: { seasons: true },
+    })
+    const emptyShows: number[] = []
+
+    for (const show of shows) {
+      if ((show.seasons ?? []).length) {
+        continue
+      }
+      if (await this.showHasLiveVideos(show)) {
+        continue
+      }
+      emptyShows.push(show.id)
+    }
+
+    if (emptyShows.length) {
+      await this.dataSource.getRepository(TvShow).softDelete(emptyShows)
+      pruned.shows = emptyShows.length
+    }
+
+    Logger.log(`Pruned empty cinema rows: ${JSON.stringify(pruned)}`, 'Indexing')
+
+    return pruned
+  }
+
+  /**
+   * A show whose only files are show-level extras still has something to play.
+   */
+  private async showHasLiveVideos(show: TvShow): Promise<boolean> {
+    const links = await this.dataSource.getRepository(CinemaVideo).find({
+      where: { show: { id: show.id } },
+      relations: { video: { file: true } },
+    })
+
+    return links.some((link) => link.video?.file)
+  }
+}

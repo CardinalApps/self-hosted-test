@@ -49,8 +49,8 @@ type GlobItemStream = AsyncIterable<{ fullpath: () => string }>
  */
 function mockGlobStream(scanner: ScannerService, stream: GlobItemStream) {
   jest.spyOn(
-    scanner as unknown as { createMusicGlobStream: () => GlobItemStream },
-    'createMusicGlobStream',
+    scanner as unknown as { createGlobStream: () => GlobItemStream },
+    'createGlobStream',
   ).mockReturnValue(stream)
 }
 
@@ -99,8 +99,8 @@ describe('ScannerService music scan verification', () => {
     const results = await scanner.scanMusic(onFileFound, new AbortController())
 
     expect(onFileFound).toHaveBeenCalledTimes(allFiles.length)
-    expect(results.musicVerification.converged).toBe(true)
-    expect(results.musicVerification.recoveredFiles).toEqual([])
+    expect(results.verification[MediaType.MUSIC].converged).toBe(true)
+    expect(results.verification[MediaType.MUSIC].recoveredFiles).toEqual([])
   })
 
   test('files silently missing from the glob walk are recovered by verification', async () => {
@@ -116,8 +116,8 @@ describe('ScannerService music scan verification', () => {
       expect(foundPaths).toContain(absolute(rel))
     }
     expect(onFileFound).toHaveBeenCalledTimes(allFiles.length)
-    expect(results.musicVerification.converged).toBe(true)
-    expect(results.musicVerification.recoveredFiles.sort()).toEqual(
+    expect(results.verification[MediaType.MUSIC].converged).toBe(true)
+    expect(results.verification[MediaType.MUSIC].recoveredFiles.sort()).toEqual(
       allFiles.filter((rel) => rel.includes('Coldplay')).map(absolute).sort(),
     )
     expect(onFileFound.mock.calls.every(([, type]) => type === MediaType.MUSIC)).toBe(true)
@@ -130,8 +130,8 @@ describe('ScannerService music scan verification', () => {
     const results = await scanner.scanMusic(onFileFound, new AbortController())
 
     expect(onFileFound).toHaveBeenCalledTimes(allFiles.length)
-    expect(results.musicVerification.converged).toBe(true)
-    expect(results.musicVerification.recoveredFiles).toHaveLength(allFiles.length - 1)
+    expect(results.verification[MediaType.MUSIC].converged).toBe(true)
+    expect(results.verification[MediaType.MUSIC].recoveredFiles).toHaveLength(allFiles.length - 1)
   })
 
   test('verification only recovers supported, non-ignored files', async () => {
@@ -151,7 +151,7 @@ describe('ScannerService music scan verification', () => {
     expect(foundPaths).not.toContain(absolute('Artists/Coldplay/[2000] Parachutes/notes.txt'))
     // Extension matching is case-insensitive, like the nocase glob walk
     expect(foundPaths).toContain(absolute('Artists/Queen/[1975] A Night at the Opera/01 - Death on Two Legs.MP3'))
-    expect(results.musicVerification.converged).toBe(true)
+    expect(results.verification[MediaType.MUSIC].converged).toBe(true)
   })
 
   test('a directory that fails to list once is retried on the next pass', async () => {
@@ -170,8 +170,8 @@ describe('ScannerService music scan verification', () => {
     const results = await scanner.scanMusic(onFileFound, new AbortController())
 
     expect(onFileFound).toHaveBeenCalledTimes(allFiles.length)
-    expect(results.musicVerification.converged).toBe(true)
-    expect(results.musicVerification.unreadableDirs).toEqual([])
+    expect(results.verification[MediaType.MUSIC].converged).toBe(true)
+    expect(results.verification[MediaType.MUSIC].unreadableDirs).toEqual([])
   })
 
   test('a directory that never lists is reported and caps the passes', async () => {
@@ -188,9 +188,9 @@ describe('ScannerService music scan verification', () => {
 
     const results = await scanner.scanMusic(onFileFound, new AbortController())
 
-    expect(results.musicVerification.converged).toBe(false)
-    expect(results.musicVerification.unreadableDirs).toEqual([failingDir])
-    expect(results.musicVerification.passes).toBe(3)
+    expect(results.verification[MediaType.MUSIC].converged).toBe(false)
+    expect(results.verification[MediaType.MUSIC].unreadableDirs).toEqual([failingDir])
+    expect(results.verification[MediaType.MUSIC].passes).toBe(3)
     // Everything outside the unreadable directory is still found
     const foundPaths = onFileFound.mock.calls.map(([p]) => p)
     for (const rel of allFiles.filter((r) => !r.includes('Coldplay'))) {
@@ -205,6 +205,6 @@ describe('ScannerService music scan verification', () => {
 
     const results = await scanner.scanMusic(onFileFound, abortController)
 
-    expect(results.musicVerification).toBeUndefined()
+    expect(results.verification?.[MediaType.MUSIC]).toBeUndefined()
   })
 })

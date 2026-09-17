@@ -11,6 +11,7 @@ import { ScannerService } from './scanner.service'
 import { FileHasherService } from './file-hasher.service'
 import { PhotoIndexingService } from './media/indexing.photos.service'
 import { MusicIndexingService } from './media/music/indexing.music.service'
+import { CinemaIndexingService } from './media/cinema/indexing.cinema.service'
 
 import { File } from './entities/file.entity'
 import { Run } from './entities/run.entity'
@@ -22,6 +23,10 @@ import { MusicReleaseModule } from '../music-release/music-release.module'
 import { MusicArtistModule } from '../music-artist/music-artist.module'
 import { MusicGenreModule } from '../music-genres/music-genre.module'
 import { PhotoModule } from '../photo/photo.module'
+import { VideoModule } from '../video/video.module'
+import { MovieModule } from '../movie/movie.module'
+import { TvModule } from '../tv/tv.module'
+import { CinemaModule } from '../cinema/cinema.module'
 import { UserModule } from '../user/user.module'
 import { LibraryModule } from '../library/library.module'
 
@@ -34,6 +39,10 @@ import { LibraryModule } from '../library/library.module'
     MusicArtistModule,
     MusicGenreModule,
     PhotoModule,
+    VideoModule,
+    MovieModule,
+    TvModule,
+    CinemaModule,
     UserModule,
     LibraryModule,
   ],
@@ -44,6 +53,7 @@ import { LibraryModule } from '../library/library.module'
     FileHasherService,
     MusicIndexingService,
     PhotoIndexingService,
+    CinemaIndexingService,
   ],
   providers: [
     IndexingService,
@@ -54,6 +64,7 @@ import { LibraryModule } from '../library/library.module'
     FileHasherService,
     MusicIndexingService,
     PhotoIndexingService,
+    CinemaIndexingService,
   ],
   controllers: [
     IndexingController,
