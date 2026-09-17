@@ -1,5 +1,22 @@
 {
   "extends": ["../../config/typescript/vite"],
   "include": ["src"],
+  "compilerOptions": {
+    // The workspace hoists @types/react 19 for the React Native packages while this app pins 18.
+    // media-chrome's React wrappers come from ce-la-react, which exists only at the root and so
+    // resolves the hoisted copy; two copies of ReactNode make every player control an invalid JSX
+    // element type. Pinning the resolution keeps the whole program on this app's copy, exactly as
+    // libraries/ui does for the same reason.
+    "paths": {
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react/jsx-dev-runtime": ["./node_modules/@types/react/jsx-dev-runtime"],
+      "@cardinalapps/access-control/*": ["../../libraries/access-control/*"],
+      "@cardinalapps/app-settings/*": ["../../libraries/app-settings/*"],
+      "@cardinalapps/products/*": ["../../libraries/products/*"],
+      "@cardinalapps/types/*": ["../../libraries/types/*"],
+      "@cardinalapps/ui/*": ["../../libraries/ui/*"]
+    }
+  },
   "references": [{ "path": "./tsconfig.node.json" }]
 }

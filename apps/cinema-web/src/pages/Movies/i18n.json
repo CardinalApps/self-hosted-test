@@ -2,13 +2,37 @@
   "title": {
     "en": "Movies"
   },
-  "no-history-card-title": {
-    "en": "No history"
+  "filter.genre.any": {
+    "en": "All genres"
   },
-  "no-history-card-message": {
-    "en": "You haven't listened to any music yet."
+  "filter.watched.any": {
+    "en": "Watched & unwatched"
   },
-  "no-history-button": {
-    "en": "Import music"
+  "filter.watched.yes": {
+    "en": "Watched"
+  },
+  "filter.watched.no": {
+    "en": "Unwatched"
+  },
+  "filter.search": {
+    "en": "Search movies"
+  },
+  "view.movies": {
+    "en": "Movies"
+  },
+  "view.unsorted": {
+    "en": "Unsorted ({count})"
+  },
+  "empty.title": {
+    "en": "No movies"
+  },
+  "empty.message": {
+    "en": "Mount your movie folder and run an index, and your movies will appear here."
+  },
+  "unsorted.empty.title": {
+    "en": "Nothing unsorted"
+  },
+  "unsorted.empty.message": {
+    "en": "Every video in your movie folder matched the naming rules."
   }
 }

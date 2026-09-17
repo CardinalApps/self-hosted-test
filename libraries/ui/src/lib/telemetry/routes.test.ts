@@ -52,7 +52,7 @@ describe('matchRoutePattern', () => {
     expect(matchRoutePattern(CardinalApp.MUSIC, '/artists/1234/edit')).toBeNull()
     expect(matchRoutePattern(CardinalApp.MUSIC, '/some-new-page')).toBeNull()
     expect(matchRoutePattern(CardinalApp.ADMIN, '/users/42')).toBeNull()
-    expect(matchRoutePattern(CardinalApp.CINEMA, '/movies/42')).toBeNull()
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/collections/42')).toBeNull()
   })
 
   it('drops a path belonging to another app', () => {

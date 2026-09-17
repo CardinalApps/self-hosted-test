@@ -6,6 +6,7 @@ export type ToolbarOrderByType =
   | 'modifiedAt'
   | 'takenAt'
   | 'title'
+  | 'year'
   | 'name'
   | 'duration'
   | 'bitrate'

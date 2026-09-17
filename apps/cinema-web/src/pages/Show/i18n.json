@@ -1,0 +1,32 @@
+{
+  "title": {
+    "en": "TV Show"
+  },
+  "season": {
+    "en": "Season {number}"
+  },
+  "season.specials": {
+    "en": "Specials"
+  },
+  "seasons": {
+    "en": "{count} seasons"
+  },
+  "seasons.one": {
+    "en": "1 season"
+  },
+  "episodes": {
+    "en": "{count} episodes"
+  },
+  "episodes.one": {
+    "en": "1 episode"
+  },
+  "play": {
+    "en": "Play"
+  },
+  "play-from-here": {
+    "en": "Play from here"
+  },
+  "watched": {
+    "en": "Watched"
+  }
+}

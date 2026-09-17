@@ -1,0 +1,306 @@
+.video-player-layer {
+  position: fixed;
+  z-index: 9996;
+}
+
+.video-player-layer.pip {
+  width: min(400px, calc(100vw - 40px));
+  bottom: 20px;
+  right: 20px;
+}
+
+.video-player-layer.expanded,
+.video-player-layer.fullscreen {
+  width: 100%;
+  height: 100%;
+  padding: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: 0;
+  left: 0;
+  background-color: rgb(0 0 0 / 70%);
+  backdrop-filter: blur(6px);
+}
+
+.video-player-frame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color-3);
+  border-radius: var(--border-radius);
+  background-color: var(--bg-1);
+  box-shadow: var(--box-shadow-1);
+}
+
+.video-player-layer.expanded .video-player-frame,
+.video-player-layer.fullscreen .video-player-frame {
+  width: min(1600px, 100%);
+  max-height: 100%;
+}
+
+.video-player-titlebar {
+  width: 100%;
+  padding: 8px 8px 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bg-1);
+
+  .titles {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-color-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-color-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .counter {
+    font-size: 12px;
+    color: var(--text-color-4);
+    white-space: nowrap;
+  }
+}
+
+.video-player {
+  width: 100%;
+  display: block;
+  background-color: #000;
+  --media-primary-color: #fff;
+  --media-secondary-color: transparent;
+  --media-icon-color: #fff;
+  --media-font-family: var(--font-family);
+  --media-font-size: 13px;
+  --media-control-background: transparent;
+  --media-control-hover-background: rgb(255 255 255 / 20%);
+  --media-control-height: 22px;
+  --media-control-padding: 9px;
+  --media-range-bar-color: var(--accent-color);
+  --media-range-track-background: rgb(255 255 255 / 25%);
+  --media-range-track-height: 4px;
+  --media-range-thumb-background: var(--accent-color);
+  --media-range-segments-gap: 3px;
+  --media-preview-chapter-background: rgb(0 0 0 / 70%);
+  --media-preview-time-background: rgb(0 0 0 / 70%);
+  --media-tooltip-display: none;
+  --media-focus-box-shadow: 0 0 0 2px var(--accent-color);
+}
+
+.video-player-layer.expanded .video-player,
+.video-player-layer.fullscreen .video-player {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 140px);
+}
+
+.video-player media-control-bar {
+  width: 100%;
+  background: linear-gradient(to top, rgb(0 0 0 / 95%), rgb(0 0 0 / 78%));
+}
+
+.video-player-layer.pip .video-player {
+  aspect-ratio: 16 / 9;
+  --media-control-padding: 6px;
+
+  media-seek-backward-button,
+  media-seek-forward-button,
+  media-volume-range,
+  media-playback-rate-button,
+  media-pip-button {
+    display: none;
+  }
+}
+
+.video-player-step {
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #fff;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 20%);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.video-player-subtitle-menu {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+
+  .menu-toggle {
+    width: 40px;
+    height: 100%;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #fff;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(255 255 255 / 20%);
+    }
+
+    &.active {
+      color: var(--accent-color);
+    }
+  }
+
+  .menu {
+    width: 240px;
+    max-height: 300px;
+    padding: 6px;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    overflow-y: auto;
+    border: 1px solid var(--border-color-1);
+    border-radius: var(--border-radius);
+    background-color: var(--bg-1);
+    box-shadow: var(--box-shadow-3);
+  }
+
+  .menu-group {
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-color-4);
+  }
+
+  .menu-item {
+    width: 100%;
+    padding: 7px 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    text-align: left;
+    font-size: 13px;
+    color: var(--text-color-1);
+    border: 0;
+    border-radius: var(--border-radius);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-3);
+    }
+
+    &.selected {
+      font-weight: 700;
+      color: var(--accent-color);
+    }
+
+    &:disabled {
+      color: var(--text-color-4);
+      cursor: default;
+    }
+
+    .label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .flags {
+      font-size: 11px;
+      color: var(--text-color-4);
+    }
+  }
+}
+
+.video-player.unplayable {
+  width: 100%;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  background-color: var(--bg-4);
+}
+
+.video-player-notice {
+  max-width: 420px;
+  text-align: center;
+
+  i {
+    margin-bottom: 14px;
+    font-size: 32px;
+    color: var(--text-color-3);
+  }
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-color-1);
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1.5em;
+    color: var(--text-color-2);
+  }
+
+  .format {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-color-3);
+    word-break: break-all;
+  }
+}
+
+.video-player-error {
+  padding: 14px 18px;
+  text-align: center;
+  border-radius: var(--border-radius);
+  background-color: rgb(0 0 0 / 70%);
+
+  h2 {
+    margin-bottom: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  p {
+    font-size: 12px;
+    color: rgb(255 255 255 / 70%);
+  }
+}

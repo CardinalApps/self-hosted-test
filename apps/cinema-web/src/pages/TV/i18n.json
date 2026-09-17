@@ -2,13 +2,22 @@
   "title": {
     "en": "TV"
   },
-  "no-movies-tv-card-title": {
-    "en": "No TV"
+  "episodes": {
+    "en": "{count} episodes"
   },
-  "no-movies-tv-card-message": {
-    "en": "After importing your TV shows, you'll be able to watch them here."
+  "episodes.one": {
+    "en": "1 episode"
   },
-  "no-movies-tv-button": {
-    "en": "Import movies & TV"
+  "filter.genre.any": {
+    "en": "All genres"
+  },
+  "filter.search": {
+    "en": "Search shows"
+  },
+  "empty.title": {
+    "en": "No TV shows"
+  },
+  "empty.message": {
+    "en": "Mount your TV folder and run an index, and your shows will appear here."
   }
 }

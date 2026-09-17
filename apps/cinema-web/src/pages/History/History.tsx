@@ -1,37 +1,59 @@
 import AppPage from '@cardinalapps/ui/src/components/features/AppBase/AppPage'
-import Button from '@cardinalapps/ui/src/components/interaction/Button'
-import Icon from '@cardinalapps/ui/src/components/typography/Icon'
-
-import NoContentMessage from '../../components/NoContentMessage'
+import Toolbar from '@cardinalapps/ui/src/components/interaction/Toolbar'
+import { ToolbarItem } from '@cardinalapps/ui/src/components/interaction/Toolbar/types'
+import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
+
+import HistoryList from './HistoryList'
 
 import i18n from './i18n.json'
 import './styles.css'
 
-import { MEDIA_SERVER_HOST } from '../../env'
+const TOOLBAR_NAME = 'cinema-history-toolbar'
+const VIRTUAL_VIEW_NAME = 'cinema-history-page'
 
 function HistoryPage() {
+  const t = useStrings(i18n)
+
   return (
     <AppPage
-      layout={PAGE_LAYOUT.fixed}
-      pageTitle={i18n['title']['en']}
+      layout={PAGE_LAYOUT.virtual}
+      pageTitle={t('title')}
+      restoreScrollPoint={false}
       capabilities={['CinemaHistory.Read']}
+      toolbar={(
+        <Toolbar
+          name={TOOLBAR_NAME}
+          virtualViewName={VIRTUAL_VIEW_NAME}
+          items={[
+            [
+              {
+                slug: ToolbarItem.BREADCRUMBS,
+                render: ToolbarItem.BREADCRUMBS,
+              },
+            ],
+            [
+              {
+                slug: 'order',
+                render: ToolbarItem.ORDER,
+                initialValue: 'DESC',
+              },
+            ],
+            [
+              {
+                slug: ToolbarItem.RESET,
+                render: ToolbarItem.RESET,
+              },
+            ],
+          ]}
+        />
+      )}
     >
-      <section>
-        <NoContentMessage
-          showUnavailableMessage={true}
-          icon={<Icon fa="fas fa-upload" />}
-          title={i18n['no-movies-tv-card-title']['en']}
-          button={
-            <Button href={`${MEDIA_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
-              {i18n['no-movies-tv-button']['en']}
-            </Button>
-          }
-        >
-          <p>{i18n['no-movies-tv-card-message']['en']}</p>
-        </NoContentMessage>
-      </section>
+      <HistoryList
+        virtualViewName={VIRTUAL_VIEW_NAME}
+        toolbarName={TOOLBAR_NAME}
+      />
     </AppPage>
   )
 }

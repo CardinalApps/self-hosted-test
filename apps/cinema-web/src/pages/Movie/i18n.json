@@ -1,0 +1,29 @@
+{
+  "title": {
+    "en": "Movie"
+  },
+  "play": {
+    "en": "Play"
+  },
+  "play.resume": {
+    "en": "Continue from {time}"
+  },
+  "versions": {
+    "en": "Versions"
+  },
+  "version.default": {
+    "en": "Original"
+  },
+  "version.parts": {
+    "en": "{count} parts"
+  },
+  "version.subtitles": {
+    "en": "Subtitles: {list}"
+  },
+  "version.unplayable": {
+    "en": "This file needs transcoding, which is coming in the next release."
+  },
+  "extras": {
+    "en": "Extras"
+  }
+}

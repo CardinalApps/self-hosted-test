@@ -1,0 +1,139 @@
+.movie-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.movie-backdrop {
+  background-size: cover;
+  background-position: center;
+  border-radius: var(--border-radius, 6px);
+  overflow: hidden;
+}
+
+.movie-header {
+  display: flex;
+  gap: 24px;
+  padding: 24px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.45));
+}
+
+.movie-poster {
+  flex: 0 0 200px;
+  width: 200px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--border-radius, 6px);
+  overflow: hidden;
+  background: rgba(127, 127, 127, 0.25);
+}
+
+.movie-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.movie-poster-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  opacity: 0.4;
+}
+
+.movie-headline {
+  min-width: 0;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.movie-headline h2 {
+  margin: 0;
+}
+
+.movie-facts,
+.movie-tagline,
+.movie-overview {
+  margin: 0;
+}
+
+.movie-facts {
+  opacity: 0.8;
+}
+
+.movie-tagline {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.movie-overview {
+  max-width: 70ch;
+}
+
+.movie-actions {
+  margin-top: 6px;
+}
+
+.movie-version {
+  padding: 12px 0;
+  border-top: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.movie-version-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.movie-version-name,
+.movie-version-facts,
+.movie-version-warning {
+  margin: 0;
+}
+
+.movie-version-facts {
+  opacity: 0.66;
+  font-size: 0.85rem;
+}
+
+.movie-version-warning {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.movie-version-parts {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.movie-version-parts .part-subtitles {
+  margin-left: 10px;
+  opacity: 0.7;
+}
+
+.movie-extras ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 768px) {
+  .movie-header {
+    flex-direction: column;
+  }
+
+  .movie-poster {
+    flex-basis: auto;
+    width: 150px;
+  }
+}

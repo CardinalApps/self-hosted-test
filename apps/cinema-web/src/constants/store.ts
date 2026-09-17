@@ -1,1 +1,1 @@
-export const LOCALSTORAGE_STORE_KEY = '@cardinal/music_app_store'
+export const LOCALSTORAGE_STORE_KEY = '@cardinal/cinema_app_store'

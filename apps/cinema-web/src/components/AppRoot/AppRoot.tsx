@@ -5,12 +5,15 @@ import { CinemaRoutes } from '@cardinalapps/ui/src/lib/net/router'
 
 import Nav from '../Nav'
 import SettingsPanel from '../SettingsPanel'
+import VideoPlayerHost from '../VideoPlayerHost'
 
 import ChannelsPage from '../../pages/Channels'
 import HistoryPage from '../../pages/History'
 import LibrariesPage from '../../pages/Libraries'
+import MoviePage from '../../pages/Movie'
 import MoviesPage from '../../pages/Movies'
 import PlaylistsPage from '../../pages/Playlists'
+import ShowPage from '../../pages/Show'
 import TVPage from '../../pages/TV'
 import WatchNowPage from '../../pages/WatchNow'
 import CardinalCinemaSSOButton from '../CardinalCinemaSSOButton'
@@ -44,76 +47,89 @@ function AppRoot({
   const location = useLocation()
 
   return (
-    <AppBase
-      app={CardinalApp.CINEMA}
-      id="cardinal-cinema"
-      basePath={basePath}
-      router={{
-        Router,
-        Routes,
-        Navigate,
-        Route,
-        location,
-        navigate,
-        Link,
-        useParams,
-        useLocation,
-      }}
-      cardinalAppId={cardinalAppId}
-      ssoButton={<CardinalCinemaSSOButton appId={cardinalAppId} />}
-      onMediaServerRequiresFirstTimeSetup={() => window.location.href = adminUrl ?? window.location.origin + '/admin'}
-      topLevelContextMenuItems={[
-        {
-          groupName: i18n['app.context-menu-group-name']['en'],
-          items: [
-            {
-              render: () => <span>{i18n['app.context-menu.settings']['en']}</span>,
-              onClick: () => console.log('Settings clicked'),
-            },
-          ],
-        },
-      ]}
-      sidebarOptions={{
-        overflow: false,
-        navigation: <Nav />,
-      }}
-      enableGlobalAudioPlayer={true}
-      settingsPanel={<SettingsPanel />}
-      publicRoutes={<></>}
-      privateRoutes={<></>}
-      privateScaffoldRoutes={
-        <>
-          <Route
-            path={CinemaRoutes.root}
-            element={<WatchNowPage />}
-          />
-          <Route
-            path={CinemaRoutes.movies}
-            element={<MoviesPage />}
-          />
-          <Route
-            path={CinemaRoutes.tv}
-            element={<TVPage />}
-          />
-          <Route
-            path={CinemaRoutes.channels}
-            element={<ChannelsPage />}
-          />
-          <Route
-            path={CinemaRoutes.history}
-            element={<HistoryPage />}
-          />
-          <Route
-            path={CinemaRoutes.playlists}
-            element={<PlaylistsPage />}
-          />
-          <Route
-            path={CinemaRoutes.libraries}
-            element={<LibrariesPage />}
-          />
-        </>
-      }
-    />
+    <>
+      <AppBase
+        app={CardinalApp.CINEMA}
+        id="cardinal-cinema"
+        basePath={basePath}
+        router={{
+          Router,
+          Routes,
+          Navigate,
+          Route,
+          location,
+          navigate,
+          Link,
+          useParams,
+          useLocation,
+        }}
+        cardinalAppId={cardinalAppId}
+        ssoButton={<CardinalCinemaSSOButton appId={cardinalAppId} />}
+        onMediaServerRequiresFirstTimeSetup={() => window.location.href = adminUrl ?? window.location.origin + '/admin'}
+        topLevelContextMenuItems={[
+          {
+            groupName: i18n['app.context-menu-group-name']['en'],
+            items: [
+              {
+                render: () => <span>{i18n['app.context-menu.settings']['en']}</span>,
+                onClick: () => console.log('Settings clicked'),
+              },
+            ],
+          },
+        ]}
+        sidebarOptions={{
+          overflow: false,
+          navigation: <Nav />,
+        }}
+        enableGlobalAudioPlayer={false}
+        settingsPanel={<SettingsPanel />}
+        publicRoutes={<></>}
+        privateRoutes={<></>}
+        privateScaffoldRoutes={
+          <>
+            <Route
+              path={CinemaRoutes.root}
+              element={<WatchNowPage />}
+            />
+            <Route
+              path={CinemaRoutes.movies}
+              element={<MoviesPage />}
+            />
+            <Route
+              path={CinemaRoutes.movie}
+              element={<MoviePage />}
+            />
+            <Route
+              path={CinemaRoutes.tv}
+              element={<TVPage />}
+            />
+            <Route
+              path={CinemaRoutes.show}
+              element={<ShowPage />}
+            />
+            <Route
+              path={CinemaRoutes.channels}
+              element={<ChannelsPage />}
+            />
+            <Route
+              path={CinemaRoutes.history}
+              element={<HistoryPage />}
+            />
+            <Route
+              path={CinemaRoutes.playlists}
+              element={<PlaylistsPage />}
+            />
+            <Route
+              path={CinemaRoutes.libraries}
+              element={<LibrariesPage />}
+            />
+          </>
+        }
+      />
+
+      {/* One mount for the whole app; there is no route behind it, on purpose */}
+      <VideoPlayerHost appElementId="cardinal-cinema" />
+    </>
   )
 }
 

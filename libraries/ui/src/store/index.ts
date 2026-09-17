@@ -19,6 +19,7 @@ import layoutSlice from './slices/layout'
 import audioSlice from './slices/music'
 import librarySlice from './slices/library'
 import remoteAccessSlice from './slices/remoteAccess'
+import videoPlayerSlice from './slices/videoPlayer'
 
 /**
  * APIs
@@ -43,6 +44,7 @@ import logHTTPError from './middleware/logHTTPError'
  */
 import musicBeforeStoreInit from './slices/music/lifecycle/beforeStoreInit'
 import remoteAccessBeforeStoreInit from './slices/remoteAccess/lifecycle/beforeStoreInit'
+import videoPlayerBeforeStoreInit from './slices/videoPlayer/lifecycle/beforeStoreInit'
 
 /**
  * Utils
@@ -79,6 +81,7 @@ const slices = {
   [jobsSlice.reducerPath]: jobsSlice,
   [layoutSlice.reducerPath]: layoutSlice,
   [audioSlice.reducerPath]: audioSlice,
+  [videoPlayerSlice.reducerPath]: videoPlayerSlice,
   [remoteAccessSlice.reducerPath]: remoteAccessSlice,
   [baseMediaServerApi.reducerPath]: baseMediaServerApi,
 }
@@ -116,6 +119,7 @@ const createPreloadedState = (useCache: boolean): RootState => {
     triggerLifecycle(preloadedState, [
       musicBeforeStoreInit,
       remoteAccessBeforeStoreInit,
+      videoPlayerBeforeStoreInit,
     ])
 
     return preloadedState

@@ -21,6 +21,9 @@ const i18n: StringList = {
   "orderby.title": {
     "en": "Title",
   },
+  "orderby.year": {
+    "en": "Year",
+  },
   "orderby.name": {
     "en": "Name",
   },
