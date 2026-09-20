@@ -66,7 +66,7 @@ export interface LoomFrame {
   y1: number
 }
 
-const COMMON = `
+const NOISE = `
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 345.45));
   p += dot(p, p + 34.345);
@@ -103,7 +103,10 @@ float fbm(vec2 p) {
 float softplus(float v, float k) {
   return v > 20.0 * k ? v : k * log(1.0 + exp(v / k));
 }
+`
 
+/* Needs uColors and uColorCount declared by the including shader */
+const PALETTE = `
 /* Smooth cyclic blend through the palette */
 vec3 palette(float t) {
   float n = float(uColorCount);
@@ -114,7 +117,10 @@ vec3 palette(float t) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(uColors[i], uColors[j], f);
 }
+`
 
+/* Needs uFrame and uFrameRadiusPx declared by the including shader */
+const FRAME = `
 /* Signed distance to the rounded frame, negative inside */
 float frameDist(vec2 p) {
   vec2 c = 0.5 * (uFrame.xy + uFrame.zw);
@@ -141,7 +147,9 @@ uniform vec4 uFrame;
 uniform float uFrameRadiusPx;
 uniform float uFrameCalm;
 out vec4 outColor;
-${COMMON}
+${NOISE}
+${PALETTE}
+${FRAME}
 void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 uv = px / uRes;
@@ -171,36 +179,31 @@ void main() {
   outColor = vec4(col, 1.0);
 }`
 
-/* Thread pass, at full resolution over the upscaled wash: slope-corrected distance to each
-   curve with true sub-pixel coverage, alpha-blended body plus additive glints, then the rim */
-const THREAD_FRAG = `#version 300 es
+/* Geometry pass: one texel per column per thread holding everything about the thread at that
+   column, which is all of it except the distance from a pixel to the curve. The noise that shapes
+   the threads therefore runs once per column rather than once per pixel. Each float is stored bit
+   for bit in unsigned integer textures, which WebGL2 can always render to, unlike float textures. */
+const GEOM_FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uWash;
+precision highp int;
 uniform vec2 uRes;
 uniform float uTime;
-uniform float uPxScale;
-uniform vec3 uColors[${LOOM_MAX_COLORS}];
-uniform int uColorCount;
-uniform int uThreadCount;
 uniform float uThreadAmp;
 uniform float uThreadFreq;
-uniform float uThreadWidthPx;
-uniform float uGlowPx;
-uniform float uGlowGain;
-uniform float uThreadOpacity;
 uniform float uElectric;
 uniform float uSpread;
 uniform float uGather;
 uniform float uGatherWidth;
 uniform float uGatherSpread;
 uniform vec4 uFrame;
-uniform float uFrameRadiusPx;
-uniform float uFrameGlow;
-uniform float uFrameGlowPx;
 uniform float uFrameRepelPx;
-uniform float uGrain;
-out vec4 outColor;
-${COMMON}
+uniform vec3 uColors[${LOOM_MAX_COLORS}];
+uniform int uColorCount;
+uniform int uThreadCount;
+layout(location = 0) out uvec4 outGeom;
+layout(location = 1) out uvec4 outColor;
+${NOISE}
+${PALETTE}
 /* A thread's height (0..1) at column x, bent clear of the frame when it would pass behind it */
 float threadY(float x, float seed, float baseY, bool hasFrame) {
   /* every thread gets its own swing and waviness so no two move alike */
@@ -247,6 +250,74 @@ float threadY(float x, float seed, float baseY, bool hasFrame) {
 }
 
 void main() {
+  /* the texel's column is the pixel column it describes, so x lands on the same pixel centre the
+     thread pass sees; the row is the thread */
+  float x = gl_FragCoord.x / uRes.x;
+  float fi = float(int(gl_FragCoord.y));
+  float seed = fi * 7.31 + 3.0;
+  float t = uTime;
+  bool hasFrame = uFrame.z > uFrame.x && uFrame.w > uFrame.y;
+  float anchor = hasFrame ? 0.5 * (uFrame.y + uFrame.w) / uRes.y : 0.5;
+  float ex = 2.0 / uRes.x;
+
+  /* resting heights are scattered around the frame's height rather than evenly spaced, and each
+     wanders on its own clock, so threads drift past and over one another instead of holding formation */
+  float baseY = anchor + (hash11(seed * 1.7) - 0.5) * 2.0 * uSpread
+    + 0.08 * sin(t * (0.04 + 0.03 * hash11(seed + 4.0)) + seed);
+  float y0 = threadY(x, seed, baseY, hasFrame);
+  float y1 = threadY(x + ex, seed, baseY, hasFrame);
+  float Y0 = y0 * uRes.y;
+  float Y1 = y1 * uRes.y;
+  float slope = (Y1 - Y0) / (ex * uRes.x);
+  /* how much a vertical pixel distance overstates the true distance to a sloping curve */
+  float foreshorten = sqrt(1.0 + min(slope * slope, 64.0));
+
+  /* the thread breathes along its length so it never reads as a uniform stroke */
+  float breath = 0.55 + 0.45 * fbm(vec2(x * 2.5 + seed, t * 0.12));
+  /* a single glint travels each thread on its own schedule, some left to right and some the other way */
+  float rate = 0.045 + 0.03 * hash11(seed);
+  float dir = hash11(seed + 6.0) < 0.5 ? 1.0 : -1.0;
+  float pos = fract(dir * t * rate + hash11(seed + 1.0));
+  float dx = abs(x - pos);
+  dx = min(dx, 1.0 - dx);
+  float glint = exp(-dx * dx * 900.0) * uElectric;
+
+  vec3 threadColor = palette(fi / float(uThreadCount) + x * 0.15 + t * 0.006);
+  /* deepen the thread colour a touch so it still reads against a wash built from the same palette */
+  threadColor = mix(threadColor, threadColor * threadColor, 0.35);
+
+  outGeom = uvec4(floatBitsToUint(Y0), floatBitsToUint(foreshorten), floatBitsToUint(breath), floatBitsToUint(glint));
+  outColor = uvec4(floatBitsToUint(threadColor), 0u);
+}`
+
+/* Thread pass, at full resolution over the upscaled wash: slope-corrected distance to each
+   curve with true sub-pixel coverage, alpha-blended body plus additive glints, then the rim */
+const THREAD_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uWash;
+uniform highp usampler2D uGeom;
+uniform highp usampler2D uGeomColor;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uPxScale;
+uniform vec3 uColors[${LOOM_MAX_COLORS}];
+uniform int uColorCount;
+uniform int uThreadCount;
+uniform float uThreadWidthPx;
+uniform float uGlowPx;
+uniform float uGlowGain;
+uniform float uThreadOpacity;
+uniform vec4 uFrame;
+uniform float uFrameRadiusPx;
+uniform float uFrameGlow;
+uniform float uFrameGlowPx;
+uniform float uGrain;
+out vec4 outColor;
+${NOISE}
+${PALETTE}
+${FRAME}
+void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 uv = px / uRes;
   float t = uTime;
@@ -255,41 +326,23 @@ void main() {
 
   vec3 col = texture(uWash, uv).rgb;
 
-  float anchor = hasFrame ? 0.5 * (uFrame.y + uFrame.w) / uRes.y : 0.5;
-  float ex = 2.0 / uRes.x;
+  int column = int(px.x);
   vec3 spark = vec3(0.0);
   for (int i = 0; i < ${LOOM_MAX_THREADS}; i++) {
     if (i >= uThreadCount) break;
-    float fi = float(i);
-    float seed = fi * 7.31 + 3.0;
-    /* resting heights are scattered around the frame's height rather than evenly spaced, and each
-       wanders on its own clock, so threads drift past and over one another instead of holding formation */
-    float baseY = anchor + (hash11(seed * 1.7) - 0.5) * 2.0 * uSpread
-      + 0.08 * sin(t * (0.04 + 0.03 * hash11(seed + 4.0)) + seed);
-    float y0 = threadY(uv.x, seed, baseY, hasFrame);
-    float y1 = threadY(uv.x + ex, seed, baseY, hasFrame);
-    float Y0 = y0 * uRes.y;
-    float Y1 = y1 * uRes.y;
-    float slope = (Y1 - Y0) / (ex * uRes.x);
-    float d = abs(px.y - Y0) / sqrt(1.0 + min(slope * slope, 64.0));
+    uvec4 g = texelFetch(uGeom, ivec2(column, i), 0);
+    float Y0 = uintBitsToFloat(g.x);
+    float foreshorten = uintBitsToFloat(g.y);
+    float breath = uintBitsToFloat(g.z);
+    float glint = uintBitsToFloat(g.w);
+    float d = abs(px.y - Y0) / foreshorten;
 
     /* coverage of a stroke uThreadWidthPx wide over this pixel: a hairline lands as a faint
        partial pixel rather than a fattened one */
     float core = clamp(uThreadWidthPx - d + 0.5, 0.0, 1.0);
     float halo = exp(-d / uGlowPx) * uGlowGain;
-    /* the thread breathes along its length so it never reads as a uniform stroke */
-    float breath = 0.55 + 0.45 * fbm(vec2(uv.x * 2.5 + seed, t * 0.12));
-    /* a single glint travels each thread on its own schedule, some left to right and some the other way */
-    float rate = 0.045 + 0.03 * hash11(seed);
-    float dir = hash11(seed + 6.0) < 0.5 ? 1.0 : -1.0;
-    float pos = fract(dir * t * rate + hash11(seed + 1.0));
-    float dx = abs(uv.x - pos);
-    dx = min(dx, 1.0 - dx);
-    float glint = exp(-dx * dx * 900.0) * uElectric;
 
-    vec3 threadColor = palette(fi / float(uThreadCount) + uv.x * 0.15 + t * 0.006);
-    /* deepen the thread colour a touch so it still reads against a wash built from the same palette */
-    threadColor = mix(threadColor, threadColor * threadColor, 0.35);
+    vec3 threadColor = uintBitsToFloat(texelFetch(uGeomColor, ivec2(column, i), 0).xyz);
     float alpha = clamp(core * 0.9 + halo, 0.0, 1.0) * uThreadOpacity * breath;
     col = mix(col, threadColor, alpha);
     spark += threadColor * (core + halo * 0.6) * glint;
@@ -309,15 +362,21 @@ void main() {
   outColor = vec4(col, 1.0);
 }`
 
-/* Two passes. The wash is computed at reduced resolution into a texture because it is soft by
-   design; the threads and rim are drawn at full resolution over it so a hairline stays a hairline. */
+/* Three passes. The thread geometry is computed per column into a narrow texture, since nothing
+   about a thread but its distance from the pixel varies down a column. The wash is computed at
+   reduced resolution into a texture because it is soft by design. The threads and rim are then drawn
+   at full resolution over the upscaled wash so a hairline stays a hairline. */
 export class LoomRenderer {
   private readonly gl: WebGL2RenderingContext
+  private readonly geomProg: WebGLProgram
   private readonly washProg: WebGLProgram
   private readonly threadProg: WebGLProgram
+  private readonly geomLoc: Record<string, WebGLUniformLocation | null> = {}
   private readonly washLoc: Record<string, WebGLUniformLocation | null> = {}
   private readonly threadLoc: Record<string, WebGLUniformLocation | null> = {}
   private readonly colorBuf = new Float32Array(LOOM_MAX_COLORS * 3)
+  private geom: { fbo: WebGLFramebuffer, tex: WebGLTexture, colorTex: WebGLTexture } | null = null
+  private geomW = 0
   private wash: RenderTarget | null = null
   private washW = 0
   private washH = 0
@@ -329,48 +388,60 @@ export class LoomRenderer {
   constructor(canvas: HTMLCanvasElement) {
     const gl = createVisualizerContext(canvas)
     this.gl = gl
+    this.geomProg = buildProgram(gl, FULLSCREEN_VERT, GEOM_FRAG)
     this.washProg = buildProgram(gl, FULLSCREEN_VERT, WASH_FRAG)
     this.threadProg = buildProgram(gl, FULLSCREEN_VERT, THREAD_FRAG)
+    const geomNames = [
+      'uRes',
+      'uTime',
+      'uThreadAmp',
+      'uThreadFreq',
+      'uElectric',
+      'uSpread',
+      'uGather',
+      'uGatherWidth',
+      'uGatherSpread',
+      'uFrame',
+      'uFrameRepelPx',
+      'uColors',
+      'uColorCount',
+      'uThreadCount',
+    ]
     const washNames = [
       'uRes',
-'uTime',
-'uPxScale',
-'uColors',
-'uColorCount',
-'uBase',
-'uFieldScale',
-'uFieldStrength',
-'uWarp',
+      'uTime',
+      'uPxScale',
+      'uColors',
+      'uColorCount',
+      'uBase',
+      'uFieldScale',
+      'uFieldStrength',
+      'uWarp',
       'uFrame',
-'uFrameRadiusPx',
-'uFrameCalm',
+      'uFrameRadiusPx',
+      'uFrameCalm',
     ]
     const threadNames = [
       'uWash',
-'uRes',
-'uTime',
-'uPxScale',
-'uColors',
-'uColorCount',
-'uThreadCount',
-'uThreadAmp',
-'uThreadFreq',
+      'uGeom',
+      'uGeomColor',
+      'uRes',
+      'uTime',
+      'uPxScale',
+      'uColors',
+      'uColorCount',
+      'uThreadCount',
       'uThreadWidthPx',
-'uGlowPx',
-'uGlowGain',
-'uThreadOpacity',
-'uElectric',
-'uSpread',
-'uGather',
-'uGatherWidth',
-      'uGatherSpread',
-'uFrame',
-'uFrameRadiusPx',
+      'uGlowPx',
+      'uGlowGain',
+      'uThreadOpacity',
+      'uFrame',
+      'uFrameRadiusPx',
       'uFrameGlow',
-'uFrameGlowPx',
-'uFrameRepelPx',
-'uGrain',
+      'uFrameGlowPx',
+      'uGrain',
     ]
+    for (const name of geomNames) this.geomLoc[name] = gl.getUniformLocation(this.geomProg, name)
     for (const name of washNames) this.washLoc[name] = gl.getUniformLocation(this.washProg, name)
     for (const name of threadNames) this.threadLoc[name] = gl.getUniformLocation(this.threadProg, name)
   }
@@ -382,8 +453,46 @@ export class LoomRenderer {
     this.pxScale = pxScale
     this.gl.canvas.width = w
     this.gl.canvas.height = h
-    /* force the wash target to be rebuilt at the new size on the next frame */
+    /* force the offscreen targets to be rebuilt at the new size on the next frame */
     this.washScale = 0
+    this.geomW = 0
+  }
+
+  // Integer textures must be fetched unfiltered
+  private createGeomTexture(): WebGLTexture {
+    const { gl } = this
+    const tex = gl.createTexture() as WebGLTexture
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, this.w, LOOM_MAX_THREADS, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, null)
+    return tex
+  }
+
+  // One texel per canvas column per thread, written as two attachments: geometry and colour
+  private ensureGeom(): void {
+    if (this.geom && this.geomW === this.w) return
+    const { gl } = this
+    this.destroyGeom()
+    this.geomW = this.w
+    const tex = this.createGeomTexture()
+    const colorTex = this.createGeomTexture()
+    const fbo = gl.createFramebuffer() as WebGLFramebuffer
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, colorTex, 0)
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    this.geom = { fbo, tex, colorTex }
+  }
+
+  private destroyGeom(): void {
+    if (!this.geom) return
+    this.gl.deleteTexture(this.geom.tex)
+    this.gl.deleteTexture(this.geom.colorTex)
+    this.gl.deleteFramebuffer(this.geom.fbo)
+    this.geom = null
   }
 
   private ensureWash(scale: number): void {
@@ -399,6 +508,8 @@ export class LoomRenderer {
     const { gl, pxScale } = this
     if (this.w === 0 || this.h === 0) return
 
+    this.ensureGeom()
+    const geom = this.geom as NonNullable<typeof this.geom>
     const washScale = Math.min(1, Math.max(0.1, params.resolutionScale))
     this.ensureWash(washScale)
     const wash = this.wash as RenderTarget
@@ -415,6 +526,28 @@ export class LoomRenderer {
     const [br, bg, bb] = hexToRgb(params.base)
     const time = timeSec * params.speed
     const f = frame ?? { x0: 0, y0: 0, x1: 0, y1: 0 }
+    const threadCount = Math.min(LOOM_MAX_THREADS, Math.max(0, Math.round(params.threadCount)))
+
+    /* geometry pass */
+    const gl_ = this.geomLoc
+    gl.bindFramebuffer(gl.FRAMEBUFFER, geom.fbo)
+    gl.viewport(0, 0, this.w, LOOM_MAX_THREADS)
+    gl.useProgram(this.geomProg)
+    gl.uniform2f(gl_.uRes, this.w, this.h)
+    gl.uniform1f(gl_.uTime, time)
+    gl.uniform1f(gl_.uThreadAmp, params.threadAmp)
+    gl.uniform1f(gl_.uThreadFreq, params.threadFreq)
+    gl.uniform1f(gl_.uElectric, params.electric)
+    gl.uniform1f(gl_.uSpread, params.spread)
+    gl.uniform1f(gl_.uGather, params.gather)
+    gl.uniform1f(gl_.uGatherWidth, params.gatherWidth)
+    gl.uniform1f(gl_.uGatherSpread, params.gatherSpread)
+    gl.uniform4f(gl_.uFrame, f.x0, f.y0, f.x1, f.y1)
+    gl.uniform1f(gl_.uFrameRepelPx, params.frameRepel * pxScale)
+    gl.uniform3fv(gl_.uColors, this.colorBuf)
+    gl.uniform1i(gl_.uColorCount, count)
+    gl.uniform1i(gl_.uThreadCount, threadCount)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     /* wash pass */
     const wl = this.washLoc
@@ -443,34 +576,34 @@ export class LoomRenderer {
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, wash.tex)
     gl.uniform1i(tl.uWash, 0)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, geom.tex)
+    gl.uniform1i(tl.uGeom, 1)
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, geom.colorTex)
+    gl.uniform1i(tl.uGeomColor, 2)
     gl.uniform2f(tl.uRes, this.w, this.h)
     gl.uniform1f(tl.uTime, time)
     gl.uniform1f(tl.uPxScale, pxScale)
     gl.uniform3fv(tl.uColors, this.colorBuf)
     gl.uniform1i(tl.uColorCount, count)
-    gl.uniform1i(tl.uThreadCount, Math.min(LOOM_MAX_THREADS, Math.max(0, Math.round(params.threadCount))))
-    gl.uniform1f(tl.uThreadAmp, params.threadAmp)
-    gl.uniform1f(tl.uThreadFreq, params.threadFreq)
+    gl.uniform1i(tl.uThreadCount, threadCount)
     gl.uniform1f(tl.uThreadWidthPx, params.threadWidth * pxScale)
     gl.uniform1f(tl.uGlowPx, (6 + 70 * params.glow) * pxScale)
     gl.uniform1f(tl.uGlowGain, 0.15 + 0.6 * params.glow)
     gl.uniform1f(tl.uThreadOpacity, params.threadOpacity)
-    gl.uniform1f(tl.uElectric, params.electric)
-    gl.uniform1f(tl.uSpread, params.spread)
-    gl.uniform1f(tl.uGather, params.gather)
-    gl.uniform1f(tl.uGatherWidth, params.gatherWidth)
-    gl.uniform1f(tl.uGatherSpread, params.gatherSpread)
     gl.uniform4f(tl.uFrame, f.x0, f.y0, f.x1, f.y1)
     gl.uniform1f(tl.uFrameRadiusPx, params.frameRadius * pxScale)
     gl.uniform1f(tl.uFrameGlow, params.frameGlow)
     gl.uniform1f(tl.uFrameGlowPx, 48 * pxScale)
-    gl.uniform1f(tl.uFrameRepelPx, params.frameRepel * pxScale)
     gl.uniform1f(tl.uGrain, params.grain)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
   dispose(): void {
+    this.destroyGeom()
     destroyRenderTarget(this.gl, this.wash)
+    this.gl.deleteProgram(this.geomProg)
     this.gl.deleteProgram(this.washProg)
     this.gl.deleteProgram(this.threadProg)
   }

@@ -63,7 +63,7 @@ type LoomProps = {
 
 /**
  * A soft, slowly woven background: a warped colour wash under a few luminous threads, which bend
- * around a framed element and gather light along its edge. Pure clock-driven WebGL2, one pass.
+ * around a framed element and gather light along its edge. Pure clock-driven WebGL2.
  */
 const Loom = ({ params, frameRef, className, paused = false, onError }: LoomProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
