@@ -61,6 +61,8 @@ type LoomProps = {
   frameRef?: RefObject<HTMLElement | null>,
   className?: string,
   paused?: boolean,
+  /* Redraw at most this many times a second; 0 draws on every animation frame */
+  maxFps?: number,
   // Fired when the canvas cannot render at all, so the caller can show something else
   onError?: () => void,
 }
@@ -69,16 +71,18 @@ type LoomProps = {
  * A soft, slowly woven background: a warped colour wash under a few luminous threads, which bend
  * around a framed element and gather light along its edge. Pure clock-driven WebGL2.
  */
-const Loom = ({ params, frameRef, className, paused = false, onError }: LoomProps) => {
+const Loom = ({ params, frameRef, className, paused = false, maxFps = 0, onError }: LoomProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const paramsRef = useRef<LoomParams>({ ...LOOM_DEFAULTS, ...params })
   const frameElRef = useRef(frameRef)
   const pausedRef = useRef(paused)
+  const maxFpsRef = useRef(maxFps)
   const onErrorRef = useRef(onError)
 
   paramsRef.current = { ...LOOM_DEFAULTS, ...params }
   frameElRef.current = frameRef
   pausedRef.current = paused
+  maxFpsRef.current = maxFps
   onErrorRef.current = onError
 
   useEffect(() => {
@@ -136,6 +140,7 @@ const Loom = ({ params, frameRef, className, paused = false, onError }: LoomProp
     let raf = 0
     let visible = true
     let dirty = true
+    let lastDraw = -Infinity
     const start = performance.now()
 
     const loop = (now: DOMHighResTimeStamp) => {
@@ -156,6 +161,12 @@ const Loom = ({ params, frameRef, className, paused = false, onError }: LoomProp
       if (reducedMotion && !dirty) {
         return
       }
+      /* The cap is measured from the last draw rather than on a fixed grid, so skipped frames never
+         pile up into a burst; the small slack keeps 60Hz timestamps from just missing a 30fps slot */
+      if (maxFpsRef.current > 0 && now - lastDraw < 1000 / maxFpsRef.current - 2) {
+        return
+      }
+      lastDraw = now
       dirty = false
       const t = reducedMotion ? 30 : (now - start) / 1000
       renderer.render(t, paramsRef.current, f)

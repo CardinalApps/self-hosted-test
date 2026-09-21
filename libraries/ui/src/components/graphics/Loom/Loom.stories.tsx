@@ -13,18 +13,19 @@ type PreviewArgs = Omit<LoomParams, 'colors'> & {
   color5: string
   color6: string
   textColor: string
+  maxFps: number
 }
 
 /* A stand-in for the website hero: tagline, glass card with the join pill and three boxes, so the
    piece is judged against the thing it has to sit behind */
 const HeroPreview = (args: PreviewArgs) => {
   const cardRef = useRef<HTMLDivElement>(null)
-  const { color1, color2, color3, color4, color5, color6, textColor, ...rest } = args
+  const { color1, color2, color3, color4, color5, color6, textColor, maxFps, ...rest } = args
   const params: Partial<LoomParams> = { ...rest, colors: [color1, color2, color3, color4, color5, color6].filter(Boolean) }
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100vh', overflow: 'hidden', background: args.base, color: textColor }}>
-      <Loom params={params} frameRef={cardRef} className="loom-preview" />
+      <Loom params={params} frameRef={cardRef} maxFps={maxFps} className="loom-preview" />
       <div style={overlayStyle}>
         <h1 style={taglineStyle}>
           Apps for the <span style={{ color: '#cc4c43' }}>sophisticated</span> self-hoster.
@@ -150,6 +151,7 @@ const meta = {
     speed: range(0, 3, 0.05, 'Render'),
     resolutionScale: range(0.2, 1, 0.05, 'Render'),
     grain: range(0, 1, 0.01, 'Render'),
+    maxFps: range(0, 60, 5, 'Render'),
   },
 } satisfies Meta<typeof HeroPreview>
 
@@ -167,6 +169,7 @@ const toArgs = (preset: Partial<LoomParams>, textColor: string): PreviewArgs => 
     color5: colors[4],
     color6: colors[5] ?? '',
     textColor,
+    maxFps: 0,
   }
 }
 
