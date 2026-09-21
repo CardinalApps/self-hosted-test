@@ -14,6 +14,8 @@ export const LOOM_MAX_THREADS = 8
 export interface LoomParams {
   /* Thread and wash colours, in cycle order (1-6) */
   colors: string[]
+  /* Seconds for the palette to move along by one colour */
+  colorStep: number
   /* The colour the wash fades into; usually the page background */
   base: string
   /* Size of the wash features: lower is broader */
@@ -139,6 +141,7 @@ uniform float uTime;
 uniform float uPxScale;
 uniform vec3 uColors[${LOOM_MAX_COLORS}];
 uniform int uColorCount;
+uniform float uColorRate;
 uniform vec3 uBase;
 uniform float uFieldScale;
 uniform float uFieldStrength;
@@ -167,7 +170,7 @@ void main() {
     fbm(p + 4.0 * uWarp * q + vec2(8.3, 2.8) - vec2(t * 0.026, 0.0))
   );
   float f = fbm(p + 4.0 * uWarp * r);
-  vec3 washColor = palette(f * 1.1 + uv.x * 0.12 + t * 0.008);
+  vec3 washColor = palette(f * 1.1 + uv.x * 0.12 + t * uColorRate);
   float washMix = uFieldStrength * smoothstep(0.2, 0.8, f);
   vec3 col = mix(uBase, washColor, washMix);
 
@@ -199,6 +202,7 @@ uniform vec4 uFrame;
 uniform float uFrameRepelPx;
 uniform vec3 uColors[${LOOM_MAX_COLORS}];
 uniform int uColorCount;
+uniform float uColorRate;
 uniform int uThreadCount;
 layout(location = 0) out uvec4 outGeom;
 layout(location = 1) out uvec4 outColor;
@@ -213,27 +217,30 @@ float threadY(float x, float seed, float baseY, bool hasFrame) {
 
   /* Toward either screen edge the threads are drawn into a loose bundle at the frame's height,
      like the strands of a cable, and let go of it across the middle. Each strand keeps its own
-     place in the bundle and a wind-blown wobble, so they gather without ever fusing. */
+     place in the bundle and a wind-blown wobble, so they gather without ever fusing. The fan-out
+     is fitted to the margin beside the frame, so a thread has finished leaving the bundle by the
+     time it reaches the frame's edge; on a narrow screen it may shrink to half its size and no
+     further, and a thread then simply passes behind the glass */
   float anchor = hasFrame ? 0.5 * (uFrame.y + uFrame.w) / uRes.y : 0.5;
   float strand = (hash11(seed + 5.0) - 0.5) * 2.0 * uGatherSpread;
   float wobble = (fbm(vec2(x * 1.5 + seed * 2.0, uTime * 0.09 + seed)) - 0.5) * uGatherSpread * 1.2;
-  float edge = 1.0 - smoothstep(0.0, max(uGatherWidth, 0.001), min(x, 1.0 - x));
+  float fan = max(uGatherWidth, 0.001);
+  if (hasFrame) {
+    float margin = min(uFrame.x, uRes.x - uFrame.z) / uRes.x;
+    fan = clamp(margin, 0.5 * fan, fan);
+  }
+  float edge = 1.0 - smoothstep(0.0, fan, min(x, 1.0 - x));
   edge = edge * edge * (3.0 - 2.0 * edge);
   float pull = edge * uGather;
 
-  /* the frame acts on the resting line only; the sway is added back afterwards so a thread that has
-     been pushed clear of the frame still undulates instead of flattening into a ruled edge */
-  float rest = mix(baseY, anchor + strand, pull);
+  /* The frame is cleared at the thread's resting height, before the bundle pulls it in, so its one
+     journey from the bundle to its place clear of the frame is the fan-out itself: there is no second
+     bend at the frame's edge to meet the first at an angle. The sway is added afterwards, so a thread
+     pushed clear of the frame still undulates instead of flattening into a ruled edge. */
+  float rest = baseY;
   float sway = mix(wave, wobble, pull);
   if (hasFrame) {
-    /* The push is a smooth envelope across the frame's width times a soft vertical clearance, rather
-       than a distance field: a distance field creases along the frame's diagonals, and that crease
-       showed up as a corner in every thread that bent around the box */
-    float X = x * uRes.x;
-    float Y = rest * uRes.y;
-    float outside = max(max(uFrame.x - X, X - uFrame.z), 0.0);
-    float band = uFrameRepelPx * 3.0;
-    float e = 1.0 - smoothstep(0.0, band, outside);
+    float Y = baseY * uRes.y;
     float k = max(uFrameRepelPx * 0.5, 1.0);
     float up = softplus((uFrame.w + uFrameRepelPx) - Y, k);
     float down = softplus(Y - (uFrame.y - uFrameRepelPx), k);
@@ -241,12 +248,15 @@ float threadY(float x, float seed, float baseY, bool hasFrame) {
        sides mid-thread and tear; a thread resting near the centre splits the difference and stays calm */
     float cy = 0.5 * (uFrame.y + uFrame.w);
     float side = clamp((Y - cy) / (0.2 * (uFrame.w - uFrame.y)), -1.0, 1.0);
-    rest += mix(-down, up, side * 0.5 + 0.5) * e / uRes.y;
+    rest += mix(-down, up, side * 0.5 + 0.5) / uRes.y;
     /* close to the frame the sway is eased off a little, never flattened, so the thread keeps
-       undulating as it passes the edge */
-    sway *= mix(1.0, 0.7, e);
+       undulating as it passes the edge; the easing spans the whole fan, since a big wave damped
+       over a short run would itself put a kink beside the frame */
+    float X = x * uRes.x;
+    float outside = max(max(uFrame.x - X, X - uFrame.z), 0.0);
+    sway *= mix(0.7, 1.0, smoothstep(0.0, fan * uRes.x, outside));
   }
-  return rest + sway;
+  return mix(rest, anchor + strand, pull) + sway;
 }
 
 void main() {
@@ -282,7 +292,7 @@ void main() {
   dx = min(dx, 1.0 - dx);
   float glint = exp(-dx * dx * 900.0) * uElectric;
 
-  vec3 threadColor = palette(fi / float(uThreadCount) + x * 0.15 + t * 0.006);
+  vec3 threadColor = palette(fi / float(uThreadCount) + x * 0.15 + t * uColorRate * 0.75);
   /* deepen the thread colour a touch so it still reads against a wash built from the same palette */
   threadColor = mix(threadColor, threadColor * threadColor, 0.35);
 
@@ -303,6 +313,7 @@ uniform float uTime;
 uniform float uPxScale;
 uniform vec3 uColors[${LOOM_MAX_COLORS}];
 uniform int uColorCount;
+uniform float uColorRate;
 uniform int uThreadCount;
 uniform float uThreadWidthPx;
 uniform float uGlowPx;
@@ -352,7 +363,7 @@ void main() {
   if (hasFrame) {
     float rim = exp(-abs(fd) / uFrameGlowPx) * uFrameGlow;
     float edge = smoothstep(1.5 * uPxScale, 0.0, abs(fd)) * uFrameGlow * 0.5;
-    vec3 rimColor = palette(uv.x * 0.4 + uv.y * 0.2 + t * 0.02);
+    vec3 rimColor = palette(uv.x * 0.4 + uv.y * 0.2 + t * uColorRate * 1.5);
     col = mix(col, rimColor, rim * 0.55 + edge);
     spark += rimColor * rim * 0.12;
   }
@@ -405,6 +416,7 @@ export class LoomRenderer {
       'uFrameRepelPx',
       'uColors',
       'uColorCount',
+      'uColorRate',
       'uThreadCount',
     ]
     const washNames = [
@@ -413,6 +425,7 @@ export class LoomRenderer {
       'uPxScale',
       'uColors',
       'uColorCount',
+      'uColorRate',
       'uBase',
       'uFieldScale',
       'uFieldStrength',
@@ -430,6 +443,7 @@ export class LoomRenderer {
       'uPxScale',
       'uColors',
       'uColorCount',
+      'uColorRate',
       'uThreadCount',
       'uThreadWidthPx',
       'uGlowPx',
@@ -527,6 +541,8 @@ export class LoomRenderer {
     const time = timeSec * params.speed
     const f = frame ?? { x0: 0, y0: 0, x1: 0, y1: 0 }
     const threadCount = Math.min(LOOM_MAX_THREADS, Math.max(0, Math.round(params.threadCount)))
+    /* palette phase in cycles per second: one colour every colorStep seconds */
+    const colorRate = 1 / (Math.max(0.1, params.colorStep) * count)
 
     /* geometry pass */
     const gl_ = this.geomLoc
@@ -546,6 +562,7 @@ export class LoomRenderer {
     gl.uniform1f(gl_.uFrameRepelPx, params.frameRepel * pxScale)
     gl.uniform3fv(gl_.uColors, this.colorBuf)
     gl.uniform1i(gl_.uColorCount, count)
+    gl.uniform1f(gl_.uColorRate, colorRate)
     gl.uniform1i(gl_.uThreadCount, threadCount)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
@@ -559,6 +576,7 @@ export class LoomRenderer {
     gl.uniform1f(wl.uPxScale, pxScale * washScale)
     gl.uniform3fv(wl.uColors, this.colorBuf)
     gl.uniform1i(wl.uColorCount, count)
+    gl.uniform1f(wl.uColorRate, colorRate)
     gl.uniform3f(wl.uBase, br, bg, bb)
     gl.uniform1f(wl.uFieldScale, params.fieldScale)
     gl.uniform1f(wl.uFieldStrength, params.fieldStrength)
@@ -587,6 +605,7 @@ export class LoomRenderer {
     gl.uniform1f(tl.uPxScale, pxScale)
     gl.uniform3fv(tl.uColors, this.colorBuf)
     gl.uniform1i(tl.uColorCount, count)
+    gl.uniform1f(tl.uColorRate, colorRate)
     gl.uniform1i(tl.uThreadCount, threadCount)
     gl.uniform1f(tl.uThreadWidthPx, params.threadWidth * pxScale)
     gl.uniform1f(tl.uGlowPx, (6 + 70 * params.glow) * pxScale)

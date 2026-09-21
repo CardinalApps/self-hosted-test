@@ -11,6 +11,7 @@ type PreviewArgs = Omit<LoomParams, 'colors'> & {
   color3: string
   color4: string
   color5: string
+  color6: string
   textColor: string
 }
 
@@ -18,8 +19,8 @@ type PreviewArgs = Omit<LoomParams, 'colors'> & {
    piece is judged against the thing it has to sit behind */
 const HeroPreview = (args: PreviewArgs) => {
   const cardRef = useRef<HTMLDivElement>(null)
-  const { color1, color2, color3, color4, color5, textColor, ...rest } = args
-  const params: Partial<LoomParams> = { ...rest, colors: [color1, color2, color3, color4, color5] }
+  const { color1, color2, color3, color4, color5, color6, textColor, ...rest } = args
+  const params: Partial<LoomParams> = { ...rest, colors: [color1, color2, color3, color4, color5, color6].filter(Boolean) }
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100vh', overflow: 'hidden', background: args.base, color: textColor }}>
@@ -120,8 +121,10 @@ const meta = {
     color3: { control: 'color', table: { category: 'Colours' } },
     color4: { control: 'color', table: { category: 'Colours' } },
     color5: { control: 'color', table: { category: 'Colours' } },
+    color6: { control: 'color', table: { category: 'Colours' } },
     base: { control: 'color', table: { category: 'Colours' } },
     textColor: { control: 'color', table: { category: 'Colours' } },
+    colorStep: range(1, 60, 1, 'Colours'),
 
     fieldScale: range(0.5, 4, 0.05, 'Wash'),
     fieldStrength: range(0, 1, 0.01, 'Wash'),
@@ -162,6 +165,7 @@ const toArgs = (preset: Partial<LoomParams>, textColor: string): PreviewArgs => 
     color3: colors[2],
     color4: colors[3],
     color5: colors[4],
+    color6: colors[5] ?? '',
     textColor,
   }
 }

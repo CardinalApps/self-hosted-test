@@ -6,8 +6,12 @@ import { LoomFrame, LoomParams, LoomRenderer } from './LoomRenderer'
 
 import './Loom.css'
 
+/* Colours cycle in list order, and the wash's strongest patches sit on the last two entries at the
+   start, so the tail of the list is what a visitor sees first: reds and purples, then green and blue,
+   then yellow and orange */
 export const LOOM_DEFAULTS: LoomParams = {
-  colors: ['#e79fd7', '#f2dc8c', '#5fd2ba', '#8ccbe6', '#c5dccb'],
+  colors: ['#8fd9a3', '#8ccbe6', '#f2dc8c', '#f6b980', '#ef8a8a', '#b596e0'],
+  colorStep: 8,
   base: '#f7f5f2',
   fieldScale: 1.6,
   fieldStrength: 0.9,
@@ -19,7 +23,7 @@ export const LOOM_DEFAULTS: LoomParams = {
   glow: 0.4,
   threadOpacity: 0.85,
   electric: 0.5,
-  spread: 0.4,
+  spread: 0.3,
   gather: 0.85,
   gatherWidth: 0.35,
   gatherSpread: 0.05,
@@ -34,7 +38,7 @@ export const LOOM_DEFAULTS: LoomParams = {
 
 export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
   light: {
-    colors: ['#e79fd7', '#f2dc8c', '#5fd2ba', '#8ccbe6', '#c5dccb'],
+    colors: ['#8fd9a3', '#8ccbe6', '#f2dc8c', '#f6b980', '#ef8a8a', '#b596e0'],
     base: '#f7f5f2',
   },
   dark: {
