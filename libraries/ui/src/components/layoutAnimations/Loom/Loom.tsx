@@ -147,12 +147,19 @@ const Loom = ({ params, frameRef, className, paused = false, maxFps = 0, onError
     let visible = true
     let dirty = true
     let lastDraw = -Infinity
-    const start = performance.now()
+    let start = performance.now()
+    let pausedSince = 0
 
     const loop = (now: DOMHighResTimeStamp) => {
       raf = requestAnimationFrame(loop)
+      // The clock holds while paused, so resuming carries on from the same moment
       if (pausedRef.current) {
+        pausedSince = pausedSince || now
         return
+      }
+      if (pausedSince) {
+        start += now - pausedSince
+        pausedSince = 0
       }
       const f = measureFrame()
       if (f) {
