@@ -6,7 +6,7 @@ import {
   createVisualizerContext,
   destroyRenderTarget,
   hexToRgb,
-} from '../visualizerCore/glUtils'
+} from '../../visualizers/visualizerCore/glUtils'
 
 export const LOOM_MAX_COLORS = 12
 export const LOOM_MAX_THREADS = 8

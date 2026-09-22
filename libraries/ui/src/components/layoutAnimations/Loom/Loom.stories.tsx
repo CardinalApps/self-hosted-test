@@ -113,7 +113,7 @@ const range = (min: number, max: number, step: number, category: string) => ({
 })
 
 const meta = {
-  title: 'Graphics/Loom',
+  title: 'Layout Animations/Loom',
   component: HeroPreview,
   parameters: { layout: 'fullscreen' },
   argTypes: {

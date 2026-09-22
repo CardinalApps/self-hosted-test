@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import SynthwaveSample from './SynthwaveSample'
 
 const meta = {
-  title: 'Graphics/SynthwaveSample',
+  title: 'Visualizers/SynthwaveSample',
   component: SynthwaveSample,
   parameters: { layout: 'fullscreen' },
   argTypes: {

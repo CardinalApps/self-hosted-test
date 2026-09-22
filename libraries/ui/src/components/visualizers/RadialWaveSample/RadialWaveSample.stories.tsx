@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import RadialWaveSample from './RadialWaveSample'
 
 const meta = {
-  title: 'Graphics/RadialWaveSample',
+  title: 'Visualizers/RadialWaveSample',
   component: RadialWaveSample,
   parameters: { layout: 'fullscreen' },
   argTypes: {

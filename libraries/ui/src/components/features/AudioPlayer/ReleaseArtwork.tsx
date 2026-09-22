@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 
 import Icon from '../../typography/Icon'
-import Visualizer from '../../graphics/Visualizer/Visualizer'
+import Visualizer from '../../visualizers/Visualizer/Visualizer'
 import {
   asVisualizerVariant,
   nextVisualizerVariant,
   VisualizerVariant,
-} from '../../graphics/Visualizer/variants'
+} from '../../visualizers/Visualizer/variants'
 
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../hooks/useAppSelector'

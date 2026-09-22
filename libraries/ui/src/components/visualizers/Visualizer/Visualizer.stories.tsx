@@ -58,7 +58,7 @@ const buttonStyle: CSSProperties = {
 }
 
 const meta = {
-  title: 'Graphics/Visualizer',
+  title: 'Visualizers/Visualizer',
   component: Demo,
   parameters: { layout: 'centered' },
   argTypes: {

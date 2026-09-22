@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import SpectrumBarsSample from './SpectrumBarsSample'
 
 const meta = {
-  title: 'Graphics/SpectrumBarsSample',
+  title: 'Visualizers/SpectrumBarsSample',
   component: SpectrumBarsSample,
   parameters: { layout: 'fullscreen' },
   argTypes: {

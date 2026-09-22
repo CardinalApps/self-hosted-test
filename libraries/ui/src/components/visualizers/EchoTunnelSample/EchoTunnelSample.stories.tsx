@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import EchoTunnelSample from './EchoTunnelSample'
 
 const meta = {
-  title: 'Graphics/EchoTunnelSample',
+  title: 'Visualizers/EchoTunnelSample',
   component: EchoTunnelSample,
   parameters: { layout: 'fullscreen' },
   argTypes: {
