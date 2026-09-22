@@ -7,10 +7,10 @@ import { LoomFrame, LoomParams, LoomRenderer } from './LoomRenderer'
 import './Loom.css'
 
 /* Colours cycle in list order, and the wash's strongest patches sit on the last two entries at the
-   start, so the tail of the list is what a visitor sees first: reds and purples, then green and blue,
-   then yellow and orange */
+   start, so the tail of the list is what a visitor sees first: teal and indigo open, then crimson,
+   cream, green and orange follow */
 export const LOOM_DEFAULTS: LoomParams = {
-  colors: ['#8fd9a3', '#8ccbe6', '#f2dc8c', '#f6b980', '#ef8a8a', '#b596e0'],
+  colors: ['#d43046', '#f3e2b8', '#2fad4d', '#f0812f', '#1fa39a', '#4b4fd6'],
   colorStep: 8,
   base: '#f7f5f2',
   fieldScale: 1.6,
@@ -38,7 +38,7 @@ export const LOOM_DEFAULTS: LoomParams = {
 
 export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
   light: {
-    colors: ['#8fd9a3', '#8ccbe6', '#f2dc8c', '#f6b980', '#ef8a8a', '#b596e0'],
+    colors: ['#d43046', '#f3e2b8', '#2fad4d', '#f0812f', '#1fa39a', '#4b4fd6'],
     base: '#f7f5f2',
   },
   dark: {
@@ -49,6 +49,12 @@ export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
     glow: 0.6,
     frameCalm: 0.35,
   },
+}
+
+/* Rotates a palette written in the order a visitor sees it (the picker's and the CMS's format) into
+   the cycle order above, where the two opening colours sit at the tail */
+export function loomColorsFromAppearance(colors: string[]): string[] {
+  return colors.length > 2 ? [...colors.slice(2), ...colors.slice(0, 2)] : colors
 }
 
 /* The canvas never exceeds this many device pixels wide; the wash is cheaper still because it

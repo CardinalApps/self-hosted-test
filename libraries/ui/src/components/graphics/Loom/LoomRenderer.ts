@@ -8,7 +8,7 @@ import {
   hexToRgb,
 } from '../visualizerCore/glUtils'
 
-export const LOOM_MAX_COLORS = 6
+export const LOOM_MAX_COLORS = 12
 export const LOOM_MAX_THREADS = 8
 
 export interface LoomParams {
