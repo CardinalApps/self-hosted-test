@@ -1,5 +1,7 @@
 import { FULLSCREEN_VERT, buildProgram, createVisualizerContext, hexToRgb } from '../../visualizers/visualizerCore/glUtils'
 
+import { MAX_LINES, TrainSchedule } from './trainSchedule'
+
 export interface PerforationParams {
   /* The darkest charcoal, where the gradient settles */
   base: string
@@ -30,6 +32,10 @@ export interface PerforationParams {
   /* Train colours; each train picks a blend of the two */
   lightColor: string
   lightColor2: string
+  /* Colour of the accent trains, one of which is always on its way */
+  accentColor: string
+  /* Seconds after an accent train's head leaves the screen before the next one sets off */
+  accentGap: number
   /* Brightness of a lit dot */
   intensity: number
   /* Average speed of a train in CSS pixels per second */
@@ -54,6 +60,7 @@ export interface PerforationParams {
 
 const FRAG = `#version 300 es
 precision highp float;
+#define MAX_LINES ${MAX_LINES}
 uniform vec2 uRes;
 uniform float uPxScale;
 uniform float uTime;
@@ -72,20 +79,18 @@ uniform float uDotOpacity;
 uniform float uDotBloom;
 uniform vec3 uLight;
 uniform vec3 uLight2;
+uniform vec3 uAccent;
 uniform float uIntensity;
-uniform float uTrainSpeed;
 uniform float uTrainLength;
 uniform float uTrainLead;
-uniform float uDensity;
-uniform float uHorizontalShare;
+uniform vec4 uRowTrain[MAX_LINES];
+uniform vec4 uColTrain[MAX_LINES];
+uniform int uRowCount;
+uniform int uColCount;
 uniform float uGlow;
 uniform float uGlowWidth;
 uniform float uGrain;
 out vec4 outColor;
-
-float hash11(float x) {
-  return fract(sin(x * 12.9898) * 43758.5453);
-}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 345.45));
@@ -105,32 +110,23 @@ float vnoise(vec2 p) {
 }
 
 /* The light a line's train puts on the point x CSS pixels along it: rgb is the light, a its
-   brightness. A line carries one train at a time: each run is scheduled inside its own period and
-   finishes before the next period starts, so two trains never share a line. Runs are jittered and
-   pick their own direction, so nothing repeats in step across the grid */
-vec4 trainAt(float orient, float line, float x, float len) {
-  float share = orient < 0.5 ? uHorizontalShare : 1.0 - uHorizontalShare;
-  float busy = min(uDensity * share * 2.0, 0.95);
-  if (busy <= 0.001) {
+   brightness. Which train runs where is decided on the CPU (see TrainSchedule); each line's current
+   train arrives as head position, direction, colour blend and accent flag */
+vec4 trainAt(float orient, float line, float x) {
+  int i = int(line);
+  if (i < 0 || i >= (orient < 0.5 ? uRowCount : uColCount)) {
     return vec4(0.0);
   }
-  float seed = line * 7.13 + orient * 131.7;
-  float speed = uTrainSpeed * mix(0.75, 1.25, hash11(seed + 1.0));
-  float travel = (len + 2.0 * uTrainLength) / speed;
-  float period = travel / (busy * mix(0.75, 1.0, hash11(seed + 2.0)));
-  float t = uTime + hash11(seed + 3.0) * period;
-  float run = floor(t / period);
-  float along = t - run * period - hash11(seed + run * 1.618) * (period - travel);
-  if (along < 0.0 || along > travel) {
+  vec4 train = orient < 0.5 ? uRowTrain[i] : uColTrain[i];
+  if (train.y == 0.0) {
     return vec4(0.0);
   }
-  float dir = hash11(seed + run * 2.414 + 9.0) < 0.5 ? 1.0 : -1.0;
-  float head = dir > 0.0 ? along * speed - uTrainLength : len + uTrainLength - along * speed;
-  float behind = (head - x) * dir;
+  float behind = (train.x - x) * train.y;
   float b = behind >= 0.0
     ? exp(-3.0 * behind / max(uTrainLength, 1.0))
     : exp(behind / max(uTrainLead, 0.5));
-  return vec4(mix(uLight, uLight2, hash11(seed + run * 3.3 + 5.0)) * b, b);
+  vec3 colour = train.w > 0.5 ? uAccent : mix(uLight, uLight2, train.z);
+  return vec4(colour * b, b);
 }
 
 void main() {
@@ -171,27 +167,27 @@ void main() {
      at the pixel so it slides smoothly underneath */
   if (abs(offH) < max(reach, glowReach)) {
     if (length(dH) < reach) {
-      vec4 tr = trainAt(0.0, row, dotX + origin.x, size.x);
+      vec4 tr = trainAt(0.0, row, dotX + origin.x);
       float r = uDotRadius * (1.0 + uDotBloom * tr.a);
       float m = 1.0 - smoothstep(r - aa, r + aa, length(dH));
       dotMask = max(dotMask, m);
       light += m * tr.rgb * uIntensity;
     }
     if (uGlow > 0.0) {
-      vec4 tr = trainAt(0.0, row, p.x, size.x);
+      vec4 tr = trainAt(0.0, row, p.x);
       light += tr.rgb * uGlow * 0.3 * exp(-0.5 * offH * offH / (uGlowWidth * uGlowWidth));
     }
   }
   if (abs(offV) < max(reach, glowReach)) {
     if (length(dV) < reach) {
-      vec4 tr = trainAt(1.0, column, dotY + origin.y, size.y);
+      vec4 tr = trainAt(1.0, column, dotY + origin.y);
       float r = uDotRadius * (1.0 + uDotBloom * tr.a);
       float m = 1.0 - smoothstep(r - aa, r + aa, length(dV));
       dotMask = max(dotMask, m);
       light += m * tr.rgb * uIntensity;
     }
     if (uGlow > 0.0) {
-      vec4 tr = trainAt(1.0, column, p.y, size.y);
+      vec4 tr = trainAt(1.0, column, p.y);
       light += tr.rgb * uGlow * 0.3 * exp(-0.5 * offV * offV / (uGlowWidth * uGlowWidth));
     }
   }
@@ -223,12 +219,14 @@ const UNIFORMS = [
   'uDotBloom',
   'uLight',
   'uLight2',
+  'uAccent',
   'uIntensity',
-  'uTrainSpeed',
   'uTrainLength',
   'uTrainLead',
-  'uDensity',
-  'uHorizontalShare',
+  'uRowTrain',
+  'uColTrain',
+  'uRowCount',
+  'uColCount',
   'uGlow',
   'uGlowWidth',
   'uGrain',
@@ -238,6 +236,7 @@ export class PerforationRenderer {
   private readonly gl: WebGL2RenderingContext
   private readonly prog: WebGLProgram
   private readonly loc: Record<string, WebGLUniformLocation | null> = {}
+  private readonly schedule = new TrainSchedule()
   private w = 0
   private h = 0
   private pxScale = 1
@@ -264,13 +263,15 @@ export class PerforationRenderer {
 
     const cell = Math.max(8, params.cellSize)
     const dotsPerCell = Math.max(1, Math.round(cell / Math.max(2, params.dotSpacing)))
+    const time = timeSec * params.speed
+    const lines = this.schedule.update(time, this.w / this.pxScale, this.h / this.pxScale, cell, params)
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.w, this.h)
     gl.useProgram(this.prog)
     gl.uniform2f(loc.uRes, this.w, this.h)
     gl.uniform1f(loc.uPxScale, this.pxScale)
-    gl.uniform1f(loc.uTime, timeSec * params.speed)
+    gl.uniform1f(loc.uTime, time)
     gl.uniform3fv(loc.uBase, hexToRgb(params.base))
     gl.uniform3fv(loc.uBaseLight, hexToRgb(params.baseLight))
     gl.uniform3fv(loc.uHighlight, hexToRgb(params.highlight))
@@ -286,12 +287,14 @@ export class PerforationRenderer {
     gl.uniform1f(loc.uDotBloom, params.dotBloom)
     gl.uniform3fv(loc.uLight, hexToRgb(params.lightColor))
     gl.uniform3fv(loc.uLight2, hexToRgb(params.lightColor2))
+    gl.uniform3fv(loc.uAccent, hexToRgb(params.accentColor))
     gl.uniform1f(loc.uIntensity, params.intensity)
-    gl.uniform1f(loc.uTrainSpeed, Math.max(1, params.trainSpeed))
     gl.uniform1f(loc.uTrainLength, params.trainLength)
     gl.uniform1f(loc.uTrainLead, params.trainLead)
-    gl.uniform1f(loc.uDensity, params.density)
-    gl.uniform1f(loc.uHorizontalShare, params.horizontalShare)
+    gl.uniform4fv(loc.uRowTrain, this.schedule.rowData)
+    gl.uniform4fv(loc.uColTrain, this.schedule.colData)
+    gl.uniform1i(loc.uRowCount, lines.rows)
+    gl.uniform1i(loc.uColCount, lines.cols)
     gl.uniform1f(loc.uGlow, params.glow)
     gl.uniform1f(loc.uGlowWidth, Math.max(0.5, params.glowWidth))
     gl.uniform1f(loc.uGrain, params.grain)

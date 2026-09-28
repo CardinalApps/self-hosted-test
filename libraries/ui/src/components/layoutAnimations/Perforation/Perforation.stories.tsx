@@ -75,6 +75,8 @@ const meta = {
 
     lightColor: { control: 'color', table: { category: 'Trains' } },
     lightColor2: { control: 'color', table: { category: 'Trains' } },
+    accentColor: { control: 'color', table: { category: 'Trains' } },
+    accentGap: range(0, 20, 0.5, 'Trains'),
     intensity: range(0, 3, 0.05, 'Trains'),
     trainSpeed: range(20, 1200, 10, 'Trains'),
     trainLength: range(10, 1200, 10, 'Trains'),
