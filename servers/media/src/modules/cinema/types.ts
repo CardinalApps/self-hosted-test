@@ -7,6 +7,7 @@ import { CinemaArtwork } from './cinema-artwork.entity'
 import { CinemaGenre } from './cinema-genre.entity'
 import { CinemaExtraType, CinemaVideoRole } from './enums'
 import { CinemaSubtitleFile } from './cinema-subtitles'
+import type { RecentlyAddedTvKind } from '../tv/recently-added'
 
 // A queue is hydrated in one request, and an unbounded id list would be an unbounded query
 export const MAX_HYDRATED_VIDEO_IDS = 200
@@ -111,6 +112,18 @@ export type TvEpisodeDetail = Omit<TvEpisode, 'videos'> & {
   artwork: CinemaArtwork[]
   versions: CinemaVersion[]
   resume: CinemaResumeState | null
+}
+
+// One card on the Recently Added TV shelf: a batch of episodes that arrived together, as the smallest thing that
+// describes it. `poster` names the artwork owner to draw, having already checked that the poster exists.
+export type RecentlyAddedTvItem = {
+  kind: RecentlyAddedTvKind
+  show: TvShow
+  season: TvSeason | null
+  episode: TvEpisode | null
+  episodeCount: number
+  addedAt: Date
+  poster: { ownerType: 'season' | 'show', ownerId: string } | null
 }
 
 // What the Cinema client hydrates a queue item with

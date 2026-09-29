@@ -8,8 +8,9 @@ import { GetTvShowsDto } from './dtos/GetTvShows.dto'
 import { GetTvShowEpisodesDto } from './dtos/GetTvShowEpisodes.dto'
 import { GetTvEpisodeDto } from './dtos/GetTvEpisode.dto'
 import { GetTvEpisodesDto } from './dtos/GetTvEpisodes.dto'
+import { GetRecentlyAddedTvDto } from './dtos/GetRecentlyAddedTv.dto'
 
-import { TvEpisodeDetail, TvEpisodeListItem, TvShowDetail } from '../cinema/types'
+import { RecentlyAddedTvItem, TvEpisodeDetail, TvEpisodeListItem, TvShowDetail } from '../cinema/types'
 import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 
@@ -72,6 +73,19 @@ export class TvController {
   })
   async getEpisodes(@CurrentUser() user, @Query() query: GetTvEpisodesDto): Promise<[TvEpisodeListItem[], number]> {
     return await this.tvService.queryEpisodes(query, user)
+  }
+
+  /**
+   * The Recently Added TV shelf.
+   */
+  @Get('/tv/recently-added')
+  @StandardEndpoint({
+    summary: 'Query recently added TV.',
+    description: 'The latest episode arrivals, newest first, as cards. Episodes that arrived in the same indexing run are one card: an `episode` card for a lone episode, a `season` card for several episodes of one season, and a `series` card for episodes across seasons or a show that is entirely new to the library. `poster` names the artwork owner to draw (the season\'s poster when it has one, otherwise the show\'s), or is null when neither has a poster. Paged over cards, and `libraries` restricts the arrivals to files under those libraries.',
+    capabilities: ['TVEpisodes.Read'],
+  })
+  async getRecentlyAdded(@Query() query: GetRecentlyAddedTvDto): Promise<[RecentlyAddedTvItem[], number]> {
+    return await this.tvService.getRecentlyAdded(query)
   }
 
   /**

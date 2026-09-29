@@ -1,9 +1,13 @@
 import * as path from 'path'
 import * as request from 'supertest'
+import { getRepositoryToken } from '@nestjs/typeorm'
+import { Repository } from 'typeorm'
 
 import { createTestApp, destroyTestApp, waitForBackgroundJobs, TestApp } from '../../helpers/create-app'
 import { UserService } from '../../../src/modules/user/user.service'
 import { IndexingStates, RunType } from '../../../src/modules/indexing/enums'
+import { CinemaArtwork } from '../../../src/modules/cinema/cinema-artwork.entity'
+import { CinemaArtworkKind, CinemaArtworkOwnerType, CinemaArtworkSource } from '../../../src/modules/cinema/enums'
 
 const MOVIES_FIXTURES_DIR = path.resolve(__dirname, '../../fixtures/movies')
 const TV_FIXTURES_DIR = path.resolve(__dirname, '../../fixtures/tv')
@@ -214,6 +218,53 @@ describe('GET /cinema/episodes', () => {
 
     expect(res.body[1]).toBeGreaterThan(0)
     expect(res.body[0].every((episode) => episode.season.show.tvShowId === show.tvShowId)).toBe(true)
+  })
+})
+
+describe('GET /cinema/tv/recently-added', () => {
+  // Every fixture show arrived whole in the one run, so each is news as a series rather than as its episodes
+  it('shows each show that arrived whole as one series card', async () => {
+    const shows = await api('get', '/api/v1/cinema/shows?take=100').expect(200)
+    const res = await api('get', '/api/v1/cinema/tv/recently-added?take=100').expect(200)
+
+    expect(res.body[1]).toBe(shows.body[1])
+    expect(res.body[0].every((item) => item.kind === 'series' && !!item.show?.tvShowId)).toBe(true)
+    expect(res.body[0].every((item) => item.season === null && item.episode === null)).toBe(true)
+  })
+
+  // This suite doesn't run the artwork job, so the poster row is written the way the job would write it
+  it('names the poster to show, so the client never guesses at artwork that is not there', async () => {
+    const show = await findShow('Sample Show')
+    const artworkRepository: Repository<CinemaArtwork> = testApp.moduleRef.get(getRepositoryToken(CinemaArtwork))
+    const poster = await artworkRepository.save(artworkRepository.create({
+      ownerType: CinemaArtworkOwnerType.SHOW,
+      ownerId: show.tvShowId,
+      kind: CinemaArtworkKind.POSTER,
+      source: CinemaArtworkSource.SIDECAR,
+      size: 'small_nocrop',
+      relativeSrc: 'cinema-artwork/test-poster.jpg',
+    }))
+
+    try {
+      const res = await api('get', '/api/v1/cinema/tv/recently-added?take=100').expect(200)
+      const card = res.body[0].find((item) => item.show.tvShowId === show.tvShowId)
+      const bare = res.body[0].find((item) => item.show.tvShowId !== show.tvShowId)
+
+      expect(card.poster).toEqual({ ownerType: 'show', ownerId: show.tvShowId })
+      expect(card.episodeCount).toBeGreaterThan(1)
+      expect(bare.poster).toBeNull()
+    } finally {
+      await artworkRepository.remove(poster)
+    }
+  })
+
+  it('pages over cards, not episodes', async () => {
+    const all = await api('get', '/api/v1/cinema/tv/recently-added?take=100').expect(200)
+    const page = await api('get', '/api/v1/cinema/tv/recently-added?take=1&skip=1').expect(200)
+
+    expect(page.body[1]).toBe(all.body[1])
+    expect(page.body[0]).toHaveLength(1)
+    expect(page.body[0][0].show.tvShowId).toBe(all.body[0][1].show.tvShowId)
   })
 })
 

@@ -9,12 +9,20 @@ import { TvEpisode } from './tv-episode.entity'
 import { GetTvShowsDto } from './dtos/GetTvShows.dto'
 import { GetTvShowEpisodesDto } from './dtos/GetTvShowEpisodes.dto'
 import { GetTvEpisodesDto } from './dtos/GetTvEpisodes.dto'
+import { GetRecentlyAddedTvDto } from './dtos/GetRecentlyAddedTv.dto'
+import { groupRecentlyAddedTv, RecentEpisodeRow } from './recently-added'
 
 import { CinemaVideo } from '../cinema/cinema-video.entity'
 import { CinemaService } from '../cinema/cinema.service'
 import { CinemaArtwork } from '../cinema/cinema-artwork.entity'
-import { CinemaArtworkOwnerType, CinemaVideoRole } from '../cinema/enums'
-import { TvEpisodeDetail, TvEpisodeListItem, TvShowDetail, TvSeasonSummary } from '../cinema/types'
+import { CinemaArtworkKind, CinemaArtworkOwnerType, CinemaVideoRole } from '../cinema/enums'
+import {
+  RecentlyAddedTvItem,
+  TvEpisodeDetail,
+  TvEpisodeListItem,
+  TvShowDetail,
+  TvSeasonSummary,
+} from '../cinema/types'
 import { CinemaHistory } from '../cinema-history/cinema-history.entity'
 import { buildResumeState } from '../cinema-history/resume'
 import { SPECIALS_SEASON_NUMBER } from '../cinema-history/next-up'
@@ -23,6 +31,19 @@ import { LibraryService } from '../library/library.service'
 import { Rating, RatingMediaType } from '../rating/rating.entity'
 import { FAVORITE_THRESHOLD } from '../rating/rating.service'
 import { User } from '../user/user.entity'
+
+// How far back the Recently Added TV shelf looks, in episodes; far more than a shelf's worth of cards
+const RECENT_EPISODE_WINDOW = 1000
+
+// SQLite hands raw datetimes back as zoneless UTC strings, where Postgres hands back Dates
+const rawDate = (value: unknown): Date => {
+  if (value instanceof Date) {
+    return value
+  }
+
+  const text = String(value).replace(' ', 'T')
+  return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(text) ? text : `${text}Z`)
+}
 
 export type TvShowListItem = TvShow & {
   watchedEpisodeCount: number
@@ -231,6 +252,105 @@ export class TvService {
     const [episodes, total] = await qb.getManyAndCount()
 
     return [await this.decorateEpisodes(episodes, user), total]
+  }
+
+  /**
+   * The Recently Added TV shelf: the latest episode arrivals as one card per show per indexing run, each naming
+   * the poster it should wear. Paged over cards rather than episodes.
+   */
+  async getRecentlyAdded(getRecentlyAddedTvDto: GetRecentlyAddedTvDto): Promise<[RecentlyAddedTvItem[], number]> {
+    const { take, skip, libraries } = getRecentlyAddedTvDto
+    const libraryEntities = libraries?.length ? await this.libraryService.getLibraries(libraries) : null
+
+    // Episodes with a playable file, scoped to the libraries when asked, with the run their file arrived in
+    const episodesWithFiles = () => {
+      const qb = this.tvEpisodeRepository.createQueryBuilder('episode')
+        .innerJoin('episode.season', 'season')
+        .innerJoin('season.show', 'show')
+        .innerJoin('episode.videos', 'cv', 'cv.role = :featureRole', { featureRole: CinemaVideoRole.FEATURE })
+        .innerJoin('cv.video', 'video')
+
+      if (libraryEntities) {
+        qb.innerJoin('video.file', ...this.libraryService.createJoinArgs(libraryEntities))
+      } else {
+        qb.innerJoin('video.file', 'file')
+      }
+
+      return qb
+    }
+
+    const recent = await episodesWithFiles()
+      .innerJoin('file.run', 'run')
+      .select('episode.tvEpisodeId', 'tvEpisodeId')
+      .addSelect('season.tvSeasonId', 'seasonId')
+      .addSelect('show.tvShowId', 'showId')
+      .addSelect('run.runId', 'runId')
+      .addSelect('episode.createdAt', 'createdAt')
+      .orderBy('episode.createdAt', 'DESC')
+      .limit(RECENT_EPISODE_WINDOW)
+      .getRawMany()
+
+    const rows: RecentEpisodeRow[] = recent.map((row) => ({ ...row, createdAt: rawDate(row.createdAt) }))
+    const showIds = [...new Set(rows.map((row) => row.showId))]
+
+    if (!showIds.length) {
+      return [[], 0]
+    }
+
+    const totals = await episodesWithFiles()
+      .select('show.tvShowId', 'showId')
+      .addSelect('COUNT(DISTINCT episode.id)', 'total')
+      .where('show.tvShowId IN (:...showIds)', { showIds })
+      .groupBy('show.tvShowId')
+      .getRawMany()
+
+    const showTotals = new Map<string, number>(totals.map((row): [string, number] => [row.showId, Number(row.total)]))
+    const groups = groupRecentlyAddedTv(rows, showTotals)
+    const page = groups.slice(skip, skip + take)
+
+    const pageShowIds = [...new Set(page.map((group) => group.showId))]
+    const pageSeasonIds = [...new Set(page.map((group) => group.seasonId).filter(Boolean))]
+    const pageEpisodeIds = page.map((group) => group.tvEpisodeId).filter(Boolean)
+
+    const [shows, seasons, episodes, showArtwork, seasonArtwork] = await Promise.all([
+      this.tvShowRepository.find({ where: { tvShowId: In(pageShowIds) } }),
+      pageSeasonIds.length
+        ? this.tvSeasonRepository.find({ where: { tvSeasonId: In(pageSeasonIds) } })
+        : Promise.resolve<TvSeason[]>([]),
+      pageEpisodeIds.length
+        ? this.tvEpisodeRepository.find({ where: { tvEpisodeId: In(pageEpisodeIds) } })
+        : Promise.resolve<TvEpisode[]>([]),
+      this.cinemaService.getArtworkForOwners(CinemaArtworkOwnerType.SHOW, pageShowIds),
+      this.cinemaService.getArtworkForOwners(CinemaArtworkOwnerType.SEASON, pageSeasonIds),
+    ])
+
+    const showsById = new Map(shows.map((show) => [show.tvShowId, show]))
+    const seasonsById = new Map(seasons.map((season) => [season.tvSeasonId, season]))
+    const episodesById = new Map(episodes.map((episode) => [episode.tvEpisodeId, episode]))
+    const hasPoster = (artwork: Map<string, CinemaArtwork[]>, ownerId: string) => (
+      !!artwork.get(ownerId)?.some((row) => row.kind === CinemaArtworkKind.POSTER)
+    )
+
+    const items = page.map((group): RecentlyAddedTvItem => {
+      // A season or episode card wears its season's poster when there is one, and the show's otherwise
+      const poster = group.seasonId && hasPoster(seasonArtwork, group.seasonId)
+        ? { ownerType: 'season' as const, ownerId: group.seasonId }
+        : hasPoster(showArtwork, group.showId)
+          ? { ownerType: 'show' as const, ownerId: group.showId }
+          : null
+
+      return {
+        kind: group.kind,
+        show: showsById.get(group.showId),
+        season: group.seasonId ? seasonsById.get(group.seasonId) ?? null : null,
+        episode: group.tvEpisodeId ? episodesById.get(group.tvEpisodeId) ?? null : null,
+        episodeCount: group.episodeCount,
+        addedAt: group.addedAt,
+        poster,
+      }
+    })
+
+    return [items, groups.length]
   }
 
   /**

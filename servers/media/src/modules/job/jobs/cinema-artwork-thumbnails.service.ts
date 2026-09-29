@@ -51,7 +51,8 @@ const KindsByOwnerType: Record<CinemaArtworkOwnerType, CinemaArtworkKind[]> = {
 
 /*
  * Heights only: a poster is portrait and a backdrop is wide, so pinning a width would crop or
- * letterbox one of them. The `_nocrop` keys are the closed ThumbnailSize union the photo and
+ * letterbox one of them. Nothing is ever enlarged, so a height is a ceiling. The `_nocrop` keys, apart
+ * from the backdrop's `large_nocrop`, are the closed ThumbnailSize union the photo and
  * album art thumbnails already use, reused here with cinema heights.
  */
 const SizesByKind: Partial<Record<CinemaArtworkKind, Record<string, [number | null, number | null]>>> = {
@@ -62,6 +63,8 @@ const SizesByKind: Partial<Record<CinemaArtworkKind, Record<string, [number | nu
   [CinemaArtworkKind.BACKDROP]: {
     small_nocrop: [null, 270],
     medium_nocrop: [null, 720],
+    // What a hero stretches across a whole screen
+    large_nocrop: [null, 1440],
   },
   [CinemaArtworkKind.STILL]: {
     small_nocrop: [null, 270],
@@ -406,6 +409,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       return await this.thumbnailService.createThumbnails({
         absoluteFilePath: candidate.absoluteFilePath,
         sizes,
+        withoutEnlargement: true,
       } as CreateThumbnailsOptions)
     }
 
@@ -414,6 +418,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       fileName: `${owner.type}_${candidate.kind}_${uuid()}.jpeg`,
       fileExtension: 'jpeg',
       sizes,
+      withoutEnlargement: true,
     } as CreateThumbnailsOptions)
   }
 

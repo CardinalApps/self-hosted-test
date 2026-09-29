@@ -128,6 +128,7 @@ export class ThumbnailService {
             outputFileName,
             fit: options.fit,
             position: options.position,
+            withoutEnlargement: options.withoutEnlargement,
           })
 
           thumbnailResolve(createdThumbnail)

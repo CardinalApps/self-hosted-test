@@ -33,6 +33,8 @@ export interface CreateThumbnailsOptions {
   fit?: 'cover' | 'contain' | 'fill' | 'inside' | 'outside',
   position?: 'centre' | 'top' | 'right top' | 'right' | 'right bottom' | 'bottom' | 'left bottom' | 'left' | 'left top',
   rotate?: number, // -360 to 360
+  // Keeps a source smaller than a size at its own dimensions instead of scaling it up
+  withoutEnlargement?: boolean,
 }
 
 export type HeicToJpgWorkerInput = {
@@ -48,4 +50,5 @@ export type CreateThumbnailWorkerInput = {
   outputFileName: string,
   fit?: keyof FitEnum,
   position?: string | number,
+  withoutEnlargement?: boolean,
 }

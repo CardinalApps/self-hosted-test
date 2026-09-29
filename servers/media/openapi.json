@@ -4915,7 +4915,8 @@
               "default": "small_nocrop",
               "enum": [
                 "small_nocrop",
-                "medium_nocrop"
+                "medium_nocrop",
+                "large_nocrop"
               ],
               "type": "string"
             }
@@ -5001,7 +5002,8 @@
               "default": "small_nocrop",
               "enum": [
                 "small_nocrop",
-                "medium_nocrop"
+                "medium_nocrop",
+                "large_nocrop"
               ],
               "type": "string"
             }
@@ -5694,6 +5696,78 @@
               "type": "string"
             }
           },
+          {
+            "name": "libraries",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/tv/recently-added": {
+      "get": {
+        "operationId": "TvController_getRecentlyAdded",
+        "summary": "🛡️ Query recently added TV.",
+        "description": "The latest episode arrivals, newest first, as cards. Episodes that arrived in the same indexing run are one card: an `episode` card for a lone episode, a `season` card for several episodes of one season, and a `series` card for episodes across seasons or a show that is entirely new to the library. `poster` names the artwork owner to draw (the season's poster when it has one, otherwise the show's), or is null when neither has a poster. Paged over cards, and `libraries` restricts the arrivals to files under those libraries.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVEpisodes.Read</code></h3>",
+        "parameters": [
           {
             "name": "libraries",
             "required": false,

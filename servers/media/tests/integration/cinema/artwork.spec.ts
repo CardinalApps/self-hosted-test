@@ -231,7 +231,8 @@ describe('the artwork job starts itself after indexing', () => {
 })
 
 describe('artwork from the file system', () => {
-  it('renders both sizes of a movie poster and backdrop from the sidecars beside it', async () => {
+  // A backdrop fills a whole screen behind a hero, so it gets a large size that a poster doesn't need
+  it('renders every size of a movie poster and backdrop from the sidecars beside it', async () => {
     const movie = await movieByTitle('Sample Movie')
     const artwork = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
 
@@ -239,7 +240,7 @@ describe('artwork from the file system', () => {
     const backdrops = artwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)
 
     expect(posters.map((row) => row.size).sort()).toEqual(['medium_nocrop', 'small_nocrop'])
-    expect(backdrops.map((row) => row.size).sort()).toEqual(['medium_nocrop', 'small_nocrop'])
+    expect(backdrops.map((row) => row.size).sort()).toEqual(['large_nocrop', 'medium_nocrop', 'small_nocrop'])
 
     expect(posters[0].source).toBe(CinemaArtworkSource.SIDECAR)
     expect(path.basename(posters[0].sourcePath)).toBe('poster.jpg')
@@ -272,7 +273,7 @@ describe('artwork from the file system', () => {
     const showArtwork = await artworkFor(CinemaArtworkOwnerType.SHOW, show.tvShowId)
 
     expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.POSTER)).toHaveLength(2)
-    expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)).toHaveLength(2)
+    expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)).toHaveLength(3)
 
     const seasonOne = show.seasons.find((season) => season.number === 1)
     const seasonArtwork = await artworkFor(CinemaArtworkOwnerType.SEASON, seasonOne.tvSeasonId)
@@ -373,6 +374,15 @@ describe('the artwork endpoints', () => {
     const movie = await movieByTitle('Sample Movie')
 
     await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=backdrop&size=small_nocrop`).expect(200)
+    await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=backdrop&size=large_nocrop`).expect(200)
+  })
+
+  // Artwork is often smaller than the size it is rendered at, and blowing it up only adds bytes, never detail
+  it('never asks the renderer to enlarge artwork', async () => {
+    const createThumbnails = testApp.moduleRef.get(ThumbnailService).createThumbnails as jest.Mock
+
+    expect(createThumbnails).toHaveBeenCalled()
+    expect(createThumbnails.mock.calls.every(([options]) => options.withoutEnlargement === true)).toBe(true)
   })
 
   it('answers 404 when the item has no artwork of that kind', async () => {

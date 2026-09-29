@@ -4,11 +4,13 @@ import { CinemaArtworkKind } from '../enums'
 
 /**
  * The rendered sizes the artwork job produces. These are the `ThumbnailSize` keys the photo
- * and album art thumbnails already use, rendered at cinema heights.
+ * and album art thumbnails already use, rendered at cinema heights, plus a large size that
+ * only backdrops come in.
  */
 export enum CinemaArtworkSize {
   SMALL_NOCROP = 'small_nocrop',
   MEDIUM_NOCROP = 'medium_nocrop',
+  LARGE_NOCROP = 'large_nocrop',
 }
 
 /**

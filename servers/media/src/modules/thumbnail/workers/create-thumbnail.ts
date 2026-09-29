@@ -10,6 +10,7 @@ const {
   height,
   fit,
   position,
+  withoutEnlargement,
   cacheDir,
   outputPath,
   outputFileName,
@@ -24,6 +25,7 @@ async function createThumbnail() {
         height,
         fit: fit || 'cover',
         position: position || 'centre',
+        withoutEnlargement: !!withoutEnlargement,
       })
       .jpeg({
         quality: 100,
