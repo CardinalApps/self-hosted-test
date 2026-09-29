@@ -92,3 +92,21 @@ test('the TV grid opens a show and lists its episodes', async ({ page }) => {
   await expect(page.locator('[data-testid="show-detail"]')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('[data-testid="episode-row"]').first()).toBeVisible({ timeout: 10_000 })
 })
+
+test('Watch Now opens on its hero with the sidebar locked shut', async ({ page }) => {
+  await loginAsGuest(page)
+
+  await expect(page.locator('[data-testid="watch-now-hero"]')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('[data-testid="theater-card-empty"]')).toBeVisible()
+  await expect(page.locator('[data-testid="top-pick-tile"]').first()).toBeVisible({ timeout: 20_000 })
+
+  // The page runs under the rail, so the rail stays collapsed with no control to open it
+  await expect(page.locator('.sidebar-nav.collapsed')).toBeVisible()
+  await expect(page.locator('.sidebar-nav .toggle-collapse')).toHaveCount(0)
+
+  // The shelves below the fold only mount as the page scrolls near them
+  await expect.poll(async () => {
+    await page.locator('.procedural-layout').evaluate((layout) => layout.scrollTo(0, layout.scrollHeight))
+    return await page.locator('[data-testid="recently-added-tv-tile"]').count()
+  }, { timeout: 20_000 }).toBeGreaterThan(0)
+})

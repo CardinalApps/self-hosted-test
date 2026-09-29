@@ -175,7 +175,7 @@ const AppHeader = ({
       {showBadgeModal === 'kiosk' && (
         <Modal onClose={() => setShowBadgeModal(null)}>
           <WrittenText>
-            <div dangerouslySetInnerHTML={{ __html: i18n['major-badge.kiosk.desc'][lang] }} />
+            <div dangerouslySetInnerHTML={{ __html: i18n[app === CardinalApp.CINEMA ? 'major-badge.kiosk.desc.cinema' : 'major-badge.kiosk.desc'][lang] }} />
           </WrittenText>
         </Modal>
       )}

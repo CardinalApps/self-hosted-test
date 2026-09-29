@@ -47,7 +47,7 @@ const SidebarNav = ({
 }: PropsWithChildren<SidebarNavProps>) => {
   const ulRef = useRef(null)
   const dispatch = useDispatch()
-  const layout = useSelector(layoutSelectors.current)
+  const behavior = useSelector(layoutSelectors.behavior)
   const mobileNavIsOpen = useSelector(layoutSelectors.mobileNavIsOpen)
   const sidebarMode = useSelector(layoutSelectors.sidebarMode)
   const isCollapsed = sidebarMode === SIDEBAR_MODE.collapsed
@@ -55,13 +55,13 @@ const SidebarNav = ({
   const isMobile = !!windowSize.width && windowSize.width <= MOBILE_MAX_WIDTH
 
   /**
-   * Logic for determining the current layout to use.
+   * Logic for determining the page behavior to follow.
    */
-  const resolveLayout = () => {
+  const resolveBehavior = () => {
     if (overrideAppLayout) {
-      return overrideAppLayout
+      return PAGE_BEHAVIORS[overrideAppLayout]
     } else {
-      return layout
+      return behavior
     }
   }
 
@@ -72,7 +72,7 @@ const SidebarNav = ({
     if (showCollapseButton !== undefined) {
       return showCollapseButton
     } else {
-      return PAGE_BEHAVIORS[resolveLayout()]?.showCollapseControl
+      return resolveBehavior()?.showCollapseControl
     }
   }
 
@@ -87,7 +87,7 @@ const SidebarNav = ({
     if (overrideIsCollapsed !== undefined) {
       return overrideIsCollapsed
     }
-    if (PAGE_BEHAVIORS[resolveLayout()]?.forceSidebarCollapse) {
+    if (resolveBehavior()?.forceSidebarCollapse) {
       return true
     } else {
       return isCollapsed
@@ -98,7 +98,7 @@ const SidebarNav = ({
    * Should the nav have a background?
    */
   const hasBackground = () => {
-    return PAGE_BEHAVIORS[resolveLayout()]?.showBackground
+    return resolveBehavior()?.showBackground
   }
 
   /**

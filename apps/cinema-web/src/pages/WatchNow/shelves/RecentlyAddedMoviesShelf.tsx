@@ -11,9 +11,8 @@ import { useGetMoviesQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import PosterTile from '../../../components/PosterTile'
 import useMoviePlayback from '../../../hooks/useMoviePlayback'
 
+import { SHELF_GAP, SHELF_ITEM_WIDTH, SHELF_POSTER_WIDTH, SHELF_SIZE } from './shelf'
 import i18n from '../i18n.json'
-
-const SHELF_SIZE = 20
 
 // Newest first by index date, which is what "recently added" means for a library of files
 function RecentlyAddedMoviesShelf() {
@@ -40,13 +39,14 @@ function RecentlyAddedMoviesShelf() {
         title={t('recently-added-movies.title')}
         next
         prev
-        itemWidth="200px"
+        itemWidth={SHELF_ITEM_WIDTH}
         itemsPerSlide={2}
-        gap="20px"
+        gap={`${SHELF_GAP}px`}
         items={movies.map((movie) => (
           <PosterTile
             key={movie.movieId}
             testId="recent-movie-tile"
+            width={SHELF_POSTER_WIDTH}
             title={movie.title}
             subtitle={movie.year ? String(movie.year) : undefined}
             artworkSrc={movie.artwork?.length ? movieArtworkUrl(movie.movieId, 'poster', 'medium_nocrop') : undefined}

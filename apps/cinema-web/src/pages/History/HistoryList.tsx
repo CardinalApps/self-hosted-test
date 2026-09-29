@@ -9,6 +9,7 @@ import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import Icon from '@cardinalapps/ui/src/components/typography/Icon'
 
 import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
+import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
 import { ITEMS_PER_RTK_PAGE } from '@cardinalapps/ui/src/store/utils/infiniteScroll'
 import {
   useDeleteCinemaHistoryEntriesMutation,
@@ -35,6 +36,7 @@ function HistoryList({ virtualViewName, toolbarName }: HistoryListProps) {
   const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
   const [deleteEntries] = useDeleteCinemaHistoryEntriesMutation()
+  const kioskMode = useAppSelector(appSelectors.kioskMode)
   const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
   const { [virtualViewName]: virtualViewValues } = useAppSelector(layoutSelectors.virtualViews)
   const [initialRow] = useState(virtualViewValues?.start || 1)
@@ -96,13 +98,15 @@ function HistoryList({ virtualViewName, toolbarName }: HistoryListProps) {
           </span>
         )}
 
-        <Button
-          title={t('delete')}
-          data-testid="history-row-delete"
-          onClick={() => deleteEntries({ ids: [entry.playbackEntryId] })}
-        >
-          <Icon fa="fas fa-trash" hoverType={null} />
-        </Button>
+        {!kioskMode && (
+          <Button
+            title={t('delete')}
+            data-testid="history-row-delete"
+            onClick={() => deleteEntries({ ids: [entry.playbackEntryId] })}
+          >
+            <Icon fa="fas fa-trash" hoverType={null} />
+          </Button>
+        )}
       </div>
     )
   }

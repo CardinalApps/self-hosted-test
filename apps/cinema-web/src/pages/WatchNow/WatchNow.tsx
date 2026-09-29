@@ -8,9 +8,9 @@ import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import { useGetCinemaCountsQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 
 import ContinueWatchingShelf from './shelves/ContinueWatchingShelf'
-import NextUpShelf from './shelves/NextUpShelf'
 import RecentlyAddedMoviesShelf from './shelves/RecentlyAddedMoviesShelf'
-import RecentlyAddedEpisodesShelf from './shelves/RecentlyAddedEpisodesShelf'
+import RecentlyAddedTvShelf from './shelves/RecentlyAddedTvShelf'
+import WatchNowHero from './hero/WatchNowHero'
 
 import i18n from './i18n.json'
 import './styles.css'
@@ -25,6 +25,7 @@ function WatchNow() {
   return (
     <AppPage
       layout={PAGE_LAYOUT.procedural}
+      fullBleed={true}
       pageTitle={t('title')}
       restoreScrollPoint={false}
       showLibrarySwitcher={true}
@@ -50,10 +51,12 @@ function WatchNow() {
           emptyTitle={t('empty.title')}
           emptyMessage={t('empty.message')}
         >
+          <ProceduralLayout.Block size="natural" bleed>
+            <WatchNowHero />
+          </ProceduralLayout.Block>
           <ContinueWatchingShelf />
-          <NextUpShelf />
           <RecentlyAddedMoviesShelf />
-          <RecentlyAddedEpisodesShelf />
+          <RecentlyAddedTvShelf />
         </ProceduralLayout>
       </div>
     </AppPage>

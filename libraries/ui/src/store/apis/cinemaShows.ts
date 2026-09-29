@@ -1,6 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 
 import {
+  RecentlyAddedTvItem,
   TvEpisodeDetail,
   TvEpisodeListItem,
   TvShowDetail,
@@ -116,6 +117,16 @@ export const cinemaShowsApi = baseMediaServerApi
         providesTags: ['CinemaEpisodes', 'CinemaWatchState'],
       }),
 
+      // The recently added TV shelf: arrivals as episode, season and series cards
+      getRecentlyAddedTv: builder.query<[RecentlyAddedTvItem[], number], PaginationParams & { libraries?: string[] }>({
+        query: ({ libraries, take, skip }) => queryParams('/cinema/tv/recently-added', {
+          ...(libraries?.length && { libraries }),
+          ...(take && { take }),
+          ...(typeof skip !== 'undefined' && { skip }),
+        }),
+        providesTags: ['CinemaEpisodes'],
+      }),
+
       getEpisode: builder.query<TvEpisodeDetail, { id: string }>({
         query: ({ id }) => `/cinema/episode/${id}`,
         providesTags: ['CinemaEpisodes', 'CinemaWatchState'],
@@ -129,6 +140,7 @@ export const {
   useGetShowQuery,
   useGetShowEpisodesQuery,
   useGetEpisodesQuery,
+  useGetRecentlyAddedTvQuery,
   useGetEpisodeQuery,
   useLazyGetShowEpisodesQuery,
 } = cinemaShowsApi

@@ -177,7 +177,8 @@
   }
 }
 
-[data-layout="full"] {
+[data-layout="full"],
+[data-full-bleed] {
   padding-left: 0;
 
   .app-header {
@@ -195,11 +196,12 @@
 }
 
 /*
-  The two layouts that force the sidebar collapsed. The rail's own pill is narrower than the
-  nav column, so the nav items have to shed the 8px offset they carry when it can expand.
+  The layouts and full-bleed pages that force the sidebar collapsed. The rail's own pill is narrower
+  than the nav column, so the nav items have to shed the 8px offset they carry when it can expand.
 */
 [data-layout="full"],
-[data-layout="files"] {
+[data-layout="files"],
+[data-full-bleed] {
 
   .sidebar-nav.collapsed {
 
@@ -365,6 +367,14 @@
   .page-title-bar {
     padding-top: 23px;
     padding-left: 10px;
+  }
+
+  &[data-full-bleed] .procedural-layout {
+    --inset-left: calc(var(--sidebar-nav-width) + var(--sidebar-nav-gutter) + 10px);
+
+    @media (max-width: 768px) {
+      --inset-left: 10px;
+    }
   }
 }
 
@@ -670,9 +680,11 @@
   --gap: 10px;
   --rowHeight: calc(40px + var(--gap));
   --right-gutter: 2px;
+  --inset-top: 85px;
+  --inset-left: 10px;
 
   height: 100%;
-  padding: 85px var(--right-gutter) 0 10px;
+  padding: var(--inset-top) var(--right-gutter) 0 var(--inset-left);
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -725,6 +737,16 @@
 
       .procedural-layout-block-inner {
         height: auto;
+      }
+    }
+
+    &.bleed {
+      width: calc(100% + var(--inset-left) + var(--right-gutter));
+      margin: calc(-1 * var(--inset-top)) calc(-1 * var(--right-gutter)) 0 calc(-1 * var(--inset-left));
+      padding-bottom: 0;
+
+      .procedural-layout-block-inner {
+        margin: 0;
       }
     }
 

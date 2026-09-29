@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 
@@ -13,7 +13,8 @@ import './styles.css'
 export type PosterTileProps = {
   title: string,
   subtitle?: string,
-  artworkSrc?: string,
+  // One image, or candidates in order of preference, each tried when the one before it fails to load
+  artworkSrc?: string | string[],
   to?: string,
   // 0..1; draws the resume bar across the foot of the poster
   progress?: number,
@@ -48,13 +49,14 @@ const PosterTile = ({
   onPlay,
 }: PosterTileProps) => {
   const t = useStrings(i18n)
-  const [artworkFailed, setArtworkFailed] = useState(false)
-  const showArtwork = !!artworkSrc && !artworkFailed
+  const candidates = (Array.isArray(artworkSrc) ? artworkSrc : [artworkSrc]).filter(Boolean)
+  const [failedCount, setFailedCount] = useState(0)
+  const currentArtwork = candidates[failedCount]
 
   const art = (
     <div className="poster-tile-art">
-      {showArtwork
-        ? <img src={artworkSrc} alt="" loading="lazy" onError={() => setArtworkFailed(true)} />
+      {currentArtwork
+        ? <img key={currentArtwork} src={currentArtwork} alt="" loading="lazy" onError={() => setFailedCount((count) => count + 1)} />
         : <div className="poster-tile-placeholder"><Icon fa={wide ? 'fas fa-tv' : 'fas fa-film'} hoverType={null} /></div>
       }
 
@@ -96,7 +98,7 @@ const PosterTile = ({
   )
 
   return (
-    <div className={clsx('poster-tile', wide && 'wide')} style={{ width }} data-testid={testId}>
+    <div className={clsx('poster-tile', wide && 'wide')} style={{ width, '--poster-tile-width': `${width}px` } as CSSProperties} data-testid={testId}>
       {to ? <Link to={to} className="poster-tile-link">{art}</Link> : art}
 
       <div className="poster-tile-meta">

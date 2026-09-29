@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { VideoPlayerLayer } from '@cardinalapps/ui/src/components/features/VideoPlayer'
-import { useUpsertCinemaHistoryEntryMutation } from '@cardinalapps/ui/src/store/apis/cinemaHistory'
+import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
+import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
+import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
+import { cinemaHistoryApi, useUpsertCinemaHistoryEntryMutation } from '@cardinalapps/ui/src/store/apis/cinemaHistory'
 
 import type { VideoProgressReport } from '@cardinalapps/ui/src/components/features/VideoPlayer'
 
@@ -19,6 +22,8 @@ type VideoPlayerHostProps = {
  * and a layer mounted outside it draws itself unthemed.
  */
 const VideoPlayerHost = ({ appElementId }: VideoPlayerHostProps) => {
+  const dispatch = useAppDispatch()
+  const kioskMode = useAppSelector(appSelectors.kioskMode)
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [upsertHistoryEntry] = useUpsertCinemaHistoryEntryMutation()
 
@@ -28,12 +33,19 @@ const VideoPlayerHost = ({ appElementId }: VideoPlayerHostProps) => {
 
   /* Progress reports are the only thing the player asks the app to do with playback. The position
      belongs to the account on the server, which is what makes a film resume on the next device. */
-  const onProgress = ({ videoId, queueItemId, positionSeconds }: VideoProgressReport) => {
-    if (!queueItemId) {
+  const onProgress = async ({ videoId, queueItemId, positionSeconds, reason }: VideoProgressReport) => {
+    // A kiosk is one account shared by every visitor, so nobody's viewing is kept
+    if (!queueItemId || kioskMode) {
       return
     }
 
-    upsertHistoryEntry({ queueItemId, videoId, seconds: positionSeconds })
+    const saved = upsertHistoryEntry({ queueItemId, videoId, seconds: positionSeconds })
+
+    // The shelves sit out the reports that stream in while something plays, and catch up once when a viewing ends
+    if (reason === 'unload' || reason === 'ended') {
+      await saved
+      dispatch(cinemaHistoryApi.util.invalidateTags(['CinemaHistory', 'CinemaWatchState']))
+    }
   }
 
   if (!host) {

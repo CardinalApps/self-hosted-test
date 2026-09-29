@@ -3,6 +3,7 @@ import { RELAY_CLOUD_TOKEN_QUERY_PARAM } from '@cardinalapps/remote-access/src/c
 import { getJWT, JWT_TYPE } from '../auth/jwt'
 
 import { MEDIA_SERVER_HOST, isRelayedConnection } from '../../../env'
+import type { CinemaArtworkSize } from '../../store/types/cinema'
 
 /*
  * For a URL a media element loads itself — an <audio> src — rather than one the app fetches.
@@ -62,7 +63,7 @@ export const cinemaSubtitleUrl = (videoId: string, file: string): string => (
 export const movieArtworkUrl = (
   movieId: string,
   kind: 'poster' | 'backdrop' = 'poster',
-  size: 'small_nocrop' | 'medium_nocrop' = 'small_nocrop',
+  size: CinemaArtworkSize = 'small_nocrop',
 ): string => (
   mediaServerUrl(`/cinema/movie/${encodeURIComponent(movieId)}/artwork`, [`kind=${kind}`, `size=${size}`])
 )
@@ -71,7 +72,7 @@ export const tvArtworkUrl = (
   ownerType: 'show' | 'season' | 'episode',
   ownerId: string,
   kind: 'poster' | 'backdrop' | 'still' = 'poster',
-  size: 'small_nocrop' | 'medium_nocrop' = 'small_nocrop',
+  size: CinemaArtworkSize = 'small_nocrop',
 ): string => (
   mediaServerUrl(`/cinema/tv/${ownerType}/${encodeURIComponent(ownerId)}/artwork`, [`kind=${kind}`, `size=${size}`])
 )

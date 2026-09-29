@@ -10,7 +10,8 @@ export type CinemaArtworkOwnerType = 'movie' | 'show' | 'season' | 'episode'
 
 export type CinemaArtworkKind = 'poster' | 'backdrop' | 'still' | 'banner' | 'logo'
 
-export type CinemaArtworkSize = 'small_nocrop' | 'medium_nocrop'
+// Only backdrops come in large_nocrop
+export type CinemaArtworkSize = 'small_nocrop' | 'medium_nocrop' | 'large_nocrop'
 
 export type CinemaVideoStreamKind = 'video' | 'audio' | 'subtitle'
 
@@ -272,6 +273,17 @@ export type CinemaHistoryEntry = {
   video?: CinemaVideo,
   movie?: Movie | null,
   episode?: (TvEpisode & { season?: TvSeason }) | null,
+}
+
+// One card on the Recently Added TV shelf; `poster` names the artwork owner to draw, already known to exist
+export type RecentlyAddedTvItem = {
+  kind: 'episode' | 'season' | 'series',
+  show: TvShow,
+  season: TvSeason | null,
+  episode: TvEpisode | null,
+  episodeCount: number,
+  addedAt: string,
+  poster: { ownerType: 'season' | 'show', ownerId: string } | null,
 }
 
 export type CinemaNextUpEntry = {
