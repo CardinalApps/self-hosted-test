@@ -35,6 +35,10 @@ describe('task concurrency resolution', () => {
     expect(getTaskConcurrency(JobType.CLOUD_RESTORE)).toBeGreaterThan(1)
   })
 
+  it('overlaps a handful of video probes', () => {
+    expect(getTaskConcurrency(JobType.VIDEO_PROBE)).toBeGreaterThan(1)
+  })
+
   it('leaves the four job types that ship today serial', () => {
     const types = [
       JobType.ALBUM_ART_THUMBNAILS,
@@ -59,7 +63,7 @@ describe('resumable resolution', () => {
   })
 
   it('reports the registered resumable types, and only those', () => {
-    expect(getResumableJobTypes()).toEqual([JobType.CLOUD_BACKUP, JobType.CLOUD_RESTORE])
+    expect(getResumableJobTypes()).toEqual([JobType.CLOUD_BACKUP, JobType.CLOUD_RESTORE, JobType.VIDEO_PROBE])
 
     jobTypeDescriptors[JobType.GENERATE_WAVEFORMS] = { resumable: true }
 

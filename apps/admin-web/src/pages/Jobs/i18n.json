@@ -44,6 +44,9 @@
   "job.cinema_artwork_thumbnails.name": {
     "en": "Cinema artwork thumbnails"
   },
+  "job.video_probe.name": {
+    "en": "Video probe"
+  },
   "start-new-job": {
     "en": "Start a new job"
   },
@@ -121,6 +124,12 @@
   },
   "job.cinema_artwork_thumbnails.desc": {
     "en": "<p>Finds the posters, backdrops and episode stills for your movies and TV, and creates thumbnails of them in various sizes.</p>"
+  },
+  "job.video_probe.title": {
+    "en": "Video probe"
+  },
+  "job.video_probe.desc": {
+    "en": "<p>Reads your video files with ffprobe to record their HDR format, bit depth, exact codecs, frame rate and chapters. Only videos that were indexed before ffprobe was available, or by an older version of this job, are read again.</p>"
   },
   "active-job": {
     "en": "Active job"

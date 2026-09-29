@@ -68,7 +68,8 @@ directory, and `--playable` swaps the one-second 128x96 clips for ten seconds of
 If a fixture is lost or corrupted:
 
 ```sh
-FFMPEG=node_modules/ffmpeg-static/ffmpeg
+pnpm --filter @cardinalapps/media-server ffmpeg:fetch
+FFMPEG=servers/media/bin/ffmpeg/linux-x64/ffmpeg
 $FFMPEG -f lavfi -i color=c=black:s=128x96:d=1:r=10 -pix_fmt yuv420p \
   'servers/media/tests/fixtures/movies/Sample Movie (2020)/Sample Movie (2020).mp4' -y
 # (same shape for the other MP4 entries)
@@ -123,6 +124,11 @@ different shape will fail the reader specs.
 | `cover.jpg` | 241 B | The source of the MKV attachment; the spec compares the two byte for byte |
 | `sample.srt` | 106 B | SubRip input for the WebVTT converter |
 | `sample.ass` | 349 B | ASS input, including an override tag and a `\N` line break |
+| `hdr10.mp4` | 10.5 KB | HEVC Main 10 in an `hvc1` MP4 with the PQ transfer and HDR10 mastering metadata |
+| `hlg.mkv` | 7.2 KB | HEVC Main 10 in Matroska with the HLG transfer |
+| `av1.mp4` | 4.4 KB | AV1 from SVT-AV1, so the `av1C` record reaches the codec string |
+| `multi-track.mkv` | 17.3 KB | A default English stereo AAC track, a French 5.1 AC-3 track, a forced and a hearing-impaired subtitle, and Matroska chapters |
+| `ffprobe/*.json` | | ffprobe's report on each video above, which the ffprobe provider's unit tests normalize without spawning ffprobe |
 
 ### Regenerating the cinema fixtures
 
@@ -153,10 +159,24 @@ directory, and `--playable` swaps the one-second 128x96 clips for ten seconds of
 node servers/media/tests/fixtures/generate-video-fixtures.mjs
 ```
 
-The script writes every file above with the bundled `ffmpeg-static` binary
-(`FFMPEG_BIN` overrides the path) and fails if any of them exceeds 100 KB.
+The script writes every file above with the FFmpeg build that
+`pnpm --filter @cardinalapps/media-server ffmpeg:fetch` downloads (`FFMPEG_BIN`
+overrides the path) and fails if any of them exceeds 100 KB.
 
-Two things about it are not obvious:
+The last four videos and the `ffprobe/` reports come from a second script, so the
+files above never have to be re-encoded to add one (all of its audio is silent):
+
+```sh
+node servers/media/tests/fixtures/generate-ffprobe-fixtures.mjs            # videos and reports
+node servers/media/tests/fixtures/generate-ffprobe-fixtures.mjs --capture  # reports only
+```
+
+Re-run it with `--capture` whenever a video fixture changes or the FFmpeg pin in
+`servers/media/scripts/ffmpeg-build.json` moves. The encoder takes its colour
+description from the frames rather than from `-color_trc`, which is why the HDR
+fixtures stamp it on with a `setparams` filter.
+
+Two things about the first script are not obvious:
 
 - ffmpeg only accepts `-display_rotation` as an *input* option and counts
   counter-clockwise, so `rotated.mov` is a stream copy of `trailing-moov.mp4`

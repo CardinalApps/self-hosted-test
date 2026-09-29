@@ -2,12 +2,13 @@ import { describe, test, expect, beforeAll } from '@jest/globals'
 import * as path from 'path'
 
 import { VideoProbeService } from './video-probe.service'
-import { parsePlist } from './providers/header-probe.provider'
-import { VideoProbeResult } from './types'
+import { HeaderProbeProvider, parsePlist } from './providers/header-probe.provider'
+import { ProbeProvider, VideoProbeResult } from './types'
 
 const fixtures = path.join(__dirname, '../../../tests/fixtures/video')
 
-const service = new VideoProbeService()
+// The header readers alone, whether or not this machine has ffprobe
+const service = new VideoProbeService([new HeaderProbeProvider()])
 
 function probe(name: string): Promise<VideoProbeResult> {
   return service.probe(path.join(fixtures, name))
@@ -27,8 +28,8 @@ describe('VideoProbeService provider selection', () => {
     }
   })
 
-  test('names the provider and version an indexer stamps on the row', () => {
-    const provider = service.providerFor('.mkv')
+  test('names the provider and version an indexer stamps on the row', async () => {
+    const provider = await service.providerFor('.mkv')
 
     expect(provider.name).toBe('header')
     expect(provider.version).toBe(1)
@@ -36,6 +37,54 @@ describe('VideoProbeService provider selection', () => {
 
   test('refuses a file no provider supports', async () => {
     await expect(service.probe('/library/Movie.avi')).rejects.toThrow()
+  })
+})
+
+describe('VideoProbeService with more than one provider', () => {
+  const header = new HeaderProbeProvider()
+
+  // A stand-in for ffprobe that can be switched off or made to fail
+  function fakeFfprobe({ available = true, fails = false } = {}): ProbeProvider {
+    return {
+      name: 'ffprobe',
+      version: 7,
+      supports: (extension) => header.supports(extension),
+      isAvailable: async () => available,
+      probe: async (absolutePath) => {
+        if (fails) {
+          throw new Error('ffprobe exploded')
+        }
+
+        return { ...(await header.probe(absolutePath)), provider: 'ffprobe', providerVersion: 7 }
+      },
+    }
+  }
+
+  test('prefers the first provider that is available', async () => {
+    const both = new VideoProbeService([fakeFfprobe(), header])
+
+    expect((await both.providerFor('.mkv')).name).toBe('ffprobe')
+    expect((await both.probe(path.join(fixtures, 'tagged.mkv'))).provider).toBe('ffprobe')
+  })
+
+  test('skips a provider that is not available on this machine', async () => {
+    const withoutFfprobe = new VideoProbeService([fakeFfprobe({ available: false }), header])
+
+    expect((await withoutFfprobe.providerFor('.mkv')).name).toBe('header')
+    expect((await withoutFfprobe.probe(path.join(fixtures, 'tagged.mkv'))).provider).toBe('header')
+  })
+
+  test('falls back to the next provider when one fails on a file', async () => {
+    const failing = new VideoProbeService([fakeFfprobe({ fails: true }), header])
+
+    expect((await failing.probe(path.join(fixtures, 'tagged.mkv'))).provider).toBe('header')
+  })
+
+  test('hands out a provider by name even when it is unavailable', () => {
+    const withoutFfprobe = new VideoProbeService([fakeFfprobe({ available: false }), header])
+
+    expect(withoutFfprobe.provider('ffprobe').name).toBe('ffprobe')
+    expect(withoutFfprobe.provider('header')).toBe(header)
   })
 })
 
@@ -176,6 +225,12 @@ describe('VideoProbeService on the remaining containers', () => {
 
     expect(result.container).toBe('mp4')
     expect(result.streams.map((stream) => stream.kind)).toEqual(['video', 'audio'])
+  })
+
+  test('builds an HEVC codec string with the constraint bytes that follow the compatibility flags', async () => {
+    const result = await probe('hdr10.mp4')
+
+    expect(result.streams[0].codecString).toBe('hvc1.2.4.L30.90')
   })
 
   test('decides the container from the header, not the extension', async () => {

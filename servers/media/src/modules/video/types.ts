@@ -1,6 +1,8 @@
 import { VideoContainer, VideoProbeProviderName } from './video.entity'
 import { VideoStreamKind } from './video-stream.entity'
 
+export type VideoHdrFormat = 'Dolby Vision' | 'HDR10+' | 'HDR10' | 'HLG'
+
 export type VideoProbeStream = {
   index: number,
   kind: VideoStreamKind,
@@ -45,6 +47,9 @@ export type VideoProbeResult = {
   height?: number,
   rotation: number,
   frameRate?: number,
+  // Of the primary video stream; only the ffprobe provider reports these two
+  bitDepth?: number,
+  hdrFormat?: VideoHdrFormat,
   streams: VideoProbeStream[],
   chapters: VideoProbeChapter[],
   tags: Record<string, string | number>,
@@ -54,11 +59,13 @@ export type VideoProbeResult = {
 }
 
 /**
- * The seam that lets ffprobe replace the in-house header readers later with no schema change.
+ * One way of reading a video file. The service asks each provider in order and uses the first
+ * one that supports the file and is available on this machine.
  */
 export interface ProbeProvider {
   readonly name: VideoProbeProviderName
   readonly version: number
   supports(extension: string): boolean
+  isAvailable(): Promise<boolean>
   probe(absolutePath: string): Promise<VideoProbeResult>
 }

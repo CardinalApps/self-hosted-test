@@ -6301,7 +6301,7 @@
             "name": "type",
             "required": true,
             "in": "query",
-            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore, cinema_artwork_thumbnails",
+            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore, cinema_artwork_thumbnails, video_probe",
             "schema": {
               "type": "array",
               "items": {
@@ -6463,7 +6463,8 @@
                 "generate_track_waveform",
                 "upload_file",
                 "restore_file",
-                "create_cinema_artwork_thumbnail"
+                "create_cinema_artwork_thumbnail",
+                "probe_video"
               ],
               "type": "string"
             }
@@ -11245,7 +11246,8 @@
               "generate_waveforms",
               "cloud_backup",
               "cloud_restore",
-              "cinema_artwork_thumbnails"
+              "cinema_artwork_thumbnails",
+              "video_probe"
             ],
             "type": "string"
           },
@@ -11340,7 +11342,8 @@
               "generate_track_waveform",
               "upload_file",
               "restore_file",
-              "create_cinema_artwork_thumbnail"
+              "create_cinema_artwork_thumbnail",
+              "probe_video"
             ]
           },
           "target": {
@@ -11870,7 +11873,8 @@
               "generate_waveforms",
               "cloud_backup",
               "cloud_restore",
-              "cinema_artwork_thumbnails"
+              "cinema_artwork_thumbnails",
+              "video_probe"
             ]
           },
           "parameters": {

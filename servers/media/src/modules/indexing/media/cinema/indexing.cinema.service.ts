@@ -11,11 +11,10 @@ import { CinemaFileSystemStructureMetadata, CinemaIndexNote, CinemaIndexResult }
 import { IndexingEvents } from '../../events'
 
 import { Video } from '../../../video/video.entity'
-import { VideoStream } from '../../../video/video-stream.entity'
-import { VideoChapter } from '../../../video/video-chapter.entity'
 import { VideoMetadata } from '../../../video/video-metadata.entity'
 import { VideoProbeService } from '../../../video/video-probe.service'
 import { VideoProbeResult } from '../../../video/types'
+import { replaceProbedTracks, videoColumnsFromProbe } from '../../../video/video-probe-writer'
 
 import { Movie } from '../../../movie/movie.entity'
 import { TvShow } from '../../../tv/tv-show.entity'
@@ -258,67 +257,17 @@ export class CinemaIndexingService {
     existing: Video | null,
     queryRunner: QueryRunner,
   ): Promise<Video> {
-    const primaryVideo = probe.streams.find((stream) => stream.kind === 'video')
-    const defaultAudio = probe.streams.find((stream) => stream.kind === 'audio' && stream.isDefault)
-      ?? probe.streams.find((stream) => stream.kind === 'audio')
-
     const saved = await queryRunner.manager.save(Video, {
       ...(existing && { id: existing.id }),
       file,
-      container: probe.container,
-      durationSeconds: probe.durationSeconds ?? null,
-      width: probe.width ?? primaryVideo?.width ?? null,
-      height: probe.height ?? primaryVideo?.height ?? null,
-      rotation: probe.rotation ?? 0,
-      frameRate: probe.frameRate ?? null,
-      videoCodec: primaryVideo?.codec ?? null,
-      videoCodecString: primaryVideo?.codecString ?? null,
-      audioCodec: defaultAudio?.codec ?? null,
-      audioChannels: defaultAudio?.channels ?? null,
-      bitrate: primaryVideo?.bitrate ?? null,
-      title: probe.tags?.title != null ? String(probe.tags.title) : null,
-      hasEmbeddedArtwork: (probe.embeddedArtwork ?? []).length > 0,
-      probeProvider: probe.provider,
-      probeVersion: probe.providerVersion,
-      probedAt: new Date(),
+      ...videoColumnsFromProbe(probe),
     } as Partial<Video>)
 
     if (existing) {
       await queryRunner.manager.restore(Video, { id: saved.id })
-      await queryRunner.manager.delete(VideoStream, { video: { id: saved.id } })
-      await queryRunner.manager.delete(VideoChapter, { video: { id: saved.id } })
     }
 
-    if (probe.streams.length) {
-      await queryRunner.manager.save(VideoStream, probe.streams.map((stream) => ({
-        video: saved,
-        streamIndex: stream.index,
-        kind: stream.kind,
-        codec: stream.codec,
-        codecString: stream.codecString ?? null,
-        language: stream.language ?? null,
-        title: stream.title ?? null,
-        isDefault: !!stream.isDefault,
-        isForced: !!stream.isForced,
-        isHearingImpaired: !!stream.isHearingImpaired,
-        channels: stream.channels ?? null,
-        channelLayout: stream.channelLayout ?? null,
-        sampleRate: stream.sampleRate ?? null,
-        width: stream.width ?? null,
-        height: stream.height ?? null,
-        bitrate: stream.bitrate ?? null,
-      } as Partial<VideoStream>)))
-    }
-
-    if (probe.chapters.length) {
-      await queryRunner.manager.save(VideoChapter, probe.chapters.map((chapter) => ({
-        video: saved,
-        chapterIndex: chapter.index,
-        startMs: chapter.startMs,
-        endMs: chapter.endMs ?? null,
-        title: chapter.title ?? null,
-      } as Partial<VideoChapter>)))
-    }
+    await replaceProbedTracks(queryRunner.manager, saved, probe)
 
     return saved
   }
@@ -421,10 +370,10 @@ export class CinemaIndexingService {
   }
 
   /**
-   * The phase 1 probe never reports HDR, but the seam is here for ffprobe.
+   * ffprobe reads the HDR format from the stream; without it, only a tag can say.
    */
   private hdrFormat(probe: VideoProbeResult): string | undefined {
-    const value = probe.tags?.hdrFormat ?? probe.tags?.['com.apple.quicktime.hdr']
+    const value = probe.hdrFormat ?? probe.tags?.hdrFormat ?? probe.tags?.['com.apple.quicktime.hdr']
     return value ? String(value) : undefined
   }
 

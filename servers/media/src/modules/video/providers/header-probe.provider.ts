@@ -77,6 +77,10 @@ export class HeaderProbeProvider implements ProbeProvider {
     return SUPPORTED_EXTENSIONS.includes(extension.replace(/^\./, '').toLowerCase())
   }
 
+  async isAvailable(): Promise<boolean> {
+    return true
+  }
+
   async probe(absolutePath: string): Promise<VideoProbeResult> {
     const source = await ByteSource.open(absolutePath)
 

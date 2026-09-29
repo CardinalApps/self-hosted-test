@@ -23,6 +23,9 @@ const i18n = {
   "job.cinema_artwork_thumbnails.name": {
     "en": "Cinema artwork thumbnails",
   },
+  "job.video_probe.name": {
+    "en": "Video probe",
+  },
   "job.status.in_queue": {
     "en": "In queue",
   },

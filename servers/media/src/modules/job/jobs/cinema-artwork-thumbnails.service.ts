@@ -665,7 +665,8 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     let artwork: { data: Buffer, mime: string, name?: string }[] = []
 
     try {
-      const probe = await this.videoProbeService.probe(absolutePath)
+      // Embedded artwork only ever comes from the header readers, so ffprobe is not worth a spawn
+      const probe = await this.videoProbeService.provider('header').probe(absolutePath)
       artwork = probe?.embeddedArtwork ?? []
     } catch (error) {
       log(LogModule.JOBS, LogLevel.DEBUG, `Could not read embedded artwork from ${absolutePath}: ${error?.message}`)

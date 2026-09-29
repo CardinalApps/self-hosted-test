@@ -727,7 +727,7 @@ function findConfigBox(entry: Buffer, type: string): Buffer | null {
   return null
 }
 
-function buildHevcCodecString(format: string, config: Buffer): string | undefined {
+export function buildHevcCodecString(format: string, config: Buffer): string | undefined {
   if (config.length < 13) {
     return undefined
   }
@@ -747,7 +747,8 @@ function buildHevcCodecString(format: string, config: Buffer): string | undefine
 
   const constraints: string[] = []
 
-  for (let index = 5; index <= 10; index++) {
+  // The six constraint indicator bytes follow the four compatibility bytes
+  for (let index = 6; index <= 11; index++) {
     constraints.push(config[index].toString(16).padStart(2, '0'))
   }
 

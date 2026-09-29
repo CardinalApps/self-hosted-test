@@ -46,6 +46,16 @@ export const jobTypeDescriptors: Partial<Record<JobType, Partial<JobTypeDescript
     taskConcurrency: 4,
     resumable: true,
   },
+
+  /*
+   * A probe reads a few hundred kilobytes and waits on the disk, often a network share, so a
+   * handful overlap well without competing for CPU. It resumes because a re-probe only rewrites
+   * what the file already says.
+   */
+  [JobType.VIDEO_PROBE]: {
+    taskConcurrency: 4,
+    resumable: true,
+  },
 }
 
 /**

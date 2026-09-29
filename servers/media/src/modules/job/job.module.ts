@@ -14,6 +14,7 @@ import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
 import { CloudBackupJobService } from './jobs/cloud-backup.service'
 import { CloudRestoreJobService } from './jobs/cloud-restore.service'
 import { CinemaArtworkThumbnailsJobService } from './jobs/cinema-artwork-thumbnails.service'
+import { VideoProbeJobService } from './jobs/video-probe.service'
 
 import { Job } from './job.entity'
 import { JobTask } from './job-task.entity'
@@ -67,6 +68,7 @@ import { TvModule } from '../tv/tv.module'
     CloudBackupJobService,
     CloudRestoreJobService,
     CinemaArtworkThumbnailsJobService,
+    VideoProbeJobService,
   ],
   providers: [
     JobService,
@@ -79,6 +81,7 @@ import { TvModule } from '../tv/tv.module'
     CloudBackupJobService,
     CloudRestoreJobService,
     CinemaArtworkThumbnailsJobService,
+    VideoProbeJobService,
   ],
   controllers: [
     JobController,
