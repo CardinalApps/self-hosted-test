@@ -253,16 +253,38 @@ const Scrubber = ({
   }, [isScrubbing])
 
   /**
-   * The value can be changed externally.
+   * The value can be changed externally. The handle is placed in pixels, so it is placed again
+   * whenever the scrubber changes size too: one that mounted hidden, or sits in a resizable
+   * window, would otherwise keep the length it was first measured at.
    */
-  useEffect(() => {
-    if (value && !isScrubbing) {
-      const scrubberBox = scrubberRef.current.getBoundingClientRect()
-      const percent = value / max
-      const length = vertical ? scrubberBox.height : scrubberBox.width
-      setOffset(length * percent)
+  const placeFromValue = useRef<() => void>(() => {})
+
+  placeFromValue.current = () => {
+    if (value === undefined || value === null || isScrubbing || !scrubberRef.current) {
+      return
     }
-  }, [value])
+
+    const scrubberBox = scrubberRef.current.getBoundingClientRect()
+    const percent = max > 0 ? value / max : 0
+    const length = vertical ? scrubberBox.height : scrubberBox.width
+    setOffset(length * percent)
+  }
+
+  useEffect(() => {
+    placeFromValue.current()
+  }, [value, max])
+
+  useEffect(() => {
+    if (!scrubberRef.current || typeof ResizeObserver === 'undefined') {
+      return
+    }
+
+    const observer = new ResizeObserver(() => placeFromValue.current())
+
+    observer.observe(scrubberRef.current)
+
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div
