@@ -1,0 +1,16 @@
+{
+  "source": "https://github.com/BtbN/FFmpeg-Builds",
+  "release": "autobuild-2026-08-31-13-27",
+  "version": "n8.1.2-50-g1a748fe2cd",
+  "ffmpegSource": "https://github.com/FFmpeg/FFmpeg/tree/1a748fe2cd",
+  "assets": {
+    "x64": {
+      "name": "ffmpeg-n8.1.2-50-g1a748fe2cd-linux64-gpl-8.1.tar.xz",
+      "sha256": "c733b4b2951e5957e15505f788b2c65a7a41b6da4b289e295852cc38079b4d2b"
+    },
+    "arm64": {
+      "name": "ffmpeg-n8.1.2-50-g1a748fe2cd-linuxarm64-gpl-8.1.tar.xz",
+      "sha256": "ae5da4f51b9052390f414005f8ab26c1eed1268f327cce7cb79aa076b29bd66e"
+    }
+  }
+}

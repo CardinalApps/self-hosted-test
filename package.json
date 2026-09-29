@@ -47,7 +47,6 @@
       "core-js-pure",
       "esbuild",
       "sharp",
-      "ffmpeg-static",
       "mongodb-memory-server",
       "unrs-resolver"
     ],

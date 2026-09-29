@@ -21,7 +21,9 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const FFMPEG = path.resolve(HERE, '../../../../node_modules/ffmpeg-static/ffmpeg')
+// The copy `pnpm --filter @cardinalapps/media-server ffmpeg:fetch` downloads, unless FFMPEG_BIN says otherwise
+const FFMPEG = process.env.FFMPEG_BIN
+  || path.resolve(HERE, '../../bin/ffmpeg', `${process.platform}-${process.arch}`, 'ffmpeg')
 
 const args = process.argv.slice(2)
 const playable = args.includes('--playable')
@@ -187,7 +189,7 @@ function write(root, relativePath) {
 }
 
 if (!fs.existsSync(FFMPEG)) {
-  console.error(`Could not find the bundled ffmpeg at ${FFMPEG}`)
+  console.error(`Could not find ffmpeg at ${FFMPEG}. Run \`pnpm --filter @cardinalapps/media-server ffmpeg:fetch\` or set FFMPEG_BIN.`)
   process.exit(1)
 }
 

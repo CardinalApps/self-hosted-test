@@ -37,6 +37,8 @@ export type ENV_VAR =
   'CONNECT_HOST' |
   'CONNECT_RELAY_HOST' |
   'CONNECT_HTTPS_PORT' |
+  'FFMPEG_BIN' |
+  'FFPROBE_BIN' |
 
   // Publicly documented
   'CARDINAL_MEDIA_SERVER_PORT' |
@@ -58,6 +60,7 @@ export type ENV_VAR =
   'HEIF_CONVERSION_TIMEOUT' |
   'MAX_CONCURRENT_JOBS' |
   'FFMPEG_PATH' |
+  'FFPROBE_PATH' |
   'MUSIC_DIR' |
   'PHOTOS_DIR' |
   'MOVIES_DIR' |

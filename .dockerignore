@@ -12,3 +12,4 @@
 !**/.env.example
 npm-debug.log
 **/out
+servers/media/bin/ffmpeg

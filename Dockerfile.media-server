@@ -16,13 +16,20 @@ ENV CARDINAL_MEDIA_SERVER_PORT=24900
 ARG RELEASE_CHANNEL
 ENV RELEASE_CHANNEL=${RELEASE_CHANNEL}
 
-# Honored by `ffmpeg-static`; points at the binary copied next to media-server.
-# The bundled ffmpeg can't run from yao-pkg's virtual snapshot, so it ships
-# alongside on real disk.
+# BtbN's GPL build of ffmpeg and ffprobe, copied next to media-server by
+# build:bin. yao-pkg's virtual snapshot can't spawn a binary, so they ship on
+# real disk; licenses/ffmpeg/ holds their license and source pointer.
 ENV FFMPEG_BIN=/home/node/bin/ffmpeg
+ENV FFPROBE_BIN=/home/node/bin/ffprobe
 
 WORKDIR /home/node
 
 COPY --chown=root:root /servers/media/bin/prod/@cardinalapps ./bin
+
+# Smoke test both binaries, and refuse an image whose ffmpeg enables FDK-AAC or
+# anything else nonfree.
+RUN ./bin/ffmpeg -hide_banner -version && ./bin/ffprobe -hide_banner -version \
+  && ./bin/ffmpeg -hide_banner -buildconf | grep -q -- '--enable-gpl' \
+  && ! ./bin/ffmpeg -hide_banner -buildconf | grep -Eq -- '--enable-(libfdk-aac|nonfree)'
 
 CMD ["./bin/media-server"]

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
-  Regenerates servers/media/tests/fixtures/video/* with the bundled ffmpeg.
+  Regenerates servers/media/tests/fixtures/video/* with the ffmpeg that
+  `pnpm --filter @cardinalapps/media-server ffmpeg:fetch` downloads.
   Run from anywhere: node servers/media/tests/fixtures/generate-video-fixtures.mjs
 */
 
@@ -11,8 +12,7 @@ import { fileURLToPath } from 'url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const outDir = join(here, 'video')
-const repoRoot = resolve(here, '../../../..')
-const ffmpeg = process.env.FFMPEG_BIN || join(repoRoot, 'node_modules/ffmpeg-static/ffmpeg')
+const ffmpeg = process.env.FFMPEG_BIN || resolve(here, '../../bin/ffmpeg', `${process.platform}-${process.arch}`, 'ffmpeg')
 
 const MAX_BYTES = 100 * 1024
 

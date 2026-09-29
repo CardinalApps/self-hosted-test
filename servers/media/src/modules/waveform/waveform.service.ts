@@ -18,12 +18,7 @@ import {
   quantizeWaveform,
 } from './analysis'
 
-import { envVar } from '../../utils/env'
-
-// Same resolution chain as the TranscodingService: the FFMPEG_PATH env var
-// wins, otherwise the bundled ffmpeg-static binary.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ffmpegPath: string = (envVar('FFMPEG_PATH', null) as string) || require('ffmpeg-static')
+import { resolveFfmpegBinary } from '../../utils/ffmpeg'
 
 // Cap on simultaneous on-demand generations, so a burst of cold plays can't
 // fork an unbounded number of ffmpeg processes. Excess requests wait FIFO.
@@ -207,7 +202,7 @@ export class WaveformService {
       args.push('-map', '[waveout]', '-f', 's16le', 'pipe:1')
       args.push('-map', '[loudnessout]', '-f', 'null', '-')
 
-      const ffmpeg = spawn(ffmpegPath, args)
+      const ffmpeg = spawn(resolveFfmpegBinary('ffmpeg'), args)
 
       ffmpeg.stdout.on('data', (chunk: Buffer) => {
         analyzer.push(chunk)
