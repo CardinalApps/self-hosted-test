@@ -36,15 +36,3 @@ export type VideoSource = {
   chapters: VideoChapterMarker[],
   resumeAtSeconds?: number,
 }
-
-export type VideoProgressReason = 'interval' | 'pause' | 'seek' | 'unload' | 'ended'
-
-export type VideoProgressReport = {
-  videoId: string,
-  queueItemId?: string,
-  positionSeconds: number,
-  durationSeconds: number,
-  reason: VideoProgressReason,
-}
-
-export type VideoProgressHandler = (report: VideoProgressReport) => void

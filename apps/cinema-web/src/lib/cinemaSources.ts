@@ -110,13 +110,12 @@ const chaptersOf = (part: CinemaVideoDetail): VideoChapterMarker[] => (
   }))
 )
 
-// Turns one playable into the source the player takes, once its queue item exists
-export const toVideoSource = (playable: CinemaPlayable, queueItemId?: string): VideoSource => {
+// Turns one playable into the source the player takes. Its queue item is filled in as the queue is made
+export const toVideoSource = (playable: CinemaPlayable): VideoSource => {
   const { part, kind } = playable
 
   return {
     videoId: part.videoId,
-    queueItemId,
     src: kind === 'movie' ? movieStreamUrl(part.videoId) : episodeStreamUrl(part.videoId),
     mimeType: mimeTypeOf(part.video),
     codecString: codecStringOf(part.video),

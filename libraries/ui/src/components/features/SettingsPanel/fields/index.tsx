@@ -1,5 +1,6 @@
 import commonFields from './common'
 import musicFields from './music'
+import cinemaFields from './cinema'
 //import photosFields from './photos'
 import adminServerFields from './admin'
 
@@ -167,13 +168,19 @@ export const getFields = (app, lang) => {
         themeTab,
         keyboardShortcutsTab,
         // Cinema settings tab
-        // {
-        //   // The "Cinema" section heading is rendered before this tab.
-        //   section: i18n['settings.section-cinema'][lang],
-        //   tabName: i18n['settings.tab-name-cinema'][lang],
-        //   tabIcon: 'fas fa-film',
-        //   fields: [],
-        // },
+        {
+          // The "Cinema" section heading is rendered before this tab.
+          section: i18n['settings.section-cinema'][lang],
+          tabName: i18n['settings.tab-name-cinema-playback'][lang],
+          tabIcon: 'fas fa-film',
+          fields: [
+            titleField(i18n['settings.cinema.picture-in-picture'][lang]),
+            cinemaFields.freeformPip,
+            titleField(i18n['settings.cinema.multi-player'][lang]),
+            cinemaFields.maxConcurrentVideoPlayers,
+            cinemaFields.maxConcurrentPlayingVideoPlayers,
+          ],
+        },
       ]
 
     case 'books':

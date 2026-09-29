@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react'
-
 import type { VideoChapterMarker } from './types'
 
 // WebVTT wants HH:MM:SS.mmm, and will not parse a cue that is missing the hours
@@ -17,7 +15,7 @@ const toTimestamp = (ms: number) => {
   ].join(':')
 }
 
-/* Media Chrome reads chapter markers from a chapters text track, so the markers the server sends
+/* Chapter markers go onto the element as a chapters text track, so the markers the server sends
    as rows become a VTT file on the way in. A chapter with no end runs to the next one, or to the
    end of the video. */
 export const chaptersToVTT = (chapters: VideoChapterMarker[], durationSeconds?: number): string => {
@@ -40,30 +38,4 @@ export const chaptersToVTT = (chapters: VideoChapterMarker[], durationSeconds?: 
   }).filter(Boolean)
 
   return ['WEBVTT', '', ...cues].join('\n\n')
-}
-
-/* The chapters track has to be a URL, and the rows are already in memory, so it is a blob. The URL
-   is revoked when the chapters change or the player goes away, or the tab leaks one per film. */
-export const useChapterTrackUrl = (chapters: VideoChapterMarker[], durationSeconds?: number): string | null => {
-  const [url, setUrl] = useState<string | null>(null)
-  const signature = JSON.stringify(chapters)
-
-  useEffect(() => {
-    if (!chapters.length || typeof URL.createObjectURL !== 'function') {
-      setUrl(null)
-
-      return
-    }
-
-    const blob = new Blob([chaptersToVTT(chapters, durationSeconds)], { type: 'text/vtt' })
-    const objectUrl = URL.createObjectURL(blob)
-
-    setUrl(objectUrl)
-
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }, [signature, durationSeconds])
-
-  return url
 }

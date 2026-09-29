@@ -19,7 +19,7 @@ import layoutSlice from './slices/layout'
 import audioSlice from './slices/music'
 import librarySlice from './slices/library'
 import remoteAccessSlice from './slices/remoteAccess'
-import videoPlayerSlice from './slices/videoPlayer'
+import videoSlice from './slices/video'
 
 /**
  * APIs
@@ -37,6 +37,7 @@ import sseWaveformReadyMiddleware from './slices/music/middleware/sseWaveformRea
 import sseQueueExtendedMiddleware from './slices/music/middleware/sseQueueExtended'
 import sseBackupJobSettledMiddleware from './slices/jobs/middleware/sseBackupJobSettled'
 import shortcutPlaybackMiddleware from './middleware/shortcutPlayback'
+import videoEnforceCapsMiddleware from './slices/video/middleware/enforceCaps'
 import logHTTPError from './middleware/logHTTPError'
 
 /**
@@ -44,7 +45,7 @@ import logHTTPError from './middleware/logHTTPError'
  */
 import musicBeforeStoreInit from './slices/music/lifecycle/beforeStoreInit'
 import remoteAccessBeforeStoreInit from './slices/remoteAccess/lifecycle/beforeStoreInit'
-import videoPlayerBeforeStoreInit from './slices/videoPlayer/lifecycle/beforeStoreInit'
+import videoBeforeStoreInit from './slices/video/lifecycle/beforeStoreInit'
 
 /**
  * Utils
@@ -81,7 +82,7 @@ const slices = {
   [jobsSlice.reducerPath]: jobsSlice,
   [layoutSlice.reducerPath]: layoutSlice,
   [audioSlice.reducerPath]: audioSlice,
-  [videoPlayerSlice.reducerPath]: videoPlayerSlice,
+  [videoSlice.reducerPath]: videoSlice,
   [remoteAccessSlice.reducerPath]: remoteAccessSlice,
   [baseMediaServerApi.reducerPath]: baseMediaServerApi,
 }
@@ -119,7 +120,7 @@ const createPreloadedState = (useCache: boolean): RootState => {
     triggerLifecycle(preloadedState, [
       musicBeforeStoreInit,
       remoteAccessBeforeStoreInit,
-      videoPlayerBeforeStoreInit,
+      videoBeforeStoreInit,
     ])
 
     return preloadedState
@@ -157,6 +158,7 @@ const createStore = () => {
         sseQueueExtendedMiddleware.middleware,
         sseBackupJobSettledMiddleware.middleware,
         shortcutPlaybackMiddleware.middleware,
+        videoEnforceCapsMiddleware.middleware,
         logHTTPError.middleware,
         baseMediaServerApi.middleware,
       )

@@ -179,6 +179,24 @@ export default {
   "settings.max-concurrent-playing-audio-streams.desc": {
     "en": "How many of the current players can be playing audio at the same time.",
   },
+  "settings.max-concurrent-video-players.label": {
+    "en": "Max video players",
+  },
+  "settings.max-concurrent-video-players.desc": {
+    "en": "How many picture-in-picture players can be open at once. Opening one more closes the oldest.",
+  },
+  "settings.max-concurrent-playing-video-players.label": {
+    "en": "Max playing videos",
+  },
+  "settings.max-concurrent-playing-video-players.desc": {
+    "en": "How many of the open players can be playing at the same time. Playing one more pauses the oldest.",
+  },
+  "settings.freeform-pip.label": {
+    "en": "Freeform picture-in-picture",
+  },
+  "settings.freeform-pip.desc": {
+    "en": "Players stay wherever they are dropped instead of snapping to a corner of the screen.",
+  },
   "settings.max-rating.label": {
     "en": "Max rating",
   },

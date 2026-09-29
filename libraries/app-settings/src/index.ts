@@ -11,7 +11,7 @@ import { commonFields } from './common'
 import { adminFields } from './admin'
 import { musicFields } from './music'
 import { photosFields } from './photos'
-//import { cinemaFields } from './cinema'
+import { cinemaFields } from './cinema'
 
 /**
  * The master map of settings and their factory functions.
@@ -21,13 +21,15 @@ export const allSettings: Record<string, SettingsFieldFactory> = {
   ...adminFields,
   ...photosFields,
   ...musicFields,
+  ...cinemaFields,
 }
 
 export type AllSettingsSlugs =
   keyof typeof commonFields |
   keyof typeof adminFields |
   keyof typeof photosFields |
-  keyof typeof musicFields
+  keyof typeof musicFields |
+  keyof typeof cinemaFields
 
 /**
  * Returns the factory function for the given settings field.
@@ -51,7 +53,7 @@ const getFieldsForApp = (app: SupportedCardinalApp): Record<string, SettingsFiel
       return { ...commonFields, ...photosFields }
 
     case 'cinema':
-      return { ...commonFields }
+      return { ...commonFields, ...cinemaFields }
 
     default:
       return { ...commonFields }

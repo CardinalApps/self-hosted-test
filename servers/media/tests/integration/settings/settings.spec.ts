@@ -502,6 +502,19 @@ describe('default values — music settings', () => {
     expect(res.body.settings).toHaveProperty('max_concurrent_playing_audio_streams')
     expect(res.body.settings.max_concurrent_playing_audio_streams).toBe(defaults.music.max_concurrent_playing_audio_streams)
   })
+
+  it.each(['max_concurrent_video_players', 'max_concurrent_playing_video_players', 'freeform_pip'])(
+    '%s exists in cinema with default value',
+    async (slug) => {
+      const res = await request(testApp.app.getHttpServer())
+        .get('/api/v1/settings/cinema')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200)
+
+      expect(res.body.settings).toHaveProperty(slug)
+      expect(res.body.settings[slug]).toBe(defaults.cinema[slug])
+    },
+  )
 })
 
 // -------------------------------------------------------------------------
@@ -664,5 +677,19 @@ describe('updating individual settings', () => {
       .expect(200)
 
     expect(res.body.updated.some((r: { name: string }) => r.name === 'max_concurrent_playing_audio_streams')).toBe(true)
+  })
+
+  it.each([
+    ['max_concurrent_video_players', 3],
+    ['max_concurrent_playing_video_players', 2],
+    ['freeform_pip', true],
+  ])('can update %s', async (slug, value) => {
+    const res = await request(testApp.app.getHttpServer())
+      .patch('/api/v1/settings')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ app: 'cinema', settings: { [slug]: value } })
+      .expect(200)
+
+    expect(res.body.updated.some((r: { name: string }) => r.name === slug)).toBe(true)
   })
 })

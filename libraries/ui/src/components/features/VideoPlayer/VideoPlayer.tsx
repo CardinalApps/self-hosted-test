@@ -1,445 +1,339 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
-import type { MediaController as MediaControllerElement } from 'media-chrome'
-import {
-  MediaController,
-  MediaControlBar,
-  MediaPlayButton,
-  MediaSeekBackwardButton,
-  MediaSeekForwardButton,
-  MediaTimeRange,
-  MediaTimeDisplay,
-  MediaMuteButton,
-  MediaVolumeRange,
-  MediaPlaybackRateButton,
-  MediaPipButton,
-  MediaFullscreenButton,
-  MediaLoadingIndicator,
-  MediaPosterImage,
-} from 'media-chrome/react'
 
+import Scrubber from '../../interaction/Scrubber'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../hooks/useAppSelector'
 import { useStrings } from '../../../hooks/useStrings'
-import { videoPlayerActions, videoPlayerSelectors } from '../../../store/slices/videoPlayer'
+import { ensureEngine, getEngine, useVideoBufferedEnd, useVideoPosition } from '../../../lib/videoEngine'
+import { videoActions, videoSelectors } from '../../../store/slices/video'
 import {
   DEFAULT_PLAYBACK_RATES,
-  DRIFT_TOLERANCE_SECONDS,
-  PROGRESS_REPORT_INTERVAL_MS,
+  PRESENTATION,
   SEEK_STEP_SECONDS,
   VIDEO_STATUS,
-} from '../../../store/slices/videoPlayer/constants'
+} from '../../../store/slices/video/constants'
 
-import { probeCanPlay } from './canPlay'
-import { useChapterTrackUrl } from './chapters'
-import VideoPlayerSubtitleMenu from './VideoPlayerSubtitleMenu'
-import useVideoPlayerShortcuts from './useVideoPlayerShortcuts'
+import VideoPlayerMenu from './VideoPlayerMenu'
+import { formatTime } from './formatTime'
 import i18n from './i18n'
 
-import type { VideoProgressHandler, VideoProgressReason } from './types'
+import type { VideoSubtitleTrack } from './types'
 
 import './VideoPlayer.css'
 
 export type VideoPlayerProps = {
+  playerId: string,
   className?: string,
-  /* Fired every 10 seconds while playing, and on every pause, seek, unload and ending. The player
-     never talks to a server itself; whoever mounts it owns the PATCH. */
-  onProgress?: VideoProgressHandler,
-  /* Set when the stream lives on another origin and its subtitle tracks need CORS. Left off by
-     default because it turns a server that sends no CORS headers into a dead element. */
-  crossOrigin?: 'anonymous' | 'use-credentials',
-  autoFocus?: boolean,
+  // Where the player is being shown. A theater will draw its own chrome around a 'theater' player
+  variant?: 'pip' | 'theater',
 }
 
-/* Which of Media Chrome's request events maps onto which command. Media Chrome would otherwise
-   drive the element directly, and then a remote and a theater would be looking at a player whose
-   real state lives in the DOM instead of the store. */
-const REQUEST_EVENTS = [
-  'mediaplayrequest',
-  'mediapauserequest',
-  'mediaseekrequest',
-  'mediamuterequest',
-  'mediaunmuterequest',
-  'mediavolumerequest',
-  'mediaplaybackraterequest',
-] as const
+// How long the controls stay up after the pointer stops moving over a playing film
+const CONTROLS_IDLE_MS = 2500
 
-/* Buffering is not an instruction to stop. Only these statuses pause the element, so a `waiting`
-   report mid-seek cannot come back around and pause the film the viewer is still watching. */
-const PAUSING_STATUSES: string[] = [VIDEO_STATUS.PAUSED, VIDEO_STATUS.IDLE, VIDEO_STATUS.ENDED]
+const volumeIcon = (volume: number, muted: boolean) => {
+  if (muted || volume <= 0) {
+    return 'fas fa-volume-mute'
+  }
+
+  return volume < 0.5 ? 'fas fa-volume-down' : 'fas fa-volume-up'
+}
 
 /**
- * A renderer and a command sink. The element follows the store; the store hears back through the
- * report actions, and never through anything the element did on its own initiative.
+ * One player: its film and its controls. The `<video>` is the engine's, borrowed while this is
+ * mounted and handed back when it unmounts, so a player can move between views without stopping.
+ * Every control dispatches a command; nothing here tells the element what to do.
  */
-const VideoPlayer = ({ className, onProgress, crossOrigin, autoFocus }: VideoPlayerProps) => {
+const VideoPlayer = ({ playerId, className, variant = 'pip' }: VideoPlayerProps) => {
   const t = useStrings(i18n)
   const dispatch = useAppDispatch()
+  const player = useAppSelector((state) => videoSelectors.player(state, playerId))
+  const screenRef = useRef<HTMLDivElement>(null)
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [idle, setIdle] = useState(false)
+  const [scrubbing, setScrubbing] = useState<number | null>(null)
+  const [draggingVolume, setDraggingVolume] = useState<number | null>(null)
 
-  const source = useAppSelector(videoPlayerSelectors.currentSource)
-  const status = useAppSelector(videoPlayerSelectors.status)
-  const positionSeconds = useAppSelector(videoPlayerSelectors.positionSeconds)
-  const seekRequestId = useAppSelector(videoPlayerSelectors.seekRequestId)
-  const volume = useAppSelector(videoPlayerSelectors.volume)
-  const muted = useAppSelector(videoPlayerSelectors.muted)
-  const playbackRate = useAppSelector(videoPlayerSelectors.playbackRate)
-  const selectedSubtitleId = useAppSelector(videoPlayerSelectors.selectedSubtitleId)
-  const externalSubtitles = useAppSelector(videoPlayerSelectors.externalSubtitles)
-  const drift = useAppSelector(videoPlayerSelectors.drift)
-  const hasNext = useAppSelector(videoPlayerSelectors.hasNext)
-  const hasPrevious = useAppSelector(videoPlayerSelectors.hasPrevious)
-  const lastError = useAppSelector(videoPlayerSelectors.lastError)
+  const position = useVideoPosition(playerId)
+  const bufferedEnd = useVideoBufferedEnd(playerId)
 
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const controllerRef = useRef<MediaControllerElement>(null)
-  const pendingSeekRef = useRef<number | null>(null)
-  const sourceRef = useRef(source)
-  const driftRef = useRef(drift)
-  const onProgressRef = useRef(onProgress)
+  useLayoutEffect(() => {
+    const screen = screenRef.current
 
-  sourceRef.current = source
-  driftRef.current = drift
-  onProgressRef.current = onProgress
-
-  const chapterTrackUrl = useChapterTrackUrl(source?.chapters ?? [], source?.durationSeconds)
-  const verdict = source ? probeCanPlay(source) : 'no'
-  const playable = !!source && verdict !== 'no'
-
-  useVideoPlayerShortcuts()
-
-  // Builds one progress report from the element, which is the only thing that knows where it is
-  const reportProgress = useCallback((reason: VideoProgressReason) => {
-    const video = videoRef.current
-    const current = sourceRef.current
-
-    if (!video || !current || !onProgressRef.current) {
+    if (!screen) {
       return
     }
 
-    onProgressRef.current({
-      videoId: current.videoId,
-      queueItemId: current.queueItemId,
-      positionSeconds: video.currentTime || 0,
-      durationSeconds: Number.isFinite(video.duration) ? video.duration : current.durationSeconds ?? 0,
-      reason,
-    })
-  }, [])
+    const engine = ensureEngine(playerId)
 
-  // Seeks now, or on the next loadedmetadata if the element has not read the file's header yet
-  const applySeek = useCallback((seconds: number) => {
-    const video = videoRef.current
+    engine.adopt(screen)
 
-    if (!video) {
-      return
-    }
+    return () => engine.park()
+  }, [playerId])
 
-    if (video.readyState >= 1) {
-      video.currentTime = seconds
-    } else {
-      pendingSeekRef.current = seconds
+  useEffect(() => () => {
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current)
     }
   }, [])
 
-  // A file this browser cannot decode never reaches the element
-  useEffect(() => {
-    if (source && !playable) {
-      dispatch(videoPlayerActions.reportStatus(VIDEO_STATUS.UNPLAYABLE))
-    }
-  }, [dispatch, source?.videoId, playable])
-
-  // A new source is a new file: load it, then land on its resume point
-  useEffect(() => {
-    const video = videoRef.current
-
-    if (!video || !playable) {
-      return
-    }
-
-    video.load()
-    pendingSeekRef.current = sourceRef.current?.resumeAtSeconds ?? 0
-  }, [source?.src, playable])
-
-  // The element follows the commanded status, never the other way around
-  useEffect(() => {
-    const video = videoRef.current
-
-    if (!video || !playable) {
-      return
-    }
-
-    if (status === VIDEO_STATUS.PLAYING) {
-      if (video.paused) {
-        video.play().catch((error: DOMException) => {
-          /* A browser refusing to autoplay is not a broken file, and saying so would put an error
-             screen in front of a viewer who only has to press play. */
-          if (error?.name === 'NotAllowedError') {
-            dispatch(videoPlayerActions.reportStatus(VIDEO_STATUS.PAUSED))
-          } else {
-            dispatch(videoPlayerActions.reportError(error?.message ?? String(error)))
-          }
-        })
-      }
-    } else if (PAUSING_STATUSES.includes(status) && !video.paused) {
-      video.pause()
-    }
-  }, [dispatch, status, playable, source?.src])
-
-  // Seek commands are told apart from position reports by the id, which only a command bumps
-  useEffect(() => {
-    if (seekRequestId > 0) {
-      applySeek(positionSeconds)
-      reportProgress('seek')
-    }
-  }, [seekRequestId])
-
-  useEffect(() => {
-    const video = videoRef.current
-
-    if (video) {
-      video.volume = volume
-      video.muted = muted
-      video.playbackRate = playbackRate
-    }
-  }, [volume, muted, playbackRate, source?.src])
-
-  // Subtitle selection lives in the store, so the element's track modes are derived from it
-  useEffect(() => {
-    const video = videoRef.current
-
-    if (!video) {
-      return
-    }
-
-    video.querySelectorAll('track[kind="subtitles"]').forEach((element) => {
-      const trackElement = element as HTMLTrackElement
-
-      if (trackElement.track) {
-        trackElement.track.mode = trackElement.dataset.trackId === selectedSubtitleId ? 'showing' : 'disabled'
-      }
-    })
-  }, [selectedSubtitleId, externalSubtitles, source?.src])
-
-  /* Media Chrome's controls ask for things; the store decides them. Stopping the request in the
-     capture phase means the controller never sees it, so the element is left alone until an
-     effect above moves it. Fullscreen and picture-in-picture are deliberately not in this list:
-     they are what one viewer's screen is doing, not what the film is doing, and both need to stay
-     inside the click that asked for them. */
-  useEffect(() => {
-    const controller = controllerRef.current
-
-    if (!controller) {
-      return
-    }
-
-    const onRequest = (event: Event) => {
-      const detail = (event as CustomEvent).detail
-
-      event.stopPropagation()
-      event.preventDefault()
-
-      switch (event.type) {
-        case 'mediaplayrequest':
-          return void dispatch(videoPlayerActions.play())
-        case 'mediapauserequest':
-          return void dispatch(videoPlayerActions.pause())
-        case 'mediaseekrequest':
-          return void dispatch(videoPlayerActions.seekTo(Number(detail)))
-        case 'mediamuterequest':
-          return void dispatch(videoPlayerActions.setMuted(true))
-        case 'mediaunmuterequest':
-          return void dispatch(videoPlayerActions.setMuted(false))
-        case 'mediavolumerequest':
-          return void dispatch(videoPlayerActions.setVolume(Number(detail)))
-        case 'mediaplaybackraterequest':
-          return void dispatch(videoPlayerActions.setPlaybackRate(Number(detail)))
-        default:
-          return undefined
-      }
-    }
-
-    REQUEST_EVENTS.forEach((type) => controller.addEventListener(type, onRequest, true))
-
-    return () => REQUEST_EVENTS.forEach((type) => controller.removeEventListener(type, onRequest, true))
-  }, [dispatch, playable])
-
-  useEffect(() => {
-    if (status !== VIDEO_STATUS.PLAYING) {
-      return
-    }
-
-    const interval = setInterval(() => reportProgress('interval'), PROGRESS_REPORT_INTERVAL_MS)
-
-    return () => clearInterval(interval)
-  }, [status, reportProgress])
-
-  /* The last report of a session. Unmounting covers closing the player and leaving the page in an
-     SPA; pagehide covers the tab going away, where React cleanup is not guaranteed to run. */
-  useEffect(() => {
-    const onPageHide = () => reportProgress('unload')
-
-    window.addEventListener('pagehide', onPageHide)
-
-    return () => {
-      window.removeEventListener('pagehide', onPageHide)
-      reportProgress('unload')
-    }
-  }, [reportProgress])
-
-  const onTimeUpdate = () => {
-    const video = videoRef.current
-
-    if (!video) {
-      return
-    }
-
-    dispatch(videoPlayerActions.reportPosition(video.currentTime))
-
-    const target = driftRef.current
-
-    if (!target) {
-      return
-    }
-
-    /* Where the authority says this film should be right now. The player reports how far off it
-       is either way, and only snaps when coasting would no longer catch up unnoticed. */
-    const expected = target.targetPositionSeconds + (Date.now() - target.targetWallTimeMs) / 1000
-    const driftSeconds = video.currentTime - expected
-
-    dispatch(videoPlayerActions.reportDrift(driftSeconds))
-
-    if (Math.abs(driftSeconds) > DRIFT_TOLERANCE_SECONDS) {
-      video.currentTime = Math.max(0, expected)
-    }
-  }
-
-  const onLoadedMetadata = () => {
-    const video = videoRef.current
-
-    if (!video) {
-      return
-    }
-
-    dispatch(videoPlayerActions.reportDuration(Number.isFinite(video.duration) ? video.duration : 0))
-
-    if (pendingSeekRef.current !== null) {
-      video.currentTime = pendingSeekRef.current
-      pendingSeekRef.current = null
-    }
-
-    video.volume = volume
-    video.muted = muted
-    video.playbackRate = playbackRate
-  }
-
-  const onEnded = () => {
-    reportProgress('ended')
-    dispatch(hasNext ? videoPlayerActions.next() : videoPlayerActions.reportStatus(VIDEO_STATUS.ENDED))
-  }
-
-  if (!source) {
+  if (!player) {
     return null
   }
 
-  if (!playable) {
-    return (
-      <div className={clsx('video-player', 'unplayable', className)}>
+  const source = player.sources[player.currentIndex]
+  const isPlaying = player.status === VIDEO_STATUS.PLAYING
+  const isUnplayable = player.status === VIDEO_STATUS.UNPLAYABLE
+  const isFullscreen = player.presentation === PRESENTATION.FULLSCREEN
+  const duration = player.durationSeconds || source?.durationSeconds || 0
+  const shownPosition = scrubbing ?? position
+  const shownVolume = draggingVolume ?? player.volume
+  const hasList = player.sources.length > 1
+  const subtitles = source?.subtitles ?? []
+  const controlsHidden = idle && isPlaying && scrubbing === null
+
+  const from = () => getEngine(playerId)?.getPosition() ?? position
+
+  const togglePlay = () => dispatch(videoActions.togglePlay({ playerId }))
+  const toggleFullscreen = () => dispatch(videoActions.setPresentation({
+    playerId,
+    presentation: isFullscreen ? PRESENTATION.PIP : PRESENTATION.FULLSCREEN,
+  }))
+
+  // Any movement over the player brings the controls back, and a still pointer lets them fade
+  const wake = () => {
+    setIdle(false)
+
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current)
+    }
+
+    idleTimerRef.current = setTimeout(() => setIdle(true), CONTROLS_IDLE_MS)
+  }
+
+  const flags = (track: VideoSubtitleTrack) => [
+    track.isForced ? t('subtitles.forced') : null,
+    track.isHearingImpaired ? t('subtitles.hearing-impaired') : null,
+  ].filter(Boolean).join(' · ')
+
+  /* Embedded tracks are listed but not selectable: they are the ones a viewer is most likely to go
+     looking for, and a menu that hid them would look like the file has none. */
+  const subtitleItems = [
+    { id: '', label: t('subtitles.off'), selected: !player.selectedSubtitleId },
+    ...subtitles.map((track) => {
+      const canSelect = track.kind === 'external' && !!track.src
+
+      return {
+        id: track.id,
+        label: track.label,
+        detail: flags(track) || (canSelect ? undefined : t('subtitles.embedded.hint')),
+        selected: player.selectedSubtitleId === track.id,
+        disabled: !canSelect,
+        hint: canSelect ? undefined : t('subtitles.embedded.hint'),
+      }
+    }),
+  ]
+
+  const chapterTicks = duration > 0
+    ? (source?.chapters ?? []).filter((chapter) => chapter.startMs > 0).map((chapter) => ({
+      key: chapter.startMs,
+      left: `${Math.min(100, (chapter.startMs / 1000 / duration) * 100)}%`,
+      title: chapter.title,
+    }))
+    : []
+
+  return (
+    <div
+      className={clsx('video-player', `variant-${variant}`, className, {
+        playing: isPlaying,
+        'controls-hidden': controlsHidden,
+      })}
+      onPointerMove={wake}
+      onPointerLeave={() => isPlaying && setIdle(true)}
+    >
+      <div className="video-player-screen" ref={screenRef} onClick={togglePlay} onDoubleClick={toggleFullscreen} />
+
+      {player.buffering && isPlaying && (
+        <div className="video-player-center" aria-hidden="true">
+          <i className="fas fa-circle-notch fa-spin video-player-spinner" />
+        </div>
+      )}
+
+      {player.status === VIDEO_STATUS.ENDED && (
+        <div className="video-player-center">
+          <button type="button" className="video-player-big-button" onClick={togglePlay}>
+            <i className="fas fa-redo" />
+            <span>{t('ended.replay')}</span>
+          </button>
+        </div>
+      )}
+
+      {isUnplayable && !!source && (
         <div className="video-player-notice">
           <i className="fas fa-film" />
           <h2>{t('unplayable.title')}</h2>
           <p>{t('unplayable.body')}</p>
-          <p className="format">{t('unplayable.format', { format: source.codecString ? `${source.mimeType}; ${source.codecString}` : source.mimeType })}</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <MediaController
-      ref={controllerRef}
-      className={clsx('video-player', className)}
-      noHotkeys
-      autohide="2"
-    >
-      <video
-        ref={videoRef}
-        slot="media"
-        src={source.src}
-        poster={source.poster}
-        crossOrigin={crossOrigin}
-        playsInline
-        preload="metadata"
-        autoFocus={autoFocus}
-        onTimeUpdate={onTimeUpdate}
-        onLoadedMetadata={onLoadedMetadata}
-        onDurationChange={onLoadedMetadata}
-        onWaiting={() => dispatch(videoPlayerActions.reportStatus(VIDEO_STATUS.LOADING))}
-        onPlaying={() => dispatch(videoPlayerActions.reportStatus(VIDEO_STATUS.PLAYING))}
-        onPause={() => {
-          reportProgress('pause')
-          dispatch(videoPlayerActions.reportStatus(VIDEO_STATUS.PAUSED))
-        }}
-        onEnded={onEnded}
-        onError={() => dispatch(videoPlayerActions.reportError(videoRef.current?.error?.message || 'media error'))}
-      >
-        {!!chapterTrackUrl && <track kind="chapters" src={chapterTrackUrl} default />}
-        {externalSubtitles.map((track) => (
-          <track
-            key={track.id}
-            data-track-id={track.id}
-            kind="subtitles"
-            label={track.label}
-            srcLang={track.language}
-            src={track.src}
-          />
-        ))}
-      </video>
-
-      {!!source.poster && <MediaPosterImage slot="poster" src={source.poster} />}
-      <MediaLoadingIndicator slot="centered-chrome" noAutohide />
-
-      {!!lastError && (
-        <div className="video-player-error" slot="centered-chrome">
-          <h2>{t('error.title')}</h2>
-          <p>{lastError}</p>
+          <p className="format">
+            {t('unplayable.format', {
+              format: source.codecString ? `${source.mimeType}; ${source.codecString}` : source.mimeType,
+            })}
+          </p>
         </div>
       )}
 
-      <MediaControlBar>
-        <MediaPlayButton />
-        {(hasPrevious || hasNext) && (
-          <>
+      {player.status === VIDEO_STATUS.ERROR && (
+        <div className="video-player-notice">
+          <h2>{t('error.title')}</h2>
+          <p>{player.lastError}</p>
+        </div>
+      )}
+
+      <div className="video-player-controls" onDoubleClick={(event) => event.stopPropagation()}>
+        <div className="video-player-timeline">
+          <Scrubber
+            value={shownPosition}
+            min={0}
+            max={duration || 1}
+            buffered={bufferedEnd}
+            onChange={({ value }) => setScrubbing(value)}
+            onChangeEnd={({ value }) => {
+              dispatch(videoActions.seekTo({ playerId, seconds: value }))
+              setScrubbing(null)
+            }}
+          />
+          {chapterTicks.map((tick) => (
+            <span key={tick.key} className="video-player-chapter-tick" style={{ left: tick.left }} title={tick.title} />
+          ))}
+        </div>
+
+        <div className="video-player-bar">
+          <button
+            type="button"
+            className="video-player-button"
+            title={isPlaying ? t('controls.pause') : t('controls.play')}
+            aria-label={isPlaying ? t('controls.pause') : t('controls.play')}
+            disabled={isUnplayable}
+            onClick={togglePlay}
+          >
+            <i className={isPlaying ? 'fas fa-pause' : 'fas fa-play'} />
+          </button>
+
+          {hasList && (
+            <>
+              <button
+                type="button"
+                className="video-player-button secondary"
+                title={t('controls.previous')}
+                aria-label={t('controls.previous')}
+                onClick={() => dispatch(videoActions.previous({ playerId }))}
+              >
+                <i className="fas fa-step-backward" />
+              </button>
+              <button
+                type="button"
+                className="video-player-button secondary"
+                title={t('controls.next')}
+                aria-label={t('controls.next')}
+                disabled={player.currentIndex >= player.sources.length - 1}
+                onClick={() => dispatch(videoActions.next({ playerId }))}
+              >
+                <i className="fas fa-step-forward" />
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="video-player-button secondary skip"
+            title={t('controls.seek-backward')}
+            aria-label={t('controls.seek-backward')}
+            onClick={() => dispatch(videoActions.seekBy({ playerId, seconds: -SEEK_STEP_SECONDS, from: from() }))}
+          >
+            <i className="fas fa-undo-alt" />
+          </button>
+          <button
+            type="button"
+            className="video-player-button secondary skip"
+            title={t('controls.seek-forward')}
+            aria-label={t('controls.seek-forward')}
+            onClick={() => dispatch(videoActions.seekBy({ playerId, seconds: SEEK_STEP_SECONDS, from: from() }))}
+          >
+            <i className="fas fa-redo-alt" />
+          </button>
+
+          <div className="video-player-volume">
             <button
               type="button"
-              className="video-player-step"
-              title={t('controls.previous')}
-              disabled={!hasPrevious}
-              onClick={() => dispatch(videoPlayerActions.previous())}
+              className="video-player-button"
+              title={player.muted ? t('controls.unmute') : t('controls.mute')}
+              aria-label={player.muted ? t('controls.unmute') : t('controls.mute')}
+              onClick={() => dispatch(videoActions.setMuted({ playerId, muted: !player.muted }))}
             >
-              <i className="fas fa-step-backward" />
+              <i className={volumeIcon(shownVolume, player.muted)} />
             </button>
-            <button
-              type="button"
-              className="video-player-step"
-              title={t('controls.next')}
-              disabled={!hasNext}
-              onClick={() => dispatch(videoPlayerActions.next())}
-            >
-              <i className="fas fa-step-forward" />
-            </button>
-          </>
-        )}
-        <MediaSeekBackwardButton seekOffset={SEEK_STEP_SECONDS} />
-        <MediaSeekForwardButton seekOffset={SEEK_STEP_SECONDS} />
-        <MediaTimeRange />
-        <MediaTimeDisplay showDuration />
-        <MediaMuteButton />
-        <MediaVolumeRange />
-        <VideoPlayerSubtitleMenu />
-        <MediaPlaybackRateButton rates={[...DEFAULT_PLAYBACK_RATES]} />
-        <MediaPipButton />
-        <MediaFullscreenButton />
-      </MediaControlBar>
-    </MediaController>
+            <div className="video-player-volume-slider" title={t('controls.volume')}>
+              {/* A drag goes straight to the element for instant feedback; the store is written on
+                  release, so a drag does not thrash the persisted state. */}
+              <Scrubber
+                value={player.muted ? 0 : shownVolume}
+                min={0}
+                max={1}
+                onChange={({ value }) => {
+                  getEngine(playerId)?.setVolume(value)
+                  setDraggingVolume(value)
+                }}
+                onChangeEnd={({ value }) => {
+                  dispatch(videoActions.setVolume({ playerId, volume: value }))
+                  setDraggingVolume(null)
+                }}
+              />
+            </div>
+          </div>
+
+          <span className="video-player-time">
+            {formatTime(shownPosition, duration)}
+            {duration > 0 && <span className="duration"> / {formatTime(duration, duration)}</span>}
+          </span>
+
+          <span className="video-player-spacer" />
+
+          {!!subtitles.length && (
+            <VideoPlayerMenu
+              className="subtitles"
+              title={t('controls.subtitles')}
+              icon="fas fa-closed-captioning"
+              active={!!player.selectedSubtitleId}
+              items={subtitleItems}
+              onSelect={(id) => dispatch(videoActions.selectSubtitle({ playerId, subtitleId: id || null }))}
+            />
+          )}
+
+          <VideoPlayerMenu
+            className="rate"
+            title={t('controls.playback-rate')}
+            text={`${player.rate}×`}
+            active={player.rate !== 1}
+            items={DEFAULT_PLAYBACK_RATES.map((rate) => ({
+              id: String(rate),
+              label: `${rate}×`,
+              selected: rate === player.rate,
+            }))}
+            onSelect={(id) => dispatch(videoActions.setRate({ playerId, rate: Number(id) }))}
+          />
+
+          <button
+            type="button"
+            className="video-player-button"
+            title={isFullscreen ? t('controls.exit-fullscreen') : t('controls.fullscreen')}
+            aria-label={isFullscreen ? t('controls.exit-fullscreen') : t('controls.fullscreen')}
+            onClick={toggleFullscreen}
+          >
+            <i className={isFullscreen ? 'fas fa-compress' : 'fas fa-expand'} />
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

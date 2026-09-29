@@ -4,7 +4,6 @@ import type { VideoSource } from '../types'
    tiny and deliberately dull; what the stories are looking at is the chrome around them. */
 export const sampleFeature: VideoSource = {
   videoId: 'sample-feature',
-  queueItemId: 'queue-item-1',
   src: '/sample/video/feature.mp4',
   mimeType: 'video/mp4',
   codecString: 'avc1.4d400c,mp4a.40.2',
@@ -18,7 +17,6 @@ export const sampleFeature: VideoSource = {
 
 export const sampleExtra: VideoSource = {
   videoId: 'sample-extra',
-  queueItemId: 'queue-item-2',
   src: '/sample/video/extra.mp4',
   mimeType: 'video/mp4',
   codecString: 'avc1.4d400c,mp4a.40.2',

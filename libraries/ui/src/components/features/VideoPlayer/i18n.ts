@@ -13,6 +13,18 @@ const i18n = {
   "error.title": {
     "en": "Playback stopped",
   },
+  "ended.replay": {
+    "en": "Play again",
+  },
+  "controls.unmute": {
+    "en": "Unmute (M)",
+  },
+  "controls.exit-fullscreen": {
+    "en": "Exit fullscreen (F)",
+  },
+  "controls.resize": {
+    "en": "Resize",
+  },
   "controls.play": {
     "en": "Play (Space)",
   },
@@ -34,9 +46,6 @@ const i18n = {
   "controls.playback-rate": {
     "en": "Playback speed",
   },
-  "controls.pip": {
-    "en": "Picture in picture",
-  },
   "controls.fullscreen": {
     "en": "Fullscreen (F)",
   },
@@ -49,23 +58,11 @@ const i18n = {
   "controls.subtitles": {
     "en": "Subtitles (C)",
   },
-  "controls.expand": {
-    "en": "Expand",
-  },
-  "controls.collapse": {
-    "en": "Collapse (Esc)",
-  },
   "controls.close": {
     "en": "Close",
   },
   "subtitles.off": {
     "en": "Off",
-  },
-  "subtitles.external": {
-    "en": "Subtitle files",
-  },
-  "subtitles.embedded": {
-    "en": "Inside this file",
   },
   "subtitles.embedded.hint": {
     "en": "Subtitles inside the file cannot be turned on yet.",
