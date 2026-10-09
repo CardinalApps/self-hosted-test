@@ -6033,8 +6033,8 @@
     "/api/v1/playback-queues/{id}": {
       "get": {
         "operationId": "PlaybackQueueController_getPlaybackQueue",
-        "summary": "Get a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Get a queue.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6058,6 +6058,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6074,8 +6077,8 @@
       },
       "delete": {
         "operationId": "PlaybackQueueController_deletePlaybackQueue",
-        "summary": "Delete a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Delete a queue.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
         "parameters": [],
         "responses": {
           "200": {
@@ -6090,6 +6093,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6108,8 +6114,8 @@
     "/api/v1/playback-queues": {
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueues",
-        "summary": "Query queues.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Query queues.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
         "parameters": [
           {
             "name": "type",
@@ -6172,6 +6178,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6188,8 +6197,8 @@
       },
       "post": {
         "operationId": "PlaybackQueueController_createPlaybackQueue",
-        "summary": "Create a new queue.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Create a new queue.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6214,6 +6223,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6232,8 +6244,8 @@
     "/api/v1/playback-queues/{id}/items": {
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueueItems",
-        "summary": "Query queues.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Query queue items.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6325,6 +6337,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6343,8 +6358,8 @@
     "/api/v1/playback-queues/{id}/items/{queueItemId}": {
       "patch": {
         "operationId": "PlaybackQueueController_movePlaybackQueueItem",
-        "summary": "Move a queue item behind another one.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Move a queue item behind another one.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6389,6 +6404,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [
@@ -6407,8 +6425,8 @@
     "/api/v1/playback-queues/{id}/extend": {
       "post": {
         "operationId": "PlaybackQueueController_extend",
-        "summary": "Add items to a queue.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ Add items to a queue.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Play</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -6445,6 +6463,9 @@
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
           }
         },
         "tags": [

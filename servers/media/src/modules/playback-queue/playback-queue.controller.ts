@@ -7,7 +7,6 @@ import {
   Param,
   Post,
   Body,
-  ForbiddenException,
   Delete,
   Patch,
 } from '@nestjs/common'
@@ -50,12 +49,13 @@ export class PlaybackQueueController {
   @Get(':id')
   @StandardEndpoint({
     summary: 'Get a queue.',
-    //capabilities: ['Invitations.Read'],
+    capabilities: ['MusicTracks.Read'],
   })
   async getPlaybackQueue(
     @Param() { id }: GetPlaybackQueueDto,
+    @CurrentUser() user: User,
   ): Promise<PlaybackQueue> {
-    const queue = await this.playbackQueueService.get(id)
+    const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {
       throw new NotFoundException()
@@ -70,10 +70,13 @@ export class PlaybackQueueController {
   @Get('/')
   @StandardEndpoint({
     summary: 'Query queues.',
-    //capabilities: ['Invitations.Read'],
+    capabilities: ['MusicTracks.Read'],
   })
-  async queryPlaybackQueues(@Query() query: QueryPlaybackQueuesDto): Promise<[PlaybackQueue[], number]> {
-    return await this.playbackQueueService.query(query)
+  async queryPlaybackQueues(
+    @Query() query: QueryPlaybackQueuesDto,
+    @CurrentUser() user: User,
+  ): Promise<[PlaybackQueue[], number]> {
+    return await this.playbackQueueService.query(user, query)
   }
 
   /**
@@ -81,13 +84,18 @@ export class PlaybackQueueController {
    */
   @Get('/:id/items')
   @StandardEndpoint({
-    summary: 'Query queues.',
-    //capabilities: ['Invitations.Read'],
+    summary: 'Query queue items.',
+    capabilities: ['MusicTracks.Read'],
   })
   async queryPlaybackQueueItems(
     @Param() { id }: GetPlaybackQueueDto,
     @Query() query: QueryPlaybackQueueItemsDto,
+    @CurrentUser() user: User,
   ): Promise<[PlaybackQueueItem[], number]> {
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
+      throw new NotFoundException()
+    }
+
     return await this.playbackQueueItemService.getQueueSlice(id, query)
   }
 
@@ -97,20 +105,15 @@ export class PlaybackQueueController {
   @Patch('/:id/items/:queueItemId')
   @StandardEndpoint({
     summary: 'Move a queue item behind another one.',
+    capabilities: ['MusicTracks.Play'],
   })
   async movePlaybackQueueItem(
     @Param() { id, queueItemId }: MovePlaybackQueueItemParamsDto,
     @Body() { afterQueueItemId }: MovePlaybackQueueItemDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueueItem[]> {
-    const queue = await this.playbackQueueService.get(id)
-
-    if (!queue) {
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
-    }
-
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
     }
 
     return await this.playbackQueueItemService.moveItem(id, queueItemId, afterQueueItemId)
@@ -122,7 +125,7 @@ export class PlaybackQueueController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new queue.',
-    //capabilities: ['Invitations.Create'],
+    capabilities: ['MusicTracks.Play'],
   })
   async createPlaybackQueue(
     @CurrentUser() user: User,
@@ -138,16 +141,14 @@ export class PlaybackQueueController {
   @Delete(':id')
   @StandardEndpoint({
     summary: 'Delete a queue.',
-    //capabilities: ['Invitations.Delete'],
+    capabilities: ['MusicTracks.Play'],
   })
   async deletePlaybackQueue(
     @Param() { id }: DeletePlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<boolean> {
-    const queue = await this.playbackQueueService.get(id)
-
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
+      throw new NotFoundException()
     }
 
     return await this.playbackQueueService.delete(id)
@@ -160,21 +161,17 @@ export class PlaybackQueueController {
   @Post('/:id/extend')
   @StandardEndpoint({
     summary: 'Add items to a queue.',
-    //capabilities: ['Invitations.Create'],
+    capabilities: ['MusicTracks.Play'],
   })
   async extend(
     @Param() { id }: GetPlaybackQueueDto,
     @CurrentUser() user: User,
     @Body() { items, insert }: ExtendPlaybackQueueDto,
   ): Promise<PlaybackQueueItem[]> {
-    const queue = await this.playbackQueueService.get(id)
+    const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {
       throw new NotFoundException()
-    }
-
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
     }
 
     if (items?.length) {

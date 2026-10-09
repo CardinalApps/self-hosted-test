@@ -53,6 +53,9 @@ export class QueueItemService {
       currentItem = await this.queueItemRepository.findOne({
         where: {
           queueItemId: currentQueueItemId,
+          queue: {
+            queueId,
+          },
         },
       })
     } else {
@@ -114,7 +117,8 @@ export class QueueItemService {
         },
       })
 
-      sliced.unshift(...prev)
+      // Fetched nearest-first so `take` keeps the closest items, then flipped into playback order
+      sliced.unshift(...prev.reverse())
     }
 
     const totalInQueue = await this.queueItemRepository.count({

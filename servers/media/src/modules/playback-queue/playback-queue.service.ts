@@ -62,20 +62,25 @@ export class QueueService {
         await this.dynamicQueueService.initDynamicQueue(saved)
       }
 
-      return await this.get(saved.id)
+      return await this.get(saved.id, user)
     } catch (error) {
       Logger.error(error)
     }
   }
 
   /**
-   * Gets a single queue with all of the necessary joins for the frontend.
+   * Gets one of the user's queues with all of the necessary joins for the frontend.
    */
-  async get(id: number | string): Promise<PlaybackQueue | null> {
+  async get(id: number | string, user: User): Promise<PlaybackQueue | null> {
     const where = typeof id === 'number' ? { id: id } : { queueId: id }
 
     const queue = await this.queueRepository.find({
-      where,
+      where: {
+        ...where,
+        user: {
+          id: user.id,
+        },
+      },
       relations: {
         user: true,
         libraries: true,
@@ -91,15 +96,32 @@ export class QueueService {
   }
 
   /**
-   * Returns all queues according to the query.
+   * Whether the queue exists and belongs to the user, without loading it.
    */
-  async query(queryPlaybackQueuesDto: QueryPlaybackQueuesDto): Promise<[PlaybackQueue[], number]> {
+  async isOwnedBy(queueId: string, user: User): Promise<boolean> {
+    return await this.queueRepository.exists({
+      where: {
+        queueId,
+        user: {
+          id: user.id,
+        },
+      },
+    })
+  }
+
+  /**
+   * Returns the user's queues according to the query.
+   */
+  async query(user: User, queryPlaybackQueuesDto: QueryPlaybackQueuesDto): Promise<[PlaybackQueue[], number]> {
     const { take, skip, order, sort, type } = queryPlaybackQueuesDto
 
     return await this.queueRepository.findAndCount({
       take,
       skip,
       where: {
+        user: {
+          id: user.id,
+        },
         ...(type ? { type } : {}),
       },
       relations: {
