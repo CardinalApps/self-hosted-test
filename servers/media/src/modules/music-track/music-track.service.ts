@@ -15,6 +15,7 @@ import { MusicHistory } from '../music-history/music-history.entity'
 import { Rating, RatingMediaType } from '../rating/rating.entity'
 import { FAVORITE_THRESHOLD } from '../rating/rating.service'
 import { User } from '../user/user.entity'
+import { andWhereContains } from '../../utils/search'
 
 /* What makes a track "hot": the user got through nearly all of it, more than once, recently.
    A near-complete play is the strongest signal the library has that a track was wanted, since
@@ -93,6 +94,7 @@ export class MusicTrackService {
       releasedSince,
       favorites,
       hot,
+      search,
     } = getMusicTracksDto
 
     /* Ordering by a computed figure requires computing it, whatever the caller asked for -
@@ -123,6 +125,8 @@ export class MusicTrackService {
     if (releasedSince) {
       applyReleasedSince(qb, 'music_track', releasedSince)
     }
+
+    andWhereContains(qb, 'music_track.title', search)
 
     // One rating row per user+track, so this join cannot duplicate tracks
     if (withFavorites) {

@@ -2458,6 +2458,16 @@
         "description": "<h3>🛡️ Requires Capabilities: <code>MusicTracks.Read</code></h3>",
         "parameters": [
           {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Only tracks whose title contains this text. Case-insensitive, matches anywhere in the text, and `%` and `_` are literal. Surrounding whitespace is trimmed, and a blank term applies no filter.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
             "name": "metadata",
             "required": false,
             "in": "query",
@@ -2634,7 +2644,9 @@
             "name": "transcode",
             "required": false,
             "in": "query",
+            "description": "Transcode to MP3 on the fly. A bare `?transcode` turns it on, as do `true` and `1`; `false` and `0` turn it off. MP3 sources are always streamed directly.",
             "schema": {
+              "default": false,
               "type": "boolean"
             }
           },
@@ -2642,8 +2654,12 @@
             "name": "bitrate",
             "required": false,
             "in": "query",
+            "description": "Transcoding bitrate in kbps. Encoded at the nearest standard MP3 bitrate.",
             "schema": {
-              "type": "number"
+              "minimum": 32,
+              "maximum": 320,
+              "default": 320,
+              "type": "integer"
             }
           }
         ],
@@ -2975,6 +2991,16 @@
         "description": "<h3>🛡️ Requires Capabilities: <code>MusicReleases.Read</code></h3>",
         "parameters": [
           {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Only releases whose title contains this text. Case-insensitive, matches anywhere in the text, and `%` and `_` are literal. Surrounding whitespace is trimmed, and a blank term applies no filter.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
             "name": "genres",
             "required": false,
             "in": "query",
@@ -3113,7 +3139,30 @@
         "operationId": "MusicReleaseController_getReleaseCoverBlob",
         "summary": "🛡️ Get the cover image of a release.",
         "description": "<h3>🛡️ Requires Capabilities: <code>MusicReleases.Read</code></h3>",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The release to address, given as either its numeric row ID or its UUID release ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "small_nocrop",
+              "enum": [
+                "small_nocrop",
+                "medium_nocrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -3244,6 +3293,16 @@
         "summary": "🛡️ Query music artists.",
         "description": "<h3>🛡️ Requires Capabilities: <code>MusicArtists.Read</code></h3>",
         "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Only artists whose name contains this text. Case-insensitive, matches anywhere in the text, and `%` and `_` are literal. Surrounding whitespace is trimmed, and a blank term applies no filter.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
           {
             "name": "tracks",
             "required": false,

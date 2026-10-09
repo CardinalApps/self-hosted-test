@@ -63,6 +63,7 @@ import { SendPopularityBatch } from '../../middleware/SendPopularityBatch.middle
 //import { ExampleInterceptor } from '../../interceptors/example.interceptor'
 
 import { ReleaseChannels } from '../../utils/releaseChannels'
+import { registerSQLiteFunctions } from '../../utils/search'
 //import { LogLevel } from '../../utils/logging'
 
 import {
@@ -132,6 +133,7 @@ const resolvePostgresHost = () => {
         : {
             type: 'better-sqlite3',
             database: getSQLiteDatabaseLocation(),
+            prepareDatabase: registerSQLiteFunctions,
             autoLoadEntities: true,
             retryAttempts: 3,
             logging: resolveDatabaseLogLevel(),

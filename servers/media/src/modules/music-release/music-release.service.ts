@@ -21,6 +21,7 @@ import { MusicArtist } from '../music-artist/music-artist.entity'
 import { MusicGenre } from '../music-genres/music-genre.entity'
 import { sortableString } from '../../utils/string'
 import { isRowId } from '../../utils/identifiers'
+import { andWhereContains } from '../../utils/search'
 
 import { ALBUM_ART_FILE_NAME, ALBUM_ART_FILE_EXTENSION } from './types'
 import { LibraryService } from '../library/library.service'
@@ -174,6 +175,7 @@ export class MusicReleaseService {
       metadata,
       libraries,
       favorites,
+      search,
     } = getMusicReleasesDto
 
     // Ordering by a computed figure requires computing it, and favorites are per-user
@@ -197,6 +199,8 @@ export class MusicReleaseService {
       if (!tracks) qb.leftJoin('musicRelease.tracks', 'tracks')
       qb.innerJoin('tracks.file', ...this.libraryService.createJoinArgs(libraryEntities))
     }
+
+    andWhereContains(qb, 'musicRelease.title', search)
 
     /*
       One aggregated row per release that contains favorites, so the join cannot

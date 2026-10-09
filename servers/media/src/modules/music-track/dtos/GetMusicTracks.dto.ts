@@ -3,6 +3,7 @@ import { IsBoolean, IsString, IsOptional, IsIn, IsArray, Matches } from 'class-v
 
 import { Pagination } from '../../../dtos/pagination.dto'
 import { toArrayOfStrings } from '../../../utils/transformers'
+import { SearchQuery } from '../../../decorators/SearchQuery.decorator'
 
 enum AllowedMusicTracksOrderBy {
   'createdAt' = 'createdAt',
@@ -88,4 +89,7 @@ export class GetMusicTracksDto extends MusicTracksPagination {
   @IsOptional()
   @IsBoolean()
   hot?: boolean = false
+
+  @SearchQuery('Only tracks whose title contains this text.')
+  search?: string
 }

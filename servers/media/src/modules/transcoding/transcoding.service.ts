@@ -12,6 +12,14 @@ import { log, LogModule, LogLevel } from '../../utils/logging'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = (envVar('FFMPEG_PATH', null) as string) || require('ffmpeg-static')
 
+// MPEG-1 Layer III CBR bitrates in kbps. LAME encodes any other request at the nearest of these.
+const MP3_BITRATES = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+
+// The bitrate LAME will really encode at, which is what any byte-to-time arithmetic has to use
+export const nearestMp3Bitrate = (kbps: number): number => MP3_BITRATES.reduce((nearest, candidate) => (
+  Math.abs(candidate - kbps) < Math.abs(nearest - kbps) ? candidate : nearest
+))
+
 @Injectable()
 export class TranscodingService {
   /**

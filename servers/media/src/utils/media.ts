@@ -24,6 +24,31 @@ export enum SupportedMusicFileExtensions {
   OPUS = 'opus',
 }
 
+/*
+  Keyed by extension rather than trusting the type sniffed at indexing time, because the sniffer
+  reports names like audio/x-flac and audio/vnd.wave that not every browser recognises.
+*/
+const MUSIC_MIME_TYPES: Record<SupportedMusicFileExtensions, string> = {
+  [SupportedMusicFileExtensions.MP3]: 'audio/mpeg',
+  [SupportedMusicFileExtensions.FLAC]: 'audio/flac',
+  [SupportedMusicFileExtensions.M4A]: 'audio/mp4',
+  [SupportedMusicFileExtensions.WAV]: 'audio/wav',
+  [SupportedMusicFileExtensions.AAC]: 'audio/aac',
+  // .opus files are Ogg-contained (RFC 7845)
+  [SupportedMusicFileExtensions.OPUS]: 'audio/ogg',
+}
+
+// The Content-Type to serve a music file's bytes with
+export const musicFileMimeType = (file: { extension: string, mimeType?: string | null }): string => {
+  const known = MUSIC_MIME_TYPES[file.extension.toLowerCase()]
+
+  if (known) {
+    return known
+  }
+
+  return file.mimeType?.startsWith('audio/') ? file.mimeType : 'application/octet-stream'
+}
+
 /**
  * Supported cinema file types.
  */

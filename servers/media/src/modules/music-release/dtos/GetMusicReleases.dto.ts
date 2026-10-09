@@ -3,6 +3,7 @@ import { IsBoolean, IsString, IsOptional, IsIn, IsArray } from 'class-validator'
 
 import { Pagination } from '../../../dtos/pagination.dto'
 import { toArrayOfStrings } from '../../../utils/transformers'
+import { SearchQuery } from '../../../decorators/SearchQuery.decorator'
 
 enum AllowedMusicReleasesOrderBy {
   'createdAt' = 'createdAt',
@@ -57,4 +58,7 @@ export class GetMusicReleasesDto extends MusicReleasesPagination {
   @IsOptional()
   @IsBoolean()
   favorites?: boolean = false
+
+  @SearchQuery('Only releases whose title contains this text.')
+  search?: string
 }

@@ -3,6 +3,7 @@ import { IsBoolean, IsString, IsOptional, IsIn, IsArray } from 'class-validator'
 
 import { Pagination } from '../../../dtos/pagination.dto'
 import { toArrayOfStrings } from '../../../utils/transformers'
+import { SearchQuery } from '../../../decorators/SearchQuery.decorator'
 
 enum AllowedMusicReleasesOrderBy {
   'createdAt' = 'createdAt',
@@ -39,4 +40,7 @@ export class GetMusicArtistsDto extends MusicArtistsPagination {
   @IsArray()
   @IsOptional()
   libraries?: string[]
+
+  @SearchQuery('Only artists whose name contains this text.')
+  search?: string
 }

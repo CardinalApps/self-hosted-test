@@ -10,6 +10,7 @@ import { EventService } from '../event/event.service'
 import { GetMusicArtistsDto } from './dtos/GetMusicArtists.dto'
 import { sortableString } from '../../utils/string'
 import { isRowId } from '../../utils/identifiers'
+import { andWhereContains } from '../../utils/search'
 import { LibraryService } from '../library/library.service'
 import { MusicTrackService } from '../music-track/music-track.service'
 import { RatingService } from '../rating/rating.service'
@@ -169,6 +170,7 @@ export class MusicArtistService {
       releases,
       metadata,
       libraries,
+      search,
     } = getMusicArtistsDto
 
     const qb = this.musicArtistRepository.createQueryBuilder('musicArtist')
@@ -183,6 +185,8 @@ export class MusicArtistService {
       if (!tracks) qb.leftJoin('musicArtist.tracks', 'tracks')
       qb.innerJoin('tracks.file', ...this.libraryService.createJoinArgs(libraryEntities))
     }
+
+    andWhereContains(qb, 'musicArtist.name', search)
 
     qb
       .orderBy(`musicArtist.${orderBy}`, order)

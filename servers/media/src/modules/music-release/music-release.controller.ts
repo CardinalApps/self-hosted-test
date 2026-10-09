@@ -11,6 +11,7 @@ import {
   StreamableFile,
 } from '@nestjs/common'
 import {
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger'
 import { Request, Response } from 'express'
@@ -83,8 +84,9 @@ export class MusicReleaseController {
     summary: 'Get the cover image of a release.',
     capabilities: ['MusicReleases.Read'],
   })
+  @ApiParam({ name: 'id', type: String, description: 'The release to address, given as either its numeric row ID or its UUID release ID.' })
   async getReleaseCoverBlob(
-    @Param('id') id: string | number,
+    @Param('id') id: string,
     @Query() query: GetMusicReleaseCover,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
