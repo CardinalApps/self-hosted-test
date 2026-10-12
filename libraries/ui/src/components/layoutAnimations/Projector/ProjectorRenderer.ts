@@ -10,14 +10,19 @@ import {
 
 export const PROJECTOR_MAX_SCENES = 8
 
-/* Orange leaks run on this many independent schedules; one more slot carries the red one */
-const LEAK_SLOTS = 3
-const MAX_LEAKS = LEAK_SLOTS + 1
+/* Burns on screen at once, the still preview's composed set included */
+const MAX_BURNS = 10
+
+/* Burn kinds, in the order the shader tells them apart */
+const HOLE = 0
+const RING = 1
+const MARK = 2
+const BANDS = 3
 
 export interface ProjectorParams {
   /* The warm near-black the room falls off into */
   base: string
-  /* The wine-coloured warmth around the lamp, also the colour the blacks are lifted toward */
+  /* The amber-brown warmth around the lamp, also the colour the blacks are lifted toward */
   baseLight: string
   /* Darkening toward the edges, 0..1 */
   vignette: number
@@ -30,8 +35,10 @@ export interface ProjectorParams {
   lampSize: number
   /* Brightness of the lamp */
   lampIntensity: number
-  /* The lamp's own colour before the footage tints it */
+  /* The lamp's own colour at its core, before the footage tints it */
   lampColor: string
+  /* The colour the lamp's halo and slits fall off into away from the core */
+  glowColor: string
   /* Reach of the lamp's faint outer glow in CSS pixels, scaled like lampSize */
   glowReach: number
   /* How strongly the lamp's halo is broken into slits of light, 0..1 */
@@ -97,14 +104,31 @@ export interface ProjectorParams {
   frameLineDarkness: number
   /* Wear from years of use: broken and faded frame lines, nicked holes, frayed and burnt edges, 0..1 */
   wear: number
-  /* Brightness of the orange light leaks and burns, 0..1 */
-  leaks: number
-  /* Colour of the light leaks */
-  leakColor: string
-  /* Average seconds between leaks on each of their schedules */
-  leakEvery: number
-  /* Average seconds a leak lasts */
-  leakLength: number
+  /* Holds a composed set of every kind of burn still on screen, for judging shapes and placement */
+  burnPreview: boolean
+  /* Burns per second */
+  burnRate: number
+  /* Average seconds a burn stays on screen; each lasts between 0.6 and 1.4 times this */
+  burnLength: number
+  /* How fast a burn streaks up with the film, in CSS pixels per second; 0 holds it in place */
+  burnTravel: number
+  /* Chance a burn echoes, flashing again one to three times a few notches higher as if escaping upward, 0..1 */
+  burnEcho: number
+  /* Frame-to-frame flicker of a burn's brightness, 0..1 */
+  burnFlicker: number
+  /* Peak strength of a burn, 0..1 */
+  burnIntensity: number
+  /* Size of the burns, 1 for the default */
+  burnSize: number
+  /* How often each kind of burn turns up relative to the others */
+  burnHoles: number
+  burnRings: number
+  burnMarks: number
+  burnBands: number
+  /* The orange of the burns' glow and of the darker band */
+  burnColor: string
+  /* The cream of the out-of-focus marks and the lighter band */
+  burnCream: string
   /* Amount of vertical scratches, 0..1 */
   scratches: number
   /* Amount of dust and specks on the film, 0..1 */
@@ -113,13 +137,11 @@ export interface ProjectorParams {
   hairs: number
   /* Share of frames carrying a cue mark in the top corner, 0..1 */
   cueMarks: number
-  /* Colour the red leak leans toward; one is always on its way */
+  /* Colour one burn at a time leans toward in its fringe or band */
   accentColor: string
-  /* Seconds a red leak lasts */
-  accentLength: number
-  /* Seconds between one red leak fading and the next arriving */
-  accentGap: number
-  /* Brightness of the red leak, 0..1 */
+  /* Seconds between red burns */
+  accentEvery: number
+  /* How far the red burn leans toward the accent colour, 0..1 */
   accentStrength: number
   /* Share of grid cells holding a dust mote in the air, 0..1 */
   moteDensity: number
@@ -131,7 +153,7 @@ export interface ProjectorParams {
   twinkle: number
   /* Global time scale */
   speed: number
-  /* Resolution of the lamp and leaks relative to device pixels; the film itself always draws at full resolution */
+  /* Resolution of the lamp and haze relative to device pixels; the film itself always draws at full resolution */
   resolutionScale: number
   /* Film grain, 0..1 */
   grain: number
@@ -176,8 +198,8 @@ float vnoise(vec2 p) {
 }
 `
 
-/* The lamp, the slits of light around it, the haze and the leaks, at reduced resolution since all of it is
-   soft. The light is kept in a half-float target where it can be, so the lamp's core keeps its headroom. Alpha
+/* The lamp, the slits of light around it and the haze, at reduced resolution since all of it is soft. The
+   light is kept in a half-float target where it can be, so the lamp's core keeps its headroom. Alpha
    carries how brightly the air is lit, which the motes in the film pass read */
 const LIGHT_FRAG = `#version 300 es
 precision highp float;
@@ -189,6 +211,7 @@ uniform float uLevel;
 uniform vec3 uBase;
 uniform vec3 uBaseLight;
 uniform vec3 uLampColor;
+uniform vec3 uGlowColor;
 uniform vec2 uLamp;
 uniform float uLampSize;
 uniform float uLampIntensity;
@@ -205,9 +228,6 @@ uniform float uScenePhase;
 uniform float uSceneTint;
 uniform float uFilmPos;
 uniform vec3 uSeeds;
-uniform vec4 uLeaks[${MAX_LEAKS}];
-uniform vec3 uLeakColors[${MAX_LEAKS}];
-uniform float uLeakSeeds[${MAX_LEAKS}];
 out vec4 outColor;
 ${NOISE}
 float vnoise3(vec3 p) {
@@ -278,22 +298,9 @@ void main() {
   float halo = pow(uLampSize / (r + uLampSize), 1.3) * exp(-r / (2.5 * uGlowReach));
   float rays = halo * mix(1.0, 0.12 + 1.9 * slits, uRays) * air;
   float light = (core * 1.3 + rays * 0.8 + wide * 0.12) * uLampIntensity * uLevel;
-  col += light * uLampColor * footage(css.y);
+  vec3 tone = mix(uLampColor, uGlowColor, smoothstep(0.4, 4.0, r / uLampSize));
+  col += light * tone * footage(css.y);
 
-  /* Leaks: soft rounded blobs, each a main lobe with two smaller ones leaning off it, and a paler heart */
-  for (int i = 0; i < ${MAX_LEAKS}; i++) {
-    vec4 leak = uLeaks[i];
-    if (leak.w <= 0.001) continue;
-    vec2 q = (css - leak.xy) / leak.z;
-    if (dot(q, q) > 6.0) continue;
-    float a = uLeakSeeds[i] * 6.2832;
-    vec2 o1 = q - 0.5 * vec2(cos(a), sin(a));
-    vec2 o2 = q - 0.4 * vec2(cos(a * 2.3 + 2.0), sin(a * 2.3 + 2.0));
-    float m = (exp(-dot(q, q) * 1.4) + 0.6 * exp(-dot(o1, o1) * 2.4) + 0.45 * exp(-dot(o2, o2) * 3.0)) / 1.5;
-    m = min(m, 1.0) * leak.w;
-    vec3 c = mix(uLeakColors[i], vec3(1.0, 0.9, 0.72), smoothstep(0.6, 1.0, m / leak.w) * 0.35);
-    col += c * m;
-  }
 
   outColor = vec4(col, clamp(rays * uLampIntensity * 0.45, 0.0, 1.0));
 }`
@@ -335,8 +342,134 @@ uniform float uLift;
 uniform float uVignette;
 uniform float uGrain;
 uniform vec2 uGrainOffset;
+uniform vec4 uBurnA[${MAX_BURNS}];
+uniform vec4 uBurnB[${MAX_BURNS}];
+uniform vec3 uBurnC[${MAX_BURNS}];
+uniform int uBurnCount;
+uniform vec3 uBurnGlow;
+uniform vec3 uBurnCream;
 out vec4 outColor;
 ${NOISE}
+/* Grainy, mottled variation for the soft edges of the burns */
+float mottle(vec2 p, float seed) {
+  return 0.55 * vnoise(p / 9.0 + seed * 50.0) + 0.45 * vnoise(p / 2.5 + seed * 70.0);
+}
+
+/* A burnt-out hole: one lobed, slightly melting shape of blown-out light, mottled a little, with a thin redder
+   fringe and a dark charred line round its edge; no separate heart inside it */
+vec3 burnHole(vec3 col, vec2 q, float size, float amount, float seed, vec3 fringe) {
+  float s = seed * 6.2832;
+  float ang = atan(q.y, q.x);
+  float lobes = 0.13 * sin(3.0 * ang + s) + 0.06 * sin(5.0 * ang + s * 2.1) + 0.05 * sin(2.0 * ang - s * 1.3);
+  float r = size * (1.0 + lobes) * (1.0 + 0.2 * max(0.0, -sin(ang)) * (0.6 + 0.4 * sin(3.0 * ang + s)));
+  float d = (length(q) - r) / size + (mottle(q, seed) - 0.5) * 0.12;
+  float fill = (1.0 - smoothstep(-0.06, 0.02, d)) * (0.88 + 0.12 * mottle(q * 1.7, seed + 0.3));
+  float edge = exp(-pow((d - 0.03) / 0.05, 2.0));
+  float charred = exp(-pow((d - 0.1) / 0.035, 2.0));
+  col += mix(uBurnCream, uBurnGlow, 0.3) * fill * amount * 1.4;
+  col = mix(col, fringe, edge * amount * 0.8);
+  return col * (1.0 - charred * amount * 0.7);
+}
+
+/* A circle or oval: a faint translucent tint inside a thin, ragged, broken burnt outline, sometimes only a
+   crescent of it */
+vec3 burnRing(vec3 col, vec2 q, float size, float amount, float seed, vec3 tint) {
+  float s = seed * 6.2832;
+  q.x /= 0.75 + 0.5 * fract(seed * 7.3);
+  float ang = atan(q.y, q.x);
+  float d = length(q) - size + 3.0 * (vnoise1(ang * size / 25.0 + seed * 9.0) - 0.5);
+  float w = 0.6 + 1.2 * vnoise1(ang * size / 10.0 + seed * 30.0);
+  float line = exp(-pow(d / w, 2.0));
+  float arc = fract(seed * 13.0) < 0.4 ? 1.0 : smoothstep(-0.1, 0.6, cos(ang - s));
+  float broken = smoothstep(0.15, 0.35, vnoise1(ang * size / 22.0 + seed * 40.0));
+  float inside = (1.0 - smoothstep(-6.0, 1.0, d)) * (0.6 + 0.8 * mottle(q, seed));
+  float rim = exp(-pow((d + 5.0) / 5.0, 2.0)) * (0.5 + 0.5 * arc);
+  col += tint * (inside * 0.06 + rim * 0.14) * amount;
+  return col * (1.0 - line * arc * broken * amount * 0.7);
+}
+
+/* Out-of-focus marks, all soft and mottled: a straight vertical streak, a squiggle, a cluster of blobs, a
+   ragged brush stroke, or a pair of soft drips */
+vec3 burnMark(vec3 col, vec2 q, float size, float amount, float seed) {
+  float kind = floor(fract(seed * 7.0) * 5.0);
+  float m = 0.0;
+  if (kind < 1.0) {
+    float len = size * 4.0;
+    m = exp(-pow(q.x / 4.5, 2.0)) * (1.0 - smoothstep(0.3 * len, 0.5 * len, abs(q.y)));
+  } else if (kind < 2.0) {
+    float k1 = 1.0 / (size * 0.35);
+    float k2 = 1.0 / (size * 0.13);
+    float x = size * 0.3 * sin(q.y * k1 + seed * 20.0) + size * 0.1 * sin(q.y * k2 + seed * 7.0);
+    float slope = size * 0.3 * k1 * cos(q.y * k1 + seed * 20.0) + size * 0.1 * k2 * cos(q.y * k2 + seed * 7.0);
+    float dist = abs(q.x - x) / sqrt(1.0 + slope * slope);
+    m = exp(-pow(dist / 5.0, 2.0)) * (1.0 - smoothstep(0.9 * size, 1.2 * size, abs(q.y)));
+  } else if (kind < 3.0) {
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      vec2 o = (vec2(fract(seed * (13.1 + fi * 7.7)), fract(seed * (29.3 + fi * 5.3))) - 0.5) * 1.6 * size;
+      float r = size * (0.12 + 0.18 * fract(seed * (41.0 + fi * 3.1)));
+      m = max(m, exp(-dot(q - o, q - o) / (r * r)));
+    }
+  } else if (kind < 4.0) {
+    float len = size * 4.0;
+    float tilt = (fract(seed * 17.0) - 0.5) * 0.25;
+    vec2 b = vec2(q.x, q.y - q.x * tilt);
+    float halfW = size * (0.18 + 0.08 * vnoise1(b.x / 7.0 + seed * 11.0)) + 4.0 * (vnoise1(b.x / 3.0 + seed * 5.0) - 0.5);
+    float bristles = 0.55 + 0.45 * vnoise(vec2(b.x / 30.0, b.y / 2.2) + seed * 20.0);
+    m = (1.0 - smoothstep(halfW - 3.0, halfW + 3.0, abs(b.y))) * bristles
+      * (1.0 - smoothstep(0.3 * len, 0.5 * len, abs(b.x + 0.15 * len * (fract(seed * 3.0) - 0.5))));
+  } else {
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      vec2 o = vec2((fi - 0.5) * size * 0.7, 0.0);
+      vec2 d = q - o;
+      d.y = d.y > 0.0 ? d.y * 0.6 : d.y * 1.4;
+      float r = size * (0.25 + 0.12 * fract(seed * (23.0 + fi * 9.0)));
+      m = max(m, exp(-dot(d, d) / (r * r)));
+    }
+  }
+  m *= 0.65 + 0.5 * mottle(q, seed);
+  vec3 tint = mix(uBurnCream, uBurnGlow, 0.2 + 0.35 * fract(seed * 19.0));
+  return mix(col, tint * 1.2 + 0.3 * col, clamp(m, 0.0, 1.0) * amount);
+}
+
+/* Two translucent bands reaching the full height, as if two strips overlapped in the gate for a moment: a
+   light cream one and a darker orange one, a midpoint tone where they cross, ragged mottled edges, specks and
+   rounded burnt shadows riding inside them */
+vec3 burnBands(vec3 col, vec2 q, float width, float amount, float seed, vec3 deep) {
+  float y = q.y;
+  float wide2 = width * 0.85;
+  float off = width * 0.55;
+  float r1 = 10.0 * (vnoise1(y / 22.0 + seed * 10.0) - 0.5) + 4.0 * (vnoise1(y / 5.0 + seed * 3.0) - 0.5);
+  float r2 = 10.0 * (vnoise1(y / 25.0 + seed * 17.0) - 0.5) + 4.0 * (vnoise1(y / 6.0 + seed * 8.0) - 0.5);
+  float a1 = smoothstep(-2.0, 10.0, 0.5 * width - abs(q.x + r1));
+  float a2 = smoothstep(-2.0, 10.0, 0.5 * wide2 - abs(q.x - off + r2));
+  float cover = max(a1, a2);
+  if (cover <= 0.0) return col;
+  vec3 tint = (a1 * mix(uBurnCream, uBurnGlow, 0.15) + a2 * deep) / max(a1 + a2, 0.001);
+  cover *= 0.86 + 0.2 * (0.6 * vnoise(q / 26.0 + seed * 50.0) + 0.4 * vnoise(q / 9.3 + seed * 70.0));
+
+  float dark = 0.0;
+  vec2 cell = vec2(18.0);
+  vec2 id = floor(q / cell);
+  float h = hash21(id + seed * 31.0);
+  if (h < 0.1) {
+    vec2 c = (0.25 + 0.5 * fract(vec2(h * 17.3, h * 29.7) * 10.0)) * cell;
+    float rad = 0.8 + 1.6 * fract(h * 53.0);
+    dark = max(dark, clamp((rad - length(q - id * cell - c)) + 0.5, 0.0, 1.0));
+  }
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    vec2 c = vec2(off * (0.2 + 0.8 * fract(seed * (11.0 + fi * 3.0))), (fract(seed * (7.0 + fi * 13.0)) - 0.5) * 900.0);
+    vec2 bh = vec2(width * 0.32, width * 0.18);
+    vec2 bq = abs(q - c) - bh + 10.0;
+    float bd = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 10.0;
+    dark = max(dark, 0.7 * (1.0 - smoothstep(-4.0, 4.0, bd + 5.0 * (vnoise1(q.x / 9.0 + q.y / 11.0 + fi * 3.0) - 0.5))));
+  }
+  col = mix(col, tint * 1.35 + 0.3 * col, cover * amount * 0.8);
+  return col * (1.0 - dark * cover * amount * 0.55);
+}
+
 /* Vertical scratches: long ones that sit in a column for a few seconds, and short strokes riding the film */
 float scratchesAt(vec2 f, float t) {
   float s = 0.0;
@@ -544,6 +677,29 @@ void main() {
   float openLight = max(bandTrans.g - uEdgeDensity, 0.0) / 2.2;
   col += band * openLight * uLampColor * uLampIntensity * uLevel * 0.4 * exp(-length(css - uLamp) / 450.0);
 
+  /* Burns. a: position, size and strength; b: kind, seed and how far the burn is smeared vertically by the
+     film's speed; c: its fringe or band colour. Each is skipped outright away from its own neighbourhood */
+  for (int i = 0; i < ${MAX_BURNS}; i++) {
+    if (i >= uBurnCount) break;
+    vec4 a = uBurnA[i];
+    vec4 b = uBurnB[i];
+    vec2 q = css - a.xy;
+    q.y /= b.z;
+    if (b.x > 2.5) {
+      if (abs(q.x - 0.35 * a.z) < 1.3 * a.z) {
+        col = burnBands(col, vec2(q.x, css.y - a.y), a.z, a.w, b.y, uBurnC[i]);
+      }
+    } else if (dot(q, q) < 7.0 * a.z * a.z) {
+      if (b.x < 0.5) {
+        col = burnHole(col, q, a.z, a.w, b.y, uBurnC[i]);
+      } else if (b.x < 1.5) {
+        col = burnRing(col, q, a.z, a.w, b.y, uBurnC[i]);
+      } else {
+        col = burnMark(col, q, a.z, a.w, b.y);
+      }
+    }
+  }
+
   vec2 vc = uv - 0.5;
   col *= 1.0 - uVignette * dot(vc, vc) * 1.6;
   col += uBaseLight * uLift * (1.0 - clamp(col, 0.0, 1.0));
@@ -609,6 +765,7 @@ const LIGHT_UNIFORMS = [
   'uBase',
   'uBaseLight',
   'uLampColor',
+  'uGlowColor',
   'uLamp',
   'uLampSize',
   'uLampIntensity',
@@ -625,9 +782,6 @@ const LIGHT_UNIFORMS = [
   'uSceneTint',
   'uFilmPos',
   'uSeeds',
-  'uLeaks',
-  'uLeakColors',
-  'uLeakSeeds',
 ]
 
 const FILM_UNIFORMS = [
@@ -663,6 +817,12 @@ const FILM_UNIFORMS = [
   'uVignette',
   'uGrain',
   'uGrainOffset',
+  'uBurnA',
+  'uBurnB',
+  'uBurnC',
+  'uBurnCount',
+  'uBurnGlow',
+  'uBurnCream',
 ]
 
 const MOTE_UNIFORMS = [
@@ -739,19 +899,34 @@ function edgeAt(time: number, params: ProjectorParams, side: number): { a: numbe
   }
 }
 
-type Leak = { x: number, y: number, radius: number, amount: number, color: [number, number, number], seed: number }
+type Burn = { kind: number, x: number, y: number, size: number, amount: number, seed: number, stretch: number, color: [number, number, number] }
 
-/* Where a leak sits: most bleed in near a side edge, the rest anywhere across the middle */
-function leakPlace(seed: number, w: number, h: number): { x: number, y: number } {
-  const a = hash(seed + 2)
-  const b = hash(seed + 5)
-  const x = a < 0.7 ? (b < 0.5 ? 0.02 + 0.18 * hash(seed + 7) : 0.8 + 0.18 * hash(seed + 7)) : 0.25 + 0.5 * hash(seed + 7)
-  return { x: x * w, y: (0.12 + 0.7 * hash(seed + 11)) * h }
+/* The still preview: one of every kind, placed where they would typically turn up, mostly right of the title
+   card and clear of the lamp's core, with the bands reaching the full height. Positions are fractions of the
+   canvas from the top left */
+/* A mark's seed also picks its kind (streak, squiggle, blobs, brush stroke, drips), so these are chosen one per kind */
+const PREVIEW: { kind: number, x: number, y: number, size: number, seed: number, accent?: boolean }[] = [
+  { kind: BANDS, x: 0.855, y: 0, size: 0.07, seed: 0.31 },
+  { kind: HOLE, x: 0.625, y: 0.2, size: 34, seed: 0.17 },
+  { kind: HOLE, x: 0.69, y: 0.8, size: 22, seed: 0.62, accent: true },
+  { kind: RING, x: 0.6, y: 0.68, size: 58, seed: 0.04 },
+  { kind: RING, x: 0.79, y: 0.12, size: 46, seed: 0.83 },
+  { kind: MARK, x: 0.575, y: 0.36, size: 45, seed: 0.0143 },
+  { kind: MARK, x: 0.665, y: 0.57, size: 40, seed: 0.0429 },
+  { kind: MARK, x: 0.615, y: 0.46, size: 40, seed: 0.0714 },
+  { kind: MARK, x: 0.7, y: 0.06, size: 40, seed: 0.1 },
+  { kind: MARK, x: 0.79, y: 0.92, size: 36, seed: 0.1286 },
+]
+
+/* Where a burn turns up: mostly right of the title card, sometimes anywhere */
+function burnX(seed: number): number {
+  return hash(seed + 2) < 0.8 ? 0.56 + 0.4 * hash(seed + 3) : 0.04 + 0.9 * hash(seed + 3)
 }
 
-/* Two passes. The lamp, slits, haze and leaks are soft by design, so they are computed at reduced resolution
-   into a texture; the film (holes, frame lines, damage) is drawn over it at full resolution so it stays crisp.
-   The film's motion, the leak schedules and the flicker are worked out here and arrive as uniforms. */
+/* Three passes. The lamp, slits and haze are soft by design, so they are computed at reduced resolution into a
+   texture; the film (holes, frame lines, damage, burns) is drawn over it at full resolution so it stays crisp,
+   and the motes are added last near the lamp. The film's motion, the burn schedule and the flicker are worked
+   out here and arrive as uniforms. */
 export class ProjectorRenderer {
   private readonly gl: WebGL2RenderingContext
   private readonly lightProg: WebGLProgram
@@ -762,9 +937,9 @@ export class ProjectorRenderer {
   private readonly moteLoc: Record<string, WebGLUniformLocation | null> = {}
   private readonly halfFloat: boolean
   private readonly sceneBuf = new Float32Array(PROJECTOR_MAX_SCENES * 3)
-  private readonly leakBuf = new Float32Array(MAX_LEAKS * 4)
-  private readonly leakColorBuf = new Float32Array(MAX_LEAKS * 3)
-  private readonly leakSeedBuf = new Float32Array(MAX_LEAKS)
+  private readonly burnABuf = new Float32Array(MAX_BURNS * 4)
+  private readonly burnBBuf = new Float32Array(MAX_BURNS * 4)
+  private readonly burnCBuf = new Float32Array(MAX_BURNS * 3)
   private light: RenderTarget | null = null
   private lightW = 0
   private lightH = 0
@@ -804,57 +979,99 @@ export class ProjectorRenderer {
     this.light = createRenderTarget(this.gl, this.lightW, this.lightH, this.halfFloat)
   }
 
-  /* The leaks live now: a few orange ones on their own schedules, then the red one, which always has another on
-     its way. Each blooms quickly, fades slowly and rides up with the film */
-  private leaksAt(time: number, params: ProjectorParams, cssW: number, cssH: number): Leak[] {
-    const leaks: Leak[] = []
-    const scale = Math.min(1.6, Math.max(0.6, cssH / 900))
-    const orange = hexToRgb(params.leakColor)
-    const amber = hexToRgb('#ffb347')
-    const every = Math.max(1, params.leakEvery)
-    for (let j = 0; j < LEAK_SLOTS; j++) {
-      const period = every * (1 + 0.31 * j)
-      const local = time + period * (0.35 + 0.23 * j)
-      const k = Math.floor(local / period)
-      const seed = j * 101 + k * 7
-      const length = Math.min(period * 0.9, Math.max(0.3, params.leakLength) * (0.7 + 0.6 * hash(seed)))
-      const start = k * period + hash(seed + 1) * (period - length)
-      const tau = local - start
-      if (tau < 0 || tau > length) continue
-      const mixAmber = hash(seed + 3)
-      leaks.push({
-        ...this.risen(leakPlace(seed, cssW, cssH), time, tau, params),
-        radius: (120 + 160 * hash(seed + 4)) * scale,
-        amount: params.leaks * (0.6 + 0.4 * hash(seed + 6)) * smooth(tau / 0.25) * smooth((length - tau) / (length * 0.55)),
-        color: [0, 1, 2].map((c) => orange[c] + (amber[c] - orange[c]) * mixAmber) as [number, number, number],
-        seed: hash(seed + 8),
+  /* The burns on screen now. Each flashes in place for a few film frames: a quick onset, a flicker, gone. With
+     burnTravel above zero they streak upward with the film instead. Kinds are drawn by their mix weights; on its own schedule one
+     burn every few seconds leans red, never two at once */
+  private burnsAt(time: number, params: ProjectorParams, cssW: number, cssH: number, grow: number): Burn[] {
+    const burns: Burn[] = []
+    const orange = hexToRgb(params.burnColor)
+    const accent = hexToRgb(params.accentColor)
+    const red = [0, 1, 2].map((c) => orange[c] + (accent[c] - orange[c]) * params.accentStrength) as [number, number, number]
+    const size = Math.max(0.1, params.burnSize) * grow
+    const sizeOf = (kind: number, h: number) => {
+      if (kind === BANDS) return Math.min(160, (60 + 50 * h) * size)
+      if (kind === RING) return (35 + 40 * h) * size
+      if (kind === MARK) return (22 + 22 * h) * size
+      return (14 + 20 * h) * size
+    }
+
+    if (params.burnPreview) {
+      for (const b of PREVIEW) {
+        burns.push({
+          kind: b.kind,
+          x: b.x * cssW,
+          y: (1 - b.y) * cssH,
+          size: b.kind === BANDS ? Math.min(160, b.size * cssW) : b.size * size,
+          amount: params.burnIntensity,
+          seed: b.seed,
+          stretch: 1,
+          color: b.accent ? red : orange,
+        })
+      }
+      return burns
+    }
+
+    const weights = [params.burnHoles, params.burnRings, params.burnMarks, params.burnBands].map((w) => Math.max(0, w))
+    const total = weights.reduce((sum, w) => sum + w, 0)
+    const kindOf = (h: number) => {
+      let pick = h * total
+      for (let kind = 0; kind < weights.length; kind++) {
+        pick -= weights[kind]
+        if (pick < 0) return kind
+      }
+      return HOLE
+    }
+    const frame = Math.floor(time * 24)
+    const travel = Math.max(0, params.burnTravel)
+    const add = (kind: number, seed: number, tau: number, length: number, color: [number, number, number], at?: number) => {
+      const onset = Math.min(0.08, length * 0.3)
+      const flicker = 1 - Math.min(1, params.burnFlicker) * 0.6 * hash(frame * 3.1 + seed)
+      const s = sizeOf(kind, hash(seed + 4))
+      /* in one 1/48 s exposure the film runs this far, which smears the burn into a streak */
+      const smear = travel / 48
+      burns.push({
+        kind,
+        x: (kind === BANDS ? 0.55 + 0.35 * hash(seed + 3) : burnX(seed)) * cssW,
+        y: (at ?? (0.05 + 0.65 * hash(seed + 5)) * cssH) + travel * tau,
+        size: s,
+        amount: params.burnIntensity * smooth(tau / onset) * smooth((length - tau) / (length * 0.5)) * flicker / Math.sqrt(1 + smear / s),
+        seed: hash(seed + 6),
+        stretch: kind === BANDS ? 1 : 1 + smear / s,
+        color,
       })
     }
 
-    const length = Math.max(0.5, params.accentLength)
-    const period = length + Math.max(0, params.accentGap)
-    const local = time - 0.4
-    if (local >= 0) {
-      const k = Math.floor(local / period)
-      const tau = local - k * period
-      if (tau <= length) {
-        const fade = Math.min(0.5, length / 4)
-        const seed = 5000 + k * 13
-        leaks.push({
-          ...this.risen(leakPlace(seed, cssW, cssH), time, tau, params),
-          radius: (130 + 70 * hash(seed + 4)) * scale,
-          amount: params.accentStrength * smooth(tau / fade) * smooth((length - tau) / fade),
-          color: hexToRgb(params.accentColor),
-          seed: hash(seed + 8),
-        })
+    const rate = Math.max(0, params.burnRate)
+    const length = Math.max(0.05, params.burnLength)
+    /* Some burns echo: the moment one goes, the same burn flashes again a few notches (tenths of the height) higher,
+       up to three times, so it seems to escape upward faster than the eye can follow */
+    const echo = Math.min(1, Math.max(0, params.burnEcho))
+    if (rate > 0 && total > 0) {
+      const first = Math.floor((time - 8 * length) * rate) - 1
+      for (let k = first; k <= Math.floor(time * rate) && burns.length < MAX_BURNS - 1; k++) {
+        const kind = kindOf(hash(k * 1.3 + 0.7))
+        let start = (k + 0.7 * hash(k * 1.3)) / rate
+        let life = length * (0.6 + 0.8 * hash(k * 1.3 + 0.4))
+        const hops = kind === BANDS || hash(k * 1.3 + 0.9) >= echo ? 0 : 1 + Math.floor(3 * hash(k * 1.3 + 1.1))
+        /* A hop that would leave the top is dropped, so a burn that starts high may not get to echo at all */
+        let y = (0.05 + 0.65 * hash(k * 11.7 + 5)) * cssH
+        for (let hop = 0; hop <= hops && y > cssH * 0.06; hop++) {
+          const tau = time - start
+          if (tau >= 0 && tau <= life) add(kind, k * 11.7, tau, life, orange, y)
+          start += life
+          life = length * (0.6 + 0.8 * hash(k * 1.3 + 2.0 + hop))
+          y -= cssH * 0.1 * (1 + Math.floor(3 * hash(k * 1.3 + 3.0 + hop)))
+        }
       }
     }
-    return leaks
-  }
 
-  // A spot on the film placed when its leak began, carried up by however far the film has run since
-  private risen(at: { x: number, y: number }, time: number, age: number, params: ProjectorParams): { x: number, y: number } {
-    return { x: at.x, y: at.y + filmPosAt(time, params) - filmPosAt(time - age, params) }
+    const every = Math.max(0.5, params.accentEvery)
+    const j = Math.floor(time / every)
+    const start = (j + 0.25 + 0.3 * hash(j * 2.9)) * every
+    const life = length * 1.3
+    const tau = time - start
+    if (tau >= 0 && tau <= life) add(hash(j * 2.9 + 0.5) < 0.6 ? HOLE : RING, 7000 + j * 5.3, tau, life, red)
+    return burns
   }
 
   /* How far from the lamp, in CSS pixels, the air can be lit brightly enough to show a mote: the light pass's
@@ -893,7 +1110,7 @@ export class ProjectorRenderer {
     const weaveX = wv * (0.6 * Math.sin(time * 2.1) + 0.4 * Math.sin(time * 5.3 + 1) + 0.5 * (hash(frameIndex + 0.5) - 0.5))
     const weaveY = wv * 0.7 * (0.6 * Math.sin(time * 1.7 + 2) + 0.4 * Math.sin(time * 4.1) + 0.5 * (hash(frameIndex + 0.7) - 0.5))
 
-    /* The lamp and leaks are sized for a 900px-tall hero and grow or shrink with it, within limits */
+    /* The lamp and burns are sized for a 900px-tall hero and grow or shrink with it, within limits */
     const grow = Math.min(1.6, Math.max(0.6, cssH / 900))
     const lampX = params.lampX * cssW
     const lampY = (1 - params.lampY) * cssH
@@ -908,20 +1125,20 @@ export class ProjectorRenderer {
     this.sceneBuf.fill(0)
     params.sceneColors.slice(0, count).forEach((hex, i) => this.sceneBuf.set(hexToRgb(hex), i * 3))
 
-    const leaks = this.leaksAt(time, params, cssW, cssH)
-    this.leakBuf.fill(0)
-    this.leakColorBuf.fill(0)
-    this.leakSeedBuf.fill(0)
-    leaks.slice(0, MAX_LEAKS).forEach((leak, i) => {
-      this.leakBuf.set([leak.x, leak.y, leak.radius, leak.amount], i * 4)
-      this.leakColorBuf.set(leak.color, i * 3)
-      this.leakSeedBuf[i] = leak.seed
+    const burns = this.burnsAt(time, params, cssW, cssH, grow).slice(0, MAX_BURNS)
+    this.burnABuf.fill(0)
+    this.burnBBuf.fill(0)
+    this.burnCBuf.fill(0)
+    burns.forEach((burn, i) => {
+      this.burnABuf.set([burn.x, burn.y, burn.size, burn.amount], i * 4)
+      this.burnBBuf.set([burn.kind, burn.seed, burn.stretch, 0], i * 4)
+      this.burnCBuf.set(burn.color, i * 3)
     })
 
     const lampColor = hexToRgb(params.lampColor)
     const baseLight = hexToRgb(params.baseLight)
 
-    /* lamp, slits and leaks */
+    /* lamp, slits and haze */
     const ll = this.lightLoc
     gl.bindFramebuffer(gl.FRAMEBUFFER, light.fbo)
     gl.viewport(0, 0, this.lightW, this.lightH)
@@ -934,6 +1151,7 @@ export class ProjectorRenderer {
     gl.uniform3fv(ll.uBase, hexToRgb(params.base))
     gl.uniform3fv(ll.uBaseLight, baseLight)
     gl.uniform3fv(ll.uLampColor, lampColor)
+    gl.uniform3fv(ll.uGlowColor, hexToRgb(params.glowColor))
     gl.uniform2f(ll.uLamp, lampX, lampY)
     gl.uniform1f(ll.uLampSize, Math.max(1, params.lampSize) * grow)
     gl.uniform1f(ll.uLampIntensity, params.lampIntensity)
@@ -950,9 +1168,6 @@ export class ProjectorRenderer {
     gl.uniform1f(ll.uSceneTint, params.sceneTint)
     gl.uniform1f(ll.uFilmPos, pos)
     gl.uniform3f(ll.uSeeds, sceneIndex, sceneIndex + 1, sceneBlend)
-    gl.uniform4fv(ll.uLeaks, this.leakBuf)
-    gl.uniform3fv(ll.uLeakColors, this.leakColorBuf)
-    gl.uniform1fv(ll.uLeakSeeds, this.leakSeedBuf)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     /* the film over the upscaled light */
@@ -996,6 +1211,12 @@ export class ProjectorRenderer {
     gl.uniform1f(fl.uVignette, params.vignette)
     gl.uniform1f(fl.uGrain, params.grain)
     gl.uniform2f(fl.uGrainOffset, hash(frameSeed) * 500, hash(frameSeed + 1.7) * 500)
+    gl.uniform4fv(fl.uBurnA, this.burnABuf)
+    gl.uniform4fv(fl.uBurnB, this.burnBBuf)
+    gl.uniform3fv(fl.uBurnC, this.burnCBuf)
+    gl.uniform1i(fl.uBurnCount, burns.length)
+    gl.uniform3fv(fl.uBurnGlow, hexToRgb(params.burnColor))
+    gl.uniform3fv(fl.uBurnCream, hexToRgb(params.burnCream))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     /* motes, added over the film within the lamp's reach */

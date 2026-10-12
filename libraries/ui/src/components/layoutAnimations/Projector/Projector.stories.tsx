@@ -79,6 +79,7 @@ const meta = {
     lampSize: range(20, 500, 5, 'Lamp'),
     lampIntensity: range(0, 3, 0.05, 'Lamp'),
     lampColor: color('Lamp'),
+    glowColor: color('Lamp'),
     glowReach: range(50, 2000, 10, 'Lamp'),
 
     rays: range(0, 1, 0.01, 'Slits'),
@@ -120,10 +121,6 @@ const meta = {
     edgeFlicker: range(0, 0.3, 0.01, 'Edges'),
     edgeWeave: range(0, 6, 0.1, 'Edges'),
 
-    leaks: range(0, 2, 0.01, 'Damage'),
-    leakColor: color('Damage'),
-    leakEvery: range(1, 30, 0.5, 'Damage'),
-    leakLength: range(0.3, 10, 0.1, 'Damage'),
     wear: range(0, 1, 0.01, 'Damage'),
     scratches: range(0, 1, 0.01, 'Damage'),
     dust: range(0, 1, 0.01, 'Damage'),
@@ -131,9 +128,23 @@ const meta = {
     cueMarks: range(0, 1, 0.01, 'Damage'),
 
     accentColor: color('Accent'),
-    accentLength: range(1, 15, 0.5, 'Accent'),
-    accentGap: range(0, 20, 0.5, 'Accent'),
-    accentStrength: range(0, 2, 0.01, 'Accent'),
+    accentEvery: range(0.5, 15, 0.5, 'Accent'),
+    accentStrength: range(0, 1, 0.01, 'Accent'),
+
+    burnPreview: { control: 'boolean', table: { category: 'Burns' } },
+    burnRate: range(0, 4, 0.05, 'Burns'),
+    burnLength: range(0.05, 2, 0.01, 'Burns'),
+    burnTravel: range(0, 3000, 10, 'Burns'),
+    burnEcho: range(0, 1, 0.01, 'Burns'),
+    burnFlicker: range(0, 1, 0.01, 'Burns'),
+    burnIntensity: range(0, 1, 0.01, 'Burns'),
+    burnSize: range(0.2, 3, 0.05, 'Burns'),
+    burnHoles: range(0, 1, 0.01, 'Burns'),
+    burnRings: range(0, 1, 0.01, 'Burns'),
+    burnMarks: range(0, 1, 0.01, 'Burns'),
+    burnBands: range(0, 1, 0.01, 'Burns'),
+    burnColor: color('Burns'),
+    burnCream: color('Burns'),
 
     moteDensity: range(0, 1, 0.01, 'Dust'),
     moteSize: range(0.2, 3, 0.05, 'Dust'),
@@ -156,4 +167,9 @@ const [scene1, scene2, scene3, scene4, scene5] = sceneColors
 
 export const Default: Story = {
   args: { ...defaults, scene1, scene2, scene3, scene4, scene5, maxFps: 0, showCard: true },
+}
+
+/* Every kind of burn held still in a composed set, for judging the shapes and where they sit */
+export const Burns: Story = {
+  args: { ...Default.args, burnPreview: true },
 }
