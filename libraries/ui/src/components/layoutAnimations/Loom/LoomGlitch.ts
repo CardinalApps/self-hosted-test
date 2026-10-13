@@ -60,7 +60,7 @@ export function glitchAt(t: number, every: number, strength: number, meshStrengt
   return null
 }
 
-/* Needs NOISE and PALETTE included, plus uColors, uColorCount and uColorRate declared */
+/* Needs PAINT_NOISE and PAINT_PALETTE included, plus uColors, uColorCount and uColorRate declared */
 export const GLITCH_FRAG_BODY = `
 uniform sampler2D uScene;
 uniform sampler2D uWash;
@@ -79,11 +79,6 @@ uniform bool uWakeOn;
 uniform float uWakeCell;
 uniform float uWakeMesh;
 out vec4 outColor;
-
-/* hash21 shows a lattice on integer inputs, which a grid of patches would give away */
-float cellHash(vec2 id, float s) {
-  return fract(sin(dot(id, vec2(127.1, 311.7)) + s * 17.13) * 43758.5453);
-}
 
 /* The simulation under the paint: a triangle mesh draped over the wash's height field, its wireframe in
    matrix green on black. Some frames shade its facets in dark green from the paint's light and dark;

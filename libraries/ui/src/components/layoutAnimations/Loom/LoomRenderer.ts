@@ -7,6 +7,7 @@ import {
   destroyRenderTarget,
   hexToRgb,
 } from '../../visualizers/visualizerCore/glUtils'
+import { PAINT_NOISE, PAINT_PALETTE, PAINT_WASH } from '../paintGlsl'
 import { GLITCH_FRAG_BODY, glitchAt, glitchSeedsAt } from './LoomGlitch'
 import { LoomWake, WakePointer } from './LoomWake'
 
@@ -71,54 +72,6 @@ export interface LoomFrame {
   y1: number
 }
 
-const NOISE = `
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 345.45));
-  p += dot(p, p + 34.345);
-  return fract(p.x * p.y);
-}
-
-float hash11(float x) {
-  return fract(sin(x * 12.9898) * 43758.5453);
-}
-
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash21(i);
-  float b = hash21(i + vec2(1.0, 0.0));
-  float c = hash21(i + vec2(0.0, 1.0));
-  float d = hash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    v += a * vnoise(p);
-    p = p * 2.03 + vec2(7.1, 3.3);
-    a *= 0.5;
-  }
-  return v;
-}
-`
-
-/* Needs uColors and uColorCount declared by the including shader */
-const PALETTE = `
-/* Smooth cyclic blend through the palette */
-vec3 palette(float t) {
-  float n = float(uColorCount);
-  float x = fract(t) * n;
-  int i = int(floor(x)) % uColorCount;
-  int j = (i + 1) % uColorCount;
-  float f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(uColors[i], uColors[j], f);
-}
-`
-
 /* Needs uFrame and uFrameRadiusPx declared by the including shader */
 const FRAME = `
 /* Signed distance to the rounded frame, negative inside */
@@ -148,8 +101,9 @@ uniform vec4 uFrame;
 uniform float uFrameRadiusPx;
 uniform float uFrameCalm;
 out vec4 outColor;
-${NOISE}
-${PALETTE}
+${PAINT_NOISE}
+${PAINT_PALETTE}
+${PAINT_WASH}
 ${FRAME}
 void main() {
   vec2 px = gl_FragCoord.xy;
@@ -159,15 +113,7 @@ void main() {
   bool hasFrame = uFrame.z > uFrame.x && uFrame.w > uFrame.y;
 
   vec2 p = vec2(uv.x * aspect, uv.y) * uFieldScale;
-  vec2 q = vec2(
-    fbm(p + vec2(0.0, t * 0.05)),
-    fbm(p + vec2(5.2, 1.3) - vec2(t * 0.04, 0.0))
-  );
-  vec2 r = vec2(
-    fbm(p + 4.0 * uWarp * q + vec2(1.7, 9.2) + vec2(0.0, t * 0.03)),
-    fbm(p + 4.0 * uWarp * q + vec2(8.3, 2.8) - vec2(t * 0.026, 0.0))
-  );
-  float f = fbm(p + 4.0 * uWarp * r);
+  float f = washField(p, t, uWarp);
   vec3 washColor = palette(f * 1.1 + uv.x * 0.12 + t * uColorRate);
   float washMix = uFieldStrength * smoothstep(0.2, 0.8, f);
   vec3 col = mix(uBase, washColor, washMix);
@@ -180,6 +126,7 @@ void main() {
   /* the wash's height rides along in alpha for the glitch's mesh to drape over */
   outColor = vec4(col, f);
 }`
+
 /* Present pass, at full resolution over the upscaled wash: the rim of light along the frame, then grain */
 const PRESENT_FRAG = `#version 300 es
 precision highp float;
@@ -199,8 +146,8 @@ uniform sampler2D uSim;
 uniform bool uWakeOn;
 uniform float uRipplePx;
 out vec4 outColor;
-${NOISE}
-${PALETTE}
+${PAINT_NOISE}
+${PAINT_PALETTE}
 ${FRAME}
 void main() {
   vec2 px = gl_FragCoord.xy;
@@ -244,9 +191,10 @@ precision highp float;
 uniform vec3 uColors[${LOOM_MAX_COLORS}];
 uniform int uColorCount;
 uniform float uColorRate;
-${NOISE}
-${PALETTE}
+${PAINT_NOISE}
+${PAINT_PALETTE}
 ${GLITCH_FRAG_BODY}`
+
 /* The wash is computed at reduced resolution into a texture because it is soft by design, then upscaled
    at full resolution with the rim drawn over it so the rim's crisp edge stays crisp. During a glitch burst
    that last pass draws offscreen instead, and a third pass breaks it up on its way to the canvas. A drag
