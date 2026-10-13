@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import clsx from 'clsx'
 
 import { useCanvasLoop } from '../useCanvasLoop'
 import { LoomParams, LoomRenderer } from './LoomRenderer'
+import type { WakePointer } from './LoomWake'
 
 import './Loom.css'
 
@@ -16,24 +18,24 @@ export const LOOM_DEFAULTS: LoomParams = {
   fieldScale: 1.6,
   fieldStrength: 0.9,
   warp: 0.6,
-  threadCount: 6,
-  threadAmp: 0.12,
-  threadFreq: 1.4,
-  threadWidth: 0.4,
-  glow: 0.4,
-  threadOpacity: 0.85,
-  electric: 0.5,
-  spread: 0.3,
-  gather: 0.85,
-  gatherWidth: 0.35,
-  gatherSpread: 0.05,
   speed: 1,
   frameGlow: 0.5,
-  frameRepel: 28,
   frameCalm: 0.5,
   frameRadius: 12,
   resolutionScale: 0.5,
   grain: 0.3,
+  glitch: 0,
+  glitchEvery: 4,
+  glitchMesh: 0.5,
+  glitchMeshCell: 16,
+  glitchPatch: 140,
+  glitchOpacity: 0.5,
+  wake: 0,
+  wakeSize: 30,
+  wakeFade: 1.6,
+  wakeRipple: 24,
+  wakeMesh: 0.6,
+  wakeCell: 56,
 }
 
 export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
@@ -45,8 +47,6 @@ export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
     colors: ['#1f8a6a', '#2f55a4', '#12a3b8', '#7a4bb8', '#c85a4e'],
     base: '#121519',
     fieldStrength: 0.6,
-    threadOpacity: 0.85,
-    glow: 0.6,
     frameCalm: 0.35,
   },
 }
@@ -59,7 +59,7 @@ export function loomColorsFromAppearance(colors: string[]): string[] {
 
 type LoomProps = {
   params?: Partial<LoomParams>,
-  /* The element the threads flow around and the rim light hugs; measured every frame */
+  /* The element the rim light hugs and the wash calms behind; measured every frame */
   frameRef?: RefObject<HTMLElement | null>,
   className?: string,
   paused?: boolean,
@@ -69,20 +69,84 @@ type LoomProps = {
   onError?: () => void,
 }
 
+/* A drag never starts on something the visitor means to click or type into */
+const INTERACTIVE = 'a, button, input, textarea, select, label, [role="button"], [contenteditable]'
+
+/* Tracks a click-and-drag anywhere over the canvas, even through the content laid on top of it, in CSS
+   pixels from the canvas's corner. Text selection is held off while dragging so the drag reads as
+   moving through the paint rather than highlighting the words above it. */
+function useDragPointer(canvasRef: RefObject<HTMLCanvasElement | null>, enabled: boolean) {
+  const pointerRef = useRef<WakePointer>({ x: 0, y: 0, down: false })
+
+  useEffect(() => {
+    if (!enabled) return
+    const pointer = pointerRef.current
+    let restoreSelect: string | null = null
+
+    const locate = (e: PointerEvent) => {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!rect) return false
+      pointer.x = e.clientX - rect.left
+      pointer.y = e.clientY - rect.top
+      return pointer.x >= 0 && pointer.y >= 0 && pointer.x <= rect.width && pointer.y <= rect.height
+    }
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0 || (e.target as Element | null)?.closest?.(INTERACTIVE)) return
+      if (!locate(e)) return
+      pointer.down = true
+      restoreSelect = document.body.style.userSelect
+      document.body.style.userSelect = 'none'
+      window.getSelection()?.removeAllRanges()
+    }
+    const onMove = (e: PointerEvent) => {
+      if (pointer.down) locate(e)
+    }
+    const onUp = () => {
+      pointer.down = false
+      if (restoreSelect !== null) {
+        document.body.style.userSelect = restoreSelect
+        restoreSelect = null
+      }
+    }
+
+    window.addEventListener('pointerdown', onDown)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      onUp()
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [canvasRef, enabled])
+
+  return pointerRef
+}
+
 /**
- * A soft, slowly woven background: a warped colour wash under a few luminous threads, which bend
- * around a framed element and gather light along its edge. Pure clock-driven WebGL2.
+ * A soft, slowly swirling background: a warped colour wash that calms behind a framed element and
+ * gathers light along its edge. Optionally the paint glitches now and then, and a click-and-drag
+ * ploughs a rippling wake through it that shows the glitch underneath. WebGL2.
  */
 const Loom = ({ params, frameRef, className, paused = false, maxFps = 0, onError }: LoomProps) => {
   const merged = { ...LOOM_DEFAULTS, ...params }
+  /* with reduced motion the clock stands still, and it must never stand still on a broken frame */
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    merged.glitch = 0
+    merged.wake = 0
+  }
+  const pointerRef = useRef<WakePointer | null>(null)
   const canvasRef = useCanvasLoop({
     create: (canvas) => new LoomRenderer(canvas),
-    draw: (renderer, t, frame) => renderer.render(t, merged, frame),
+    draw: (renderer, t, frame) => renderer.render(t, merged, frame, pointerRef.current),
     frameRef,
     paused,
     maxFps,
     onError,
   })
+  pointerRef.current = useDragPointer(canvasRef, merged.wake > 0).current
 
   return <canvas ref={canvasRef} className={clsx('loom', className)} />
 }

@@ -402,20 +402,7 @@ const meta = {
     fieldStrength: range(0, 1, 0.01, 'Wash'),
     warp: range(0, 1.5, 0.01, 'Wash'),
 
-    threadCount: range(0, 8, 1, 'Threads'),
-    threadAmp: range(0, 0.4, 0.005, 'Threads'),
-    threadFreq: range(0.25, 5, 0.05, 'Threads'),
-    threadWidth: range(0.5, 5, 0.1, 'Threads'),
-    glow: range(0, 1, 0.01, 'Threads'),
-    threadOpacity: range(0, 1, 0.01, 'Threads'),
-    electric: range(0, 1, 0.01, 'Threads'),
-    spread: range(0, 0.5, 0.01, 'Threads'),
-    gather: range(0, 1, 0.01, 'Threads'),
-    gatherWidth: range(0, 0.5, 0.01, 'Threads'),
-    gatherSpread: range(0, 0.2, 0.005, 'Threads'),
-
     frameGlow: range(0, 1, 0.01, 'Frame'),
-    frameRepel: range(0, 120, 1, 'Frame'),
     frameCalm: range(0, 1, 0.01, 'Frame'),
     frameRadius: range(0, 40, 1, 'Frame'),
 
@@ -423,6 +410,20 @@ const meta = {
     resolutionScale: range(0.2, 1, 0.05, 'Render'),
     grain: range(0, 1, 0.01, 'Render'),
     maxFps: range(0, 60, 5, 'Render'),
+
+    glitch: range(0, 1, 0.01, 'Glitch'),
+    glitchEvery: range(0.5, 15, 0.25, 'Glitch'),
+    glitchMesh: range(0, 1, 0.01, 'Glitch'),
+    glitchMeshCell: range(6, 60, 1, 'Glitch'),
+    glitchPatch: range(30, 400, 5, 'Glitch'),
+    glitchOpacity: range(0, 1, 0.01, 'Glitch'),
+
+    wake: range(0, 1, 0.01, 'Wake'),
+    wakeSize: range(6, 120, 1, 'Wake'),
+    wakeFade: range(0.2, 6, 0.1, 'Wake'),
+    wakeRipple: range(0, 80, 1, 'Wake'),
+    wakeMesh: range(0, 1, 0.01, 'Wake'),
+    wakeCell: range(12, 200, 1, 'Wake'),
   },
 } satisfies Meta<typeof HeroPreview>
 
@@ -450,6 +451,15 @@ export const Light: Story = {
 
 export const Dark: Story = {
   args: toArgs(LOOM_PRESETS.dark, '#e6e6e6'),
+}
+
+/* The website's light hero with the paint glitching into the simulation underneath */
+export const Glitch: Story = {
+  args: { ...toArgs(LOOM_PRESETS.light, '#403f3f'), base: '#ffffff', glitch: 1, glitchEvery: 3, wake: 1 },
+}
+
+export const GlitchDark: Story = {
+  args: { ...toArgs(LOOM_PRESETS.dark, '#e6e6e6'), base: '#2c2c2c', glitch: 1, glitchEvery: 3, wake: 1 },
 }
 
 const hiddenColorControls = Object.fromEntries(
