@@ -231,7 +231,14 @@ void main() {
   float diffuse = max(dot(n, light), 0.0);
   float spec = pow(max(dot(reflect(-light, n), vec3(0.0, 0.0, 1.0)), 0.0), 36.0);
 
-  vec3 col = paintColor(at) * (0.8 + 0.3 * diffuse);
+  /* A meshed patch is flat-shaded, each triangle taking the colour at its centre. paintColor is called only
+     once: a second call doubles the shader, and on Mesa's Intel driver a shader that large hangs the GPU when
+     it is next built from the driver's cache, which is every remount or reload. */
+  vec2 cell = page / uMeshCell;
+  vec2 inCell = fract(cell);
+  vec2 middle = (floor(cell) + (inCell.x > inCell.y ? vec2(2.0, 1.0) : vec2(1.0, 2.0)) / 3.0) * uMeshCell;
+  vec3 base = paintColor(meshed ? middle : at);
+  vec3 col = base * (0.8 + 0.3 * diffuse);
   col *= mix(0.72, 1.0, smoothstep(0.0, 1.6, -d));
   col += spec * uGloss * 0.7;
 
@@ -241,10 +248,7 @@ void main() {
     vec3 e = vec3(w.x, w.y, w.x - w.y);
     vec3 d = abs(fract(e - 0.5) - 0.5) * uMeshCell * uPxScale * vec3(1.0, 1.0, 0.7071);
     float wire = 1.0 - clamp(min(min(d.x, d.y), d.z) - 0.35 * uPxScale, 0.0, 1.0);
-    vec2 id = floor(w);
-    vec2 fw = fract(w);
-    vec2 middle = (id + (fw.x > fw.y ? vec2(2.0, 1.0) : vec2(1.0, 2.0)) / 3.0) * uMeshCell;
-    vec3 flat_ = floor(paintColor(middle) * 6.0 + 0.5) / 6.0;
+    vec3 flat_ = floor(base * 6.0 + 0.5) / 6.0;
     vec3 green = vec3(0.0, 0.6, 0.16);
     col = bare ? vec3(0.01, 0.03, 0.015) : green * (0.05 + 0.3 * dot(flat_, vec3(0.299, 0.587, 0.114)));
     col = mix(col, green * 0.8, min(1.0, wire * 1.2));

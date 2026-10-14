@@ -123,11 +123,22 @@ const Drip = ({ rootRef, params, className }: DripProps) => {
     }
     const onVisibility = () => (document.hidden ? stopLoop() : startLoop())
     document.addEventListener('visibilitychange', onVisibility)
+    /* The browser can take the GPU context away at any time, so the paint is rebuilt when it comes back */
     const onLost = (e: Event) => {
       e.preventDefault()
       stopLoop()
     }
+    const onRestored = () => {
+      try {
+        renderer = new DripRenderer(canvas)
+      } catch {
+        return
+      }
+      applySize()
+      startLoop()
+    }
     canvas.addEventListener('webglcontextlost', onLost)
+    canvas.addEventListener('webglcontextrestored', onRestored)
     startLoop()
 
     return () => {
@@ -137,6 +148,7 @@ const Drip = ({ rootRef, params, className }: DripProps) => {
       canvasRo.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.removeEventListener('webglcontextlost', onLost)
+      canvas.removeEventListener('webglcontextrestored', onRestored)
       renderer.dispose()
     }
   }, [rootRef])
