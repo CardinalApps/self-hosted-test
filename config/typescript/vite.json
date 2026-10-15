@@ -12,6 +12,10 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
+      // With the hoisted linker, music-rn and native-ui put @types/react 19 at the root, so libraries hoisted
+      // there (react-router) would type their JSX against 19. Pin every `react` import to the app's own copy.
+      "react": ["${configDir}/node_modules/@types/react"],
+      "react/*": ["${configDir}/node_modules/@types/react/*"],
       "@cardinalapps/access-control/*": ["../../libraries/access-control/*"],
       "@cardinalapps/app-settings/*": ["../../libraries/app-settings/*"],
       "@cardinalapps/products/*": ["../../libraries/products/*"],

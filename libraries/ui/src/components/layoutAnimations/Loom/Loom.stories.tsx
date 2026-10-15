@@ -73,7 +73,7 @@ const HeroPreview = (args: PreviewArgs) => {
 }
 
 /* The picker speaks in order of appearance (what a visitor sees first, second, ...), which is also
-   what the CMS palette fields take; Loom wants that list rotated so the opening pair sits at the tail */
+   what the website's hero palette setting takes; Loom wants that list rotated so the opening pair sits at the tail */
 const toAppearance = (colors: string[]) => (colors.length > 2 ? [...colors.slice(-2), ...colors.slice(0, -2)] : colors)
 
 type Candidate = { name: string, colors: string[] }
@@ -223,7 +223,7 @@ const Picker = (args: PreviewArgs) => {
             <textarea rows={2} spellCheck={false} style={textareaStyle} value={text} onChange={(e) => onText(e.target.value)} />
             <p style={hintStyle}>
               Edit the codes above (order of appearance, up to {LOOM_MAX_COLORS}) and it applies live. This is the
-              list the CMS palette fields take, verbatim.
+              list the website's hero palette setting takes, verbatim.
             </p>
           </>
         )}

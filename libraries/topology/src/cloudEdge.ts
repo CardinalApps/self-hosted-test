@@ -22,7 +22,6 @@ export enum CloudService {
   AUTH = "auth",
   BACKUPS = "backups",
   BEV = "bev",
-  CMS = "cms",
   HELP = "help",
   INTAKE = "intake",
   POPULARITY = "popularity",

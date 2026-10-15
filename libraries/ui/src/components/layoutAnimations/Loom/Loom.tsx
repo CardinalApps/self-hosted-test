@@ -51,7 +51,7 @@ export const LOOM_PRESETS: Record<'light' | 'dark', Partial<LoomParams>> = {
   },
 }
 
-/* Rotates a palette written in the order a visitor sees it (the picker's and the CMS's format) into
+/* Rotates a palette written in the order a visitor sees it (the picker's and the website's format) into
    the cycle order above, where the two opening colours sit at the tail */
 export function loomColorsFromAppearance(colors: string[]): string[] {
   return colors.length > 2 ? [...colors.slice(2), ...colors.slice(0, 2)] : colors
