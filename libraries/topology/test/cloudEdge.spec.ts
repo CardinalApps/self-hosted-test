@@ -28,6 +28,12 @@ describe('getCloudServiceURL()', () => {
     expect(getCloudServiceURL('prod', CloudService.REMOTE_ACCESS)).toBe('https://api.cardinalapps.host')
   })
 
+  // Not the intake-served Uptime that fetchUptimeAPI reaches: this is the uptime server behind the status page
+  test('resolves the uptime server on the cloud zone, and on its dev port', () => {
+    expect(getCloudServiceURL('prod', CloudService.UPTIME)).toBe('https://uptime-api.cardinalapps.cloud')
+    expect(getCloudServiceURL('dev', CloudService.UPTIME)).toBe('http://localhost:4055')
+  })
+
   test('leaves the dev addresses on localhost', () => {
     expect(getCloudServiceURL('dev', CloudService.AUTH)).toBe('http://localhost:4013')
     expect(getCloudServiceURL('development', CloudService.ACCOUNT)).toBe('http://localhost:3077')

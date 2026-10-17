@@ -27,6 +27,7 @@ export enum CloudService {
   POPULARITY = "popularity",
   REMOTE_ACCESS = "remote-access",
   STATUS = "status",
+  UPTIME = "uptime",
   WEBSITE = "website",
 }
 
@@ -90,6 +91,15 @@ export const CloudEdge = {
     entry: {
       dev: 'http://localhost:4037',
       prod: 'https://api.cardinalapps.host',
+    },
+  },
+  // The uptime server behind the status page, not the Media Server heartbeats that intake serves
+  uptime: {
+    provider: InfrastructureProvider.AZURE,
+    name: 'Uptime Server',
+    entry: {
+      dev: 'http://localhost:4055',
+      prod: 'https://uptime-api.cardinalapps.cloud',
     },
   },
 } as const

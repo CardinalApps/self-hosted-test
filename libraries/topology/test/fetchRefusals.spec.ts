@@ -11,6 +11,7 @@ import { fetchRemoteAccessAPI } from '../src/remote-access/edge/fetchRemoteAcces
 import { fetchPopularityAPI } from '../src/popularity/edge/fetchPopularityAPI'
 import { fetchIntakeAPI } from '../src/intake/edge/fetchIntakeAPI'
 import { fetchUptimeAPI } from '../src/uptime/edge/fetchUptimeAPI'
+import { fetchUptimeServerAPI } from '../src/uptime-server/edge/fetchUptimeServerAPI'
 
 const realFetch = globalThis.fetch
 
@@ -64,6 +65,7 @@ const FETCHERS = [
   { name: 'fetchAuthAPI', call: () => fetchAuthAPI('/user', 'GET', 'production'), unwrap: (reason) => reason },
   { name: 'fetchRemoteAccessAPI', call: () => fetchRemoteAccessAPI('/user', 'GET', 'production'), unwrap: (reason) => reason },
   { name: 'fetchPopularityAPI', call: () => fetchPopularityAPI('/user', 'GET', 'production'), unwrap: (reason) => reason },
+  { name: 'fetchUptimeServerAPI', call: () => fetchUptimeServerAPI('/v1/internal/status', 'GET', 'production'), unwrap: (reason) => reason },
   { name: 'fetchIntakeAPI', call: () => fetchIntakeAPI('/user', 'GET', 'production'), unwrap: (reason) => reason?.message },
   { name: 'fetchUptimeAPI', call: () => fetchUptimeAPI('/uptime/health', 'GET', 'production'), unwrap: (reason) => reason?.message },
 ]
