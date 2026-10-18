@@ -26,6 +26,7 @@ These are the packages in this monorepo.
 | `access-control`   | `/libraries` | -               | Access Control (RBAC) core                                                           |
 | `app-settings`     | `/libraries` | -               | App settings and utils                                                               |
 | `e2e-helpers`      | `/libraries` | -               | Used for end-to-end testing                                                          |
+| `oauth-resource`   | `/libraries` | -               | Verifies Cardinal OAuth access tokens                                                |
 | `products`         | `/libraries` | -               | Data about Cardinal's products                                                       |
 | `remote-access`    | `/libraries` | -               | Supporting library for the Remote Access cloud service                               |
 | `topology`         | `/libraries` | -               | Infrastructure topology                                                              |
