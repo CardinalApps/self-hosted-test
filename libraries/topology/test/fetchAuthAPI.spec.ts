@@ -43,4 +43,19 @@ describe('fetchAuthAPI()', () => {
 
     expect(requests[0].init.credentials).toBe('include')
   })
+
+  test('sends a form body exactly as given, with the form content type', async () => {
+    await fetchAuthAPI('/oauth/authorization-requests', 'POST', 'prod', {
+      formBody: 'scope=openid%20notes&scope=email',
+    })
+
+    expect(requests[0].init.body).toBe('scope=openid%20notes&scope=email')
+    expect((requests[0].init.headers as Record<string, string>)['Content-Type']).toBe('application/x-www-form-urlencoded')
+  })
+
+  test('sends an empty form body rather than falling back to JSON', async () => {
+    await fetchAuthAPI('/oauth/authorization-requests', 'POST', 'prod', { formBody: '', body: { a: 1 } })
+
+    expect(requests[0].init.body).toBe('')
+  })
 })

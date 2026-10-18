@@ -70,6 +70,8 @@ export type AuthAPIProps = {
   warnIfNoJWT?: boolean,
   returnRawResponse?: boolean,
   skipMiddleware?: boolean,
+  // An already-encoded form body, sent as is in place of `body`
+  formBody?: string,
 }
 
 const defaults: AuthAPIProps = {
@@ -112,7 +114,7 @@ const authAPI = async <T>(
   if (method === 'POST' || method === 'DELETE' || method === 'PUT' || method === 'PATCH') {
     options.headers = {
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      'Content-Type': options.formBody === undefined ? 'application/json' : 'application/x-www-form-urlencoded',
       ...options.headers,
     }
   }
@@ -123,14 +125,17 @@ const authAPI = async <T>(
     }
   }
 
-  const body = options?.body && Object.keys(options.body).length
-    ? JSON.stringify(options.body)
-    : undefined
+  const body = options.formBody !== undefined
+    ? options.formBody
+    : options?.body && Object.keys(options.body).length
+      ? JSON.stringify(options.body)
+      : undefined
 
   const res = await fetchAuthAPI<Response>(endpoint as Endpoint, method as HTTPMethod, getMode(), {
     baseUrl: CLOUD_AUTH_HOST,
     headers: options.headers as HeadersInit,
     body: options.body,
+    formBody: options.formBody,
     returnRawResponse: true,
   })
 
