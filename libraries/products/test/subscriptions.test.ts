@@ -68,3 +68,36 @@ describe('uptime', () => {
     expect(getSubscription('pro')?.provides.uptime).toBe(true)
   })
 })
+
+describe('notes', () => {
+  test.each(tierSlugs)('%s declares a boolean and a non-negative integer history quota', (slug) => {
+    const { notes, notes_history_quota_bytes } = SUBSCRIPTIONS[slug].provides
+
+    expect(typeof notes).toBe('boolean')
+    expect(Number.isInteger(notes_history_quota_bytes)).toBe(true)
+    expect(notes_history_quota_bytes).toBeGreaterThanOrEqual(0)
+  })
+
+  test('the free tier has no notes and no history', () => {
+    expect(SUBSCRIPTIONS.free.provides.notes).toBe(false)
+    expect(SUBSCRIPTIONS.free.provides.notes_history_quota_bytes).toBe(0)
+  })
+
+  test('every paid tier provides notes, with history laddering upwards', () => {
+    const quotas: Partial<Record<SubscriptionTierSlug, number>> = {
+      [SubscriptionTierSlug.EARLY_ADOPTER]: 20_000_000,
+      [SubscriptionTierSlug.STARTER]: 20_000_000,
+      [SubscriptionTierSlug.PRO]: 100_000_000,
+      [SubscriptionTierSlug.ULTIMATE]: 500_000_000,
+    }
+
+    for (const [slug, quota] of Object.entries(quotas)) {
+      expect(SUBSCRIPTIONS[slug as SubscriptionTierSlug].provides.notes).toBe(true)
+      expect(SUBSCRIPTIONS[slug as SubscriptionTierSlug].provides.notes_history_quota_bytes).toBe(quota)
+    }
+  })
+
+  test('getSubscription carries it through', () => {
+    expect(getSubscription('ultimate')?.provides.notes_history_quota_bytes).toBe(500_000_000)
+  })
+})

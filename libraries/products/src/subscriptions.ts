@@ -32,6 +32,11 @@ export type SubscriptionTier = {
     backup_coverage_accrual_multiplier: number,
     // Whether the tier may point a Media Server at the Uptime monitoring service.
     uptime: boolean,
+    // Whether the tier may create and change notes in Cardinal Notes.
+    notes: boolean,
+    /* Older note revisions the tier keeps, in bytes (decimal MB). The current version of every
+       note is never counted against it. */
+    notes_history_quota_bytes: number,
   },
   prices: {
     /*
@@ -63,6 +68,8 @@ export const SUBSCRIPTIONS = {
       backup_quota_bytes: 0,
       backup_coverage_accrual_multiplier: 1.0,
       uptime: true,
+      notes: false,
+      notes_history_quota_bytes: 0,
     },
     prices: {},
   },
@@ -82,6 +89,8 @@ export const SUBSCRIPTIONS = {
       backup_quota_bytes: 0,
       backup_coverage_accrual_multiplier: 1.0,
       uptime: true,
+      notes: true,
+      notes_history_quota_bytes: 20_000_000,
     },
     prices: {
       monthly: 'early_adopter',
@@ -100,6 +109,8 @@ export const SUBSCRIPTIONS = {
       backup_quota_bytes: 100_000_000_000,
       backup_coverage_accrual_multiplier: 1.0,
       uptime: true,
+      notes: true,
+      notes_history_quota_bytes: 20_000_000,
     },
     prices: {
       monthly: 'starter_monthly',
@@ -119,6 +130,8 @@ export const SUBSCRIPTIONS = {
       backup_quota_bytes: 500_000_000_000,
       backup_coverage_accrual_multiplier: 1.0,
       uptime: true,
+      notes: true,
+      notes_history_quota_bytes: 100_000_000,
     },
     prices: {
       monthly: 'pro_monthly',
@@ -138,6 +151,8 @@ export const SUBSCRIPTIONS = {
       backup_quota_bytes: 1_000_000_000_000,
       backup_coverage_accrual_multiplier: 1.2,
       uptime: true,
+      notes: true,
+      notes_history_quota_bytes: 500_000_000,
     },
     prices: {
       monthly: 'ultimate_monthly',
