@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
 
 /*
   The one smoke spec for cinema-web: the app boots under /cinema, the guest account can sign in,
-  the Movies grid draws what the server indexed, a movie opens, pressing play mounts the player
-  layer over the app (there is no watch URL), and the viewing reaches the server's watch history.
+  the Movies grid draws what the server indexed, a movie opens, pressing play opens a picture-in-picture
+  player over the app (there is no watch URL), and the viewing reaches the server's watch history.
 
   Everything is asserted through data-testid / structural selectors / URLs. Nothing here reads a
   user-facing string — localization is coming.
@@ -45,8 +45,8 @@ test('a guest can browse movies, play one, and find it in their history', async 
 
   await page.click('[data-testid="movie-play-button"]')
 
-  // The player is a layer over the page, so the URL must not have moved
-  await expect(page.locator('.video-player-layer')).toBeVisible({ timeout: 15_000 })
+  // The player floats over the page, so the URL must not have moved
+  await expect(page.locator('.pip-window')).toBeVisible({ timeout: 15_000 })
   await page.waitForURL(uuidRoute('/cinema/movies'))
 
   const video = page.locator('video')
@@ -69,8 +69,8 @@ test('a guest can browse movies, play one, and find it in their history', async 
   expect((await progressSaved).ok()).toBe(true)
 
   // Closing the player is the last button in its titlebar
-  await page.locator('.video-player-titlebar button').last().click()
-  await expect(page.locator('.video-player-layer')).toHaveCount(0)
+  await page.locator('.pip-window-titlebar button').last().click()
+  await expect(page.locator('.pip-window')).toHaveCount(0)
 
   await page.click('a[href="/cinema/history"]')
   await page.waitForURL((url) => url.pathname === '/cinema/history', { timeout: 10_000 })
