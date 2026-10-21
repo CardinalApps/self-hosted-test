@@ -3,10 +3,9 @@
   "include": ["src"],
   "compilerOptions": {
     // The workspace hoists @types/react 19 for the React Native packages while this app pins 18.
-    // media-chrome's React wrappers come from ce-la-react, which exists only at the root and so
-    // resolves the hoisted copy; two copies of ReactNode make every player control an invalid JSX
-    // element type. Pinning the resolution keeps the whole program on this app's copy, exactly as
-    // libraries/ui does for the same reason.
+    // Third-party React libraries such as react-router resolve the hoisted copy, and two copies of
+    // ReactNode make their components invalid JSX element types. Pinning the resolution keeps the
+    // whole program on this app's copy, exactly as libraries/ui does for the same reason.
     "paths": {
       "react": ["./node_modules/@types/react"],
       "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
