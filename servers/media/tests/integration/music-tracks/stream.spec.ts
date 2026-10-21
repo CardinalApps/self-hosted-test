@@ -13,6 +13,7 @@ import { loginAsGuest } from '../../helpers/guest'
 import { File } from '../../../src/modules/indexing/entities/file.entity'
 import { MusicTrack } from '../../../src/modules/music-track/music-track.entity'
 import { TranscodingService } from '../../../src/modules/transcoding/transcoding.service'
+import { resolveFfmpegBinary } from '../../../src/utils/ffmpeg'
 
 let testApp: TestApp
 let authToken: string
@@ -236,8 +237,7 @@ describe('GET /api/v1/music/stream/:id', () => {
 
     beforeAll(async () => {
       const tonePath = path.join(scratchDir, 'tone.flac')
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const ffmpeg = spawnSync(require('ffmpeg-static'), [
+      const ffmpeg = spawnSync(resolveFfmpegBinary('ffmpeg'), [
         '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'flac', '-y', tonePath,
       ])
       expect(ffmpeg.status).toBe(0)
