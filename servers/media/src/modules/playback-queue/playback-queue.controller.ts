@@ -40,6 +40,9 @@ import { DynamicPlayback } from './dynamic-playback-queue.service'
 import { ExtendPlaybackQueueDto } from './dtos/ExtendPlaybackQueue.dto'
 import { MovePlaybackQueueItemDto, MovePlaybackQueueItemParamsDto } from './dtos/MovePlaybackQueueItem.dto'
 
+const READ_MEDIA: MediaServerCapability[] = ['MusicTracks.Read', 'Movies.Read', 'TVEpisodes.Read']
+const PLAY_MEDIA: MediaServerCapability[] = ['MusicTracks.Play', 'Movies.Play', 'TVEpisodes.Play']
+
 @Controller('/playback-queues')
 @ApiTags('Playback Queues')
 export class PlaybackQueueController {
@@ -56,11 +59,10 @@ export class PlaybackQueueController {
     route-level list. It is checked here instead, the way the reset and settings endpoints
     already do it, and declared to the docs as a manual any-of.
   */
-  private assertMediaAppUser(user: User): void {
+  private assertAnyCapability(user: User, capabilities: MediaServerCapability[]): void {
     const granted = (user?.roles || []).flatMap((assignment) => getMediaServerRole(assignment.role as MediaServerRoleNames)?.capabilities || [])
-    const mediaApps: MediaServerCapability[] = ['MusicApp.Login', 'CinemaApp.Login']
 
-    if (!mediaApps.some((capability) => hasCapability<MediaServerCapability>(capability, granted))) {
+    if (!capabilities.some((capability) => hasCapability<MediaServerCapability>(capability, granted))) {
       throw new ForbiddenException()
     }
   }
@@ -71,17 +73,17 @@ export class PlaybackQueueController {
   @Get(':id')
   @StandardEndpoint({
     summary: 'Get a queue.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: READ_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot read any media that plays from queues'],
     },
   })
   async getPlaybackQueue(
     @Param() { id }: GetPlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueue> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, READ_MEDIA)
 
     const queue = await this.playbackQueueService.get(id, user)
 
@@ -98,17 +100,17 @@ export class PlaybackQueueController {
   @Get('/')
   @StandardEndpoint({
     summary: 'Query queues.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: READ_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot read any media that plays from queues'],
     },
   })
   async queryPlaybackQueues(
     @Query() query: QueryPlaybackQueuesDto,
     @CurrentUser() user: User,
   ): Promise<[PlaybackQueue[], number]> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, READ_MEDIA)
 
     return await this.playbackQueueService.query(user, query)
   }
@@ -119,10 +121,10 @@ export class PlaybackQueueController {
   @Get('/:id/items')
   @StandardEndpoint({
     summary: 'Query the items of a queue.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: READ_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot read any media that plays from queues'],
     },
   })
   async queryPlaybackQueueItems(
@@ -130,7 +132,7 @@ export class PlaybackQueueController {
     @Query() query: QueryPlaybackQueueItemsDto,
     @CurrentUser() user: User,
   ): Promise<[PlaybackQueueItem[], number]> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, READ_MEDIA)
 
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
@@ -145,10 +147,10 @@ export class PlaybackQueueController {
   @Patch('/:id/items/:queueItemId')
   @StandardEndpoint({
     summary: 'Move a queue item behind another one.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: PLAY_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot play any media that plays from queues'],
     },
   })
   async movePlaybackQueueItem(
@@ -156,7 +158,7 @@ export class PlaybackQueueController {
     @Body() { afterQueueItemId }: MovePlaybackQueueItemDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueueItem[]> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
@@ -171,17 +173,17 @@ export class PlaybackQueueController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new queue.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: PLAY_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot play any media that plays from queues'],
     },
   })
   async createPlaybackQueue(
     @CurrentUser() user: User,
     @Body() createPlaybackQueueDto: CreatePlaybackQueueDto,
   ): Promise<PlaybackQueue> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
     const queue = await this.playbackQueueService.create(createPlaybackQueueDto, user)
     return queue
@@ -193,17 +195,17 @@ export class PlaybackQueueController {
   @Delete(':id')
   @StandardEndpoint({
     summary: 'Delete a queue.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: PLAY_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot play any media that plays from queues'],
     },
   })
   async deletePlaybackQueue(
     @Param() { id }: DeletePlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<boolean> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
     if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
@@ -219,10 +221,10 @@ export class PlaybackQueueController {
   @Post('/:id/extend')
   @StandardEndpoint({
     summary: 'Add items to a queue.',
-    manualCapabilities: ['MusicApp.Login', 'CinemaApp.Login'],
+    manualCapabilities: PLAY_MEDIA,
     manualCapabilitiesAreAllRequired: false,
     errors: {
-      403: ['The user cannot log into any app that uses playback queues'],
+      403: ['The user cannot play any media that plays from queues'],
     },
   })
   async extend(
@@ -230,7 +232,7 @@ export class PlaybackQueueController {
     @CurrentUser() user: User,
     @Body() { items, insert }: ExtendPlaybackQueueDto,
   ): Promise<PlaybackQueueItem[]> {
-    this.assertMediaAppUser(user)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
     const queue = await this.playbackQueueService.get(id, user)
 

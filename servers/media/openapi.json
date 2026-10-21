@@ -7519,7 +7519,7 @@
       "get": {
         "operationId": "PlaybackQueueController_getPlaybackQueue",
         "summary": "🛡️ Get a queue.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Read</code> <code>Movies.Read</code> <code>TVEpisodes.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -7545,7 +7545,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot read any media that plays from queues."
           }
         },
         "tags": [
@@ -7563,7 +7563,7 @@
       "delete": {
         "operationId": "PlaybackQueueController_deletePlaybackQueue",
         "summary": "🛡️ Delete a queue.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Play</code> <code>Movies.Play</code> <code>TVEpisodes.Play</code></h3>",
         "parameters": [],
         "responses": {
           "200": {
@@ -7580,7 +7580,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot play any media that plays from queues."
           }
         },
         "tags": [
@@ -7600,7 +7600,7 @@
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueues",
         "summary": "🛡️ Query queues.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Read</code> <code>Movies.Read</code> <code>TVEpisodes.Read</code></h3>",
         "parameters": [
           {
             "name": "type",
@@ -7665,7 +7665,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot read any media that plays from queues."
           }
         },
         "tags": [
@@ -7683,7 +7683,7 @@
       "post": {
         "operationId": "PlaybackQueueController_createPlaybackQueue",
         "summary": "🛡️ Create a new queue.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Play</code> <code>Movies.Play</code> <code>TVEpisodes.Play</code></h3>",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7710,7 +7710,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot play any media that plays from queues."
           }
         },
         "tags": [
@@ -7730,7 +7730,7 @@
       "get": {
         "operationId": "PlaybackQueueController_queryPlaybackQueueItems",
         "summary": "🛡️ Query the items of a queue.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Read</code> <code>Movies.Read</code> <code>TVEpisodes.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -7824,7 +7824,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot read any media that plays from queues."
           }
         },
         "tags": [
@@ -7844,7 +7844,7 @@
       "patch": {
         "operationId": "PlaybackQueueController_movePlaybackQueueItem",
         "summary": "🛡️ Move a queue item behind another one.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Play</code> <code>Movies.Play</code> <code>TVEpisodes.Play</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -7891,7 +7891,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot play any media that plays from queues."
           }
         },
         "tags": [
@@ -7911,7 +7911,7 @@
       "post": {
         "operationId": "PlaybackQueueController_extend",
         "summary": "🛡️ Add items to a queue.",
-        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "<h3>🛡️ Requires one of these Capabilities: <code>MusicTracks.Play</code> <code>Movies.Play</code> <code>TVEpisodes.Play</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -7950,7 +7950,7 @@
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user cannot log into any app that uses playback queues."
+            "description": "Possible reasons: The user cannot play any media that plays from queues."
           }
         },
         "tags": [
