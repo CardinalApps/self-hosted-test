@@ -19,6 +19,10 @@ const HEM_STEP = 4
 /* The last seconds of a drip's life, over which it thins away */
 const FADE_SEC = 6
 
+/* How much fuller than its stream the bead at a drip's front is, and the smallest it gets */
+const BEAD_RATIO = 1.2
+const BEAD_MIN = 3.5
+
 /* How long the lip swells over a spot before the drip there breaks away */
 const SWELL_SEC = 3
 
@@ -198,7 +202,7 @@ export class DripScene {
           const y0 = startY(head.index, next.kind)
           push(at.x, y0, hx, Math.max(hy, y0), ra, rb * 1.2)
           /* the bead of paint at the front of the drip */
-          const bead = Math.max(rb * 1.7, 5 * scale)
+          const bead = Math.max(rb * BEAD_RATIO, BEAD_MIN * scale)
           push(hx, hy, hx, hy + bead * 0.5, bead, bead * 0.85)
         }
         continue
@@ -215,7 +219,7 @@ export class DripScene {
       } else {
         /* caught on the wall: the bead slowly sags as more paint gathers behind it */
         const sag = Math.min(18, head.arrived * 0.6)
-        const bead = Math.max(r * 1.7, 5 * scale) + Math.min(r * 0.8, head.arrived * 0.05)
+        const bead = Math.max(r * BEAD_RATIO, BEAD_MIN * scale) + Math.min(r * 0.3, head.arrived * 0.02)
         push(at.x, at.y, at.x, at.y + sag, bead, bead * 0.85)
       }
     }
