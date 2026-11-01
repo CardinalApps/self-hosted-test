@@ -1,0 +1,31 @@
+:where(.cta-link) {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  cursor: pointer;
+
+  &:is(:link, :visited) {
+    color: var(--accent-color);
+  }
+
+  i {
+    font-size: 11px;
+    transition: transform 250ms ease;
+  }
+
+  &:hover i, &:focus-visible i {
+    transform: translateX(4px);
+  }
+}
