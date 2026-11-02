@@ -77,6 +77,32 @@ test('a guest can browse movies, play one, and find it in their history', async 
   await expect(page.locator('[data-testid="history-row"]').first()).toBeVisible({ timeout: 20_000 })
 })
 
+test('a movie plays, pauses and resumes in a real browser', async ({ page }) => {
+  await loginAsGuest(page)
+
+  await page.click('a[href="/cinema/movies"]')
+  await page.waitForURL((url) => url.pathname === '/cinema/movies', { timeout: 10_000 })
+  await page.locator('[data-testid="movie-tile"]').first().locator('.poster-tile-title a').click()
+  await page.waitForURL(uuidRoute('/cinema/movies'), { timeout: 10_000 })
+  await page.click('[data-testid="movie-play-button"]')
+
+  const video = page.locator('video')
+  const currentTime = () => video.evaluate((element: HTMLVideoElement) => element.currentTime)
+  const playPause = page.locator('.pip-window .video-player-bar .video-player-button').first()
+
+  // The clock moving is the proof: a loaded element that never decodes a frame sits at zero
+  await expect.poll(currentTime, { timeout: 20_000 }).toBeGreaterThan(0.5)
+
+  await playPause.click()
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true)
+  const pausedAt = await currentTime()
+  await page.waitForTimeout(1000)
+  expect(await currentTime()).toBe(pausedAt)
+
+  await playPause.click()
+  await expect.poll(currentTime, { timeout: 10_000 }).toBeGreaterThan(pausedAt + 0.5)
+})
+
 test('the TV grid opens a show and lists its episodes', async ({ page }) => {
   await loginAsGuest(page)
 

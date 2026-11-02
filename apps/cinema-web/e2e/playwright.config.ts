@@ -26,6 +26,7 @@ export default defineConfig({
     trace: 'on',
     screenshot: 'on',
     contextOptions: { reducedMotion: 'reduce' },
+    launchOptions: { args: ['--mute-audio'] },
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
