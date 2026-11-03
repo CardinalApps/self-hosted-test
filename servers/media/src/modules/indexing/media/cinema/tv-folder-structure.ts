@@ -203,7 +203,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
   }
 
   const showFolder = path.join(root, ...segments)
-  const show = parseMovieName(path.basename(showFolder))
+  const show = parseMovieName(path.basename(showFolder), { releaseNames: false })
 
   if (parsed.showPrefix && normalize(parsed.showPrefix) !== normalize(show.title)) {
     notes.push({ kind: 'mismatch', reason: CinemaNameReason.SHOW_PREFIX_MISMATCH })

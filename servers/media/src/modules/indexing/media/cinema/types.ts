@@ -29,6 +29,8 @@ export type MovieNameParts = {
   edition?: string,
   partNumber?: number,
   versionLabel?: string,
+  /** Read as a scene-style release name rather than the documented grammar. */
+  releaseName?: boolean,
   notes: CinemaNameNote[],
 }
 

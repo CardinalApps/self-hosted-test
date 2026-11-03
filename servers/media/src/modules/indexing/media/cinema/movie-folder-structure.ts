@@ -2,7 +2,7 @@ import * as path from 'path'
 
 import { CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
 import { CinemaIds, CinemaNameNote, MovieNameParts, MovieResolution } from './types'
-import { movieIdentityKey } from './identity-key'
+import { movieIdentityKey, normalize } from './identity-key'
 import { isExtrasFolder, parseExtraName } from './cinema-extras'
 
 // The first film year, and far enough ahead to cover anything a user can hold
@@ -20,6 +20,18 @@ const TRAILING_BRACKET = /\s*\[([^\]]+)\]\s*$/
 
 // `Part 1`, `pt2`, `CD-1`, `Disc 2`
 const PART_SEGMENT = /^(?:part|pt|cd|disc)[\s-]?(\d{1,3})$/i
+
+// Release tags that are never a title word, in any case: resolution, source, video codec, HDR, audio
+const RELEASE_TAG = /^(?:\d{3,4}[pi]|[48]k|blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|web-?rip|hdtv|dvd-?rip|dvdscr|hdrip|x26[45]|h\.?26[45]|hevc|xvid|divx|av1|10-?bit|8-?bit|hdr10(?:\+|plus)?|dovi|truehd|atmos|dts(?:-?(?:hd|x|es))?|e?ac-?3|aac\d?(?:\.\d)?|ddp?\d?(?:\.\d)?|flac|lpcm)$/i
+
+// Release tags that are also ordinary words, so they only count in capitals: `WEB`, not Charlotte's `Web`
+const RELEASE_TAG_UPPERCASE = /^(?:WEB|UHD|HDR|SDR|HLG|DV|AVC|MA|PROPER|REPACK|LIMITED|INTERNAL|MULTI|AMZN|NF|DSNP|HMAX|ATVP)$/
+
+// Edition words that are rarely a title's last word, so they can claim the weak ones beside them
+const EDITION_WORD = /^(?:extended|uncut|unrated|uncensored|remastered|restored|imax|theatrical|director'?s|collector'?s|criterion)$/i
+
+// Edition words that are only an edition beside a strong one: `Extended Edition`, but `The Final Cut`
+const EDITION_WORD_WEAK = /^(?:edition|cut|version|special|ultimate|final|anniversary|\d+(?:st|nd|rd|th))$/i
 
 /**
  * True when a four digit number is inside the range the grammar accepts as a
@@ -49,10 +61,12 @@ function extractIds(value: string): { ids: CinemaIds, remainder: string } {
  * Parses a movie folder name or file stem into its documented parts.
  *
  * `Title (Year) - Edition - Part N [Version]`, with brace identifier tags
- * allowed anywhere. A name that does not fit still produces a movie; the notes
- * say what the indexer could not read.
+ * allowed anywhere. A name with no `(Year)` is then read as a scene-style
+ * release name, unless `releaseNames` is false (show folders, for now). A name
+ * that fits neither still produces a movie; the notes say what the indexer
+ * could not read.
  */
-export function parseMovieName(stem: string): MovieNameParts {
+export function parseMovieName(stem: string, options: { releaseNames?: boolean } = {}): MovieNameParts {
   const notes: CinemaNameNote[] = []
   const { ids, remainder } = extractIds((stem ?? '').trim())
 
@@ -76,6 +90,18 @@ export function parseMovieName(stem: string): MovieNameParts {
     rest = working.slice(yearMatch.index + yearMatch.length)
   }
 
+  if (year === null && options.releaseNames !== false) {
+    const release = parseReleaseName(working)
+
+    if (release) {
+      return {
+        ...release,
+        ids,
+        ...(versionLabel && { versionLabel }),
+      }
+    }
+  }
+
   if (year === null) {
     notes.push({ kind: 'suspect', reason: CinemaNameReason.NO_YEAR })
   }
@@ -84,6 +110,24 @@ export function parseMovieName(stem: string): MovieNameParts {
   let partNumber: number | undefined
 
   if (rest.trim() && !rest.startsWith(' - ')) {
+    const words = rest.trim().split(' ').filter((word) => /[\p{L}\p{N}]/u.test(word))
+    const firstTag = words.findIndex(isReleaseTag)
+
+    if (firstTag !== -1) {
+      const before = words.slice(0, firstTag)
+      const isEdition = before.some((word) => EDITION_WORD.test(word) || EDITION_WORD_WEAK.test(word))
+
+      return {
+        title: title || working,
+        year,
+        ids,
+        ...(isEdition && { edition: before.join(' ') }),
+        ...(versionLabel && { versionLabel }),
+        releaseName: true,
+        notes,
+      }
+    }
+
     notes.push({ kind: 'suspect', reason: CinemaNameReason.UNPARSED_NAME })
   }
 
@@ -105,6 +149,126 @@ export function parseMovieName(stem: string): MovieNameParts {
     ...(versionLabel && { versionLabel }),
     notes,
   }
+}
+
+type ReleaseToken = { text: string, start: number, end: number }
+
+/**
+ * Parses a scene-style release name: `Title.Year.Edition.Tags-GROUP`, with dots,
+ * underscores or spaces between the words. Returns null when the name is not one,
+ * which is a name with spaces and no release tag in it.
+ *
+ * The year is the last plausible bare year before the first tag, and never the
+ * first word, so `1917.2019` and `Blade.Runner.2049.2017` keep their numbers.
+ */
+function parseReleaseName(name: string): Omit<MovieNameParts, 'ids'> | null {
+  const dotted = !/\s/.test(name) && /[^._][._][^._]/.test(name)
+  const tokens: ReleaseToken[] = [...name.matchAll(dotted ? /[^._]+/g : /\S+/g)]
+    .map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }))
+    .filter((token) => /[\p{L}\p{N}]/u.test(token.text))
+
+  let firstTag = tokens.findIndex((token) => isReleaseTag(token.text))
+
+  if (firstTag === -1) {
+    if (!dotted) {
+      return null
+    }
+    firstTag = tokens.length
+  }
+
+  let yearIndex = -1
+
+  for (let index = firstTag - 1; index > 0; index--) {
+    const digits = /^[([]?(\d{4})[)\]]?$/.exec(tokens[index].text)
+    if (digits && isPlausibleYear(digits[1])) {
+      yearIndex = index
+      break
+    }
+  }
+
+  const titleEnd = peelEdition(tokens, yearIndex === -1 ? firstTag : yearIndex)
+  const editionTokens = tokens.slice(titleEnd, yearIndex === -1 ? firstTag : yearIndex)
+  const afterYear = yearIndex === -1 ? [] : tokens.slice(yearIndex + 1, firstTag)
+
+  if (afterYear.some((token) => EDITION_WORD.test(token.text) || EDITION_WORD_WEAK.test(token.text))) {
+    editionTokens.push(...afterYear)
+  }
+
+  const titleTokens = tokens.slice(0, titleEnd)
+
+  if (!titleTokens.length) {
+    return null
+  }
+
+  const title = dotted
+    ? joinDottedWords(titleTokens.map((token) => token.text))
+    : name.slice(0, titleTokens[titleTokens.length - 1].end).replace(/[\s\-–:,]+$/, '')
+  const edition = editionTokens.map((token) => token.text).join(' ')
+  const year = yearIndex === -1 ? null : Number(/\d{4}/.exec(tokens[yearIndex].text)[0])
+
+  return {
+    title,
+    year,
+    ...(edition && { edition }),
+    releaseName: true,
+    notes: year === null ? [{ kind: 'suspect', reason: CinemaNameReason.NO_YEAR }] : [],
+  }
+}
+
+function isReleaseTag(token: string): boolean {
+  const withoutGroup = token.replace(/-[^-]+$/, '')
+  return [token, withoutGroup].some((value) => RELEASE_TAG.test(value) || RELEASE_TAG_UPPERCASE.test(value))
+}
+
+/**
+ * Returns where the title ends once the edition words at its end are taken off.
+ * A run of weak words alone stays in the title, and the title is never emptied.
+ */
+function peelEdition(tokens: ReleaseToken[], end: number): number {
+  let start = end
+  let strong = false
+
+  while (start > 1) {
+    const word = tokens[start - 1].text
+    if (EDITION_WORD.test(word)) {
+      strong = true
+    } else if (!EDITION_WORD_WEAK.test(word)) {
+      break
+    }
+    start--
+  }
+
+  return strong ? start : end
+}
+
+/**
+ * Joins dotted words with spaces, keeping runs of single letters as an
+ * acronym: `A.I.Artificial.Intelligence` reads `A.I. Artificial Intelligence`.
+ */
+function joinDottedWords(words: string[]): string {
+  const parts: string[] = []
+  let letters: string[] = []
+
+  const flush = () => {
+    if (letters.length > 1) {
+      parts.push(`${letters.join('.')}.`)
+    } else {
+      parts.push(...letters)
+    }
+    letters = []
+  }
+
+  for (const word of words) {
+    if (/^\p{L}$/u.test(word)) {
+      letters.push(word)
+    } else {
+      flush()
+      parts.push(word)
+    }
+  }
+  flush()
+
+  return parts.join(' ')
 }
 
 /**
@@ -183,6 +347,8 @@ export async function resolveMovie(
   const fromFolder = parseMovieName(path.basename(parent))
   const atLibraryRoot = stripTrailingSeparator(parent) === root
 
+  const sameTitle = normalize(fromFile.title) === normalize(fromFolder.title)
+
   let identity = fromFile
   let movieFolder: string | null = null
 
@@ -191,7 +357,19 @@ export async function resolveMovie(
   } else if (movieKey(fromFile) === movieKey(fromFolder)) {
     identity = fromFolder
     movieFolder = parent
-  } else if (fromFile.year === null && fromFolder.year !== null) {
+  } else if (sameTitle && fromFolder.year === null && fromFile.year !== null) {
+    identity = {
+      ...fromFolder,
+      year: fromFile.year,
+      ids: { ...fromFile.ids, ...fromFolder.ids },
+      notes: fromFolder.notes.filter((note) => note.reason !== CinemaNameReason.NO_YEAR),
+    }
+    movieFolder = parent
+  } else if (fromFolder.year !== null && (
+    fromFile.year === null
+    // A release name rarely spells the title the way the folder does, so only both disagreeing means another movie
+    || (fromFile.releaseName && (sameTitle || fromFile.year === fromFolder.year))
+  )) {
     identity = fromFolder
     movieFolder = parent
   }
