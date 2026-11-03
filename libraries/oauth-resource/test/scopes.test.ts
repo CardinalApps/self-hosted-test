@@ -106,6 +106,12 @@ describe('the registry', () => {
     expect(isGrantableScope('photos:write')).toBe(false)
   })
 
+  test('opens bare video to Cardinal\'s own apps, and keeps the rest of the family reserved', () => {
+    expect(lookupScope('video')).toEqual({ scope: 'video', family: 'video', resource: 'media-server', status: 'first-party' })
+    expect(isGrantableScope('video')).toBe(false)
+    expect(lookupScope('video:read')?.status).toBe('reserved')
+  })
+
   test('knows nothing of an unregistered scope', () => {
     expect(lookupScope('pictures')).toBeUndefined()
     expect(isGrantableScope('pictures')).toBe(false)

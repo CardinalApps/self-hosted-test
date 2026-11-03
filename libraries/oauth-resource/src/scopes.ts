@@ -5,12 +5,14 @@ export const NOTES_RESOURCE = 'https://notes-api.cardinalapps.cloud'
 export const MEDIA_SERVER_RESOURCE_ZONE = 'connect.cardinalapps.host'
 
 export type ScopeFamily = 'identity' | 'notes' | 'music' | 'photos' | 'video' | 'server' | 'calendar' | 'contacts' | (string & {})
-export type ScopeStatus = 'grantable' | 'reserved'
+// `first-party`: grantable to Cardinal's own seeded clients only.
+export type ScopeStatus = 'grantable' | 'first-party' | 'reserved'
 // `issuer`, `none`, `media-server`, `cardinal-hosted`, or a resource URI.
 export type ScopeResource = 'issuer' | 'none' | 'media-server' | 'cardinal-hosted' | (string & {})
 
 export interface ScopeRegistryEntry {
-  // An exact scope, or `family:*` for every scope of a reserved family, the bare family name included.
+  // An exact scope, or `family:*` for every scope of a reserved family, the bare family name included
+  // unless it has an entry of its own.
   scope: string
   family: ScopeFamily
   resource: ScopeResource
@@ -26,6 +28,7 @@ export const SCOPE_REGISTRY: readonly ScopeRegistryEntry[] = [
   { scope: 'notes:read', family: 'notes', resource: NOTES_RESOURCE, status: 'grantable' },
   { scope: 'music:*', family: 'music', resource: 'media-server', status: 'reserved' },
   { scope: 'photos:*', family: 'photos', resource: 'media-server', status: 'reserved' },
+  { scope: 'video', family: 'video', resource: 'media-server', status: 'first-party' },
   { scope: 'video:*', family: 'video', resource: 'media-server', status: 'reserved' },
   { scope: 'server:*', family: 'server', resource: 'media-server', status: 'reserved' },
   { scope: 'calendar:*', family: 'calendar', resource: 'cardinal-hosted', status: 'reserved' },
