@@ -10,6 +10,7 @@ import { File } from './entities/file.entity'
 import { PhotoService } from '../photo/photo.service'
 
 import { VIDEO_FILE_EXTENSIONS } from './media/cinema/cinema-file-extensions'
+import { isMovieInShowFolder } from './media/cinema/tv-folder-structure'
 
 import { envVar, getMediaDirs } from '../../utils/env'
 import { helpCode } from '../../utils/help-codes'
@@ -200,6 +201,9 @@ export class ScannerService {
         cancelScanTimeout()
 
         const file = entry.fullpath()
+        if (this.isLeftOutOf(mediaType, mediaDir, file)) {
+          continue
+        }
         found.push(file)
         onFileFound(file, mediaType)
       }
@@ -295,7 +299,7 @@ export class ScannerService {
       const unreadableDirs: string[] = []
       await this.walkMediaFiles(mediaDir, extensions, files, unreadableDirs)
 
-      const fresh = files.filter((file) => !found.has(file))
+      const fresh = files.filter((file) => !found.has(file) && !this.isLeftOutOf(mediaType, mediaDir, file))
 
       for (const file of fresh) {
         found.add(file)
@@ -427,6 +431,14 @@ export class ScannerService {
     this.suspectedDuplicates = []
 
     return true
+  }
+
+  /**
+   * Files of a supported type that a media type's library still does not
+   * index: films kept inside a TV show's folder.
+   */
+  private isLeftOutOf(mediaType: MediaType, mediaDir: string, file: string): boolean {
+    return mediaType === MediaType.TV && isMovieInShowFolder(file, mediaDir)
   }
 
   /**

@@ -1,7 +1,7 @@
 import { describe, test, expect } from '@jest/globals'
 
 import { CinemaExtraType, CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
-import { parseEpisodeName, parseSeasonFolder, resolveEpisode } from './tv-folder-structure'
+import { isMovieInShowFolder, parseEpisodeName, parseReleaseFolder, parseSeasonFolder, resolveEpisode } from './tv-folder-structure'
 
 const LIBRARY_ROOT = '/tv'
 
@@ -81,6 +81,89 @@ describe('parseEpisodeName', () => {
 
   test('a resolution is never read as a season', () => {
     expect(parseEpisodeName('Show Name - 1920x1080')).toMatchObject({ season: null, episode: null })
+  })
+})
+
+describe('parseEpisodeName: release names', () => {
+  test('a marker between dotted words', () => {
+    const parsed = parseEpisodeName('Show.Name.S01E05.1080p.WEB-DL')
+    expect(parsed).toMatchObject({ season: 1, episode: 5, showPrefix: 'Show.Name' })
+    expect(parsed.title).toBeUndefined()
+  })
+
+  test('a marker between spaced words', () => {
+    expect(parseEpisodeName('Show Name S01E05 Title')).toMatchObject({ season: 1, episode: 5, title: 'Title', showPrefix: 'Show Name' })
+  })
+
+  test('the episode title stops at the first release tag', () => {
+    expect(parseEpisodeName('ReBoot.S01E01.The.Tearing.1080p.VRV.WEB-DL.AAC2.0.H.264-Hurtom')).toMatchObject({
+      season: 1,
+      episode: 1,
+      title: 'The Tearing',
+      showPrefix: 'ReBoot',
+    })
+    expect(parseEpisodeName('ReBoot.s01e09.Wizards.Warriors.and.a.Word.from.Our.Sponsor.DVDRip.x264-TVV').title)
+      .toBe('Wizards Warriors and a Word from Our Sponsor')
+    expect(parseEpisodeName("ReBoot.s04e03.What's.Love.Got.To.Do.With.It.Part.3.DVDRip.x264-TVV").title)
+      .toBe("What's Love Got To Do With It Part 3")
+  })
+
+  test('tags in parentheses after the marker are not a title', () => {
+    const parsed = parseEpisodeName('Mindhunter (2017) S01E01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE)')
+    expect(parsed).toMatchObject({ season: 1, episode: 1, showPrefix: 'Mindhunter (2017)' })
+    expect(parsed.title).toBeUndefined()
+  })
+
+  test('a delimited marker still wins over one between words', () => {
+    expect(parseEpisodeName('Show Name - S01E05 - The S02E03 Story')).toMatchObject({
+      season: 1,
+      episode: 5,
+      title: 'The S02E03 Story',
+    })
+  })
+
+  test('a marker at the start still needs a delimiter after it', () => {
+    expect(parseEpisodeName('S1E1 Podcast')).toMatchObject({ season: null, episode: null })
+  })
+
+  test('only S01E05 markers are read between words, never 1x05', () => {
+    expect(parseEpisodeName('Top 4x4 Trucks')).toMatchObject({ season: null, episode: null })
+  })
+})
+
+describe('parseReleaseFolder', () => {
+  test('a season pack', () => {
+    expect(parseReleaseFolder('ReBoot.S01.1080p.VRV.WEB-DL.AAC2.0.H.264-Hurtom')).toMatchObject({
+      show: { title: 'ReBoot', year: null },
+      season: 1,
+    })
+    expect(parseReleaseFolder('Mindhunter (2017) S01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE)')).toMatchObject({
+      show: { title: 'Mindhunter', year: 2017 },
+      season: 1,
+    })
+    expect(parseReleaseFolder('Show.Name.Season.2.1080p')).toMatchObject({ show: { title: 'Show Name' }, season: 2 })
+  })
+
+  test('a pack of several seasons has no season', () => {
+    expect(parseReleaseFolder('Show.Name.S01-S05.1080p.BluRay')).toMatchObject({ show: { title: 'Show Name' }, season: null })
+    expect(parseReleaseFolder('Mr.Bean.Complete.Collection.H264.AC3.DD.Will1869')).toMatchObject({
+      show: { title: 'Mr Bean' },
+      season: null,
+    })
+    expect(parseReleaseFolder('Firefly.The.Complete.Series.1080p.BluRay')).toMatchObject({ show: { title: 'Firefly' }, season: null })
+  })
+
+  test('a release-named show folder', () => {
+    expect(parseReleaseFolder('Breaking.Bad.2008.1080p')).toMatchObject({ show: { title: 'Breaking Bad', year: 2008 }, season: null })
+  })
+
+  test('documented and plain names are not release folders', () => {
+    expect(parseReleaseFolder('Show Name (2005)')).toBeNull()
+    expect(parseReleaseFolder('Show Name')).toBeNull()
+    expect(parseReleaseFolder('Mr. Bean')).toBeNull()
+    expect(parseReleaseFolder('Season of the Witch')).toBeNull()
+    expect(parseReleaseFolder('The Complete Guide')).toBeNull()
+    expect(parseReleaseFolder('S01')).toBeNull()
   })
 })
 
@@ -186,5 +269,191 @@ describe('resolveEpisode', () => {
     expect(resolved.episode).toBe(2)
     expect(resolved.endEpisode).toBe(3)
     expect(resolved.title).toBe('Two Parter')
+  })
+
+  test('a release-named episode in a show folder', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Show.Name.S01E05.1080p.WEB-DL.mkv', LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.show.title).toBe('Show Name')
+    expect(resolved.season).toBe(1)
+    expect(resolved.episode).toBe(5)
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a spaced marker with a title after it', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Show Name S01E05 Title.mkv', LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.episode).toBe(5)
+    expect(resolved.title).toBe('Title')
+  })
+
+  test('a season pack at the library root is the show and the season', () => {
+    const resolved = resolveEpisode('/tv/Show.Name.S01.1080p.BluRay/Show.Name.S01E05.1080p.BluRay.mkv', LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.show.title).toBe('Show Name')
+    expect(resolved.showFolder).toBe('/tv/Show.Name.S01.1080p.BluRay')
+    expect(resolved.seasonFolder).toBe('/tv/Show.Name.S01.1080p.BluRay')
+    expect(resolved.season).toBe(1)
+    expect(resolved.episode).toBe(5)
+  })
+
+  test('a release-named show folder', () => {
+    const resolved = resolveEpisode('/tv/Breaking.Bad.2008.1080p/Season 01/Breaking.Bad.S01E01.Pilot.1080p.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('Breaking Bad')
+    expect(resolved.show.year).toBe(2008)
+    expect(resolved.showFolder).toBe('/tv/Breaking.Bad.2008.1080p')
+    expect(resolved.title).toBe('Pilot')
+  })
+
+  test('a season pack under a grouping folder is the show', () => {
+    const resolved = resolveEpisode('/tv/Kids/Show.Name.S01.1080p/Show.Name.S01E01.1080p.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('Show Name')
+    expect(resolved.showFolder).toBe('/tv/Kids/Show.Name.S01.1080p')
+  })
+
+  test('a season pack inside the show folder takes the show folder, year and all', () => {
+    const resolved = resolveEpisode('/tv/Show Name (2005)/Show.Name.S02.720p.HDTV/Show.Name.S02E01.720p.HDTV.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('Show Name')
+    expect(resolved.show.year).toBe(2005)
+    expect(resolved.showFolder).toBe('/tv/Show Name (2005)')
+    expect(resolved.seasonFolder).toBe('/tv/Show Name (2005)/Show.Name.S02.720p.HDTV')
+    expect(resolved.season).toBe(2)
+  })
+
+  test('a complete series pack at the library root', () => {
+    const resolved = resolveEpisode('/tv/Firefly.The.Complete.Series.1080p.BluRay/Firefly.S01E01.Serenity.1080p.BluRay.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('Firefly')
+    expect(resolved.season).toBe(1)
+    expect(resolved.title).toBe('Serenity')
+  })
+
+  test('a season pack that disagrees with the file is a mismatch, and the file wins', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Show.Name.S02.1080p/Show.Name.S01E05.1080p.mkv', LIBRARY_ROOT)
+
+    expect(resolved.season).toBe(1)
+    expect(reasons(resolved.notes)).toContain(CinemaNameReason.SEASON_FOLDER_MISMATCH)
+  })
+})
+
+describe('isMovieInShowFolder', () => {
+  const MR_BEAN = '/tv/Mr. Bean/Mr.Bean.Complete.Collection.H264.AC3.DD.Will1869'
+
+  test('films in a movies folder inside a show are not TV', () => {
+    expect(isMovieInShowFolder(`${MR_BEAN}/Movies/Bean.The.Movie.1997.1080p.BluRay.H264.AC3.DD5.1.mp4`, LIBRARY_ROOT)).toBe(true)
+    expect(isMovieInShowFolder(`${MR_BEAN}/Movies/Mr..Bean's.Holiday.2007.1080p.BluRay.H264.AC3.DD5.1.mp4`, LIBRARY_ROOT)).toBe(true)
+  })
+
+  test('every spelling of the folder, in any case', () => {
+    expect(isMovieInShowFolder('/tv/Show Name/Movie/Film.mkv', LIBRARY_ROOT)).toBe(true)
+    expect(isMovieInShowFolder('/tv/Show Name/films/Film.mkv', LIBRARY_ROOT)).toBe(true)
+    expect(isMovieInShowFolder('/tv/Show Name/FILM/Film.mkv', LIBRARY_ROOT)).toBe(true)
+    expect(isMovieInShowFolder('/tv/Show Name/Movies/Extras/Trailer.mkv', LIBRARY_ROOT)).toBe(true)
+  })
+
+  test('everything else in the show is still TV', () => {
+    expect(isMovieInShowFolder(`${MR_BEAN}/S01/S01E01.mp4`, LIBRARY_ROOT)).toBe(false)
+    expect(isMovieInShowFolder(`${MR_BEAN}/Extras/Blind Date.mp4`, LIBRARY_ROOT)).toBe(false)
+    expect(isMovieInShowFolder('/tv/Show Name/Season 01/Show Name - Episode 5.mkv', LIBRARY_ROOT)).toBe(false)
+    expect(isMovieInShowFolder('/tv/Show Name/Movies.mkv', LIBRARY_ROOT)).toBe(false)
+    expect(isMovieInShowFolder('/tv/Show Name/Movie Night/S01E01.mkv', LIBRARY_ROOT)).toBe(false)
+  })
+
+  test('a folder at the library root is a show, not a movies folder', () => {
+    expect(isMovieInShowFolder('/tv/Movies/Season 01/S01E01.mkv', LIBRARY_ROOT)).toBe(false)
+    expect(isMovieInShowFolder('/tv/Movies/loose.mkv', '/tv/')).toBe(false)
+  })
+})
+
+describe('resolveEpisode: real release layouts', () => {
+  const MINDHUNTER = '/tv/Mindhunter/Mindhunter (2017) S01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE)'
+  const MINDHUNTER_S02 = '/tv/Mindhunter/Mindhunter (2017) S02 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE)'
+  const MR_BEAN = '/tv/Mr. Bean/Mr.Bean.Complete.Collection.H264.AC3.DD.Will1869'
+
+  test('Mindhunter season packs under a clean show folder', () => {
+    const first = resolveEpisode(`${MINDHUNTER}/Mindhunter (2017) S01E01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE).mkv`, LIBRARY_ROOT)
+
+    expect(first.role).toBe(CinemaVideoRole.FEATURE)
+    expect(first.show.title).toBe('Mindhunter')
+    expect(first.show.year).toBeNull()
+    expect(first.showFolder).toBe('/tv/Mindhunter')
+    expect(first.seasonFolder).toBe(MINDHUNTER)
+    expect(first.season).toBe(1)
+    expect(first.episode).toBe(1)
+    expect(first.title).toBeUndefined()
+    expect(first.notes).toEqual([])
+
+    const last = resolveEpisode(`${MINDHUNTER_S02}/Mindhunter (2017) S02E09 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE).mkv`, LIBRARY_ROOT)
+
+    expect(last.show.title).toBe('Mindhunter')
+    expect(last.season).toBe(2)
+    expect(last.episode).toBe(9)
+  })
+
+  test('ReBoot season 1 in two releases resolves to the same episodes', () => {
+    const web = resolveEpisode(
+      '/tv/ReBoot/ReBoot.S01.1080p.VRV.WEB-DL.AAC2.0.H.264-Hurtom/ReBoot.S01E01.The.Tearing.1080p.VRV.WEB-DL.AAC2.0.H.264-Hurtom.mkv',
+      LIBRARY_ROOT,
+    )
+    const dvd = resolveEpisode('/tv/ReBoot/ReBoot.S01.DVDRip.x264-TVV/ReBoot.s01e01.The.Tearing.DVDRip.x264-TVV.mkv', LIBRARY_ROOT)
+
+    for (const resolved of [web, dvd]) {
+      expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+      expect(resolved.show.title).toBe('ReBoot')
+      expect(resolved.show.year).toBeNull()
+      expect(resolved.showFolder).toBe('/tv/ReBoot')
+      expect(resolved.season).toBe(1)
+      expect(resolved.episode).toBe(1)
+      expect(resolved.title).toBe('The Tearing')
+      expect(resolved.notes).toEqual([])
+    }
+
+    expect(web.seasonFolder).toBe('/tv/ReBoot/ReBoot.S01.1080p.VRV.WEB-DL.AAC2.0.H.264-Hurtom')
+    expect(dvd.seasonFolder).toBe('/tv/ReBoot/ReBoot.S01.DVDRip.x264-TVV')
+  })
+
+  test('ReBoot later seasons', () => {
+    const resolved = resolveEpisode(
+      "/tv/ReBoot/ReBoot.S04.DVDRip.x264-TVV/ReBoot.s04e03.What's.Love.Got.To.Do.With.It.Part.3.DVDRip.x264-TVV.mkv",
+      LIBRARY_ROOT,
+    )
+
+    expect(resolved.show.title).toBe('ReBoot')
+    expect(resolved.season).toBe(4)
+    expect(resolved.episode).toBe(3)
+    expect(resolved.title).toBe("What's Love Got To Do With It Part 3")
+  })
+
+  test('Mr. Bean episodes inside a complete collection take the show folder above it', () => {
+    const resolved = resolveEpisode(`${MR_BEAN}/S01/S01E01.mp4`, LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.show.title).toBe('Mr. Bean')
+    expect(resolved.showFolder).toBe('/tv/Mr. Bean')
+    expect(resolved.seasonFolder).toBe(`${MR_BEAN}/S01`)
+    expect(resolved.season).toBe(1)
+    expect(resolved.episode).toBe(1)
+  })
+
+  test('Mr. Bean extras inside a complete collection are show extras', () => {
+    const blindDate = resolveEpisode(`${MR_BEAN}/Extras/Blind Date.mp4`, LIBRARY_ROOT)
+
+    expect(blindDate.role).toBe(CinemaVideoRole.EXTRA)
+    expect(blindDate.show.title).toBe('Mr. Bean')
+    expect(blindDate.showFolder).toBe('/tv/Mr. Bean')
+    expect(blindDate.seasonFolder).toBeNull()
+    expect(blindDate.extraType).toBe(CinemaExtraType.OTHER)
+    expect(blindDate.extraTitle).toBe('Blind Date')
+
+    const anniversary = resolveEpisode(`${MR_BEAN}/Extras/Mr.Bean.10.Years.Anniversary.2006.DvdRip.H264.AC3.DD2.0.mp4`, LIBRARY_ROOT)
+
+    expect(anniversary.role).toBe(CinemaVideoRole.EXTRA)
+    expect(anniversary.show.title).toBe('Mr. Bean')
   })
 })

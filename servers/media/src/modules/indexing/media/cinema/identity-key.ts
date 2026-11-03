@@ -22,6 +22,15 @@ export function normalize(value: string | null | undefined): string {
 }
 
 /**
+ * A title with its spacing removed as well, for telling whether two names are
+ * the same title: `Dr Dolittle` and `DrDolittle`, `Mr. Bean` and `Mr.Bean`.
+ * Never an identity key, which keeps word boundaries.
+ */
+export function compactTitle(value: string | null | undefined): string {
+  return normalize(value).replace(/ /g, '')
+}
+
+/**
  * The key two movie files must share to become one Movie. Without a year, two
  * movies with the same title merge, which the name-suspect run log warns about.
  */

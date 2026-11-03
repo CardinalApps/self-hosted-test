@@ -208,3 +208,59 @@ describe('ScannerService music scan verification', () => {
     expect(results.verification?.[MediaType.MUSIC]).toBeUndefined()
   })
 })
+
+describe('ScannerService TV scan', () => {
+  let scanner: ScannerService
+  let tvDir: string
+  let onFileFound: jest.Mock
+
+  const pack = 'Mr. Bean/Mr.Bean.Complete.Collection.H264.AC3.DD.Will1869'
+  const films = [
+    `${pack}/Movies/Bean.The.Movie.1997.1080p.BluRay.H264.AC3.DD5.1.mp4`,
+    `${pack}/Movies/Mr..Bean's.Holiday.2007.1080p.BluRay.H264.AC3.DD5.1.mp4`,
+  ]
+  const tv = [
+    `${pack}/S01/S01E01.mp4`,
+    `${pack}/Extras/Blind Date.mp4`,
+    'Show Name/Season 01/Show Name - Episode 5.mkv',
+  ]
+
+  const absolute = (rel: string) => path.join(tvDir, rel)
+
+  beforeEach(() => {
+    scanner = makeScanner()
+    tvDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-spec-'))
+    process.env.TV_DIR = tvDir
+    onFileFound = jest.fn()
+
+    for (const rel of [...films, ...tv]) {
+      fs.mkdirSync(path.dirname(absolute(rel)), { recursive: true })
+      fs.writeFileSync(absolute(rel), 'video')
+    }
+  })
+
+  afterEach(() => {
+    delete process.env.TV_DIR
+    fs.rmSync(tvDir, { recursive: true, force: true })
+    jest.restoreAllMocks()
+  })
+
+  test('films in a movies folder inside a show are not found by the walk', async () => {
+    mockGlobStream(scanner, streamOf(globItems([...films, ...tv].map(absolute))))
+
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p).sort()).toEqual(tv.map(absolute).sort())
+    expect(results.foundTV.sort()).toEqual(tv.map(absolute).sort())
+    expect(results.verification[MediaType.TV].recoveredFiles).toEqual([])
+  })
+
+  test('nor recovered by verification', async () => {
+    mockGlobStream(scanner, streamOf([]))
+
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p).sort()).toEqual(tv.map(absolute).sort())
+    expect(results.verification[MediaType.TV].converged).toBe(true)
+  })
+})

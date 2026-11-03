@@ -1,0 +1,140 @@
+// The first film year, and far enough ahead to cover anything a user can hold
+const EARLIEST_YEAR = 1888
+const FUTURE_YEARS = 2
+
+// Release tags that are never a title word, in any case: resolution, source, video codec, HDR, audio
+const RELEASE_TAG = /^(?:\d{3,4}[pi]|[48]k|blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|web-?rip|hdtv|dvd-?rip|dvdscr|hdrip|x26[45]|h\.?26[45]|hevc|xvid|divx|av1|10-?bit|8-?bit|hdr10(?:\+|plus)?|dovi|truehd|atmos|dts(?:-?(?:hd|x|es))?|e?ac-?3|aac\d?(?:\.\d)?|ddp?\d?(?:\.\d)?|flac|lpcm)$/i
+
+// Release tags that are also ordinary words, so they only count in capitals: `WEB`, not Charlotte's `Web`
+const RELEASE_TAG_UPPERCASE = /^(?:WEB|UHD|HDR|SDR|HLG|DV|AVC|MA|PROPER|REPACK|LIMITED|INTERNAL|MULTI|AMZN|NF|DSNP|HMAX|ATVP)$/
+
+// Edition words that are rarely a title's last word, so they can claim the weak ones beside them
+export const EDITION_WORD = /^(?:extended|uncut|unrated|uncensored|remastered|restored|imax|theatrical|director'?s|collector'?s|criterion)$/i
+
+// Edition words that are only an edition beside a strong one: `Extended Edition`, but `The Final Cut`
+export const EDITION_WORD_WEAK = /^(?:edition|cut|version|special|ultimate|final|anniversary|\d+(?:st|nd|rd|th))$/i
+
+export type ReleaseToken = { text: string, start: number, end: number }
+
+/**
+ * True when a four digit number is inside the range the grammar accepts as a
+ * release year. Everything outside it (`[2160]`) is a version label.
+ */
+export function isPlausibleYear(value: string | number): boolean {
+  const year = Number(value)
+  if (!Number.isInteger(year)) {
+    return false
+  }
+  return year >= EARLIEST_YEAR && year <= new Date().getFullYear() + FUTURE_YEARS
+}
+
+/**
+ * Splits a name into its words. A name with no spaces and dots or underscores
+ * between its words is dotted, and those are its separators; otherwise spaces
+ * are. Words with no letter or digit (a lone `-`) are dropped.
+ */
+export function tokenizeRelease(name: string): { dotted: boolean, tokens: ReleaseToken[] } {
+  const dotted = !/\s/.test(name) && /[^._][._][^._]/.test(name)
+  const tokens = [...name.matchAll(dotted ? /[^._]+/g : /\S+/g)]
+    .map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }))
+    .filter((token) => /[\p{L}\p{N}]/u.test(token.text))
+
+  return { dotted, tokens }
+}
+
+/**
+ * True when a word is a release tag, with or without a `-GROUP` suffix or the
+ * brackets around a spaced run of tags: `x264-SPARKS`, `(1080p`, `HONE)`.
+ */
+export function isReleaseTag(token: string): boolean {
+  const bare = token.replace(/^[([{]+|[)\]}]+$/g, '')
+  const withoutGroup = bare.replace(/-[^-]+$/, '')
+  return [bare, withoutGroup].some((value) => RELEASE_TAG.test(value) || RELEASE_TAG_UPPERCASE.test(value))
+}
+
+/**
+ * The index of the last plausible bare year before `end`, never the first
+ * word, so `1917.2019` and `Blade.Runner.2049.2017` keep their numbers. -1 when
+ * there is none.
+ */
+export function findReleaseYear(tokens: ReleaseToken[], end: number): number {
+  for (let index = end - 1; index > 0; index--) {
+    const digits = /^[([]?(\d{4})[)\]]?$/.exec(tokens[index].text)
+    if (digits && isPlausibleYear(digits[1])) {
+      return index
+    }
+  }
+  return -1
+}
+
+/**
+ * The year a token found by `findReleaseYear` holds.
+ */
+export function releaseYear(token: ReleaseToken): number {
+  return Number(/\d{4}/.exec(token.text)[0])
+}
+
+/**
+ * Returns where the title ends once the edition words at its end are taken off.
+ * A run of weak words alone stays in the title, and the title is never emptied.
+ */
+export function peelEdition(tokens: ReleaseToken[], end: number): number {
+  let start = end
+  let strong = false
+
+  while (start > 1) {
+    const word = tokens[start - 1].text
+    if (EDITION_WORD.test(word)) {
+      strong = true
+    } else if (!EDITION_WORD_WEAK.test(word)) {
+      break
+    }
+    start--
+  }
+
+  return strong ? start : end
+}
+
+/**
+ * The text of a run of release words: dotted words joined with spaces, or the
+ * spaced name as written, without trailing separators.
+ */
+export function joinReleaseWords(name: string, dotted: boolean, tokens: ReleaseToken[]): string {
+  if (!tokens.length) {
+    return ''
+  }
+  if (dotted) {
+    return joinDottedWords(tokens.map((token) => token.text))
+  }
+  return name.slice(tokens[0].start, tokens[tokens.length - 1].end).replace(/[\s\-–:,]+$/, '')
+}
+
+/**
+ * Joins dotted words with spaces, keeping runs of single letters as an
+ * acronym: `A.I.Artificial.Intelligence` reads `A.I. Artificial Intelligence`.
+ */
+function joinDottedWords(words: string[]): string {
+  const parts: string[] = []
+  let letters: string[] = []
+
+  const flush = () => {
+    if (letters.length > 1) {
+      parts.push(`${letters.join('.')}.`)
+    } else {
+      parts.push(...letters)
+    }
+    letters = []
+  }
+
+  for (const word of words) {
+    if (/^\p{L}$/u.test(word)) {
+      letters.push(word)
+    } else {
+      flush()
+      parts.push(word)
+    }
+  }
+  flush()
+
+  return parts.join(' ')
+}

@@ -435,6 +435,80 @@ describe('resolveMovie', () => {
     expect(resolved.movieFolder).toBeNull()
   })
 
+  test('an unreadable group-prefixed file takes the folder it names', async () => {
+    const resolved = await resolveMovie('/movies/Dr Dolittle/halcyon-drdolittle.1080p-x264.mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved.identity.title).toBe('Dr Dolittle')
+    expect(resolved.identity.year).toBeNull()
+    expect(resolved.movieFolder).toBe('/movies/Dr Dolittle')
+    expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_YEAR)
+  })
+
+  test('a group-prefixed file in a folder it does not name keeps its own name', async () => {
+    const resolved = await resolveMovie('/movies/Kids/halcyon-drdolittle.1080p-x264.mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved.identity.title).toBe('halcyon-drdolittle')
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('a release folder inside a title folder takes the title folder spelling', async () => {
+    const dawn = await resolveMovie(
+      '/movies/Dawn of the Dead/Dawn.Of.The.Dead.2004.1080p.BluRay.DTS.x264.D-Z0N3/Dawn.Of.The.Dead.2004.1080p.BluRay.DTS.x264.D-Z0N3.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(dawn.identity.title).toBe('Dawn of the Dead')
+    expect(dawn.identity.year).toBe(2004)
+    expect(dawn.identity.notes).toEqual([])
+    expect(dawn.movieFolder).toBe('/movies/Dawn of the Dead/Dawn.Of.The.Dead.2004.1080p.BluRay.DTS.x264.D-Z0N3')
+
+    const airBud = await resolveMovie(
+      '/movies/Air Bud/Air.Bud.1997.1080p.AMZN.WEB-DL.DD2.0.x264-monkee/Air.Bud.1997.1080p.AMZN.WEB-DL.DD+2.0.x264-monkee.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(airBud.identity).toMatchObject({ title: 'Air Bud', year: 1997 })
+    expect(airBud.movieFolder).toBe('/movies/Air Bud/Air.Bud.1997.1080p.AMZN.WEB-DL.DD2.0.x264-monkee')
+
+    const bigMomma = await resolveMovie(
+      '/movies/Big Mommas House/Big.Mommas.House.2000.1080p.BluRay.x264-KaKa/Big.Mommas.House.2000.1080p.BluRay.x264-KaKa.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(bigMomma.identity).toMatchObject({ title: 'Big Mommas House', year: 2000 })
+  })
+
+  test('a title folder with another year does not rename the release inside it', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Dawn of the Dead (1978)/Dawn.Of.The.Dead.2004.1080p.BluRay/Dawn.Of.The.Dead.2004.1080p.BluRay.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Dawn Of The Dead', year: 2004 })
+  })
+
+  test('a grouping folder above a release folder is left alone', async () => {
+    const resolved = await resolveMovie('/movies/Kids/Frozen.2013.1080p.BluRay/Frozen.2013.1080p.BluRay.mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved.identity).toMatchObject({ title: 'Frozen', year: 2013 })
+    expect(resolved.movieFolder).toBe('/movies/Kids/Frozen.2013.1080p.BluRay')
+  })
+
+  test('extras inside a release folder take the title folder spelling too', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Dawn of the Dead/Dawn.Of.The.Dead.2004.1080p.BluRay.DTS.x264.D-Z0N3/Extras/Trailer.mkv',
+      LIBRARY_ROOT,
+      hasFeature,
+    )
+
+    expect(resolved.role).toBe(CinemaVideoRole.EXTRA)
+    expect(resolved.identity).toMatchObject({ title: 'Dawn of the Dead', year: 2004 })
+  })
+
   test('a folder with no year carries the name-suspect note through', async () => {
     const resolved = await resolveMovie('/movies/Blade Runner 2049/Blade Runner 2049.mkv', LIBRARY_ROOT, noFeature)
 

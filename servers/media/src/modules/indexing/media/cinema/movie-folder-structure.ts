@@ -2,12 +2,21 @@ import * as path from 'path'
 
 import { CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
 import { CinemaIds, CinemaNameNote, MovieNameParts, MovieResolution } from './types'
-import { movieIdentityKey, normalize } from './identity-key'
+import { compactTitle, movieIdentityKey } from './identity-key'
 import { isExtrasFolder, parseExtraName } from './cinema-extras'
+import {
+  EDITION_WORD,
+  EDITION_WORD_WEAK,
+  findReleaseYear,
+  isPlausibleYear,
+  isReleaseTag,
+  joinReleaseWords,
+  peelEdition,
+  releaseYear,
+  tokenizeRelease,
+} from './release-name'
 
-// The first film year, and far enough ahead to cover anything a user can hold
-const EARLIEST_YEAR = 1888
-const FUTURE_YEARS = 2
+export { isPlausibleYear }
 
 // Suffix year only: `Title (2019)` and `Title [2019]`, never the `2019 - Title` prefix form
 const YEAR_SUFFIX = /\s[([](\d{4})[)\]]/
@@ -21,34 +30,10 @@ const TRAILING_BRACKET = /\s*\[([^\]]+)\]\s*$/
 // `Part 1`, `pt2`, `CD-1`, `Disc 2`
 const PART_SEGMENT = /^(?:part|pt|cd|disc)[\s-]?(\d{1,3})$/i
 
-// Release tags that are never a title word, in any case: resolution, source, video codec, HDR, audio
-const RELEASE_TAG = /^(?:\d{3,4}[pi]|[48]k|blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|web-?rip|hdtv|dvd-?rip|dvdscr|hdrip|x26[45]|h\.?26[45]|hevc|xvid|divx|av1|10-?bit|8-?bit|hdr10(?:\+|plus)?|dovi|truehd|atmos|dts(?:-?(?:hd|x|es))?|e?ac-?3|aac\d?(?:\.\d)?|ddp?\d?(?:\.\d)?|flac|lpcm)$/i
-
-// Release tags that are also ordinary words, so they only count in capitals: `WEB`, not Charlotte's `Web`
-const RELEASE_TAG_UPPERCASE = /^(?:WEB|UHD|HDR|SDR|HLG|DV|AVC|MA|PROPER|REPACK|LIMITED|INTERNAL|MULTI|AMZN|NF|DSNP|HMAX|ATVP)$/
-
-// Edition words that are rarely a title's last word, so they can claim the weak ones beside them
-const EDITION_WORD = /^(?:extended|uncut|unrated|uncensored|remastered|restored|imax|theatrical|director'?s|collector'?s|criterion)$/i
-
-// Edition words that are only an edition beside a strong one: `Extended Edition`, but `The Final Cut`
-const EDITION_WORD_WEAK = /^(?:edition|cut|version|special|ultimate|final|anniversary|\d+(?:st|nd|rd|th))$/i
-
-/**
- * True when a four digit number is inside the range the grammar accepts as a
- * release year. Everything outside it (`[2160]`) is a version label.
- */
-export function isPlausibleYear(value: string | number): boolean {
-  const year = Number(value)
-  if (!Number.isInteger(year)) {
-    return false
-  }
-  return year >= EARLIEST_YEAR && year <= new Date().getFullYear() + FUTURE_YEARS
-}
-
 /**
  * Pulls the `{imdb-…}` style tags out of a name and returns the name without them.
  */
-function extractIds(value: string): { ids: CinemaIds, remainder: string } {
+export function extractIds(value: string): { ids: CinemaIds, remainder: string } {
   const ids: CinemaIds = {}
   const remainder = value.replace(ID_TAG, (_match, provider: string, id: string) => {
     ids[provider.toLowerCase() as keyof CinemaIds] = id.trim()
@@ -62,7 +47,8 @@ function extractIds(value: string): { ids: CinemaIds, remainder: string } {
  *
  * `Title (Year) - Edition - Part N [Version]`, with brace identifier tags
  * allowed anywhere. A name with no `(Year)` is then read as a scene-style
- * release name, unless `releaseNames` is false (show folders, for now). A name
+ * release name, unless `releaseNames` is false (show folders, whose release
+ * names follow the TV grammar in `parseReleaseFolder` instead). A name
  * that fits neither still produces a movie; the notes say what the indexer
  * could not read.
  */
@@ -151,21 +137,13 @@ export function parseMovieName(stem: string, options: { releaseNames?: boolean }
   }
 }
 
-type ReleaseToken = { text: string, start: number, end: number }
-
 /**
  * Parses a scene-style release name: `Title.Year.Edition.Tags-GROUP`, with dots,
  * underscores or spaces between the words. Returns null when the name is not one,
  * which is a name with spaces and no release tag in it.
- *
- * The year is the last plausible bare year before the first tag, and never the
- * first word, so `1917.2019` and `Blade.Runner.2049.2017` keep their numbers.
  */
 function parseReleaseName(name: string): Omit<MovieNameParts, 'ids'> | null {
-  const dotted = !/\s/.test(name) && /[^._][._][^._]/.test(name)
-  const tokens: ReleaseToken[] = [...name.matchAll(dotted ? /[^._]+/g : /\S+/g)]
-    .map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }))
-    .filter((token) => /[\p{L}\p{N}]/u.test(token.text))
+  const { dotted, tokens } = tokenizeRelease(name)
 
   let firstTag = tokens.findIndex((token) => isReleaseTag(token.text))
 
@@ -176,16 +154,7 @@ function parseReleaseName(name: string): Omit<MovieNameParts, 'ids'> | null {
     firstTag = tokens.length
   }
 
-  let yearIndex = -1
-
-  for (let index = firstTag - 1; index > 0; index--) {
-    const digits = /^[([]?(\d{4})[)\]]?$/.exec(tokens[index].text)
-    if (digits && isPlausibleYear(digits[1])) {
-      yearIndex = index
-      break
-    }
-  }
-
+  const yearIndex = findReleaseYear(tokens, firstTag)
   const titleEnd = peelEdition(tokens, yearIndex === -1 ? firstTag : yearIndex)
   const editionTokens = tokens.slice(titleEnd, yearIndex === -1 ? firstTag : yearIndex)
   const afterYear = yearIndex === -1 ? [] : tokens.slice(yearIndex + 1, firstTag)
@@ -200,75 +169,16 @@ function parseReleaseName(name: string): Omit<MovieNameParts, 'ids'> | null {
     return null
   }
 
-  const title = dotted
-    ? joinDottedWords(titleTokens.map((token) => token.text))
-    : name.slice(0, titleTokens[titleTokens.length - 1].end).replace(/[\s\-–:,]+$/, '')
   const edition = editionTokens.map((token) => token.text).join(' ')
-  const year = yearIndex === -1 ? null : Number(/\d{4}/.exec(tokens[yearIndex].text)[0])
+  const year = yearIndex === -1 ? null : releaseYear(tokens[yearIndex])
 
   return {
-    title,
+    title: joinReleaseWords(name, dotted, titleTokens),
     year,
     ...(edition && { edition }),
     releaseName: true,
     notes: year === null ? [{ kind: 'suspect', reason: CinemaNameReason.NO_YEAR }] : [],
   }
-}
-
-function isReleaseTag(token: string): boolean {
-  const withoutGroup = token.replace(/-[^-]+$/, '')
-  return [token, withoutGroup].some((value) => RELEASE_TAG.test(value) || RELEASE_TAG_UPPERCASE.test(value))
-}
-
-/**
- * Returns where the title ends once the edition words at its end are taken off.
- * A run of weak words alone stays in the title, and the title is never emptied.
- */
-function peelEdition(tokens: ReleaseToken[], end: number): number {
-  let start = end
-  let strong = false
-
-  while (start > 1) {
-    const word = tokens[start - 1].text
-    if (EDITION_WORD.test(word)) {
-      strong = true
-    } else if (!EDITION_WORD_WEAK.test(word)) {
-      break
-    }
-    start--
-  }
-
-  return strong ? start : end
-}
-
-/**
- * Joins dotted words with spaces, keeping runs of single letters as an
- * acronym: `A.I.Artificial.Intelligence` reads `A.I. Artificial Intelligence`.
- */
-function joinDottedWords(words: string[]): string {
-  const parts: string[] = []
-  let letters: string[] = []
-
-  const flush = () => {
-    if (letters.length > 1) {
-      parts.push(`${letters.join('.')}.`)
-    } else {
-      parts.push(...letters)
-    }
-    letters = []
-  }
-
-  for (const word of words) {
-    if (/^\p{L}$/u.test(word)) {
-      letters.push(word)
-    } else {
-      flush()
-      parts.push(word)
-    }
-  }
-  flush()
-
-  return parts.join(' ')
 }
 
 /**
@@ -318,8 +228,7 @@ export async function resolveMovie(
 
   if (isExtrasFolder(path.basename(parent))) {
     const movieFolder = path.dirname(parent)
-    const insideLibrary = stripTrailingSeparator(movieFolder) !== root && movieFolder.startsWith(root)
-    const belongsToAMovie = insideLibrary && await hasFeatureVideo(movieFolder)
+    const belongsToAMovie = isInsideLibrary(movieFolder, root) && await hasFeatureVideo(movieFolder)
 
     if (!belongsToAMovie) {
       return {
@@ -330,7 +239,10 @@ export async function resolveMovie(
       }
     }
 
-    const identity = parseMovieName(path.basename(movieFolder))
+    const fromMovieFolder = parseMovieName(path.basename(movieFolder))
+    const identity = fromMovieFolder.releaseName
+      ? withTitleFolderSpelling(fromMovieFolder, movieFolder, root)
+      : fromMovieFolder
     const { extraType, extraTitle } = parseExtraName(stem)
 
     return {
@@ -346,31 +258,13 @@ export async function resolveMovie(
   const fromFile = parseMovieName(stem)
   const fromFolder = parseMovieName(path.basename(parent))
   const atLibraryRoot = stripTrailingSeparator(parent) === root
-
-  const sameTitle = normalize(fromFile.title) === normalize(fromFolder.title)
+  const fromParent = atLibraryRoot ? null : identityFromFolder(fromFile, fromFolder)
 
   let identity = fromFile
   let movieFolder: string | null = null
 
-  if (atLibraryRoot) {
-    identity = fromFile
-  } else if (movieKey(fromFile) === movieKey(fromFolder)) {
-    identity = fromFolder
-    movieFolder = parent
-  } else if (sameTitle && fromFolder.year === null && fromFile.year !== null) {
-    identity = {
-      ...fromFolder,
-      year: fromFile.year,
-      ids: { ...fromFile.ids, ...fromFolder.ids },
-      notes: fromFolder.notes.filter((note) => note.reason !== CinemaNameReason.NO_YEAR),
-    }
-    movieFolder = parent
-  } else if (fromFolder.year !== null && (
-    fromFile.year === null
-    // A release name rarely spells the title the way the folder does, so only both disagreeing means another movie
-    || (fromFile.releaseName && (sameTitle || fromFile.year === fromFolder.year))
-  )) {
-    identity = fromFolder
+  if (fromParent) {
+    identity = fromFolder.releaseName ? withTitleFolderSpelling(fromParent, parent, root) : fromParent
     movieFolder = parent
   }
 
@@ -383,6 +277,92 @@ export async function resolveMovie(
     ...(fromFile.versionLabel && { versionLabel: fromFile.versionLabel }),
     notes: identity.notes,
   }
+}
+
+/**
+ * The identity the folder a file sits in gives it, or null when the folder
+ * names another movie and is only a grouping folder for this one.
+ */
+function identityFromFolder(fromFile: MovieNameParts, fromFolder: MovieNameParts): MovieNameParts | null {
+  const sameTitle = namesSameTitle(fromFile, fromFolder)
+
+  if (movieKey(fromFile) === movieKey(fromFolder)) {
+    return fromFolder
+  }
+
+  if (sameTitle && fromFolder.year === null) {
+    return withYearFrom(fromFolder, fromFile)
+  }
+
+  if (fromFolder.year !== null && (
+    fromFile.year === null
+    // A release name rarely spells the title the way the folder does, so only both disagreeing means another movie
+    || (fromFile.releaseName && (sameTitle || fromFile.year === fromFolder.year))
+  )) {
+    return fromFolder
+  }
+
+  return null
+}
+
+/**
+ * A release folder inside a folder named after the same movie takes that
+ * folder's spelling, the way a release-named file takes its own folder's.
+ */
+function withTitleFolderSpelling(identity: MovieNameParts, releaseFolder: string, root: string): MovieNameParts {
+  const titleFolder = path.dirname(releaseFolder)
+
+  if (!isInsideLibrary(titleFolder, root)) {
+    return identity
+  }
+
+  const fromTitleFolder = parseMovieName(path.basename(titleFolder))
+  const yearsAgree = fromTitleFolder.year === null || identity.year === null || fromTitleFolder.year === identity.year
+
+  if (fromTitleFolder.releaseName || !yearsAgree || !namesSameTitle(identity, fromTitleFolder)) {
+    return identity
+  }
+
+  return withYearFrom(fromTitleFolder, identity)
+}
+
+/**
+ * True when two names spell the same title, ignoring case, punctuation and
+ * spacing. A release title of the scene's `group-title` shape also matches on
+ * the part after the group: `halcyon-drdolittle` is `Dr Dolittle`.
+ */
+function namesSameTitle(release: MovieNameParts, folder: MovieNameParts): boolean {
+  const folderTitle = compactTitle(folder.title)
+
+  if (compactTitle(release.title) === folderTitle) {
+    return true
+  }
+
+  const grouped = release.releaseName ? /^[^\s-]+-(\S+)$/.exec(release.title) : null
+  return Boolean(grouped) && compactTitle(grouped[1]) === folderTitle
+}
+
+/**
+ * One name's spelling, with the other's year when it has none of its own.
+ */
+function withYearFrom(spelling: MovieNameParts, other: MovieNameParts): MovieNameParts {
+  if (spelling.year !== null || other.year === null) {
+    return spelling
+  }
+
+  return {
+    ...spelling,
+    year: other.year,
+    ids: { ...other.ids, ...spelling.ids },
+    notes: spelling.notes.filter((note) => note.reason !== CinemaNameReason.NO_YEAR),
+  }
+}
+
+/**
+ * True for a folder below the library root, never the root itself.
+ */
+function isInsideLibrary(folder: string, root: string): boolean {
+  return stripTrailingSeparator(folder) !== root && folder.startsWith(root)
 }
 
 /**
