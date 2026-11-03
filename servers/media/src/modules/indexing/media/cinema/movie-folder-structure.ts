@@ -3,12 +3,13 @@ import * as path from 'path'
 import { CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
 import { CinemaIds, CinemaNameNote, MovieNameParts, MovieResolution } from './types'
 import { compactTitle, movieIdentityKey } from './identity-key'
-import { isExtrasFolder, parseExtraName } from './cinema-extras'
+import { extrasFolderType, isExtrasFolder, parseExtraName } from './cinema-extras'
 import {
   EDITION_WORD,
   EDITION_WORD_WEAK,
   findReleaseYear,
   isPlausibleYear,
+  isReleaseGroupTag,
   isReleaseTag,
   joinReleaseWords,
   peelEdition,
@@ -61,8 +62,10 @@ export function parseMovieName(stem: string, options: { releaseNames?: boolean }
 
   const trailing = TRAILING_BRACKET.exec(working)
   if (trailing && !isPlausibleYear(trailing[1])) {
-    versionLabel = trailing[1].trim()
     working = working.slice(0, trailing.index).trim()
+    if (!isReleaseGroupTag(trailing[1], working)) {
+      versionLabel = trailing[1].trim()
+    }
   }
 
   let title = working
@@ -226,29 +229,31 @@ export async function resolveMovie(
   const stem = path.basename(absolutePath, path.extname(absolutePath))
   const root = stripTrailingSeparator(libraryRoot)
 
-  if (isExtrasFolder(path.basename(parent))) {
-    const movieFolder = path.dirname(parent)
-    const belongsToAMovie = isInsideLibrary(movieFolder, root) && await hasFeatureVideo(movieFolder)
+  const folderType = extrasFolderType(path.basename(parent))
+  const extrasOwner = path.dirname(parent)
+  const belongsToAMovie = async () => isInsideLibrary(extrasOwner, root) && await hasFeatureVideo(extrasOwner)
 
-    if (!belongsToAMovie) {
-      return {
-        role: CinemaVideoRole.UNSORTED,
-        identity: parseMovieName(stem),
-        movieFolder: null,
-        notes: [{ kind: 'unsorted', reason: CinemaNameReason.EXTRAS_FOLDER_HAS_NO_MOVIE }],
-      }
+  if (isExtrasFolder(path.basename(parent)) && !await belongsToAMovie()) {
+    return {
+      role: CinemaVideoRole.UNSORTED,
+      identity: parseMovieName(stem),
+      movieFolder: null,
+      notes: [{ kind: 'unsorted', reason: CinemaNameReason.EXTRAS_FOLDER_HAS_NO_MOVIE }],
     }
+  }
 
-    const fromMovieFolder = parseMovieName(path.basename(movieFolder))
+  // A `Shorts` or `Trailers` folder beside no movie is an ordinary folder of films, unlike `Extras`
+  if (isExtrasFolder(path.basename(parent)) || (folderType && await belongsToAMovie())) {
+    const fromMovieFolder = parseMovieName(path.basename(extrasOwner))
     const identity = fromMovieFolder.releaseName
-      ? withTitleFolderSpelling(fromMovieFolder, movieFolder, root)
+      ? withTitleFolderSpelling(fromMovieFolder, extrasOwner, root)
       : fromMovieFolder
-    const { extraType, extraTitle } = parseExtraName(stem)
+    const { extraType, extraTitle } = parseExtraName(stem, folderType)
 
     return {
       role: CinemaVideoRole.EXTRA,
       identity,
-      movieFolder,
+      movieFolder: extrasOwner,
       extraType,
       extraTitle,
       notes: identity.notes,
@@ -277,6 +282,43 @@ export async function resolveMovie(
     ...(fromFile.versionLabel && { versionLabel: fromFile.versionLabel }),
     notes: identity.notes,
   }
+}
+
+/**
+ * Applies the title and year of a movie's NFO, which win over the names. A
+ * feature whose folder the names left as a grouping folder takes it as its
+ * movie folder when the NFO names the same movie the folder does.
+ */
+export function withNfoIdentity(
+  resolution: MovieResolution,
+  nfo: { title?: string, year?: number },
+  absolutePath: string,
+  libraryRoot: string,
+): MovieResolution {
+  if (resolution.role === CinemaVideoRole.UNSORTED || (!nfo.title && nfo.year === undefined)) {
+    return resolution
+  }
+
+  const year = nfo.year ?? resolution.identity.year
+  const identity: MovieNameParts = {
+    ...resolution.identity,
+    title: nfo.title ?? resolution.identity.title,
+    year,
+    notes: year === null ? resolution.identity.notes : resolution.identity.notes.filter((note) => note.reason !== CinemaNameReason.NO_YEAR),
+  }
+
+  let movieFolder = resolution.movieFolder
+  const parent = path.dirname(absolutePath)
+
+  if (resolution.role === CinemaVideoRole.FEATURE && !movieFolder && isInsideLibrary(parent, stripTrailingSeparator(libraryRoot))) {
+    const fromFolder = parseMovieName(path.basename(parent))
+
+    if (namesSameTitle(identity, fromFolder) && (fromFolder.year === null || fromFolder.year === identity.year)) {
+      movieFolder = parent
+    }
+  }
+
+  return { ...resolution, identity, movieFolder, notes: identity.notes }
 }
 
 /**

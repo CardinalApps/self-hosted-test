@@ -1,7 +1,14 @@
 import { describe, test, expect } from '@jest/globals'
 
 import { CinemaExtraType, CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
-import { isMovieInShowFolder, parseEpisodeName, parseReleaseFolder, parseSeasonFolder, resolveEpisode } from './tv-folder-structure'
+import {
+  episodeTitleFromTag,
+  isMovieInShowFolder,
+  parseEpisodeName,
+  parseReleaseFolder,
+  parseSeasonFolder,
+  resolveEpisode,
+} from './tv-folder-structure'
 
 const LIBRARY_ROOT = '/tv'
 
@@ -382,6 +389,7 @@ describe('resolveEpisode: real release layouts', () => {
     expect(first.role).toBe(CinemaVideoRole.FEATURE)
     expect(first.show.title).toBe('Mindhunter')
     expect(first.show.year).toBeNull()
+    expect(first.showYearHint).toBe(2017)
     expect(first.showFolder).toBe('/tv/Mindhunter')
     expect(first.seasonFolder).toBe(MINDHUNTER)
     expect(first.season).toBe(1)
@@ -455,5 +463,179 @@ describe('resolveEpisode: real release layouts', () => {
 
     expect(anniversary.role).toBe(CinemaVideoRole.EXTRA)
     expect(anniversary.show.title).toBe('Mr. Bean')
+  })
+
+  test('Mr. Bean\'s code-only episode files have no title', () => {
+    expect(resolveEpisode(`${MR_BEAN}/S01/S01E01.mp4`, LIBRARY_ROOT).title).toBeUndefined()
+  })
+})
+
+describe('resolveEpisode: SpongeBob SquarePants', () => {
+  const SPONGEBOB = '/tv/SpongeBob SquarePants'
+
+  test('a dotted name with a spaced title before dotted release tags', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Season 8/SpongeBob SquarePants.S08E01.That Sinking Feeling.DVDRip.x264-HANDJOB.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 8, episode: 1, title: 'That Sinking Feeling' })
+    expect(resolved.show.title).toBe('SpongeBob SquarePants')
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a dash glued to the marker, with the show name repeated before the title', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Season 3/SpongeBob SquarePants -S03E19 - SpongeBob SquarePants - Chocolate With Nuts.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 3, episode: 19, title: 'Chocolate With Nuts' })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a title that only mentions the show keeps it', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Season 8/SpongeBob SquarePants -S08E27 - Square Roots The Story Of Spongebob Squarepants.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 8, episode: 27, title: 'Square Roots The Story Of Spongebob Squarepants' })
+  })
+
+  test('a misspelled show prefix still places the episode, and says so', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Season 10/SpongBob Squarepants -S10E01 - Extreme Spots .mp4`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 10, episode: 1, title: 'Extreme Spots' })
+    expect(resolved.show.title).toBe('SpongeBob SquarePants')
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.SHOW_PREFIX_MISMATCH])
+  })
+
+  test('a title starting with a number is not an episode range', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Season 5/SpongeBob SquarePants - S05E37 - 20,000 Patties Under The Sea.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 5, episode: 37, title: '20,000 Patties Under The Sea' })
+    expect(resolved.endEpisode).toBeUndefined()
+  })
+
+  test('the Shorts folder holds show extras', () => {
+    const resolved = resolveEpisode(`${SPONGEBOB}/Shorts/Balloons.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.EXTRA, extraType: CinemaExtraType.SHORT, extraTitle: 'Balloons' })
+    expect(resolved.show.title).toBe('SpongeBob SquarePants')
+    expect(resolved.showFolder).toBe(SPONGEBOB)
+    expect(resolved.seasonFolder).toBeNull()
+  })
+})
+
+describe('resolveEpisode: Plex extras folders', () => {
+  test.each([
+    ['Behind The Scenes', CinemaExtraType.BEHIND_THE_SCENES],
+    ['Deleted Scenes', CinemaExtraType.DELETED_SCENE],
+    ['Featurettes', CinemaExtraType.FEATURETTE],
+    ['Interviews', CinemaExtraType.INTERVIEW],
+    ['Scenes', CinemaExtraType.SCENE],
+    ['shorts', CinemaExtraType.SHORT],
+    ['Trailers', CinemaExtraType.TRAILER],
+    ['Other', CinemaExtraType.OTHER],
+  ])('a %s folder in a season holds that season\'s extras of its type', (folder, type) => {
+    const resolved = resolveEpisode(`/tv/Show Name/Season 01/${folder}/Something.mkv`, LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.EXTRA, season: 1, extraType: type, extraTitle: 'Something' })
+    expect(resolved.show.title).toBe('Show Name')
+  })
+
+  test('a typed name in the file still wins over the folder', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Featurettes/Interview - The Cast.mkv', LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ extraType: CinemaExtraType.INTERVIEW, extraTitle: 'The Cast' })
+  })
+
+  test('at the library root it is a show like any other', () => {
+    const resolved = resolveEpisode('/tv/Shorts/Shorts - S01E01.mkv', LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.show.title).toBe('Shorts')
+  })
+})
+
+describe('resolveEpisode: the show year', () => {
+  test('a season pack under a yearless show folder hints its year, and the show stays keyed by the folder', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Show.Name.2005.S02.720p.HDTV/Show.Name.S02E01.720p.HDTV.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show).toMatchObject({ title: 'Show Name', year: null })
+    expect(resolved.showYearHint).toBe(2005)
+  })
+
+  test('so does the file name, when its prefix names the show', () => {
+    expect(resolveEpisode('/tv/Show Name/Season 01/Show Name (2005) - S01E01 - Pilot.mkv', LIBRARY_ROOT).showYearHint).toBe(2005)
+    expect(resolveEpisode('/tv/Show Name/Show.Name.2005.S01E01.Pilot.1080p.mkv', LIBRARY_ROOT).showYearHint).toBe(2005)
+  })
+
+  test('but not when the prefix names something else', () => {
+    expect(resolveEpisode('/tv/Show Name/Season 01/Other Show (2005) - S01E01.mkv', LIBRARY_ROOT).showYearHint).toBeUndefined()
+  })
+
+  test('the show folder\'s own year needs no hint', () => {
+    const resolved = resolveEpisode('/tv/Show Name (2005)/Season 01/Show Name (2006) - S01E01.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.year).toBe(2005)
+    expect(resolved.showYearHint).toBeUndefined()
+  })
+
+  test('an extra beside the yearless episodes is the same show', () => {
+    const extra = resolveEpisode('/tv/Mindhunter/Extras/Inside the Episode.mkv', LIBRARY_ROOT)
+    const episode = resolveEpisode(
+      '/tv/Mindhunter/Mindhunter (2017) S01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE)/Mindhunter (2017) S01E01 (1080p NF WEB-DL H265 SDR DDP 5.1 English - HONE).mkv',
+      LIBRARY_ROOT,
+    )
+
+    expect(extra.show).toMatchObject({ title: episode.show.title, year: episode.show.year })
+  })
+})
+
+describe('parseEpisodeName: separators and labels', () => {
+  test('a dash glued to the marker', () => {
+    expect(parseEpisodeName('SpongBob Squarepants -S10E01 - Extreme Spots')).toMatchObject({
+      season: 10,
+      episode: 1,
+      title: 'Extreme Spots',
+      showPrefix: 'SpongBob Squarepants',
+    })
+  })
+
+  test('an underscore standing in for a colon is read as one', () => {
+    expect(parseEpisodeName('SpongeBob SquarePants.S08E18.Legends of Bikini Bottom_ Sponge-Cano.DVDRip.x264-HANDJOB').title)
+      .toBe('Legends of Bikini Bottom: Sponge-Cano')
+    expect(parseEpisodeName('Show Name - S01E01 - Part One_ The Beginning').title).toBe('Part One: The Beginning')
+    expect(parseEpisodeName('SpongeBob SquarePants.S08E03.Hide and Then What Happens_.DVDRip.x264-HANDJOB').title)
+      .toBe('Hide and Then What Happens')
+  })
+
+  test('a spaced range needs the E', () => {
+    expect(parseEpisodeName('Show Name - S01E05 - E06')).toMatchObject({ episode: 5, endEpisode: 6 })
+    expect(parseEpisodeName('Show Name - S01E05 - 1984')).toMatchObject({ episode: 5, title: '1984' })
+    expect(parseEpisodeName('Show Name - S01E05 - 1984').endEpisode).toBeUndefined()
+  })
+
+  test('a bracketed release group after release tags is not a version label', () => {
+    const parsed = parseEpisodeName('Show.Name.S01E05.The.Title.1080p.WEB-DL.x264 [GROUP]')
+
+    expect(parsed).toMatchObject({ season: 1, episode: 5, title: 'The Title' })
+    expect(parsed.versionLabel).toBeUndefined()
+    expect(parseEpisodeName('Show Name - S01E05 - Title (1080p WEB-DL x265 - HONE) [TAoE]').versionLabel).toBeUndefined()
+  })
+
+  test('a bracketed release tag after release tags is still a version label', () => {
+    expect(parseEpisodeName('Show.Name.S01E05.1080p.WEB-DL [4K HDR]').versionLabel).toBe('4K HDR')
+  })
+})
+
+describe('episodeTitleFromTag', () => {
+  test('a plain title', () => {
+    expect(episodeTitleFromTag('The Tearing')).toBe('The Tearing')
+    expect(episodeTitleFromTag('  Pilot ')).toBe('Pilot')
+  })
+
+  test('a tag that is only the file\'s name has no title', () => {
+    expect(episodeTitleFromTag('Mindhunter (2017) S01E01 (1080p) ')).toBeUndefined()
+    expect(episodeTitleFromTag('S01E01')).toBeUndefined()
+    expect(episodeTitleFromTag('   ')).toBeUndefined()
+    expect(episodeTitleFromTag(undefined)).toBeUndefined()
+  })
+
+  test('the title after a marker is kept', () => {
+    expect(episodeTitleFromTag('ReBoot - S01E01 - The Tearing')).toBe('The Tearing')
   })
 })

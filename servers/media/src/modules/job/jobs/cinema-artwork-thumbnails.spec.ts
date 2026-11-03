@@ -1,4 +1,4 @@
-import { findEpisodeStill, findFolderArtwork, mediaDirOf } from './cinema-artwork-thumbnails.service'
+import { findEpisodeStill, findFolderArtwork, findVideoArtwork, mediaDirOf } from './cinema-artwork-thumbnails.service'
 import { CinemaArtworkKind } from '../../cinema/enums'
 
 describe('cinema artwork sidecar discovery', () => {
@@ -39,6 +39,40 @@ describe('cinema artwork sidecar discovery', () => {
 
     it('has no folder-level source for a still', () => {
       expect(findFolderArtwork(['poster.jpg'], CinemaArtworkKind.STILL)).toBeUndefined()
+    })
+  })
+
+  describe('artwork named after the movie file', () => {
+    const stem = 'Independence.Day.1996.1080p.BluRay.x264-nikt0'
+    const folder = [`${stem}.fanart.jpg`, `${stem}.jpg`, `${stem}.mkv`, `${stem}.nfo`]
+
+    it('reads <stem>.jpg as the poster and <stem>.fanart.jpg as the backdrop', () => {
+      expect(findVideoArtwork(folder, stem, CinemaArtworkKind.POSTER)).toBe(`${stem}.jpg`)
+      expect(findVideoArtwork(folder, stem, CinemaArtworkKind.BACKDROP)).toBe(`${stem}.fanart.jpg`)
+    })
+
+    it('reads the -poster and -fanart suffixes', () => {
+      expect(findVideoArtwork(['Movie (2020)-poster.png'], 'Movie (2020)', CinemaArtworkKind.POSTER)).toBe('Movie (2020)-poster.png')
+      expect(findVideoArtwork(['Movie (2020)-fanart.webp'], 'Movie (2020)', CinemaArtworkKind.BACKDROP)).toBe('Movie (2020)-fanart.webp')
+    })
+
+    it('prefers the -poster suffix over the bare file name', () => {
+      expect(findVideoArtwork(['Movie (2020).jpg', 'Movie (2020)-poster.jpg'], 'Movie (2020)', CinemaArtworkKind.POSTER))
+        .toBe('Movie (2020)-poster.jpg')
+    })
+
+    it('matches regardless of case', () => {
+      expect(findVideoArtwork(['MOVIE (2020)-FANART.JPG'], 'Movie (2020)', CinemaArtworkKind.BACKDROP)).toBe('MOVIE (2020)-FANART.JPG')
+    })
+
+    it('does not take a backdrop for a poster, or another movie\'s artwork', () => {
+      expect(findVideoArtwork([`${stem}.fanart.jpg`], stem, CinemaArtworkKind.POSTER)).toBeUndefined()
+      expect(findVideoArtwork(['Other (2019).jpg', 'Other (2019)-fanart.jpg'], 'Movie (2020)', CinemaArtworkKind.POSTER)).toBeUndefined()
+      expect(findVideoArtwork(['Other (2019).jpg', 'Other (2019)-fanart.jpg'], 'Movie (2020)', CinemaArtworkKind.BACKDROP)).toBeUndefined()
+    })
+
+    it('has no file-level source for a still', () => {
+      expect(findVideoArtwork([`${stem}.jpg`], stem, CinemaArtworkKind.STILL)).toBeUndefined()
     })
   })
 

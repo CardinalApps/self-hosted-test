@@ -264,3 +264,59 @@ describe('ScannerService TV scan', () => {
     expect(results.verification[MediaType.TV].converged).toBe(true)
   })
 })
+
+describe('ScannerService sample clips', () => {
+  let scanner: ScannerService
+  let root: string
+  let onFileFound: jest.Mock
+
+  const release = 'Nate Bargatze Hello World/Nate.Bargatze.Hello.World.2023.1080p.WEB.H264-NAISU'
+  const samples = [
+    `${release}/Sample/nate.bargatze.hello.world.2023.1080p.web.h264-naisu-sample.mkv`,
+    'Movie (2020)/movie.2020.1080p-sample.mkv',
+  ]
+  const videos = [
+    `${release}/nate.bargatze.hello.world.2023.1080p.web.h264-naisu.mkv`,
+    'Free Samples (2012)/Free Samples (2012).mkv',
+    'Movie (2020)/movie.2020.1080p.mkv',
+  ]
+
+  const absolute = (rel: string) => path.join(root, rel)
+
+  beforeEach(() => {
+    scanner = makeScanner()
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-spec-'))
+    onFileFound = jest.fn()
+
+    for (const rel of [...samples, ...videos]) {
+      fs.mkdirSync(path.dirname(absolute(rel)), { recursive: true })
+      fs.writeFileSync(absolute(rel), 'video')
+    }
+  })
+
+  afterEach(() => {
+    delete process.env.MOVIES_DIR
+    delete process.env.TV_DIR
+    fs.rmSync(root, { recursive: true, force: true })
+    jest.restoreAllMocks()
+  })
+
+  test('are left out of a movie scan, by the walk and by verification', async () => {
+    process.env.MOVIES_DIR = root
+    mockGlobStream(scanner, streamOf(globItems([samples[0], videos[0]].map(absolute))))
+
+    const results = await scanner.scanMovies(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p).sort()).toEqual(videos.map(absolute).sort())
+    expect(results.foundMovies.sort()).toEqual(videos.map(absolute).sort())
+  })
+
+  test('are left out of a TV scan', async () => {
+    process.env.TV_DIR = root
+    mockGlobStream(scanner, streamOf(globItems([...samples, ...videos].map(absolute))))
+
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    expect(results.foundTV.sort()).toEqual(videos.map(absolute).sort())
+  })
+})

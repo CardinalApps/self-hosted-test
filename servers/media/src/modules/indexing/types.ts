@@ -146,6 +146,7 @@ export type CinemaFileSystemStructureMetadata = {
   extraTitle?: string,
   showTitle?: string,
   showYear?: number,
+  showYearHint?: number,
   seasonNumber?: number,
   episodeNumber?: number,
   episodeEndNumber?: number,

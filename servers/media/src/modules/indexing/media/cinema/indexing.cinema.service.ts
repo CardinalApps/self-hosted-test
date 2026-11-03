@@ -37,8 +37,9 @@ import {
 import { sortableString } from '../../../../utils/string'
 import { log, LogLevel, LogModule } from '../../../../utils/logging'
 
-import { deriveVersionLabel, resolveMovie } from './movie-folder-structure'
-import { resolveEpisode } from './tv-folder-structure'
+import { deriveVersionLabel, resolveMovie, withNfoIdentity } from './movie-folder-structure'
+import { findMovieNfoFor, MovieNfo } from './movie-nfo'
+import { episodeTitleFromTag, resolveEpisode } from './tv-folder-structure'
 import { movieIdentityKey, showIdentityKey } from './identity-key'
 import { MovieResolution, EpisodeResolution, CinemaNameNote } from './types'
 import {
@@ -82,6 +83,16 @@ const ENRICHMENT_KEYS = new Set([
   'embedded:collection:DESCRIPTION',
   'embedded:collection:SYNOPSIS',
   'embedded:collection:GENRE',
+  'sidecar-nfo:file',
+  'sidecar-nfo:overview',
+  'sidecar-nfo:tagline',
+  'sidecar-nfo:releaseDate',
+  'sidecar-nfo:contentRating',
+  'sidecar-nfo:studio',
+  'sidecar-nfo:imdbId',
+  'sidecar-nfo:tmdbId',
+  'sidecar-nfo:tvdbId',
+  'fs-structure:showYearHint',
 ])
 
 /*
@@ -103,6 +114,8 @@ const IDENTITY_KEYS = new Set([
   'fs-structure:episodeNumber',
   'fs-structure:episodeEndNumber',
   'fs-structure:episodeTitle',
+  'sidecar-nfo:title',
+  'sidecar-nfo:year',
 ])
 
 const GENRE_SEPARATORS = /[,;/]/
@@ -176,12 +189,18 @@ export class CinemaIndexingService {
 
     const probe = await this.probe(file.absolutePath)
 
-    const resolution = mediaType === MediaType.MOVIES
+    const named = mediaType === MediaType.MOVIES
       ? await resolveMovie(file.absolutePath, libraryRoot, (folder) => this.folderHoldsFeatureVideo(folder, queryRunner))
       : resolveEpisode(file.absolutePath, libraryRoot)
 
+    const nfo = mediaType === MediaType.MOVIES ? await findMovieNfoFor(file.absolutePath, named as MovieResolution) : null
+
+    const resolution = nfo
+      ? withNfoIdentity(named as MovieResolution, nfo.nfo, file.absolutePath, libraryRoot)
+      : named
+
     const structure = mediaType === MediaType.MOVIES
-      ? this.movieStructure(resolution as MovieResolution, probe)
+      ? this.movieStructure(named as MovieResolution, resolution as MovieResolution, probe)
       : this.episodeStructure(resolution as EpisodeResolution, probe)
 
     const existingVideo = isUpdate
@@ -192,6 +211,7 @@ export class CinemaIndexingService {
       ...this.embeddedRows(probe),
       ...this.fsStatRows(file),
       ...this.fsStructureRows(structure),
+      ...this.nfoRows(nfo),
     ]
 
     let diff: RunLogDiff | undefined
@@ -218,9 +238,10 @@ export class CinemaIndexingService {
     await queryRunner.manager.save(VideoMetadata, newRows.map((row) => ({ ...row, video })))
 
     const embedded = newRows.filter((row) => row.metadataFormat === 'embedded')
+    const sidecar = newRows.filter((row) => row.metadataFormat === 'sidecar-nfo')
 
     const link = mediaType === MediaType.MOVIES
-      ? await this.linkMovie(file, video, resolution as MovieResolution, structure, embedded, queryRunner)
+      ? await this.linkMovie(file, video, resolution as MovieResolution, structure, embedded, sidecar, queryRunner)
       : await this.linkEpisode(file, video, resolution as EpisodeResolution, structure, embedded, queryRunner)
 
     this.eventService.emitPrivate(
@@ -322,15 +343,38 @@ export class CinemaIndexingService {
   }
 
   /**
-   * Flattens a movie resolution into the folder structure metadata rows.
+   * What an NFO said, kept as rows beside what the names said.
    */
-  private movieStructure(resolution: MovieResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
+  private nfoRows(found: { fileName: string, nfo: MovieNfo } | null): Partial<VideoMetadata>[] {
+    if (!found) {
+      return []
+    }
+
+    const { ids, ...fields } = found.nfo
+    const values = { file: found.fileName, ...fields, imdbId: ids.imdb, tmdbId: ids.tmdb, tvdbId: ids.tvdb }
+
+    return Object.entries(values)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([metaKey, metaValue]) => ({
+        metadataType: 'string',
+        metadataFormat: 'sidecar-nfo',
+        metaKey,
+        metaValue: serializeMetadataValue(metaValue),
+      } as Partial<VideoMetadata>))
+  }
+
+  /**
+   * Flattens a movie resolution into the folder structure metadata rows. The
+   * title and year are what the names said; the folder is the one the movie
+   * ended up with, which an NFO can settle.
+   */
+  private movieStructure(named: MovieResolution, resolution: MovieResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
     const versionLabel = resolution.versionLabel ?? deriveVersionLabel(probe.height, this.hdrFormat(probe), probe.width)
 
     return {
       role: resolution.role,
-      title: resolution.identity.title,
-      year: resolution.identity.year ?? undefined,
+      title: named.identity.title,
+      year: named.identity.year ?? undefined,
       edition: resolution.edition,
       partNumber: resolution.partNumber,
       versionLabel,
@@ -353,6 +397,7 @@ export class CinemaIndexingService {
       role: resolution.role,
       showTitle: resolution.show?.title,
       showYear: resolution.show?.year ?? undefined,
+      showYearHint: resolution.showYearHint,
       seasonNumber: resolution.season ?? undefined,
       episodeNumber: resolution.episode ?? undefined,
       episodeEndNumber: resolution.endEpisode,
@@ -390,12 +435,13 @@ export class CinemaIndexingService {
     resolution: MovieResolution,
     structure: CinemaFileSystemStructureMetadata,
     embedded: Partial<VideoMetadata>[],
+    sidecar: Partial<VideoMetadata>[],
     queryRunner: QueryRunner,
   ): Promise<CinemaVideo> {
     let movie: Movie | null = null
 
     if (resolution.role !== CinemaVideoRole.UNSORTED) {
-      movie = await this.getOrCreateMovie(resolution, structure, embedded, queryRunner)
+      movie = await this.getOrCreateMovie(resolution, structure, embedded, sidecar, queryRunner)
     }
 
     const link = await this.saveCinemaVideo(video, {
@@ -423,13 +469,15 @@ export class CinemaIndexingService {
   }
 
   /**
-   * Finds, restores or creates the Movie the folder names, then enriches it
-   * from the container tags without ever overwriting what is already there.
+   * Finds, restores or creates the Movie the names or the NFO identify, then
+   * enriches it from the NFO and the container tags, in that order, without
+   * ever overwriting what is already there.
    */
   private async getOrCreateMovie(
     resolution: MovieResolution,
     structure: CinemaFileSystemStructureMetadata,
     embedded: Partial<VideoMetadata>[],
+    sidecar: Partial<VideoMetadata>[],
     queryRunner: QueryRunner,
   ): Promise<Movie> {
     const identityKey = movieIdentityKey(resolution.identity.title, resolution.identity.year)
@@ -454,14 +502,16 @@ export class CinemaIndexingService {
 
     const patch: Partial<Movie> = {}
 
-    this.fillWhenEmpty(patch, movie, 'overview', this.firstValue(embedded, ['ldes', 'desc', 'movie:SYNOPSIS', 'movie:DESCRIPTION']))
-    this.fillWhenEmpty(patch, movie, 'tagline', this.firstValue(embedded, ['movie:SUBTITLE']))
-    this.fillWhenEmpty(patch, movie, 'releaseDate', this.firstValue(embedded, ['©day', 'movie:DATE_RELEASED']))
-    this.fillWhenEmpty(patch, movie, 'contentRating', this.firstValue(embedded, ['iTunEXTC', 'movie:LAW_RATING']))
-    this.fillWhenEmpty(patch, movie, 'studio', this.firstValue(embedded, ['iTunMOVI.studio', 'studio']))
-    this.fillWhenEmpty(patch, movie, 'imdbId', structure.imdbId ?? this.firstValue(embedded, ['movie:IMDB']))
-    this.fillWhenEmpty(patch, movie, 'tmdbId', structure.tmdbId ?? this.firstValue(embedded, ['movie:TMDB']))
-    this.fillWhenEmpty(patch, movie, 'tvdbId', structure.tvdbId ?? this.firstValue(embedded, ['movie:TVDB']))
+    const fromNfo = (key: string) => this.firstValue(sidecar, [key])
+
+    this.fillWhenEmpty(patch, movie, 'overview', fromNfo('overview') ?? this.firstValue(embedded, ['ldes', 'desc', 'movie:SYNOPSIS', 'movie:DESCRIPTION']))
+    this.fillWhenEmpty(patch, movie, 'tagline', fromNfo('tagline') ?? this.firstValue(embedded, ['movie:SUBTITLE']))
+    this.fillWhenEmpty(patch, movie, 'releaseDate', fromNfo('releaseDate') ?? this.firstValue(embedded, ['©day', 'movie:DATE_RELEASED']))
+    this.fillWhenEmpty(patch, movie, 'contentRating', fromNfo('contentRating') ?? this.firstValue(embedded, ['iTunEXTC', 'movie:LAW_RATING']))
+    this.fillWhenEmpty(patch, movie, 'studio', fromNfo('studio') ?? this.firstValue(embedded, ['iTunMOVI.studio', 'studio']))
+    this.fillWhenEmpty(patch, movie, 'imdbId', fromNfo('imdbId') ?? structure.imdbId ?? this.firstValue(embedded, ['movie:IMDB']))
+    this.fillWhenEmpty(patch, movie, 'tmdbId', fromNfo('tmdbId') ?? structure.tmdbId ?? this.firstValue(embedded, ['movie:TMDB']))
+    this.fillWhenEmpty(patch, movie, 'tvdbId', fromNfo('tvdbId') ?? structure.tvdbId ?? this.firstValue(embedded, ['movie:TVDB']))
 
     const genres = await this.getOrCreateGenres(embedded, queryRunner)
 
@@ -581,7 +631,7 @@ export class CinemaIndexingService {
       const created = await queryRunner.manager.save(TvShow, {
         title: resolution.show.title,
         sortTitle: sortableString(resolution.show.title),
-        year: resolution.show.year ?? null,
+        year: resolution.show.year ?? resolution.showYearHint ?? null,
         identityKey,
       } as Partial<TvShow>)
       show = await queryRunner.manager.findOne(TvShow, { where: { id: created.id } })
@@ -590,6 +640,7 @@ export class CinemaIndexingService {
 
     const patch: Partial<TvShow> = {}
 
+    this.fillWhenEmpty(patch, show, 'year', resolution.showYearHint)
     this.fillWhenEmpty(patch, show, 'overview', this.firstValue(embedded, ['collection:DESCRIPTION', 'collection:SYNOPSIS']))
     this.fillWhenEmpty(patch, show, 'network', this.firstValue(embedded, ['tvnn']))
     this.fillWhenEmpty(patch, show, 'contentRating', this.firstValue(embedded, ['iTunEXTC', 'collection:LAW_RATING']))
@@ -656,7 +707,7 @@ export class CinemaIndexingService {
     }
 
     const title = resolution.title
-      ?? this.firstValue(embedded, ['©nam', 'episode:TITLE', 'title'])
+      ?? ['©nam', 'episode:TITLE', 'title'].map((key) => episodeTitleFromTag(this.firstValue(embedded, [key]))).find(Boolean)
       ?? `Episode ${resolution.episode}`
 
     if (!episode) {

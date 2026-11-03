@@ -39,6 +39,15 @@ const FolderArtworkStems: Partial<Record<CinemaArtworkKind, string[]>> = {
   [CinemaArtworkKind.BACKDROP]: ['backdrop', 'fanart'],
 }
 
+/*
+ * What follows a movie's video file name in the names of its own artwork, in the order they are
+ * preferred. A bare `<stem>.jpg` is Kodi's older poster name.
+ */
+const VideoArtworkSuffixes: Partial<Record<CinemaArtworkKind, string[]>> = {
+  [CinemaArtworkKind.POSTER]: ['-poster', ''],
+  [CinemaArtworkKind.BACKDROP]: ['-fanart', '.fanart'],
+}
+
 /**
  * The kinds each owner can have. Banner and logo are in the enum but are not sourced yet.
  */
@@ -137,12 +146,28 @@ export function findFolderArtwork(entries: string[], kind: CinemaArtworkKind): s
 }
 
 /**
+ * Finds a movie's artwork named after its video file, the way Kodi and
+ * tinyMediaManager write it.
+ */
+export function findVideoArtwork(entries: string[], fileStem: string, kind: CinemaArtworkKind): string | undefined {
+  const suffixes = VideoArtworkSuffixes[kind]
+  return suffixes ? findStemArtwork(entries, fileStem, suffixes) : undefined
+}
+
+/**
  * Finds an episode's still beside it: `<stem>.jpg`, then `<stem>-thumb.*`.
  */
 export function findEpisodeStill(entries: string[], fileStem: string): string | undefined {
+  return findStemArtwork(entries, fileStem, ['', '-thumb'])
+}
+
+/**
+ * The first image named `<stem><suffix>`, trying the suffixes in order.
+ */
+function findStemArtwork(entries: string[], fileStem: string, suffixes: string[]): string | undefined {
   const wanted = fileStem.toLowerCase()
 
-  for (const suffix of ['', '-thumb']) {
+  for (const suffix of suffixes) {
     for (const extension of ArtworkImageExtensions) {
       const match = entries.find((entry) => {
         const parts = splitFileName(entry)
@@ -457,14 +482,16 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
 
     switch (owner.type) {
       case CinemaArtworkOwnerType.MOVIE: {
+        const fileStem = path.basename(absolutePath, path.extname(absolutePath))
+
         if (!link.itemFolder) {
-          return { videoPath: absolutePath }
+          return { videoPath: absolutePath, fileStem }
         }
 
         const folder = path.dirname(absolutePath)
         const alone = await this.folderHoldsOneMovie(link.itemFolder, folder)
 
-        return { folder: alone ? folder : undefined, videoPath: absolutePath }
+        return { folder: alone ? folder : undefined, videoPath: absolutePath, fileStem }
       }
 
       case CinemaArtworkOwnerType.SHOW:
@@ -565,19 +592,28 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     const folder = location.folder
     const entries = folder ? await this.readFolder(folder) : []
 
+    // A movie's own artwork names its file, so it is never ambiguous, even beside other movies
+    const videoFolder = owner.type === CinemaArtworkOwnerType.MOVIE && location.videoPath && location.fileStem
+      ? path.dirname(location.videoPath)
+      : undefined
+    const videoFolderEntries = videoFolder ? await this.readFolder(videoFolder) : []
+
     for (const kind of kinds) {
-      const fileName = kind === CinemaArtworkKind.STILL
-        ? (location.fileStem ? findEpisodeStill(entries, location.fileStem) : undefined)
-        : findFolderArtwork(entries, kind)
+      let found: string | undefined
 
-      if (fileName && folder) {
-        const absoluteFilePath = path.join(folder, fileName)
+      if (kind === CinemaArtworkKind.STILL) {
+        found = folder && location.fileStem ? this.inFolder(folder, findEpisodeStill(entries, location.fileStem)) : undefined
+      } else {
+        found = (folder ? this.inFolder(folder, findFolderArtwork(entries, kind)) : undefined)
+          ?? (videoFolder ? this.inFolder(videoFolder, findVideoArtwork(videoFolderEntries, location.fileStem, kind)) : undefined)
+      }
 
+      if (found) {
         candidates.push({
           kind,
           source: CinemaArtworkSource.SIDECAR,
-          sourcePath: absoluteFilePath,
-          absoluteFilePath,
+          sourcePath: found,
+          absoluteFilePath: found,
         })
       }
     }
@@ -610,6 +646,13 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     }
 
     return candidates
+  }
+
+  /**
+   * The absolute path of a file found in a folder's listing.
+   */
+  private inFolder(folder: string, fileName: string | undefined): string | undefined {
+    return fileName ? path.join(folder, fileName) : undefined
   }
 
   /**

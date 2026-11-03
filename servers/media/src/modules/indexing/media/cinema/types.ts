@@ -69,6 +69,8 @@ export type EpisodeNameParts = {
 export type EpisodeResolution = {
   role: CinemaVideoRole,
   show: MovieNameParts | null,
+  /** The year a season pack or the file name gives a show whose folder has none. Never part of its identity. */
+  showYearHint?: number,
   showFolder: string | null,
   seasonFolder: string | null,
   itemFolder: string | null,

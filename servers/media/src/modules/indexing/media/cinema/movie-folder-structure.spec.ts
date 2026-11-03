@@ -7,6 +7,7 @@ import {
   movieKey,
   parseMovieName,
   resolveMovie,
+  withNfoIdentity,
 } from './movie-folder-structure'
 
 const LIBRARY_ROOT = '/movies'
@@ -245,6 +246,31 @@ describe('parseMovieName: release names', () => {
     const parsed = parseMovieName('Blade.Runner.2049.2017.1080p.BluRay {imdb-tt1856101}')
     expect(parsed.title).toBe('Blade Runner 2049')
     expect(parsed.ids.imdb).toBe('tt1856101')
+  })
+
+  test('a dot between two digits in the title is a decimal point', () => {
+    const gojira = parseMovieName('Gojira-1.0.2023.1080p.BluRay.DD+.7.1.x264-SPHD')
+    expect(gojira).toMatchObject({ title: 'Gojira-1.0', year: 2023 })
+
+    expect(parseMovieName('Jackass.3.5.2011.1080p.WEB-DL').title).toBe('Jackass 3.5')
+    expect(parseMovieName('10.000.BC.2008.1080p.BluRay').title).toBe('10.000 BC')
+  })
+
+  test('numbers on either side of the year are still separate words', () => {
+    expect(parseMovieName('Apollo.13.1995.1080p.BluRay.DTS.5.1').title).toBe('Apollo 13')
+    expect(parseMovieName('Blade.Runner.2049.2017.1080p.BluRay').title).toBe('Blade Runner 2049')
+  })
+
+  test('a bracketed release group after release tags is not a version label', () => {
+    const parsed = parseMovieName('Jack and Jill (2011) (1080p BDRip x265 10bit DTS-HD MA 5.1 + AC3 5.1 - r0b0t) [TAoE]')
+
+    expect(parsed).toMatchObject({ title: 'Jack and Jill', year: 2011 })
+    expect(parsed.versionLabel).toBeUndefined()
+    expect(parseMovieName('Avatar.2009.1080p.BluRay.x264 [YTS.MX]').versionLabel).toBeUndefined()
+  })
+
+  test('a bracketed release tag after release tags is still a version label', () => {
+    expect(parseMovieName('Avatar (2009) 1080p BluRay x264 [4K HDR]').versionLabel).toBe('4K HDR')
   })
 
   test('a release name and its documented name share a key', () => {
@@ -509,10 +535,136 @@ describe('resolveMovie', () => {
     expect(resolved.identity).toMatchObject({ title: 'Dawn of the Dead', year: 2004 })
   })
 
+  test('a lowercase release file in a release folder takes the clean title folder spelling', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Nate Bargatze Hello World/Nate.Bargatze.Hello.World.2023.1080p.WEB.H264-NAISU/nate.bargatze.hello.world.2023.1080p.web.h264-naisu.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Nate Bargatze Hello World', year: 2023 })
+    expect(resolved.movieFolder).toBe('/movies/Nate Bargatze Hello World/Nate.Bargatze.Hello.World.2023.1080p.WEB.H264-NAISU')
+  })
+
+  test('a release file with a decimal title in a folder named for the translation keeps its own title', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Godzilla Minus One/Gojira-1.0.2023.1080p.BluRay.DD+.7.1.x264-SPHD.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Gojira-1.0', year: 2023 })
+  })
+
+  test('a bracketed release group on a file in its movie folder is not a version label', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Jack and Jill/Jack and Jill (2011) (1080p BDRip x265 10bit DTS-HD MA 5.1 + AC3 5.1 - r0b0t) [TAoE].mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Jack and Jill', year: 2011 })
+    expect(resolved.movieFolder).toBe('/movies/Jack and Jill')
+    expect(resolved.versionLabel).toBeUndefined()
+  })
+
   test('a folder with no year carries the name-suspect note through', async () => {
     const resolved = await resolveMovie('/movies/Blade Runner 2049/Blade Runner 2049.mkv', LIBRARY_ROOT, noFeature)
 
     expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_YEAR)
+  })
+})
+
+describe('resolveMovie: Plex extras folders', () => {
+  test.each([
+    ['Behind The Scenes', CinemaExtraType.BEHIND_THE_SCENES],
+    ['Deleted Scenes', CinemaExtraType.DELETED_SCENE],
+    ['Featurettes', CinemaExtraType.FEATURETTE],
+    ['Interviews', CinemaExtraType.INTERVIEW],
+    ['Scenes', CinemaExtraType.SCENE],
+    ['Shorts', CinemaExtraType.SHORT],
+    ['trailers', CinemaExtraType.TRAILER],
+    ['Other', CinemaExtraType.OTHER],
+  ])('a %s folder beside a feature holds extras of its type', async (folder, type) => {
+    const resolved = await resolveMovie(`/movies/Avatar (2009)/${folder}/Something.mkv`, LIBRARY_ROOT, hasFeature)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.EXTRA, extraType: type, extraTitle: 'Something', movieFolder: '/movies/Avatar (2009)' })
+    expect(resolved.identity).toMatchObject({ title: 'Avatar', year: 2009 })
+  })
+
+  test('a typed name in the file still wins over the folder', async () => {
+    const resolved = await resolveMovie('/movies/Avatar (2009)/Featurettes/Interview - James Cameron.mkv', LIBRARY_ROOT, hasFeature)
+
+    expect(resolved).toMatchObject({ extraType: CinemaExtraType.INTERVIEW, extraTitle: 'James Cameron' })
+  })
+
+  test('a typed folder with no movie beside it is an ordinary grouping folder', async () => {
+    const resolved = await resolveMovie('/movies/Shorts/Piper (2016).mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, movieFolder: null })
+    expect(resolved.identity).toMatchObject({ title: 'Piper', year: 2016 })
+
+    const nested = await resolveMovie('/movies/Kids/Shorts/Piper (2016)/Piper (2016).mkv', LIBRARY_ROOT, noFeature)
+    expect(nested).toMatchObject({ role: CinemaVideoRole.FEATURE, movieFolder: '/movies/Kids/Shorts/Piper (2016)' })
+  })
+
+  test('an Extras folder with no movie beside it is still unsorted', async () => {
+    const resolved = await resolveMovie('/movies/Marvel/Extras/Trailer.mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved.role).toBe(CinemaVideoRole.UNSORTED)
+  })
+})
+
+describe('withNfoIdentity', () => {
+  const gojira = '/movies/Godzilla Minus One/Gojira-1.0.2023.1080p.BluRay.DD+.7.1.x264-SPHD.mkv'
+
+  test('the NFO title and year win, and a folder they name becomes the movie folder', async () => {
+    const names = await resolveMovie(gojira, LIBRARY_ROOT, noFeature)
+    const resolved = withNfoIdentity(names, { title: 'Godzilla Minus One', year: 2023 }, gojira, LIBRARY_ROOT)
+
+    expect(resolved.identity).toMatchObject({ title: 'Godzilla Minus One', year: 2023 })
+    expect(resolved.movieFolder).toBe('/movies/Godzilla Minus One')
+  })
+
+  test('an NFO naming another movie than the folder leaves the folder a grouping folder', async () => {
+    const names = await resolveMovie(gojira, LIBRARY_ROOT, noFeature)
+    const resolved = withNfoIdentity(names, { title: 'Shin Godzilla', year: 2016 }, gojira, LIBRARY_ROOT)
+
+    expect(resolved.identity).toMatchObject({ title: 'Shin Godzilla', year: 2016 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('an NFO year alone completes the name, and settles the missing year note', async () => {
+    const file = '/movies/Blade Runner 2049/Blade Runner 2049.mkv'
+    const names = await resolveMovie(file, LIBRARY_ROOT, noFeature)
+    const resolved = withNfoIdentity(names, { year: 2017 }, file, LIBRARY_ROOT)
+
+    expect(resolved.identity).toMatchObject({ title: 'Blade Runner 2049', year: 2017 })
+    expect(resolved.movieFolder).toBe('/movies/Blade Runner 2049')
+    expect(reasons(resolved.notes)).not.toContain(CinemaNameReason.NO_YEAR)
+  })
+
+  test('an NFO with no title or year changes nothing', async () => {
+    const names = await resolveMovie(gojira, LIBRARY_ROOT, noFeature)
+
+    expect(withNfoIdentity(names, {}, gojira, LIBRARY_ROOT)).toBe(names)
+  })
+
+  test('an unsorted file is left unsorted', async () => {
+    const file = '/movies/Marvel/Extras/Trailer.mkv'
+    const names = await resolveMovie(file, LIBRARY_ROOT, noFeature)
+
+    expect(withNfoIdentity(names, { title: 'Marvel', year: 2008 }, file, LIBRARY_ROOT)).toBe(names)
+  })
+
+  test('an extra joins the movie its NFO names', async () => {
+    const file = '/movies/Godzilla Minus One/Extras/Trailer.mkv'
+    const names = await resolveMovie(file, LIBRARY_ROOT, hasFeature)
+    const resolved = withNfoIdentity(names, { title: 'Godzilla Minus One', year: 2023 }, file, LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.EXTRA)
+    expect(resolved.identity).toMatchObject({ title: 'Godzilla Minus One', year: 2023 })
+    expect(resolved.movieFolder).toBe('/movies/Godzilla Minus One')
   })
 })
 

@@ -53,6 +53,17 @@ export function isReleaseTag(token: string): boolean {
 }
 
 /**
+ * True when a trailing bracket is the release group's tag, `[TAoE]` or
+ * `[YTS.MX]`, rather than a version label: it follows release tags and holds
+ * none of its own. The documented grammars put no release tags before a label,
+ * so `Title (Year) [1080p]` and `… [4K HDR]` stay labels.
+ */
+export function isReleaseGroupTag(bracket: string, before: string): boolean {
+  const ownWords = bracket.split(/[\s._]+/)
+  return !ownWords.some(isReleaseTag) && tokenizeRelease(before).tokens.some((token) => isReleaseTag(token.text))
+}
+
+/**
  * The index of the last plausible bare year before `end`, never the first
  * word, so `1917.2019` and `Blade.Runner.2049.2017` keep their numbers. -1 when
  * there is none.
@@ -104,9 +115,34 @@ export function joinReleaseWords(name: string, dotted: boolean, tokens: ReleaseT
     return ''
   }
   if (dotted) {
-    return joinDottedWords(tokens.map((token) => token.text))
+    return joinDottedWords(withDecimals(name, tokens))
   }
   return name.slice(tokens[0].start, tokens[tokens.length - 1].end).replace(/[\s\-–:,]+$/, '')
+}
+
+/**
+ * The words of a dotted run, with a single dot between two digits kept as a
+ * decimal point: `Gojira-1.0` and `Jackass.3.5` are one word, not two.
+ */
+function withDecimals(name: string, tokens: ReleaseToken[]): string[] {
+  const words: string[] = []
+
+  tokens.forEach((token, index) => {
+    const previous = tokens[index - 1]
+    const decimal = previous
+      && token.start === previous.end + 1
+      && name[previous.end] === '.'
+      && /\d$/.test(previous.text)
+      && /^\d/.test(token.text)
+
+    if (decimal) {
+      words[words.length - 1] += `.${token.text}`
+    } else {
+      words.push(token.text)
+    }
+  })
+
+  return words
 }
 
 /**

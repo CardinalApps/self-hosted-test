@@ -1,11 +1,11 @@
 import * as path from 'path'
 
-import { CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
+import { CinemaExtraType, CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
 import { CinemaNameNote, EpisodeNameParts, EpisodeResolution, MovieNameParts } from './types'
 import { compactTitle } from './identity-key'
 import { extractIds, parseMovieName } from './movie-folder-structure'
-import { isExtrasFolder, parseExtraName } from './cinema-extras'
-import { findReleaseYear, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
+import { extrasFolderType, isExtrasFolder, parseExtraName } from './cinema-extras'
+import { findReleaseYear, isReleaseGroupTag, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
 
 // `Season 1`, `Season 01`, `Season-1`, `Season 0`
 const SEASON_WORD_FOLDER = /^season[\s-]?(\d{1,4})$/i
@@ -13,8 +13,8 @@ const SEASON_WORD_FOLDER = /^season[\s-]?(\d{1,4})$/i
 // `S01`, `s1`, but never `S01E05`
 const SEASON_SHORT_FOLDER = /^s[\s-]?(\d{1,4})$/i
 
-// `S01E05`, `s1e5`, `S01E05-E06`, `S01E05E06`, `S01E05-06`
-const SE_MARKER = /s(\d{1,4})[ ._-]?e(\d{1,4})(?:(?:[ ]?-[ ]?e?|e)(\d{1,4}))?/gi
+// `S01E05`, `s1e5`, `S01E05-E06`, `S01E05 - E06`, `S01E05E06`, `S01E05-06`, but `S05E37 - 20,000 Patties` is no range
+const SE_MARKER = /s(\d{1,4})[ ._-]?e(\d{1,4})(?:(?:-e?|[ ]?-[ ]?e|e)(\d{1,4}))?/gi
 
 /*
   `1x05`, `12x05-06`. The season is capped at two digits so that a stray
@@ -22,7 +22,7 @@ const SE_MARKER = /s(\d{1,4})[ ._-]?e(\d{1,4})(?:(?:[ ]?-[ ]?e?|e)(\d{1,4}))?/gi
 */
 const NX_MARKER = /(?<![\dx])(\d{1,2})x(\d{1,3})(?:-x?(\d{1,3}))?/gi
 
-// A trailing bracket on an episode file is always a version label
+// A trailing bracket on an episode file is a version label, unless it is the release group's tag
 const TRAILING_BRACKET = /\s*\[([^\]]+)\]\s*$/
 
 // A season pack's season word: `S01`, `s1`, or the range `S01-S05`, which is no one season
@@ -150,11 +150,12 @@ function parseShowFolder(name: string): MovieNameParts {
 }
 
 /**
- * A marker only counts when it is delimited: preceded by the start of the name
- * or ` - `, and followed by the end, ` - `, ` [` or `.`.
+ * A marker only counts when it is delimited: preceded by the start of the name,
+ * ` - ` or a dash against it (` -S03E19`), and followed by the end, ` - `, ` [`
+ * or `.`.
  */
 function isDelimited(stem: string, index: number, end: number): boolean {
-  const before = index === 0 || stem.slice(0, index).endsWith(' - ')
+  const before = index === 0 || /\s-\s?$/.test(stem.slice(0, index))
   const after = end === stem.length
     || stem.slice(end).startsWith(' - ')
     || stem.slice(end).startsWith(' [')
@@ -206,14 +207,22 @@ function findMarkers(stem: string, loose: boolean): MarkerCandidate[] {
 
 /**
  * The episode title in what follows a release name's marker: the words up to
- * the first release tag, `The.Tearing.1080p.WEB-DL` reading `The Tearing`.
+ * the first release tag, `The.Tearing.1080p.WEB-DL` reading `The Tearing`. A
+ * spaced title can still have dotted tags glued to it,
+ * `That Sinking Feeling.DVDRip.x264-GROUP`, so a spaced title also ends at the
+ * first tag between dots.
  */
 function releaseEpisodeTitle(after: string): string {
   const tail = after.replace(/^[\s._-]+/, '')
   const { dotted, tokens } = tokenizeRelease(tail)
-  const firstTag = tokens.findIndex((token) => isReleaseTag(token.text))
 
-  return joinReleaseWords(tail, dotted, firstTag === -1 ? tokens : tokens.slice(0, firstTag))
+  if (dotted) {
+    const firstTag = tokens.findIndex((token) => isReleaseTag(token.text))
+    return joinReleaseWords(tail, dotted, firstTag === -1 ? tokens : tokens.slice(0, firstTag))
+  }
+
+  const firstTag = [...tail.matchAll(/[^\s._]+/g)].find((word) => isReleaseTag(word[0]))
+  return (firstTag ? tail.slice(0, firstTag.index) : tail).replace(/[\s._\-–:,([]+$/, '').trim()
 }
 
 /**
@@ -228,8 +237,10 @@ export function parseEpisodeName(stem: string): EpisodeNameParts {
 
   const trailing = TRAILING_BRACKET.exec(working)
   if (trailing) {
-    versionLabel = trailing[1].trim()
     working = working.slice(0, trailing.index).trim()
+    if (!isReleaseGroupTag(trailing[1], working)) {
+      versionLabel = trailing[1].trim()
+    }
   }
 
   const delimited = findMarkers(working, false)
@@ -246,9 +257,10 @@ export function parseEpisodeName(stem: string): EpisodeNameParts {
 
   const after = working.slice(marker.end)
   const prefix = working.slice(0, marker.index).replace(/[\s._-]+$/, '').trim()
-  const title = !delimited.length || after.startsWith('.')
+  // `_ ` is how a file name writes the colon it cannot hold: `Legends of Bikini Bottom_ Sponge-Cano`
+  const title = (!delimited.length || after.startsWith('.')
     ? releaseEpisodeTitle(after)
-    : after.replace(/^\s*-\s*/, '').trim()
+    : after.replace(/^\s*-\s*/, '').trim()).replace(/(\S)_ /g, '$1: ')
 
   return {
     season: marker.season,
@@ -258,6 +270,38 @@ export function parseEpisodeName(stem: string): EpisodeNameParts {
     ...(versionLabel && { versionLabel }),
     ...(prefix && { showPrefix: prefix }),
   }
+}
+
+/**
+ * The episode title an embedded title tag gives. Tags are often just the file's
+ * own name, `Mindhunter (2017) S01E01 (1080p)` or `S01E01`, so a tag holding an
+ * episode marker is read like a file name, and only a title after the marker
+ * counts.
+ */
+export function episodeTitleFromTag(value: string | null | undefined): string | undefined {
+  const text = (value ?? '').trim()
+
+  if (!text) {
+    return undefined
+  }
+
+  const parsed = parseEpisodeName(text)
+
+  return parsed.episode === null ? text : parsed.title || undefined
+}
+
+/**
+ * An episode title without a repeat of the show's name in front of it:
+ * `SpongeBob SquarePants - Chocolate With Nuts` in SpongeBob SquarePants.
+ */
+function withoutShowName(title: string | undefined, show: MovieNameParts): string | undefined {
+  const segments = (title ?? '').split(' - ')
+
+  if (segments.length > 1 && compactTitle(segments[0]) === compactTitle(show.title)) {
+    return segments.slice(1).join(' - ').trim()
+  }
+
+  return title
 }
 
 /**
@@ -279,6 +323,8 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
   const segments = relativeSegments(parent, root)
 
   let isExtra = false
+  let extraFolderType: CinemaExtraType | null = null
+  let packYear: number | null = null
   let seasonFolder: string | null = null
   let seasonFromFolder: number | null = null
   let showFromPack: MovieNameParts | null = null
@@ -286,7 +332,13 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
   while (segments.length) {
     const last = segments[segments.length - 1]
 
-    if (isExtrasFolder(last)) {
+    // A `Shorts` folder at the library root is a show called Shorts
+    const folderType = segments.length > 1 ? extrasFolderType(last) : null
+
+    if (isExtrasFolder(last) || folderType) {
+      if (!isExtra) {
+        extraFolderType = folderType
+      }
       isExtra = true
       segments.pop()
       continue
@@ -312,6 +364,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
 
     const above = segments[segments.length - 2]
     if (above !== undefined && isSameShow(pack.show, parseShowFolder(above))) {
+      packYear = packYear ?? pack.show.year
       segments.pop()
       continue
     }
@@ -340,16 +393,26 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
 
   const showFolder = path.join(root, ...segments)
   const show = showFromPack ?? parseMovieName(path.basename(showFolder), { releaseNames: false })
+  const prefix = parsed.showPrefix ? parseMovieName(parsed.showPrefix) : null
+  const prefixNamesShow = prefix && compactTitle(prefix.title) === compactTitle(show.title)
 
-  if (parsed.showPrefix && compactTitle(parseMovieName(parsed.showPrefix).title) !== compactTitle(show.title)) {
+  if (prefix && !prefixNamesShow) {
     notes.push({ kind: 'mismatch', reason: CinemaNameReason.SHOW_PREFIX_MISMATCH })
   }
 
+  /*
+    A pack's or a file's year only describes the show, it never keys it: a show folder with no
+    year must stay one show while its extras and some of its seasons carry no year at all.
+  */
+  const yearHint = show.year === null ? packYear ?? (prefixNamesShow ? prefix.year : null) : null
+  const showYearHint = yearHint === null ? {} : { showYearHint: yearHint }
+
   if (isExtra) {
-    const { extraType, extraTitle } = parseExtraName(stem)
+    const { extraType, extraTitle } = parseExtraName(stem, extraFolderType)
     return {
       role: CinemaVideoRole.EXTRA,
       show,
+      ...showYearHint,
       showFolder,
       seasonFolder,
       itemFolder: parent,
@@ -365,6 +428,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
     return {
       role: CinemaVideoRole.UNSORTED,
       show,
+      ...showYearHint,
       showFolder,
       seasonFolder,
       itemFolder: parent,
@@ -379,16 +443,19 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
     notes.push({ kind: 'mismatch', reason: CinemaNameReason.SEASON_FOLDER_MISMATCH })
   }
 
+  const title = withoutShowName(parsed.title, show)
+
   return {
     role: CinemaVideoRole.FEATURE,
     show,
+    ...showYearHint,
     showFolder,
     seasonFolder,
     itemFolder: parent,
     season: parsed.season,
     episode: parsed.episode,
     ...(parsed.endEpisode !== undefined && { endEpisode: parsed.endEpisode }),
-    ...(parsed.title && { title: parsed.title }),
+    ...(title && { title }),
     ...(parsed.versionLabel && { versionLabel: parsed.versionLabel }),
     notes,
   }

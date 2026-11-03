@@ -11,6 +11,7 @@ import { PhotoService } from '../photo/photo.service'
 
 import { VIDEO_FILE_EXTENSIONS } from './media/cinema/cinema-file-extensions'
 import { isMovieInShowFolder } from './media/cinema/tv-folder-structure'
+import { isSampleClip } from './media/cinema/sample-clips'
 
 import { envVar, getMediaDirs } from '../../utils/env'
 import { helpCode } from '../../utils/help-codes'
@@ -435,10 +436,13 @@ export class ScannerService {
 
   /**
    * Files of a supported type that a media type's library still does not
-   * index: films kept inside a TV show's folder.
+   * index: release sample clips, and films kept inside a TV show's folder.
    */
   private isLeftOutOf(mediaType: MediaType, mediaDir: string, file: string): boolean {
-    return mediaType === MediaType.TV && isMovieInShowFolder(file, mediaDir)
+    if (mediaType !== MediaType.MOVIES && mediaType !== MediaType.TV) {
+      return false
+    }
+    return isSampleClip(file, mediaDir) || (mediaType === MediaType.TV && isMovieInShowFolder(file, mediaDir))
   }
 
   /**
