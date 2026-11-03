@@ -40,7 +40,7 @@ export type CloudApp = {
 /*
   `entry` is the canonical address of each service: the account portal and every edge API answer on
   cardinalapps.cloud, so the session cookie the IDP sets is first-party to every Cardinal-hosted
-  app. The cardinalcloud.io and account.cardinalapps.io names stay live as aliases, purely for the
+  app. The auth.cardinalcloud.io and account.cardinalapps.io names stay live as aliases, purely for the
   servers and bundles already in the field that have the old address compiled in. Remote Access
   keeps its own zone.
 */
