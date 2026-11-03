@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common'
 
-import { AUTH_ERROR_CODE } from '../modules/auth/types'
+import { AUTH_ERROR_CODE, SESSION_ORIGIN } from '../modules/auth/types'
 import { AUTH_METHOD } from '../modules/user/pat/types'
 
 /**
@@ -39,6 +39,13 @@ export class AuthGuard implements CanActivate {
        A personal access token counts for the same reason: it is issued by this server and
        revocable here, and a headless client has no browser session to get a cloud token from. */
     if (request?.cardinalUser || attachedUser.cachedCloudUser || request?.authMethod === AUTH_METHOD.PERSONAL_ACCESS_TOKEN) {
+      return true
+    }
+
+    /* A session begun with a cloud OAuth access token was vouched for by the cloud when it began,
+       and its refreshes are refused once the account loses its link. A native app holding one has
+       no Cardinal sign-in token to send, and the account may have joined with no profile cached. */
+    if (request?.sessionOrigin === SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE) {
       return true
     }
 

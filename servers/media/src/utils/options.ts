@@ -153,6 +153,12 @@ export const OPTIONS = {
     name: 'invitations_server_token',
     default: undefined,
   },
+  // The cloud OAuth issuer's signing keys (JWKS) as last fetched, as JSON, so a
+  // server that restarts with no internet still verifies the tokens apps redeem
+  CLOUD_OAUTH_KEY_SET: <Option>{
+    name: 'cloud_oauth_key_set',
+    default: undefined,
+  },
   // UPnP/NAT-PMP automatic port mapping. Opt-in via the Admin app; only works
   // with host networking
   PORT_MAPPING_ENABLED: <Option>{

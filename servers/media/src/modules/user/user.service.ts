@@ -28,6 +28,8 @@ type CreateUserArgs = {
   // Only the backend should set secure args
   secure?: {
     designation?: Designations,
+    // A cloud account ID the caller has already verified, for a link with no cloud profile to cache
+    cardinalId?: string,
   },
 }
 
@@ -119,7 +121,7 @@ export class UserService {
     try {
       const newUserInstance = this.userRepository.create({
         userId: uuid(),
-        cardinalId: cardinalCloudUser ? cardinalCloudUser.userId : null,
+        cardinalId: cardinalCloudUser ? cardinalCloudUser.userId : (secure?.cardinalId ?? null),
         cachedCloudUser: cardinalCloudUser ? cardinalCloudUser : null,
         cachedCloudUserAt: cardinalCloudUser ? new Date() : null,
         designation: secure?.designation || null,

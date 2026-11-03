@@ -14,6 +14,17 @@ import { CardinalApp } from '../../../utils/apps'
 
 import { APP_LOGIN_CAPABILITY, AUTH_ERROR_CODE } from '../types'
 
+/*
+ * What one way of proving a Cardinal account brings to admission: which cloud account it is, and how
+ * to find, claim the server for, or create the local account with the credential it came with.
+ */
+type CloudAccountProof = {
+  cardinalId: string,
+  findLocalUser: () => Promise<User | null>,
+  claimServer: () => Promise<User>,
+  createLocalUser: (role: MediaServerRoleName) => Promise<User | null>,
+}
+
 /**
  * Logs a user into their media server using a Cardinal cloud account.
  */
@@ -40,35 +51,78 @@ export class CardinalSSOStrategy {
       throw new Error('Invalid JWT')
     }
 
+    const user = await this.admit({
+      cardinalId: cloudUser?.userId as string,
+      findLocalUser: () => this.userService.getUserByCardinalJWT(cardinalSSOToken),
+      claimServer: () => this.handleFirstCardinalUserLogin(cardinalSSOToken),
+      createLocalUser: (role) => this.userService.createUser({
+        dto: {
+          cardinalJWT: cardinalSSOToken,
+          role,
+        },
+      }),
+    }, app)
+
+    return await this.loginSuccess(user, cardinalSSOToken)
+  }
+
+  /**
+   * Admits a Cardinal account that a cloud OAuth access token vouched for, by
+   * its cloud account ID alone, on the same paths as a Cardinal sign-in.
+   *
+   * It never claims an unclaimed server. The cloud claim and the owner's plan
+   * (which sets the server's seats) both come from the Cardinal sign-in token,
+   * which an OAuth client does not hold. A joining account is created without a
+   * cached cloud profile for the same reason; its next Cardinal sign-in fills it.
+   */
+  async admitCloudAccount(cardinalId: string, app: CardinalApp): Promise<User> {
+    return await this.admit({
+      cardinalId,
+      findLocalUser: () => this.userService.getUserByCardinalId(cardinalId),
+      claimServer: async () => {
+        throw new Error('This server has not been claimed yet. Its owner claims it by signing in to the Admin app with their Cardinal account.')
+      },
+      createLocalUser: (role) => this.userService.createUser({
+        dto: { role },
+        secure: { cardinalId },
+      }),
+    }, app)
+  }
+
+  /**
+   * Decides whether a Cardinal account gets into this server, and with which
+   * local account, whichever credential proved the account.
+   */
+  private async admit(account: CloudAccountProof, app: CardinalApp): Promise<User> {
     /**
      * Path 1:
      * 
-     *    - Main path, the SSO JWT matches an existing user. Log into their
+     *    - Main path, the account matches an existing user. Log into their
      *      local account.
      */
-    const localUser = await this.userService.getUserByCardinalJWT(cardinalSSOToken)
+    const localUser = await account.findLocalUser()
     if (localUser) {
       this.throwIfFailedLoginRBAC(localUser, app)
-      return await this.loginSuccess(localUser, cardinalSSOToken)
+      return localUser
     }
 
     /**
      * Path 2: 
      * 
-     *    - The SSO JWT didn't match a user.
+     *    - The account didn't match a user.
      * 
      * Check if there are any seated users. If there are none, handle the first
      * login.
      */
     const numSeatedUsers = await this.seatsService.countSeatedUsers()
     if (numSeatedUsers === 0) {
-      return await this.handleFirstCardinalUserLogin(cardinalSSOToken)
+      return await account.claimServer()
     }
 
     /**
      * Path 3:
      * 
-     *    - The SSO JWT didn't match a user.
+     *    - The account didn't match a user.
      *    - We have >=1 seated users in the database.
      * 
      * Check if a seat is available, and do not proceed if server is full.
@@ -80,7 +134,7 @@ export class CardinalSSOStrategy {
     /**
      * Path 4:
      * 
-     *    - The SSO JWT didn't match a user.
+     *    - The account didn't match a user.
      *    - We have >=1 seated users in the database.
      *    - At least 1 seat is available.
      * 
@@ -91,12 +145,19 @@ export class CardinalSSOStrategy {
       throw new Error('User login denied, this server is not accepting new Cardinal accounts.')
     }
 
-    const role = await this.claimInvitation(cloudUser?.userId as string)
+    const role = await this.claimInvitation(account.cardinalId)
 
     /**
      * Grant the user a seat by creating a local account for them.
      */
-    return await this.handleNewCardinalUser(cardinalSSOToken, app, role)
+    const newUser = await account.createLocalUser(role)
+
+    // If the new user's first login attempt in in an app that they don't have
+    // access to, then their account will still be made but their session will
+    // be denied
+    this.throwIfFailedLoginRBAC(newUser, app)
+
+    return newUser
   }
 
   /*
@@ -173,7 +234,7 @@ export class CardinalSSOStrategy {
   /**
    * The first time a Cardinal user logs into this server make them the server owner.
    */
-  private async handleFirstCardinalUserLogin(cardinalSSOToken): Promise<LoginResponse> {
+  private async handleFirstCardinalUserLogin(cardinalSSOToken): Promise<User> {
     const ownerAccount = await this.userService.getServerOwner()
 
     if (ownerAccount) {
@@ -187,27 +248,7 @@ export class CardinalSSOStrategy {
       throw new Error('Failed to create server owner account.')
     }
 
-    return await this.loginSuccess(newOwnerAccount, cardinalSSOToken)
-  }
-
-  /**
-   * When a new Cardinal user is logging in for the first time, create a local
-   * user for them.
-   */
-  private async handleNewCardinalUser(cardinalSSOToken, app: CardinalApp, role: MediaServerRoleName): Promise<LoginResponse> {
-    const newUser = await this.userService.createUser({
-      dto: {
-        cardinalJWT: cardinalSSOToken,
-        role,
-      },
-    })
-
-    // If the new user's first login attempt in in an app that they don't have
-    // access to, then their account will still be made but their session will
-    // be denied
-    this.throwIfFailedLoginRBAC(newUser, app)
-
-    return await this.loginSuccess(newUser, cardinalSSOToken)
+    return newOwnerAccount
   }
 
   /**

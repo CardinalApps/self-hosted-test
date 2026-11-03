@@ -1,16 +1,20 @@
 import { GoneException, UnauthorizedException } from '@nestjs/common'
 
 import { AttachLocalUserToRequest, isSessionRequest } from './AttachLocalUser.middleware'
+import { SESSION_ORIGIN } from '../modules/auth/types'
 
 const mockResponse = () => ({
   header: jest.fn(),
   setHeader: jest.fn(),
 })
 
-const buildMiddleware = (tokenStatus: 'valid' | 'expired' | 'invalid', user: unknown = null) =>
+const buildMiddleware = (tokenStatus: 'valid' | 'expired' | 'invalid', user: unknown = null, origin: string | null = null) =>
   new AttachLocalUserToRequest(
     { getUserByLocalJWT: jest.fn().mockResolvedValue(user) } as never,
-    { verifyAccessToken: jest.fn().mockReturnValue(tokenStatus) } as never,
+    {
+      verifyAccessToken: jest.fn().mockReturnValue(tokenStatus),
+      readSessionOrigin: jest.fn().mockReturnValue(origin),
+    } as never,
     { resolveActiveToken: jest.fn() } as never,
   )
 
@@ -26,6 +30,7 @@ describe('isSessionRequest', () => {
     expect(isSessionRequest({ originalUrl: '/api/v1/auth/refresh?x=1' })).toBe(true)
     expect(isSessionRequest({ originalUrl: '/api/auth/login/' })).toBe(true)
     expect(isSessionRequest({ url: '/api/v1/auth/refresh' })).toBe(true)
+    expect(isSessionRequest({ originalUrl: '/api/v1/auth/token' })).toBe(true)
   })
 
   it('leaves every other route alone', () => {
@@ -77,5 +82,23 @@ describe('AttachLocalUserToRequest elsewhere', () => {
   it('still answers 410 for a foreign token', async () => {
     await expect(buildMiddleware('invalid').use(requestTo('/api/v1/user'), mockResponse() as never, jest.fn()))
       .rejects.toBeInstanceOf(GoneException)
+  })
+})
+
+describe('AttachLocalUserToRequest and how the session began', () => {
+  it('marks a request whose session began with a cloud token exchange', async () => {
+    const request = requestTo('/api/v1/users/current')
+
+    await buildMiddleware('valid', { userId: 'u1' }, SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE).use(request, mockResponse() as never, jest.fn())
+
+    expect((request as { sessionOrigin?: string }).sessionOrigin).toBe(SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE)
+  })
+
+  it('leaves an ordinary session unmarked', async () => {
+    const request = requestTo('/api/v1/users/current')
+
+    await buildMiddleware('valid', { userId: 'u1' }).use(request, mockResponse() as never, jest.fn())
+
+    expect((request as { sessionOrigin?: string }).sessionOrigin).toBeUndefined()
   })
 })

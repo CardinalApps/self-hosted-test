@@ -154,3 +154,83 @@ describe('CardinalSSOStrategy path 4', () => {
       .rejects.toThrow('a role this server does not offer')
   })
 })
+
+/*
+ * A Cardinal account that proved itself with a cloud OAuth access token rather than a Cardinal
+ * sign-in token. The token carries the cloud account ID and nothing else, so nothing here may ask
+ * the cloud for the account's profile.
+ */
+function strategyForCloudAccount(options: {
+  existingUser?: unknown,
+  seated?: number,
+  claim?: jest.Mock,
+  createdUser?: unknown,
+}) {
+  const userService = {
+    getUserByCardinalId: jest.fn().mockResolvedValue(options.existingUser ?? null),
+    createUser: jest.fn().mockResolvedValue(options.createdUser),
+    createServerOwner: jest.fn(),
+  }
+  const cloudUserService = { getCardinalCloudUser: jest.fn() }
+  const claim = options.claim || jest.fn().mockResolvedValue({ role: 'cinema_user' })
+
+  const strategy = new CardinalSSOStrategy(
+    userService as never,
+    {
+      countSeatedUsers: jest.fn().mockResolvedValue(options.seated ?? 2),
+      hasAvailableSeats: jest.fn().mockResolvedValue(true),
+    } as never,
+    cloudUserService as never,
+    {} as never,
+    { get: jest.fn().mockResolvedValue(true) } as never,
+    { claim } as never,
+  )
+
+  return { strategy, userService, cloudUserService, claim }
+}
+
+describe('CardinalSSOStrategy admitting a cloud account by its ID', () => {
+  const CLOUD_ID = '5a3f6c1e-0d2b-4c8e-9f7a-1b2c3d4e5f60'
+
+  it('admits the local account already linked to it', async () => {
+    const linked = { userId: 'local-1', cardinalId: CLOUD_ID, roles: [{ role: 'cinema_user' }] }
+    const { strategy, claim } = strategyForCloudAccount({ existingUser: linked })
+
+    await expect(strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA)).resolves.toBe(linked)
+
+    expect(claim).not.toHaveBeenCalled()
+  })
+
+  it('refuses a linked account whose role cannot use the app', async () => {
+    const linked = { userId: 'local-1', cardinalId: CLOUD_ID, roles: [{ role: 'music_user' }] }
+    const { strategy } = strategyForCloudAccount({ existingUser: linked })
+
+    await expect(strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA))
+      .rejects.toThrow('CinemaApp.Login')
+  })
+
+  // Claiming needs the account's Cardinal sign-in token: the cloud claim and the owner's plan come from it
+  it('will not make the first account the owner of an unclaimed server', async () => {
+    const { strategy, userService } = strategyForCloudAccount({ seated: 0 })
+
+    await expect(strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA))
+      .rejects.toThrow('has not been claimed')
+
+    expect(userService.createServerOwner).not.toHaveBeenCalled()
+    expect(userService.createUser).not.toHaveBeenCalled()
+  })
+
+  it('creates a joining account from its cloud account ID and the role its invitation grants', async () => {
+    const created = { userId: 'local-2', cardinalId: CLOUD_ID, roles: [{ role: 'cinema_user' }] }
+    const { strategy, userService, cloudUserService, claim } = strategyForCloudAccount({ createdUser: created })
+
+    await expect(strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA)).resolves.toBe(created)
+
+    expect(claim).toHaveBeenCalledWith(CLOUD_ID)
+    expect(userService.createUser).toHaveBeenCalledWith({
+      dto: { role: 'cinema_user' },
+      secure: { cardinalId: CLOUD_ID },
+    })
+    expect(cloudUserService.getCardinalCloudUser).not.toHaveBeenCalled()
+  })
+})

@@ -15,13 +15,13 @@ import {
 import { denyAuthUncacheable } from './auth-cache-headers'
 
 /*
- * A client asking for a session — login or refresh — may still carry the access token it is about
+ * A client asking for a session — login, refresh or token — may still carry the access token it is about
  * to replace: expired after its fifteen minutes, or issued by another Media Server when a
  * Cardinal-hosted app moves between servers. That token says nothing about the user this request
  * is for, so on these routes one that fails verification is treated as absent rather than ending
  * the session the request exists to create.
  */
-const SESSION_ROUTE = /\/auth\/(login|refresh)(\/|\?|$)/
+const SESSION_ROUTE = /\/auth\/(login|refresh|token)(\/|\?|$)/
 
 export const isSessionRequest = (request: { originalUrl?: string, url?: string }): boolean =>
   SESSION_ROUTE.test(request.originalUrl ?? request.url ?? '')
@@ -91,6 +91,11 @@ export class AttachLocalUserToRequest implements NestMiddleware {
     }
 
     request.user = user
+
+    const sessionOrigin = this.tokenService.readSessionOrigin(localUserJWT)
+    if (sessionOrigin) {
+      request.sessionOrigin = sessionOrigin
+    }
 
     next()
   }

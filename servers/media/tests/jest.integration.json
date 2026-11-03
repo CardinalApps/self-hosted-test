@@ -6,8 +6,10 @@
   "silent": true,
   "verbose": true,
   "transform": {
+    "^.+/node_modules/jose/.+\\.js$": ["babel-jest", { "babelrc": false, "configFile": false, "plugins": ["@babel/plugin-transform-modules-commonjs"] }],
     "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "./tsconfig.test.json" }]
   },
+  "transformIgnorePatterns": ["/node_modules/(?!jose/)"],
   "testTimeout": 60000,
   "detectOpenHandles": true,
   "forceExit": true

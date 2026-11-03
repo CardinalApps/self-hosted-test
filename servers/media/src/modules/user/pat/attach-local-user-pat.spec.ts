@@ -159,7 +159,7 @@ describe('AttachLocalUserToRequest without a personal access token', () => {
 
   it('still sends a JWT down the unchanged JWT path', async () => {
     const personalAccessTokenService = { resolveActiveToken: jest.fn(), touchLastUsed: jest.fn() }
-    const tokenService = { verifyAccessToken: jest.fn().mockReturnValue('valid') }
+    const tokenService = { verifyAccessToken: jest.fn().mockReturnValue('valid'), readSessionOrigin: jest.fn().mockReturnValue(null) }
     const user = { userId: 'u1' }
     const userService = { getUserByLocalJWT: jest.fn().mockResolvedValue(user) }
     const request = { headers: { authorization: 'Bearer a.jwt.value' }, query: {} }

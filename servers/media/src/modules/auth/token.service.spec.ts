@@ -5,6 +5,7 @@ import { UserService } from '../user/user.service'
 import { SettingsService } from '../settings/settings.service'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
+import { SESSION_ORIGIN } from './types'
 
 const OUR_SECRET = 'this-servers-signing-secret'
 const OTHER_SERVER_SECRET = 'another-servers-signing-secret'
@@ -13,8 +14,9 @@ const INSTANCE_ID = '3f9a1c2e-aaaa-bbbb-cccc-ddddeeeeffff'
 function makeService(options: Record<string, string> = { [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID }) {
   const jwtService = new JwtService({ secret: OUR_SECRET })
   const db = { getOption: jest.fn(async (name: string) => options[name] ?? null) }
+  const userService = { get: jest.fn(async (userId: string) => ({ userId, role: 'cinema_user' })) }
   const service = new TokenService(
-    {} as unknown as UserService,
+    userService as unknown as UserService,
     jwtService,
     {} as unknown as SettingsService,
     db as unknown as DatabaseService,
@@ -106,5 +108,24 @@ describe('TokenService.getRefreshCookieName', () => {
     const { service } = makeService({})
 
     await expect(service.getRefreshCookieName()).rejects.toThrow()
+  })
+})
+
+describe('TokenService session origin', () => {
+  it('carries the origin of a session that began with a cloud token exchange', async () => {
+    const { service } = makeService()
+
+    const token = await service.createAccessToken('user-1', undefined, SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE)
+
+    expect(service.verifyAccessToken(token)).toBe('valid')
+    expect(service.readSessionOrigin(token)).toBe(SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE)
+  })
+
+  it('reads no origin from an ordinary session', async () => {
+    const { service } = makeService()
+
+    const token = await service.createAccessToken('user-1')
+
+    expect(service.readSessionOrigin(token)).toBeNull()
   })
 })

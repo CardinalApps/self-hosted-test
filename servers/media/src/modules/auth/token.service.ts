@@ -10,6 +10,9 @@ import { SettingsService } from '../settings/settings.service'
 import { DatabaseService } from '../database/database.service'
 import { CardinalApp } from '../../utils/apps'
 import { buildRefreshCookieName } from './refresh-cookie'
+import { SESSION_ORIGIN, SessionOrigin } from './types'
+
+export const ACCESS_TOKEN_LIFETIME_SEC = 15 * 60
 
 const SESSION_TIMEOUT_TO_MS: Record<string, number | null> = {
   'memory': null,
@@ -76,7 +79,7 @@ export class TokenService {
    * Issues a short-lived access token (15 minutes). This is the token clients
    * store in localStorage and attach to every API request.
    */
-  async createAccessToken(userId: string, cardinalAccessToken?: string): Promise<string | null> {
+  async createAccessToken(userId: string, cardinalAccessToken?: string, origin?: SessionOrigin): Promise<string | null> {
     const user = await this.userService.get(userId)
 
     if (!user) {
@@ -93,9 +96,21 @@ export class TokenService {
         designation: user.designation,
         cardinalId: cardinalJWTPayload ? cardinalJWTPayload.userId : null,
         type: 'access',
+        ...(origin ? { origin } : {}),
       },
-      { expiresIn: '15m' },
+      { expiresIn: ACCESS_TOKEN_LIFETIME_SEC },
     )
+  }
+
+  /**
+   * Returns how the session of an access token began. Only meaningful for a
+   * token that verifyAccessToken has already found valid.
+   */
+  readSessionOrigin(JWT: string): SessionOrigin | null {
+    const payload = this.jwtService.decode(JWT)
+    const origin = payload?.origin
+
+    return Object.values(SESSION_ORIGIN).includes(origin) ? origin : null
   }
 
   /**
