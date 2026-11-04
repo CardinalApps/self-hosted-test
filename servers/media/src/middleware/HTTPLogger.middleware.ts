@@ -2,16 +2,19 @@ import { Injectable, NestMiddleware } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
 
 import { log, LogModule, LogLevel } from '../utils/logging'
+import { redactSessionIds } from '../modules/transcoding/hls/session-tag'
 
 /* HTML5 Audio and EventSource cannot set headers, so those requests carry their
    JWT in the query string. The path is worth logging; the credential is not. */
 const SECRET_QUERY_PARAMS = ['token', 'authorization']
 
 /**
- * The request path with its query string, minus any credential travelling in it.
+ * The request path with its query string, minus any credential travelling in it: query tokens,
+ * and the transcode session ids that authorise playlists and segments by being in the path.
  */
 export const loggableUrl = (originalUrl: string): string => {
-  const [path, search] = originalUrl.split('?')
+  const [rawPath, search] = originalUrl.split('?')
+  const path = redactSessionIds(rawPath)
 
   if (!search) {
     return path
