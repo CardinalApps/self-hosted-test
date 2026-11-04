@@ -687,7 +687,10 @@ export class IndexingService {
       this.scannerAbortController = null
       this.clearFilesFoundInterval()
 
-      this.recordScanVerification(scanResults).finally(() => {
+      Promise.all([
+        this.recordScanVerification(scanResults),
+        this.cinemaIndexingService.loadTvLibraryFolders(),
+      ]).finally(() => {
         this.importLoop()
       })
     }

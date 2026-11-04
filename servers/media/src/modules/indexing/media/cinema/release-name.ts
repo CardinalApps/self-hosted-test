@@ -3,10 +3,10 @@ const EARLIEST_YEAR = 1888
 const FUTURE_YEARS = 2
 
 // Release tags that are never a title word, in any case: resolution, source, video codec, HDR, audio
-const RELEASE_TAG = /^(?:\d{3,4}[pi]|[48]k|blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|web-?rip|hdtv|dvd-?rip|dvdscr|hdrip|x26[45]|h\.?26[45]|hevc|xvid|divx|av1|10-?bit|8-?bit|hdr10(?:\+|plus)?|dovi|truehd|atmos|dts(?:-?(?:hd|x|es))?|e?ac-?3|aac\d?(?:\.\d)?|ddp?\d?(?:\.\d)?|flac|lpcm)$/i
+const RELEASE_TAG = /^(?:\d{3,4}[pi]|[48]k|blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|web-?rip|hdtv|dvd[59r]?|dvd-?rip|dvdscr|hdrip|sdtv(?:rip)?|pdtv|tvrip|vhsrip|dsr(?:ip)?|mpeg-?2|x26[45]|h\.?26[45]|hevc|xvid|divx|av1|10-?bit|8-?bit|hdr10(?:\+|plus)?|dovi|truehd|atmos|dts(?:-?(?:hd|x|es))?|e?ac-?3|aac\d?(?:\.\d)?|ddp?\d?(?:\.\d)?|flac|lpcm)$/i
 
 // Release tags that are also ordinary words, so they only count in capitals: `WEB`, not Charlotte's `Web`
-const RELEASE_TAG_UPPERCASE = /^(?:WEB|UHD|HDR|SDR|HLG|DV|AVC|MA|PROPER|REPACK|LIMITED|INTERNAL|MULTI|AMZN|NF|DSNP|HMAX|ATVP)$/
+const RELEASE_TAG_UPPERCASE = /^(?:WEB|UHD|HDR|SDR|HLG|DV|AVC|MA|PROPER|REPACK|LIMITED|INTERNAL|MULTI|NTSC|PAL|AMZN|NF|DSNP|HMAX|ATVP)$/
 
 // Edition words that are rarely a title's last word, so they can claim the weak ones beside them
 export const EDITION_WORD = /^(?:extended|uncut|unrated|uncensored|remastered|restored|imax|theatrical|director'?s|collector'?s|criterion)$/i

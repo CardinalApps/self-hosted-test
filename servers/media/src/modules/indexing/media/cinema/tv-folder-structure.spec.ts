@@ -4,6 +4,7 @@ import { CinemaExtraType, CinemaNameReason, CinemaVideoRole } from '../../../cin
 import {
   episodeTitleFromTag,
   isMovieInShowFolder,
+  isShowFolderListing,
   parseEpisodeName,
   parseReleaseFolder,
   parseSeasonFolder,
@@ -25,6 +26,11 @@ describe('parseSeasonFolder', () => {
     expect(parseSeasonFolder('Season 0')).toBe(0)
     expect(parseSeasonFolder('Specials')).toBe(0)
     expect(parseSeasonFolder('specials')).toBe(0)
+  })
+
+  test('accepts dots and underscores for the space', () => {
+    expect(parseSeasonFolder('Season.1')).toBe(1)
+    expect(parseSeasonFolder('Season_09')).toBe(9)
   })
 
   test('rejects names that are shows, not seasons', () => {
@@ -164,12 +170,51 @@ describe('parseReleaseFolder', () => {
     expect(parseReleaseFolder('Breaking.Bad.2008.1080p')).toMatchObject({ show: { title: 'Breaking Bad', year: 2008 }, season: null })
   })
 
+  test('a complete pack named any way', () => {
+    expect(parseReleaseFolder('Frasier.COMPLETE.S01-S11.480p.720p.AMZN.WEB-DL.x265-HETeam')).toMatchObject({
+      show: { title: 'Frasier', year: null },
+      season: null,
+    })
+    expect(parseReleaseFolder('King of the Hill Complete DVD Remux')).toMatchObject({ show: { title: 'King of the Hill' }, season: null })
+    expect(parseReleaseFolder('Show Name Complete')).toMatchObject({ show: { title: 'Show Name' }, season: null })
+  })
+
+  test('season ranges in every spelling', () => {
+    expect(parseReleaseFolder('24 S01-09 br 10bit hevc-d3g')).toMatchObject({ show: { title: '24' }, season: null })
+    expect(parseReleaseFolder('Star Trek Enterprise S01-04 BR hevc-d3g')).toMatchObject({ show: { title: 'Star Trek Enterprise' }, season: null })
+    expect(parseReleaseFolder('Leah.Remini.Scientology.and.the.Aftermath.Seasons.1-3.WEBRip.1080p.x265')).toMatchObject({
+      show: { title: 'Leah Remini Scientology and the Aftermath' },
+      season: null,
+    })
+    expect(parseReleaseFolder("That '70s Show (1998) Season 1-8 S01-S08 (1080p BluRay x265 HEVC 10bit AAC 5.1 FreetheFish)")).toMatchObject({
+      show: { title: "That '70s Show", year: 1998 },
+      season: null,
+    })
+  })
+
+  test('a dotted season word with its number apart', () => {
+    expect(parseReleaseFolder('The.Amazing.Race.S.31')).toMatchObject({ show: { title: 'The Amazing Race' }, season: 31 })
+  })
+
+  test('a range of years is the first year', () => {
+    expect(parseReleaseFolder('Home Improvement 1991-1999 DVD Remux NTSC MPEG2 AC3 2.0-Rmp4L')).toMatchObject({
+      show: { title: 'Home Improvement', year: 1991 },
+      season: null,
+    })
+    expect(parseReleaseFolder('Star.Trek.The.Original.Series.1966-1969.BluRay.Remastered.1080p.HEVC.D3FiL3R')).toMatchObject({
+      show: { title: 'Star Trek The Original Series', year: 1966 },
+      season: null,
+    })
+  })
+
   test('documented and plain names are not release folders', () => {
     expect(parseReleaseFolder('Show Name (2005)')).toBeNull()
     expect(parseReleaseFolder('Show Name')).toBeNull()
     expect(parseReleaseFolder('Mr. Bean')).toBeNull()
     expect(parseReleaseFolder('Season of the Witch')).toBeNull()
     expect(parseReleaseFolder('The Complete Guide')).toBeNull()
+    expect(parseReleaseFolder('Complete')).toBeNull()
+    expect(parseReleaseFolder('Season.1')).toBeNull()
     expect(parseReleaseFolder('S01')).toBeNull()
   })
 })
@@ -189,10 +234,12 @@ describe('resolveEpisode', () => {
     expect(resolved.notes).toEqual([])
   })
 
-  test('grouping folders sit above the show folder', () => {
+  test('the folder in the library root is the show, and nothing below it is', () => {
     const resolved = resolveEpisode('/tv/Kids/Show Name/Season 01/S01E01.mkv', LIBRARY_ROOT)
-    expect(resolved.show.title).toBe('Show Name')
-    expect(resolved.showFolder).toBe('/tv/Kids/Show Name')
+    expect(resolved.show.title).toBe('Kids')
+    expect(resolved.showFolder).toBe('/tv/Kids')
+    expect(resolved.seasonFolder).toBe('/tv/Kids/Show Name/Season 01')
+    expect(resolved.season).toBe(1)
   })
 
   test('the folder directly above a season folder is always the show', () => {
@@ -316,11 +363,13 @@ describe('resolveEpisode', () => {
     expect(resolved.title).toBe('Pilot')
   })
 
-  test('a season pack under a grouping folder is the show', () => {
+  test('a season pack below a folder of another name is only the season', () => {
     const resolved = resolveEpisode('/tv/Kids/Show.Name.S01.1080p/Show.Name.S01E01.1080p.mkv', LIBRARY_ROOT)
 
-    expect(resolved.show.title).toBe('Show Name')
-    expect(resolved.showFolder).toBe('/tv/Kids/Show.Name.S01.1080p')
+    expect(resolved.show.title).toBe('Kids')
+    expect(resolved.showFolder).toBe('/tv/Kids')
+    expect(resolved.seasonFolder).toBe('/tv/Kids/Show.Name.S01.1080p')
+    expect(reasons(resolved.notes)).toContain(CinemaNameReason.SHOW_PREFIX_MISMATCH)
   })
 
   test('a season pack inside the show folder takes the show folder, year and all', () => {
@@ -637,5 +686,257 @@ describe('episodeTitleFromTag', () => {
 
   test('the title after a marker is kept', () => {
     expect(episodeTitleFromTag('ReBoot - S01E01 - The Tearing')).toBe('The Tearing')
+  })
+})
+
+describe('resolveEpisode: the show is the folder in the library root', () => {
+  const show = (resolved: ReturnType<typeof resolveEpisode>) => ({ title: resolved.show?.title, year: resolved.show?.year })
+
+  test('a complete pack below the show folder', () => {
+    const resolved = resolveEpisode('/tv/King of the Hill/King of the Hill Complete DVD Remux/13x20 - To Sirloin With Love.mp4', LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: 'King of the Hill', year: null })
+    expect(resolved.showFolder).toBe('/tv/King of the Hill')
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 13, episode: 20, title: 'To Sirloin With Love' })
+  })
+
+  test('season folders inside a complete pack inside the show folder', () => {
+    const pack = '/tv/Frasier/Frasier.COMPLETE.S01-S11.480p.720p.AMZN.WEB-DL.x265-HETeam'
+    const resolved = resolveEpisode(`${pack}/Season 10/Frasier.S10E24.720p.AMZN.WEB-DL.x265-HETeam.mkv`, LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: 'Frasier', year: null })
+    expect(resolved.showFolder).toBe('/tv/Frasier')
+    expect(resolved.seasonFolder).toBe(`${pack}/Season 10`)
+    expect(resolved).toMatchObject({ season: 10, episode: 24 })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('one show across every season pack', () => {
+    const first = resolveEpisode('/tv/The Amazing Race/The.Amazing.Race.S.01/The.Amazing.Race.S01E13.DVDRIP.XviD-GOTHiC.avi', LIBRARY_ROOT)
+    const later = resolveEpisode('/tv/The Amazing Race/The.Amazing.Race.S.31/The.Amazing.Race.S31E01.mkv', LIBRARY_ROOT)
+
+    for (const resolved of [first, later]) {
+      expect(show(resolved)).toEqual({ title: 'The Amazing Race', year: null })
+      expect(resolved.showFolder).toBe('/tv/The Amazing Race')
+      expect(resolved.notes).toEqual([])
+    }
+    expect(first).toMatchObject({ season: 1, episode: 13, seasonFolder: '/tv/The Amazing Race/The.Amazing.Race.S.01' })
+    expect(later).toMatchObject({ season: 31, episode: 1, seasonFolder: '/tv/The Amazing Race/The.Amazing.Race.S.31' })
+  })
+
+  test('dotted season folders inside a release folder', () => {
+    const release = '/tv/The Drew Carey Show/The.Drew.Carey.Show.1995.SDTVrip'
+    const resolved = resolveEpisode(`${release}/Season.3/The.Drew.Carey.Show.S03E28.My.Best.Friend's.Wedding.mkv`, LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: 'The Drew Carey Show', year: null })
+    expect(resolved.showYearHint).toBe(1995)
+    expect(resolved.showFolder).toBe('/tv/The Drew Carey Show')
+    expect(resolved.seasonFolder).toBe(`${release}/Season.3`)
+    expect(resolved).toMatchObject({ season: 3, episode: 28, title: "My Best Friend's Wedding" })
+  })
+
+  test('a release folder per episode is never a show', () => {
+    const resolved = resolveEpisode(
+      '/tv/COPS/Cops S01-S28/Season 28/Cops.S28E04.720p.HDTV.x264-GROUP/Cops.S28E04.720p.HDTV.x264-GROUP.mkv',
+      LIBRARY_ROOT,
+    )
+
+    expect(show(resolved)).toEqual({ title: 'COPS', year: null })
+    expect(resolved.showFolder).toBe('/tv/COPS')
+    expect(resolved.seasonFolder).toBe('/tv/COPS/Cops S01-S28/Season 28')
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 28, episode: 4 })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a release-named folder in the library root, cleaned', () => {
+    const root = '/tv/24 S01-09 br 10bit hevc-d3g'
+    const resolved = resolveEpisode(`${root}/24 S03/24.S03E24.BluRay.10Bit.1080p.DD5.1.H265-d3g.mkv`, LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: '24', year: null })
+    expect(resolved.showFolder).toBe(root)
+    expect(resolved.seasonFolder).toBe(`${root}/24 S03`)
+    expect(resolved).toMatchObject({ season: 3, episode: 24 })
+  })
+
+  test('a range of years and DVD tags in the library root', () => {
+    const resolved = resolveEpisode(
+      '/tv/Home Improvement 1991-1999 DVD Remux NTSC MPEG2 AC3 2.0-Rmp4L/Season 1/Home Improvement 1991-1999 DVD Remux NTSC MPEG2 AC3 2.0 S01E24 Stereo-Typical.mkv',
+      LIBRARY_ROOT,
+    )
+
+    expect(show(resolved)).toEqual({ title: 'Home Improvement', year: 1991 })
+    expect(resolved).toMatchObject({ season: 1, episode: 24, title: 'Stereo-Typical' })
+  })
+
+  test('folders named for years are never shows', () => {
+    const resolved = resolveEpisode('/tv/Late Night with Conan O\'Brien/1998/Late Night with Conan O\'Brien - S06E01.mkv', LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: 'Late Night with Conan O\'Brien', year: null })
+    expect(resolved.showFolder).toBe('/tv/Late Night with Conan O\'Brien')
+  })
+
+  test('a folder for a regional version is never a show', () => {
+    const resolved = resolveEpisode("/tv/Hell's Kitchen/Hells Kitchen US/Season 05/Hells Kitchen US - S05E01.mkv", LIBRARY_ROOT)
+
+    expect(show(resolved)).toEqual({ title: "Hell's Kitchen", year: null })
+    expect(resolved).toMatchObject({ season: 5, episode: 1 })
+  })
+
+  test('a show folder with a year or a region keeps them', () => {
+    expect(show(resolveEpisode('/tv/Cosmos (1980)/Season 1/Cosmos - S01E01.mkv', LIBRARY_ROOT))).toEqual({ title: 'Cosmos', year: 1980 })
+    expect(show(resolveEpisode('/tv/Big Brother (US)/Season 20/Big Brother - S20E01.mkv', LIBRARY_ROOT)).title).toBe('Big Brother (US)')
+  })
+
+  test('season folders below the show in every spelling', () => {
+    const season = (folder: string) => resolveEpisode(`/tv/Show Name/${folder}/Show Name - S02E01.mkv`, LIBRARY_ROOT)
+
+    for (const folder of ['Season 02', 'Season.2', 'S02', 'Series 2', 'The Man Show season 2', 'Show.Name.S02.1080p']) {
+      const resolved = season(folder)
+      expect(show(resolved)).toEqual({ title: 'Show Name', year: null })
+      expect(resolved.seasonFolder).toBe(`/tv/Show Name/${folder}`)
+      expect(resolved.notes).toEqual([])
+    }
+  })
+
+  test('a show named Extras', () => {
+    const resolved = resolveEpisode(
+      '/tv/Extras/Extras (2005) S01 (1080p Webrip x265 10bit AC3 2.0 - DNU) [TAoE]/Extras (2005) S01E06 Patrick Stewart (1080p Webrip x265 10bit AC3 2.0 - DNU) [TAoE].mkv',
+      LIBRARY_ROOT,
+    )
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(show(resolved)).toEqual({ title: 'Extras', year: null })
+    expect(resolved.showYearHint).toBe(2005)
+    expect(resolved).toMatchObject({ season: 1, episode: 6 })
+  })
+
+  test('extras below a season pack inside a release folder', () => {
+    const resolved = resolveEpisode('/tv/Show Name/Show.Name.Complete.Series.1080p/Season 01/Extras/Deleted Scene - Airport.mkv', LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.EXTRA, season: 1, extraType: CinemaExtraType.DELETED_SCENE })
+    expect(resolved.showFolder).toBe('/tv/Show Name')
+  })
+
+  test('a season folder in the library root has no show', () => {
+    const resolved = resolveEpisode('/tv/Season 01/S01E01.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show).toBeNull()
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.NO_SHOW_FOLDER])
+  })
+})
+
+describe('resolveEpisode: Library folders', () => {
+  const grouping = (folder: string) => ({ path: folder, isShowFolder: false })
+  const showFolder = (folder: string) => ({ path: folder, isShowFolder: true })
+
+  test('the show is the folder below a Library on a grouping folder', () => {
+    const resolved = resolveEpisode('/tv/Kids/Some Show/Season 1/Some Show - S01E02.mkv', LIBRARY_ROOT, [grouping('/tv/Kids')])
+
+    expect(resolved.show.title).toBe('Some Show')
+    expect(resolved.showFolder).toBe('/tv/Kids/Some Show')
+    expect(resolved.seasonFolder).toBe('/tv/Kids/Some Show/Season 1')
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 2 })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a Library folder with a trailing separator', () => {
+    const resolved = resolveEpisode('/tv/Kids/Some Show/Season 1/S01E01.mkv', '/tv/', [grouping('/tv/Kids/')])
+    expect(resolved.showFolder).toBe('/tv/Kids/Some Show')
+  })
+
+  test('a season pack directly in a grouping folder is the show and the season', () => {
+    const resolved = resolveEpisode('/tv/Kids/Show.Name.S01.1080p/Show.Name.S01E01.1080p.mkv', LIBRARY_ROOT, [grouping('/tv/Kids')])
+
+    expect(resolved.show.title).toBe('Show Name')
+    expect(resolved.showFolder).toBe('/tv/Kids/Show.Name.S01.1080p')
+    expect(resolved.seasonFolder).toBe('/tv/Kids/Show.Name.S01.1080p')
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('without a Library below the TV share the show is the folder in the share', () => {
+    const file = '/tv/Frasier/Frasier.COMPLETE.S01-S11/Season 10/Frasier.S10E24.720p.mkv'
+
+    for (const folders of [[], [grouping('/tv')], [grouping('/tv/')]]) {
+      const resolved = resolveEpisode(file, LIBRARY_ROOT, folders)
+      expect(resolved.show.title).toBe('Frasier')
+      expect(resolved.showFolder).toBe('/tv/Frasier')
+    }
+  })
+
+  test('a Library on a show folder keeps it the show', () => {
+    const libraries = [showFolder('/tv/Frasier')]
+    const pack = resolveEpisode('/tv/Frasier/Frasier.COMPLETE.S01-S11/Season 10/Frasier.S10E24.720p.mkv', LIBRARY_ROOT, libraries)
+    const loose = resolveEpisode('/tv/Frasier/Frasier - S01E01.mkv', LIBRARY_ROOT, libraries)
+    const bonus = resolveEpisode('/tv/Frasier/Bonus/Frasier - S01E99.mkv', LIBRARY_ROOT, libraries)
+
+    for (const resolved of [pack, loose, bonus]) {
+      expect(resolved.show.title).toBe('Frasier')
+      expect(resolved.showFolder).toBe('/tv/Frasier')
+    }
+    expect(pack).toMatchObject({ season: 10, episode: 24, seasonFolder: '/tv/Frasier/Frasier.COMPLETE.S01-S11/Season 10' })
+  })
+
+  test('a Library on a show folder inside a grouping folder', () => {
+    const resolved = resolveEpisode('/tv/Kids/Bluey/Season 1/Bluey - S01E01.mkv', LIBRARY_ROOT, [showFolder('/tv/Kids/Bluey')])
+
+    expect(resolved.show.title).toBe('Bluey')
+    expect(resolved.showFolder).toBe('/tv/Kids/Bluey')
+  })
+
+  test('the deepest Library folder holding the file wins, in any order', () => {
+    const libraries = [grouping('/tv/Kids/Cartoons'), grouping('/tv/Kids'), showFolder('/tv/Kids/Cartoons/Bluey')]
+
+    expect(resolveEpisode('/tv/Kids/Cartoons/Bluey/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries).showFolder).toBe('/tv/Kids/Cartoons/Bluey')
+    expect(resolveEpisode('/tv/Kids/Cartoons/Arthur/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries).showFolder).toBe('/tv/Kids/Cartoons/Arthur')
+    expect(resolveEpisode('/tv/Kids/Some Show/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries).showFolder).toBe('/tv/Kids/Some Show')
+    expect(resolveEpisode('/tv/Frasier/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries).showFolder).toBe('/tv/Frasier')
+  })
+
+  test('Library folders outside the TV share, or not holding the file, are ignored', () => {
+    const libraries = [grouping('/movies/Kids'), grouping('/tvshows/Kids'), grouping('/music'), grouping('/tv/Kid'), grouping('/tv/Kids/Other')]
+    const resolved = resolveEpisode('/tv/Kids/Some Show/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries)
+
+    expect(resolved.showFolder).toBe('/tv/Kids')
+  })
+
+  test('a Library on a season or extras folder never becomes the show', () => {
+    const libraries = [grouping('/tv/Kids'), showFolder('/tv/Kids/Bluey/Season 1'), grouping('/tv/Kids/Bluey/Extras')]
+
+    expect(resolveEpisode('/tv/Kids/Bluey/Season 1/S01E01.mkv', LIBRARY_ROOT, libraries).showFolder).toBe('/tv/Kids/Bluey')
+    const extra = resolveEpisode('/tv/Kids/Bluey/Extras/Behind the Scenes.mkv', LIBRARY_ROOT, libraries)
+    expect(extra.showFolder).toBe('/tv/Kids/Bluey')
+    expect(extra.role).toBe(CinemaVideoRole.EXTRA)
+  })
+
+  test('a season folder directly in a grouping folder has no show', () => {
+    const resolved = resolveEpisode('/tv/Kids/Season 01/S01E01.mkv', LIBRARY_ROOT, [grouping('/tv/Kids')])
+
+    expect(resolved.show).toBeNull()
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.NO_SHOW_FOLDER])
+  })
+})
+
+describe('isShowFolderListing', () => {
+  const folder = (name: string) => ({ name, isDirectory: true })
+  const file = (name: string) => ({ name, isDirectory: false })
+
+  test('a folder holding season folders, its own season packs or episode files is a show', () => {
+    expect(isShowFolderListing('Frasier', [folder('Season 1'), folder('Season 2')])).toBe(true)
+    expect(isShowFolderListing('Taskmaster', [folder('Series 1')])).toBe(true)
+    expect(isShowFolderListing('Frasier', [folder('Specials')])).toBe(true)
+    expect(isShowFolderListing('Frasier', [folder('Frasier.S01.1080p.WEB-DL')])).toBe(true)
+    expect(isShowFolderListing('Frasier (1993)', [folder('Frasier.1993.S01.1080p')])).toBe(true)
+    expect(isShowFolderListing('Frasier', [file('Frasier - S01E01.mkv'), file('Frasier - S01E01.srt')])).toBe(true)
+  })
+
+  test('a folder holding shows is a grouping folder', () => {
+    expect(isShowFolderListing('Kids', [folder('Bluey'), folder('Arthur (1996)'), file('folder.jpg')])).toBe(false)
+    expect(isShowFolderListing('Kids', [folder('Bluey.S01.1080p'), folder('Arthur.S02.720p')])).toBe(false)
+    expect(isShowFolderListing('Kids', [file('Bluey - S01E01.srt'), file('notes.txt')])).toBe(false)
+    expect(isShowFolderListing('Kids', [])).toBe(false)
+  })
+
+  test('a whole-show pack holding season folders is a show', () => {
+    expect(isShowFolderListing('Frasier.COMPLETE.S01-S11.720p', [folder('Season 1')])).toBe(true)
   })
 })

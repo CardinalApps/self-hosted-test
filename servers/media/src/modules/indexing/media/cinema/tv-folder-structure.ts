@@ -5,10 +5,14 @@ import { CinemaNameNote, EpisodeNameParts, EpisodeResolution, MovieNameParts } f
 import { compactTitle } from './identity-key'
 import { extractIds, parseMovieName } from './movie-folder-structure'
 import { extrasFolderType, isExtrasFolder, parseExtraName } from './cinema-extras'
-import { findReleaseYear, isReleaseGroupTag, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
+import { findReleaseYear, isPlausibleYear, isReleaseGroupTag, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
+import { VIDEO_FILE_EXTENSIONS } from './cinema-file-extensions'
 
-// `Season 1`, `Season 01`, `Season-1`, `Season 0`
-const SEASON_WORD_FOLDER = /^season[\s-]?(\d{1,4})$/i
+// `Season 1`, `Season 01`, `Season-1`, `Season.1`, `Season 0`
+const SEASON_WORD_FOLDER = /^season[\s._-]?(\d{1,4})$/i
+
+// `Series 1`, the British spelling, which is only a season folder below the show folder
+const SERIES_WORD_FOLDER = /^series[\s._-]?(\d{1,4})$/i
 
 // `S01`, `s1`, but never `S01E05`
 const SEASON_SHORT_FOLDER = /^s[\s-]?(\d{1,4})$/i
@@ -35,6 +39,18 @@ const MOVIES_FOLDER = /^(?:movies?|films?)$/i
 const COMPLETE_WORD = /^complete$/i
 const PACK_WORD = /^(?:series|collection|seasons?|box(?:set)?|pack)$/i
 
+// The years a show ran, `1991-1999`
+const YEAR_RANGE = /^[([]?(\d{4})-(\d{4})[)\]]?$/
+
+/**
+ * A Library folder inside the TV share. A show folder holds the show's seasons or episodes; any other Library folder
+ * groups shows, and the folders in it are shows.
+ */
+export type TvLibraryFolder = {
+  path: string,
+  isShowFolder: boolean,
+}
+
 type MarkerCandidate = {
   index: number,
   end: number,
@@ -45,7 +61,7 @@ type MarkerCandidate = {
 
 /**
  * Reads a season folder name. `Specials` is season 0; `1` and `Series 1` are
- * not season folders at all, which makes them the show folder instead.
+ * not season folders, so in the library root they are a show.
  */
 export function parseSeasonFolder(name: string): number | null {
   const trimmed = (name ?? '').trim()
@@ -68,6 +84,60 @@ export function parseSeasonFolder(name: string): number | null {
 }
 
 /**
+ * Reads a season folder below the show folder, where `Series 1` is a season too.
+ */
+function parseInnerSeasonFolder(name: string): number | null {
+  const series = SERIES_WORD_FOLDER.exec((name ?? '').trim())
+  return parseSeasonFolder(name) ?? (series ? Number(series[1]) : null)
+}
+
+/**
+ * The season a release name's words name at `index`: `S01`, `S.1`, `Season 1`, or null for a range like
+ * `S01-S05`, `S01-05` or `Seasons 1-3`. Undefined when there is no season word there.
+ */
+function seasonWordAt(words: string[], index: number): number | null | undefined {
+  const word = words[index]
+  const next = words[index + 1] ?? ''
+
+  const short = SEASON_TOKEN.exec(word)
+  if (short) {
+    return short[2] === undefined ? Number(short[1]) : null
+  }
+
+  if (/^s$/i.test(word) && /^\d{1,4}$/.test(next)) {
+    return Number(next)
+  }
+
+  const spelled = /^seasons?$/i.test(word) ? /^(\d{1,4})(-\d{1,4})?$/.exec(next) : null
+  if (spelled) {
+    return spelled[2] === undefined ? Number(spelled[1]) : null
+  }
+
+  return undefined
+}
+
+/**
+ * The range of years a show ran, when it is a plausible one.
+ */
+function yearRange(word: string): number | null {
+  const range = YEAR_RANGE.exec(word)
+  return range && isPlausibleYear(range[1]) && isPlausibleYear(range[2]) && range[2] >= range[1] ? Number(range[1]) : null
+}
+
+/**
+ * True when the word at `index` can follow `Complete` in a pack's name: the end of the name, a pack word,
+ * a season word, the years or a release tag. `The Complete Guide` is a title.
+ */
+function endsPackName(words: string[], index: number): boolean {
+  const word = words[index]
+  return word === undefined
+    || PACK_WORD.test(word)
+    || seasonWordAt(words, index) !== undefined
+    || yearRange(word) !== null
+    || isReleaseTag(word)
+}
+
+/**
  * Reads a folder named like a release: a season pack (`Show.Name.S01.1080p.BluRay`),
  * a pack of the whole show (`Show.Name.Complete.Series.1080p`) or a show folder
  * with release tags (`Show.Name.2008.1080p`). The title is everything before the
@@ -85,9 +155,9 @@ export function parseReleaseFolder(name: string): { show: MovieNameParts, season
   for (let index = 1; index < words.length && end === -1; index++) {
     const word = words[index]
 
-    if (SEASON_TOKEN.test(word) || (/^season$/i.test(word) && /^\d{1,4}$/.test(words[index + 1] ?? ''))) {
+    if (seasonWordAt(words, index) !== undefined || yearRange(word) !== null) {
       end = index
-    } else if (COMPLETE_WORD.test(word) && PACK_WORD.test(words[index + 1] ?? '')) {
+    } else if (COMPLETE_WORD.test(word) && endsPackName(words, index + 1)) {
       end = index > 1 && /^the$/i.test(words[index - 1]) ? index - 1 : index
     } else if (isReleaseTag(word)) {
       end = index
@@ -103,7 +173,7 @@ export function parseReleaseFolder(name: string): { show: MovieNameParts, season
 
   const yearIndex = findReleaseYear(tokens, end)
   const title = joinReleaseWords(working, dotted, tokens.slice(0, yearIndex === -1 ? end : yearIndex))
-  const year = yearIndex === -1 ? null : releaseYear(tokens[yearIndex])
+  const year = yearIndex === -1 ? yearRange(words[end] ?? '') : releaseYear(tokens[yearIndex])
 
   return {
     show: {
@@ -122,12 +192,9 @@ export function parseReleaseFolder(name: string): { show: MovieNameParts, season
  */
 function packSeason(words: string[]): number | null {
   for (let index = 0; index < words.length; index++) {
-    const short = SEASON_TOKEN.exec(words[index])
-    if (short) {
-      return short[2] === undefined ? Number(short[1]) : null
-    }
-    if (/^season$/i.test(words[index]) && /^\d{1,4}$/.test(words[index + 1] ?? '')) {
-      return Number(words[index + 1])
+    const season = seasonWordAt(words, index)
+    if (season !== undefined) {
+      return season
     }
   }
   return null
@@ -305,77 +372,116 @@ function withoutShowName(title: string | undefined, show: MovieNameParts): strin
 }
 
 /**
+ * True when a folder's own entries make it a show folder rather than a folder of shows: it holds a season folder, a
+ * season pack of the same show, or an episode file.
+ */
+export function isShowFolderListing(folderName: string, entries: { name: string, isDirectory: boolean }[]): boolean {
+  const show = parseShowFolder(folderName)
+
+  return entries.some(({ name, isDirectory }) => {
+    if (!isDirectory) {
+      const extension = path.extname(name).slice(1).toLowerCase()
+      return VIDEO_FILE_EXTENSIONS.has(extension) && parseEpisodeName(path.basename(name, path.extname(name))).episode !== null
+    }
+
+    const pack = parseReleaseFolder(name)
+    return parseInnerSeasonFolder(name) !== null || (pack !== null && pack.season !== null && isSameShow(pack.show, show))
+  })
+}
+
+/**
+ * The folder whose folders are shows: the deepest Library folder holding the directory, or the parent of one that is
+ * a show folder. Without one it is the library root. A Library on a season or extras folder is inside a show, so it
+ * is passed over.
+ */
+function showsRoot(directory: string, root: string, libraryFolders: TvLibraryFolder[]): string {
+  let showsRootFolder = root
+  let deepest = 0
+
+  for (const libraryFolder of libraryFolders) {
+    const folder = stripTrailingSeparator(libraryFolder.path)
+    const depth = relativeSegments(folder, root).length
+    const name = path.basename(folder)
+    const holdsDirectory = directory === folder || directory.startsWith(folder + path.sep)
+    const insideShow = parseInnerSeasonFolder(name) !== null
+      || (parseReleaseFolder(name)?.season ?? null) !== null
+      || isExtrasFolder(name)
+      || extrasFolderType(name) !== null
+
+    if (depth > deepest && holdsDirectory && !insideShow) {
+      showsRootFolder = libraryFolder.isShowFolder ? path.dirname(folder) : folder
+      deepest = depth
+    }
+  }
+
+  return showsRootFolder
+}
+
+/**
  * Resolves one TV file to its show, season and episode.
  *
- * The show folder is the nearest ancestor that is neither a season folder nor
- * an `Extras` folder, stopping at the library root. A release folder (a season
- * pack, or a pack of the whole show) is passed over when the folder above it
- * names the same show; otherwise it is the show folder itself. A season pack is
- * also the season folder. A file with no marker is unsorted but stays attached
- * to the show its folder names.
+ * The show folder is the folder directly below the shows root (the library
+ * root, or the deepest Library folder holding the file), and its name, cleaned
+ * of release tags, is the show. Nothing below it is ever another show: those
+ * folders are seasons, season packs, releases, discs or extras. The deepest
+ * season folder or season pack is the season folder, and an `Extras` folder
+ * anywhere below the show makes the file an extra. A file with no marker is
+ * unsorted but stays attached to its show.
  */
-export function resolveEpisode(absolutePath: string, libraryRoot: string): EpisodeResolution {
+export function resolveEpisode(absolutePath: string, libraryRoot: string, libraryFolders: TvLibraryFolder[] = []): EpisodeResolution {
   const stem = path.basename(absolutePath, path.extname(absolutePath))
-  const root = stripTrailingSeparator(libraryRoot)
   const parent = path.dirname(absolutePath)
+  const root = showsRoot(parent, stripTrailingSeparator(libraryRoot), libraryFolders)
   const notes: CinemaNameNote[] = []
 
   const segments = relativeSegments(parent, root)
+
+  // `/tv/Season 01/…` has a season but no show
+  const showDepth = segments.length && parseSeasonFolder(segments[0]) === null ? 1 : 0
+  const show = showDepth ? parseShowFolder(segments[0]) : null
+  const showFolder = showDepth ? path.join(root, segments[0]) : null
 
   let isExtra = false
   let extraFolderType: CinemaExtraType | null = null
   let packYear: number | null = null
   let seasonFolder: string | null = null
   let seasonFromFolder: number | null = null
-  let showFromPack: MovieNameParts | null = null
 
-  while (segments.length) {
-    const last = segments[segments.length - 1]
+  for (let index = segments.length - 1; index >= showDepth; index--) {
+    const name = segments[index]
+    const folderType = extrasFolderType(name)
 
-    // A `Shorts` folder at the library root is a show called Shorts
-    const folderType = segments.length > 1 ? extrasFolderType(last) : null
-
-    if (isExtrasFolder(last) || folderType) {
+    if (isExtrasFolder(name) || folderType) {
       if (!isExtra) {
         extraFolderType = folderType
       }
       isExtra = true
-      segments.pop()
       continue
     }
 
-    const seasonNumber = parseSeasonFolder(last)
-    if (seasonNumber !== null) {
-      seasonFromFolder = seasonNumber
-      seasonFolder = path.join(root, ...segments)
-      segments.pop()
-      continue
+    const pack = parseReleaseFolder(name)
+    const season = parseInnerSeasonFolder(name) ?? pack?.season ?? null
+
+    if (season !== null && seasonFromFolder === null) {
+      seasonFromFolder = season
+      seasonFolder = path.join(root, ...segments.slice(0, index + 1))
     }
 
-    const pack = parseReleaseFolder(last)
-    if (!pack) {
-      break
+    if (show && pack?.show.year && packYear === null && isSameShow(pack.show, show)) {
+      packYear = pack.show.year
     }
+  }
 
-    if (pack.season !== null && seasonFromFolder === null) {
-      seasonFromFolder = pack.season
-      seasonFolder = path.join(root, ...segments)
-    }
-
-    const above = segments[segments.length - 2]
-    if (above !== undefined && isSameShow(pack.show, parseShowFolder(above))) {
-      packYear = packYear ?? pack.show.year
-      segments.pop()
-      continue
-    }
-
-    showFromPack = pack.show
-    break
+  // A season pack in the shows root is the show folder and the season folder at once
+  const rootSeason = showDepth && seasonFromFolder === null ? parseReleaseFolder(segments[0])?.season ?? null : null
+  if (rootSeason !== null) {
+    seasonFromFolder = rootSeason
+    seasonFolder = showFolder
   }
 
   const parsed = parseEpisodeName(stem)
 
-  if (!segments.length) {
+  if (!show) {
     return {
       role: CinemaVideoRole.UNSORTED,
       show: null,
@@ -391,8 +497,6 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string): Episo
     }
   }
 
-  const showFolder = path.join(root, ...segments)
-  const show = showFromPack ?? parseMovieName(path.basename(showFolder), { releaseNames: false })
   const prefix = parsed.showPrefix ? parseMovieName(parsed.showPrefix) : null
   const prefixNamesShow = prefix && compactTitle(prefix.title) === compactTitle(show.title)
 

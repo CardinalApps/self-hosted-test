@@ -25,6 +25,7 @@ import { CinemaGenre } from '../../../cinema/cinema-genre.entity'
 import { CinemaVideoRole } from '../../../cinema/enums'
 
 import { EventService } from '../../../event/event.service'
+import { Library } from '../../../library/library.entity'
 
 import { MediaType } from '../../../../utils/media'
 import { getMediaDirs } from '../../../../utils/env'
@@ -39,7 +40,7 @@ import { log, LogLevel, LogModule } from '../../../../utils/logging'
 
 import { deriveVersionLabel, resolveMovie, withNfoIdentity } from './movie-folder-structure'
 import { findMovieNfoFor, MovieNfo } from './movie-nfo'
-import { episodeTitleFromTag, resolveEpisode } from './tv-folder-structure'
+import { episodeTitleFromTag, isShowFolderListing, resolveEpisode, TvLibraryFolder } from './tv-folder-structure'
 import { movieIdentityKey, showIdentityKey } from './identity-key'
 import { MovieResolution, EpisodeResolution, CinemaNameNote } from './types'
 import {
@@ -131,12 +132,41 @@ const GENRE_SEPARATORS = /[,;/]/
  */
 @Injectable()
 export class CinemaIndexingService {
+  private tvLibraryFolders: TvLibraryFolder[] = []
+
   constructor(
     @InjectDataSource()
     private dataSource: DataSource,
     private readonly videoProbeService: VideoProbeService,
     private readonly eventService: EventService,
   ) {}
+
+  /**
+   * Reads the Library folders inside the TV share, which decide where the show folders are. Called once per run,
+   * before the first file is indexed.
+   */
+  async loadTvLibraryFolders(): Promise<void> {
+    const tvRoot = getMediaDirs().tv
+
+    if (!tvRoot) {
+      this.tvLibraryFolders = []
+      return
+    }
+
+    try {
+      const libraries = await this.dataSource.getRepository(Library).find()
+      const folders = [...new Set(libraries.flatMap((library) => library.paths ?? []).map((folder) => path.resolve(folder)))]
+        .filter((folder) => {
+          const relative = path.relative(path.resolve(tvRoot), folder)
+          return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+        })
+
+      this.tvLibraryFolders = folders.map((folder) => ({ path: folder, isShowFolder: this.isShowFolder(folder) }))
+    } catch (error) {
+      Logger.error(`Could not read the Library folders for TV. ${error?.message}`, 'Indexing')
+      this.tvLibraryFolders = []
+    }
+  }
 
   /**
    * Indexes a movie file for the first time.
@@ -191,7 +221,7 @@ export class CinemaIndexingService {
 
     const named = mediaType === MediaType.MOVIES
       ? await resolveMovie(file.absolutePath, libraryRoot, (folder) => this.folderHoldsFeatureVideo(folder, queryRunner))
-      : resolveEpisode(file.absolutePath, libraryRoot)
+      : resolveEpisode(file.absolutePath, libraryRoot, this.tvLibraryFolders)
 
     const nfo = mediaType === MediaType.MOVIES ? await findMovieNfoFor(file.absolutePath, named as MovieResolution) : null
 
@@ -927,6 +957,19 @@ export class CinemaIndexingService {
           : RunLogEvent.CINEMA_NAME_SUSPECT,
       reason: note.reason,
     }))
+  }
+
+  /**
+   * Whether a Library folder in the TV share is a show folder, by what it holds.
+   */
+  private isShowFolder(folder: string): boolean {
+    try {
+      const entries = fs.readdirSync(folder, { withFileTypes: true })
+      return isShowFolderListing(path.basename(folder), entries.map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() })))
+    } catch (error) {
+      log(LogModule.INDEXING, LogLevel.DEBUG, `Could not read the Library folder ${folder}`)
+      return false
+    }
   }
 
   /**
