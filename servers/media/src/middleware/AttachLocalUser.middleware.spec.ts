@@ -1,6 +1,6 @@
 import { GoneException, UnauthorizedException } from '@nestjs/common'
 
-import { AttachLocalUserToRequest, isSessionRequest } from './AttachLocalUser.middleware'
+import { AttachLocalUserToRequest, isSessionRequest, isTranscodeMediaRequest } from './AttachLocalUser.middleware'
 import { SESSION_ORIGIN } from '../modules/auth/types'
 
 const mockResponse = () => ({
@@ -69,6 +69,33 @@ describe('AttachLocalUserToRequest on a session request', () => {
     await buildMiddleware('valid', user).use(request, mockResponse() as never, next)
 
     expect((request as { user?: unknown }).user).toBe(user)
+    expect(next).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('isTranscodeMediaRequest', () => {
+  it('names the playlists and segments of a transcode session', () => {
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc_-1/master.m3u8' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio.m3u8?x=1' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/video/init.mp4' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio/12.m4s' })).toBe(true)
+  })
+
+  it('leaves creating, inspecting and every other route alone', () => {
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions' })).toBe(false)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/stats' })).toBe(false)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/video/1.m4s/extra' })).toBe(false)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/cinema/movie/stream/abc' })).toBe(false)
+  })
+})
+
+describe('AttachLocalUserToRequest on transcode media', () => {
+  // A Roku Video node keeps sending the HttpHeaders it started with
+  it('treats a token that expired mid-film as absent', async () => {
+    const next = jest.fn()
+
+    await buildMiddleware('expired').use(requestTo('/api/v1/transcode/sessions/abc/video/400.m4s'), mockResponse() as never, next)
+
     expect(next).toHaveBeenCalledTimes(1)
   })
 })

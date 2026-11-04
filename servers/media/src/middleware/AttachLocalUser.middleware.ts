@@ -26,6 +26,16 @@ const SESSION_ROUTE = /\/auth\/(login|refresh|token)(\/|\?|$)/
 export const isSessionRequest = (request: { originalUrl?: string, url?: string }): boolean =>
   SESSION_ROUTE.test(request.originalUrl ?? request.url ?? '')
 
+/*
+ * A transcode session's playlists and segments are authorised by the session id in their path.
+ * A player (a Roku Video node with HttpHeaders, say) may keep sending the access token it started
+ * with long after its fifteen minutes; that must not turn a working stream into a 401.
+ */
+const TRANSCODE_MEDIA_ROUTE = /\/transcode\/sessions\/[^/]+\/(master\.m3u8|video\.m3u8|audio\.m3u8|(video|audio)\/[^/?]+)(\?|$)/
+
+export const isTranscodeMediaRequest = (request: { originalUrl?: string, url?: string }): boolean =>
+  TRANSCODE_MEDIA_ROUTE.test(request.originalUrl ?? request.url ?? '')
+
 /**
  * This middleware reads the JWT in the Authorization header and verifies the
  * token if one is present. If the token is valid, the associated local user
@@ -64,7 +74,7 @@ export class AttachLocalUserToRequest implements NestMiddleware {
 
     const tokenStatus = this.tokenService.verifyAccessToken(localUserJWT)
 
-    if (tokenStatus !== 'valid' && isSessionRequest(request)) {
+    if (tokenStatus !== 'valid' && (isSessionRequest(request) || isTranscodeMediaRequest(request))) {
       return next()
     }
 
