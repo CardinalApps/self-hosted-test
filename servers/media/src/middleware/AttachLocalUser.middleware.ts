@@ -27,11 +27,11 @@ export const isSessionRequest = (request: { originalUrl?: string, url?: string }
   SESSION_ROUTE.test(request.originalUrl ?? request.url ?? '')
 
 /*
- * A transcode session's playlists and segments are authorised by the session id in their path.
- * A player (a Roku Video node with HttpHeaders, say) may keep sending the access token it started
- * with long after its fifteen minutes; that must not turn a working stream into a 401.
+ * A transcode session's playlists, segments and DELETE are authorised by the session id in their
+ * path. A player (a Roku Video node with HttpHeaders, say) may keep sending the access token it
+ * started with long after its fifteen minutes; that must not turn a working stream into a 401.
  */
-const TRANSCODE_MEDIA_ROUTE = /\/transcode\/sessions\/[^/]+\/(master\.m3u8|video\.m3u8|audio\.m3u8|(video|audio)\/[^/?]+)(\?|$)/
+const TRANSCODE_MEDIA_ROUTE = /\/transcode\/sessions\/[\w-]+(\/([\w-]+\.m3u8|(video|audio-\d+)\/[^/?]+))?(\?|$)/
 
 export const isTranscodeMediaRequest = (request: { originalUrl?: string, url?: string }): boolean =>
   TRANSCODE_MEDIA_ROUTE.test(request.originalUrl ?? request.url ?? '')

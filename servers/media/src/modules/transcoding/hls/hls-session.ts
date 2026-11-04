@@ -6,24 +6,28 @@ import { Readable } from 'stream'
 
 import { resolveFfmpegBinary } from '../../../utils/ffmpeg'
 import { log, LogLevel, LogModule } from '../../../utils/logging'
-import { buildFfmpegArgs, FfmpegRun, HlsMode, MEDIA_TIME_OFFSET, quoteCommand } from './ffmpeg-args'
+import { buildFfmpegArgs, FfmpegRun, FIRST_AUDIO_FD, MEDIA_TIME_OFFSET, PROGRESS_FD, quoteCommand } from './ffmpeg-args'
 import { Fmp4Fragment, Fmp4Splitter } from './fmp4'
-import { HlsTrack, MasterPlaylistInput, masterPlaylist, mediaPlaylist } from './playlists'
+import { audioTrack, HlsTrack, MasterPlaylistInput, masterPlaylist, mediaPlaylist } from './playlists'
 import { SegmentPlan } from './segment-plan'
+import { sessionTag } from './session-tag'
 
 /*
-  One transcode session: one file, one mode, one viewer. Prototype grade, for the test bench.
+  One transcode session: one file, one way of playing it, one viewer.
 
   The playlists are complete from the start (see segment-plan.ts). One FFmpeg run produces
-  segments from some index onwards. A request for a segment that exists is served; one a little
-  ahead of the run waits for it; anything else (a seek) replaces the run with one that starts at
-  that segment. While the run is far enough ahead of what the player has asked for, its output
-  pipes stop being read, and FFmpeg blocks on them until the player catches up.
+  segments from some index onwards, for every track at once. A request for a segment that exists
+  is served; one a little ahead of the run waits for it; anything else (a seek) replaces the run
+  with one that starts at that segment. While the run is far enough ahead of what the player has
+  asked for, its output pipes stop being read, and FFmpeg blocks on them until the player catches
+  up. Segments well behind the player are deleted, so a session's disk use stays a window.
 */
 
 // A request this many segments past the run's head waits for it rather than restarting
 const WAIT_WINDOW_SEGMENTS = 2
 const SEGMENT_WAIT_TIMEOUT_MS = 90_000
+// Segments kept behind the newest one asked for, for short rewinds
+export const KEEP_BEHIND_SEGMENTS = 10
 // Fragment times are exact; this only absorbs the rounding between timescales
 const BOUNDARY_EPSILON = 0.01
 const CLOCK_TICKS_PER_SECOND = 100
@@ -46,7 +50,7 @@ export type HlsSessionInit = {
   playerId?: string,
   videoId: string,
   fileName: string,
-  mode: HlsMode,
+  method: 'remux' | 'audio' | 'full',
   plan: SegmentPlan,
   run: Omit<FfmpegRun, 'startSeconds' | 'segmentSeconds'>,
   segmentSeconds: number,
@@ -61,24 +65,25 @@ type TrackState = {
   init: Buffer | null,
   current: number,
   parts: Buffer[],
-  bytes: number,
   writing: Set<number>,
-  done: Set<number>,
+  done: Map<number, number>,
   newestFragmentSeconds: number,
 }
 
 type Waiter = { resolve: () => void, reject: (error: Error) => void }
 
-const newTrack = (): TrackState => ({ init: null, current: 0, parts: [], bytes: 0, writing: new Set(), done: new Set(), newestFragmentSeconds: 0 })
+const newTrack = (): TrackState => ({ init: null, current: 0, parts: [], writing: new Set(), done: new Map(), newestFragmentSeconds: 0 })
 
 export class HlsSession {
   readonly createdAt: number
+  readonly tag: string
+  readonly tracks: HlsTrack[]
   lastRequestAt: number
   state: 'running' | 'finished' | 'idle' | 'failed' | 'stopped' = 'idle'
 
   private process: ChildProcess | null = null
   private runs: SessionRun[] = []
-  private tracks: Record<HlsTrack, TrackState> = { video: newTrack(), audio: newTrack() }
+  private trackStates = new Map<HlsTrack, TrackState>()
   private waiters = new Map<string, Waiter[]>()
   private highestRequested = -1
   private paused = false
@@ -94,10 +99,21 @@ export class HlsSession {
   constructor(readonly init: HlsSessionInit) {
     this.createdAt = init.createdAt
     this.lastRequestAt = init.createdAt
+    this.tag = sessionTag(init.sessionId)
+    this.tracks = ['video', ...(init.run.audio?.outputs ?? []).map((_, index) => audioTrack(index))]
+    this.tracks.forEach((track) => this.trackStates.set(track, newTrack()))
   }
 
   get sessionId(): string {
     return this.init.sessionId
+  }
+
+  get isFullTranscode(): boolean {
+    return !!this.init.run.video.encode
+  }
+
+  hasTrack(track: HlsTrack): boolean {
+    return this.trackStates.has(track)
   }
 
   masterPlaylist(): string {
@@ -112,18 +128,26 @@ export class HlsSession {
     this.lastRequestAt = Date.now()
   }
 
+  // Bytes of segments on disk now
+  diskBytes(): number {
+    let total = 0
+    this.trackStates.forEach((state) => state.done.forEach((bytes) => { total += bytes }))
+    return total
+  }
+
   // The initialization section, kept in memory so it outlives the segments on disk.
   async getInit(track: HlsTrack): Promise<Buffer> {
     this.touch()
+    const state = this.state_(track)
 
-    if (!this.tracks[track].init) {
+    if (!state.init) {
       if (!this.process) {
         this.start(this.highestRequested >= 0 ? this.highestRequested : 0, 'init requested')
       }
       await this.waitFor(`${track}:init`)
     }
 
-    return this.tracks[track].init as Buffer
+    return state.init as Buffer
   }
 
   async getSegment(track: HlsTrack, index: number): Promise<string> {
@@ -134,7 +158,7 @@ export class HlsSession {
       throw new RangeError(`No segment ${index}`)
     }
 
-    const state = this.tracks[track]
+    const state = this.state_(track)
     const run = this.currentRun()
 
     if (!state.done.has(index)) {
@@ -149,6 +173,7 @@ export class HlsSession {
 
     this.highestRequested = Math.max(this.highestRequested, index)
     this.updateThrottle()
+    this.evict(track, index)
 
     if (!state.done.has(index)) {
       await this.waitFor(`${track}:${index}`)
@@ -189,18 +214,16 @@ export class HlsSession {
     this.pausedMs = 0
     this.progress = {}
 
-    for (const track of ['video', 'audio'] as HlsTrack[]) {
-      const state = this.tracks[track]
+    for (const track of this.tracks) {
+      const state = this.state_(track)
       state.current = segment
       state.parts = []
-      state.bytes = 0
       state.newestFragmentSeconds = startSeconds
+      fs.mkdirSync(path.join(this.init.directory, track), { recursive: true })
     }
 
-    fs.mkdirSync(path.join(this.init.directory, 'video'), { recursive: true })
-    fs.mkdirSync(path.join(this.init.directory, 'audio'), { recursive: true })
-
-    const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] })
+    const audioPipes = this.tracks.slice(1).map((): 'pipe' => 'pipe')
+    const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe', 'pipe', ...audioPipes] })
     this.process = child
     this.event(`run ${runId}: ${reason}, from ${startSeconds.toFixed(3)} s (segment ${segment})`)
 
@@ -209,8 +232,9 @@ export class HlsSession {
     const attach = (track: HlsTrack, stream: Readable) => {
       const splitter = new Fmp4Splitter({
         onInit: (init) => {
-          if (isCurrent() && !this.tracks[track].init) {
-            this.tracks[track].init = init
+          const state = this.state_(track)
+          if (isCurrent() && !state.init) {
+            state.init = init
             this.resolveWaiters(`${track}:init`)
           }
         },
@@ -232,7 +256,7 @@ export class HlsSession {
     }
 
     attach('video', child.stdout)
-    attach('audio', child.stdio[3] as Readable)
+    this.tracks.slice(1).forEach((track, index) => attach(track, child.stdio[FIRST_AUDIO_FD + index] as Readable))
 
     let stderrTail = ''
     child.stderr.on('data', (data: Buffer) => {
@@ -241,7 +265,7 @@ export class HlsSession {
       log(LogModule.TRANSCODING, LogLevel.DEBUG, text.trim())
     })
 
-    ;(child.stdio[4] as Readable).on('data', (data: Buffer) => {
+    ;(child.stdio[PROGRESS_FD] as Readable).on('data', (data: Buffer) => {
       for (const line of data.toString().split('\n')) {
         const [key, value] = line.split('=')
         if (key && value !== undefined) {
@@ -265,7 +289,7 @@ export class HlsSession {
       this.stopCpuSampling()
 
       if (code === 0) {
-        for (const track of ['video', 'audio'] as HlsTrack[]) {
+        for (const track of this.tracks) {
           void this.flush(track, run)
         }
         this.state = 'finished'
@@ -280,45 +304,40 @@ export class HlsSession {
     this.startCpuSampling(child)
   }
 
-  /** Stops FFmpeg and deletes the segments, keeping what it takes to start again on request. */
-  park(reason: string): void {
-    if (this.process) {
-      this.killProcess()
-    }
-
-    this.tracks.video.done.clear()
-    this.tracks.audio.done.clear()
+  /** Stops FFmpeg, deletes the segments and ends every request still waiting. */
+  destroy(reason = 'session stopped'): void {
+    this.killProcess()
+    this.trackStates.forEach((state) => state.done.clear())
     fs.rmSync(this.init.directory, { recursive: true, force: true })
-
-    if (this.state !== 'stopped') {
-      this.state = 'idle'
-    }
-
-    this.event(`parked: ${reason}`)
-  }
-
-  destroy(): void {
-    this.park('session stopped')
     this.state = 'stopped'
     this.rejectAllWaiters(new Error('The session was stopped'))
+    this.event(`stopped: ${reason}`)
   }
 
-  // FFmpeg running or segments on disk: what parking an idle session gives back
+  // FFmpeg running or segments on disk
   holdsResources(): boolean {
-    return !!this.process || this.tracks.video.done.size > 0 || this.tracks.audio.done.size > 0
+    return !!this.process || this.diskBytes() > 0
   }
 
   stats() {
     const run = this.currentRun()
     const now = Date.now()
     const activeMs = run ? Math.max(1, now - run.startedAt - this.pausedMs - (this.paused ? now - this.pausedSince : 0)) : 0
-    const producedSeconds = run ? Math.max(0, this.tracks.video.newestFragmentSeconds - run.startSeconds) : 0
+    const video = this.state_('video')
+    const producedSeconds = run ? Math.max(0, video.newestFragmentSeconds - run.startSeconds) : 0
+    const heads: Record<string, number> = {}
+    const segmentsOnDisk: Record<string, number> = {}
+
+    this.trackStates.forEach((state, track) => {
+      heads[track] = state.current
+      segmentsOnDisk[track] = state.done.size
+    })
 
     return {
-      sessionId: this.sessionId,
+      sessionTag: this.tag,
       videoId: this.init.videoId,
       fileName: this.init.fileName,
-      mode: this.init.mode,
+      method: this.init.method,
       state: this.paused ? 'paused (far enough ahead)' : this.state,
       createdAt: this.createdAt,
       planning: this.init.planning,
@@ -340,19 +359,25 @@ export class HlsSession {
         averageWhileBusy: this.cpu.busySamples ? this.cpu.busyTotal / this.cpu.busySamples : null,
         cores: os.cpus().length,
       },
-      heads: {
-        video: this.tracks.video.current,
-        audio: this.tracks.audio.current,
-        highestRequested: this.highestRequested,
-        videoSecondsProduced: this.tracks.video.newestFragmentSeconds,
-      },
-      segmentsOnDisk: { video: this.tracks.video.done.size, audio: this.tracks.audio.done.size },
+      heads: { ...heads, highestRequested: this.highestRequested, videoSecondsProduced: video.newestFragmentSeconds },
+      segmentsOnDisk,
+      diskBytes: this.diskBytes(),
       bytesWritten: this.bytesWritten,
       runs: this.runs.slice(-8),
       command: run?.command ?? null,
       events: this.events,
       requests: this.requests.slice(-15),
     }
+  }
+
+  private state_(track: HlsTrack): TrackState {
+    const state = this.trackStates.get(track)
+
+    if (!state) {
+      throw new RangeError(`No track ${track}`)
+    }
+
+    return state
   }
 
   private currentRun(): SessionRun | undefined {
@@ -363,8 +388,24 @@ export class HlsSession {
     return path.join(this.init.directory, track, `${index}.m4s`)
   }
 
+  /*
+    Deletes this track's segments well behind the one just asked for, and any left far ahead of
+    the player by a run before a backward seek. Either is made again if it is asked for.
+  */
+  private evict(track: HlsTrack, around: number): void {
+    const state = this.state_(track)
+    const farAhead = this.highestRequested + this.init.aheadSegments + WAIT_WINDOW_SEGMENTS + 4
+
+    for (const index of [...state.done.keys()]) {
+      if (index < around - KEEP_BEHIND_SEGMENTS || index > farAhead) {
+        state.done.delete(index)
+        fs.rm(this.segmentPath(track, index), { force: true }, () => {})
+      }
+    }
+  }
+
   private addFragment(track: HlsTrack, fragment: Fmp4Fragment, run: SessionRun): void {
-    const state = this.tracks[track]
+    const state = this.state_(track)
     const starts = this.init.plan.starts
     const seconds = fragment.startSeconds - MEDIA_TIME_OFFSET
 
@@ -373,19 +414,17 @@ export class HlsSession {
     }
 
     state.parts.push(fragment.data)
-    state.bytes += fragment.data.length
     state.newestFragmentSeconds = Math.max(state.newestFragmentSeconds, seconds)
   }
 
   // Closes the segment being assembled and moves on to the next.
   private async flush(track: HlsTrack, run: SessionRun): Promise<void> {
-    const state = this.tracks[track]
+    const state = this.state_(track)
     const index = state.current
     const parts = state.parts
 
     state.current += 1
     state.parts = []
-    state.bytes = 0
 
     if (!parts.length || state.done.has(index)) {
       return
@@ -393,6 +432,7 @@ export class HlsSession {
 
     const file = this.segmentPath(track, index)
     const temporary = `${file}.part`
+    const bytes = parts.reduce((sum, part) => sum + part.length, 0)
     state.writing.add(index)
 
     try {
@@ -404,14 +444,19 @@ export class HlsSession {
       }
       await fs.promises.rename(temporary, file)
     } catch (error) {
-      // The directory goes away when a session is parked mid-write
+      // The directory goes away when a session is stopped mid-write
       return
     } finally {
       state.writing.delete(index)
     }
 
-    this.bytesWritten += parts.reduce((sum, part) => sum + part.length, 0)
-    state.done.add(index)
+    if (this.state === 'stopped') {
+      fs.rm(file, { force: true }, () => {})
+      return
+    }
+
+    this.bytesWritten += bytes
+    state.done.set(index, bytes)
 
     if (run.firstSegmentMs[track] === undefined) {
       run.firstSegmentMs[track] = Date.now() - run.startedAt
@@ -427,7 +472,7 @@ export class HlsSession {
       return
     }
 
-    const head = Math.min(this.tracks.video.current, this.tracks.audio.current)
+    const head = Math.min(...[...this.trackStates.values()].map((state) => state.current))
     const ahead = head - this.highestRequested
 
     if (!this.paused && ahead > this.init.aheadSegments) {
@@ -437,19 +482,21 @@ export class HlsSession {
     }
   }
 
+  private outputs(child: ChildProcess): Readable[] {
+    return [child.stdout as Readable, ...this.tracks.slice(1).map((_, index) => child.stdio[FIRST_AUDIO_FD + index] as Readable)]
+  }
+
   private setPaused(paused: boolean): void {
     const child = this.process
     if (!child) {
       return
     }
 
-    const outputs = [child.stdout, child.stdio[3] as Readable]
-
     if (paused) {
-      outputs.forEach((stream) => stream.pause())
+      this.outputs(child).forEach((stream) => stream.pause())
       this.pausedSince = Date.now()
     } else {
-      outputs.forEach((stream) => stream.resume())
+      this.outputs(child).forEach((stream) => stream.resume())
       this.pausedMs += Date.now() - this.pausedSince
     }
 
@@ -510,7 +557,7 @@ export class HlsSession {
     if (this.events.length > MAX_EVENTS) {
       this.events.shift()
     }
-    log(LogModule.TRANSCODING, LogLevel.DEBUG, `[${this.sessionId.slice(0, 8)}] ${text}`)
+    log(LogModule.TRANSCODING, LogLevel.DEBUG, `[${this.tag}] ${text}`)
   }
 
   private recordRequest(what: string, waitedMs: number): void {

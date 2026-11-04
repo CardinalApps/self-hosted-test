@@ -2956,6 +2956,161 @@
         ]
       }
     },
+    "/api/v1/cinema/videos/{videoId}/playback": {
+      "post": {
+        "operationId": "PlaybackController_play",
+        "summary": "🛡️ Ask how to play a video.",
+        "description": "From what the client says it decodes and an optional bitrate cap, the server answers direct play, remux, audio-only or full transcode, with a short reason and the path to play (relative to /api/v1). For anything but direct play it starts an HLS session, whose playlists and segments are authorised by the session id in their path; DELETE the session when the viewer leaves. A session idle for two minutes is gone, and a new request from the same playerId ends the previous one. A file the server cannot convert answers method \"none\" with the reason, never an error. Movies, extras and unsorted files need Movies.Play, episodes TVEpisodes.Play.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaApp.Login</code> <code>Movies.Play</code> <code>TVEpisodes.Play</code></h3>",
+        "parameters": [
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/transcode/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "HlsController_stop",
+        "summary": "Stop a transcode session.",
+        "description": "For when the viewer leaves. The session id is the credential.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cinema"
+        ]
+      }
+    },
+    "/api/v1/transcode/sessions/{sessionId}/{playlist}": {
+      "get": {
+        "operationId": "HlsController_playlist",
+        "summary": "An HLS playlist of a transcode session.",
+        "description": "master.m3u8, then the media playlists it names. Every URI inside is relative.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playlist",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cinema"
+        ]
+      }
+    },
+    "/api/v1/transcode/sessions/{sessionId}/{track}/{file}": {
+      "get": {
+        "operationId": "HlsController_media",
+        "summary": "An HLS initialization section or media segment of a transcode session.",
+        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "track",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cinema"
+        ]
+      }
+    },
     "/api/v1/music/release/{id}": {
       "get": {
         "operationId": "MusicReleaseController_getMusicArtist",
@@ -11997,6 +12152,179 @@
             }
           }
         }
+      },
+      "VideoCapabilityDto": {
+        "type": "object",
+        "properties": {
+          "codec": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Codec, by the index's names: h264, hevc, av1, vp9, vp8, mpeg2, mpeg4, vc1."
+          },
+          "profiles": {
+            "description": "Profiles taken, e.g. baseline, main, high, high10 (H.264); main, main10 (HEVC). Omitted: any.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxLevel": {
+            "type": "number",
+            "description": "Highest level, as a decimal (4.1, 5.1)."
+          },
+          "maxBitDepth": {
+            "type": "number"
+          },
+          "maxWidth": {
+            "type": "number"
+          },
+          "maxHeight": {
+            "type": "number"
+          },
+          "maxFrameRate": {
+            "type": "number"
+          },
+          "hdr": {
+            "description": "HDR formats shown, or mapped to SDR by the client: hdr10, hdr10plus, hlg, dolbyvision. Omitted or empty: SDR only.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "codec"
+        ]
+      },
+      "AudioCapabilityDto": {
+        "type": "object",
+        "properties": {
+          "codec": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Codec: aac, ac3, eac3, dts, truehd, mp3, mp2, flac, opus, vorbis, pcm, alac."
+          },
+          "maxChannels": {
+            "type": "number",
+            "description": "Only where the client really takes no more; omitted when it downmixes."
+          },
+          "passthrough": {
+            "type": "boolean",
+            "description": "Passed through to a receiver rather than decoded. Information only."
+          }
+        },
+        "required": [
+          "codec"
+        ]
+      },
+      "HlsCapabilitiesDto": {
+        "type": "object",
+        "properties": {
+          "video": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoCapabilityDto"
+            }
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioCapabilityDto"
+            }
+          }
+        }
+      },
+      "DeviceProfileDto": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 32,
+            "description": "Free text for logs: roku, web."
+          },
+          "containers": {
+            "description": "Containers played progressively: mkv, webm, mp4, mov.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "video": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoCapabilityDto"
+            }
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioCapabilityDto"
+            }
+          },
+          "hls": {
+            "description": "What plays inside HLS when that is less than what plays progressively (web, through MSE).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HlsCapabilitiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "video",
+          "audio"
+        ]
+      },
+      "PlaybackRequestDto": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The player asking. One user's player has one live transcode session; a new request ends the previous one."
+          },
+          "startSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Where playback starts, in seconds."
+          },
+          "audioStreamIndex": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The streamIndex of the audio track to play. Omitted: the server picks."
+          },
+          "maxBitrate": {
+            "type": "number",
+            "minimum": 64000,
+            "maximum": 1000000000,
+            "description": "Bits per second the whole stream may use. Omitted: no cap."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Decide only: start no session and end none."
+          },
+          "force": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "remux",
+              "audio",
+              "full"
+            ],
+            "description": "For the test bench and support, not for apps."
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceProfileDto"
+          }
+        },
+        "required": [
+          "playerId",
+          "device"
+        ]
       },
       "SetRatingDto": {
         "type": "object",

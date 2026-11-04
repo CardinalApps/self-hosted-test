@@ -74,15 +74,17 @@ describe('AttachLocalUserToRequest on a session request', () => {
 })
 
 describe('isTranscodeMediaRequest', () => {
-  it('names the playlists and segments of a transcode session', () => {
+  it('names the playlists, segments and stop route of a transcode session', () => {
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc_-1/master.m3u8' })).toBe(true)
-    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio.m3u8?x=1' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio-1.m3u8?x=1' })).toBe(true)
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/video/init.mp4' })).toBe(true)
-    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio/12.m4s' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/audio-0/12.m4s' })).toBe(true)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc_-1' })).toBe(true)
   })
 
-  it('leaves creating, inspecting and every other route alone', () => {
+  it('leaves the bench and every other route alone', () => {
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions' })).toBe(false)
+    expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/bench/sessions/abc' })).toBe(false)
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/stats' })).toBe(false)
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/transcode/sessions/abc/video/1.m4s/extra' })).toBe(false)
     expect(isTranscodeMediaRequest({ originalUrl: '/api/v1/cinema/movie/stream/abc' })).toBe(false)

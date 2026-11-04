@@ -114,8 +114,9 @@ export const MIN_VIDEO_BITRATE = 300_000
 // A full transcode copies a playable track under a cap only up to this
 const CAPPED_COPY_AUDIO_LIMIT = 640_000
 
+// Under a cap, E-AC-3 5.1 at what Roku recommends for streaming it (media.md, "Dolby audio features")
 const AUDIO_BITRATES = {
-  eac3: { normal: 640_000, reduced: 384_000 },
+  eac3: { normal: 640_000, reduced: 192_000 },
   aac: { normal: 192_000, reduced: 128_000 },
 }
 

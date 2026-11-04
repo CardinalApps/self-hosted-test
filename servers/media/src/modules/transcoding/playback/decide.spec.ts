@@ -286,8 +286,8 @@ describe('decidePlayback', () => {
 
       expect(decision.method).toBe('full')
       expect(decision.reasons).toEqual(['audio.codec', 'bitrate'])
-      expect(decision.video).toMatchObject({ rung: '1080p', width: 1920, height: 1080, maxrate: 8_000_000 - 384_000, tonemap: true })
-      expect(decision.audio?.outputs.map((output) => output.bitrate)).toEqual([384_000, 128_000])
+      expect(decision.video).toMatchObject({ rung: '1080p', width: 1920, height: 1080, maxrate: 8_000_000 - 192_000, tonemap: true })
+      expect(decision.audio?.outputs.map((output) => output.bitrate)).toEqual([192_000, 128_000])
       expect(decision.bitrate).toBeLessThanOrEqual(8_000_000)
       expect(decision.reason).toBe('Reducing HEVC Main 10 2160p Dolby Vision video to H.264 1080p SDR at 8 Mb/s for the connection (the file is 36 Mb/s), and DTS 5.1 audio to Dolby Digital Plus 5.1 and AAC stereo')
     })
@@ -308,7 +308,7 @@ describe('decidePlayback', () => {
     })
 
     it('goes below the lowest rung down to a floor', () => {
-      const decision = decide(AVATAR, { device: ROKU, maxBitrate: 500_000 }, { dolbyVision: AVATAR_DOLBY_VISION })
+      const decision = decide(AVATAR, { device: ROKU, maxBitrate: 400_000 }, { dolbyVision: AVATAR_DOLBY_VISION })
 
       expect(decision.video).toMatchObject({ rung: '360p', maxrate: 300_000 })
     })
@@ -328,7 +328,7 @@ describe('decidePlayback', () => {
 
       expect(decision.method).toBe('audio')
       expect(decision.reasons).toEqual(['bitrate'])
-      expect(decision.audio?.outputs.map((output) => output.bitrate)).toEqual([384_000, 128_000])
+      expect(decision.audio?.outputs.map((output) => output.bitrate)).toEqual([192_000, 128_000])
       expect(decision.reason).toBe('Converting Dolby Digital Plus 5.1 audio to Dolby Digital Plus 5.1 and AAC stereo to fit the connection')
     })
   })
