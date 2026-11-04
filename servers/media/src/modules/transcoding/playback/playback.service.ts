@@ -7,11 +7,12 @@ import { Video } from '../../video/video.entity'
 import { CinemaVideoRole } from '../../cinema/enums'
 import type { User } from '../../user/user.entity'
 import { isFfmpegBinaryAvailable } from '../../../utils/ffmpeg'
+import { EmbeddedSubtitleService, TEXT_SUBTITLE_CODECS } from '../../video/subtitles/embedded-subtitles.service'
 import { HlsSessionService } from '../hls/hls-session.service'
 import { probeVideo, VideoProbe } from '../hls/probe'
 import { decidePlayback, Decision, refuse } from './decide'
 import { DeviceProfile, HDR_FORMATS, HdrFormat, PlaybackMethod, ReasonCode } from './device'
-import { mediaFactsOf, MediaFacts } from './media-facts'
+import { mediaFactsOf, MediaFacts, SubtitleTrackFacts } from './media-facts'
 import { PlaybackRequestDto } from './PlaybackRequest.dto'
 
 export type PlaybackAnswer = {
@@ -80,6 +81,7 @@ export class PlaybackService {
     @InjectRepository(Video)
     private readonly videoRepository: Repository<Video>,
     private readonly sessions: HlsSessionService,
+    private readonly embeddedSubtitles: EmbeddedSubtitleService,
   ) {}
 
   async play(user: User, videoId: string, request: PlaybackRequestDto): Promise<PlaybackAnswer> {
@@ -119,10 +121,17 @@ export class PlaybackService {
       force: request.force,
     }, { canTranscode })
 
-    const answer = (final: Decision, sessionId?: string) => this.answer({ video, facts, decision: final, startSeconds, isEpisode, sessionId })
+    // The embedded subtitles need FFmpeg too
+    const subtitles = canTranscode ? facts.subtitles.filter((subtitle) => TEXT_SUBTITLE_CODECS.includes(subtitle.codec)) : []
+    const answer = (final: Decision, sessionId?: string) => this.answer({ video, facts, decision: final, startSeconds, isEpisode, subtitles, sessionId })
 
     if (request.preview) {
       return answer(decision)
+    }
+
+    // Reading them takes as long as reading the file, so it starts before anyone asks
+    if (subtitles.length) {
+      this.embeddedSubtitles.prepare(video).catch(() => {})
     }
 
     this.sessions.endPlayerSession(user.userId, request.playerId)
@@ -153,12 +162,13 @@ export class PlaybackService {
     return answer(decision, session.sessionId)
   }
 
-  private answer({ video, facts, decision, startSeconds, isEpisode, sessionId }: {
+  private answer({ video, facts, decision, startSeconds, isEpisode, subtitles, sessionId }: {
     video: Video,
     facts: MediaFacts,
     decision: Decision,
     startSeconds: number,
     isEpisode: boolean,
+    subtitles: SubtitleTrackFacts[],
     sessionId?: string,
   }): PlaybackAnswer {
     const sessionPath = sessionId ? `/transcode/sessions/${sessionId}` : null
@@ -199,7 +209,15 @@ export class PlaybackService {
           renditions: audio.outputs.map((output) => ({ codec: output.codec, channels: output.channels, bitrate: Math.round(output.bitrate) })),
         }
         : null,
-      subtitles: [],
+      subtitles: subtitles.map((subtitle) => ({
+        streamIndex: subtitle.streamIndex,
+        codec: subtitle.codec,
+        language: subtitle.language ?? null,
+        title: subtitle.title ?? null,
+        isForced: subtitle.isForced,
+        isHearingImpaired: subtitle.isHearingImpaired,
+        path: `/cinema/subtitles/${video.videoId}/streams/${subtitle.streamIndex}`,
+      })),
     }
   }
 }

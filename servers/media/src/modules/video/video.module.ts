@@ -9,6 +9,7 @@ import { VideoMetadata } from './video-metadata.entity'
 import { File } from '../indexing/entities/file.entity'
 import { VideoProbeService } from './video-probe.service'
 import { VideoStreamService } from './video-stream.service'
+import { EmbeddedSubtitleService } from './subtitles/embedded-subtitles.service'
 
 @Module({
   imports: [
@@ -18,8 +19,9 @@ import { VideoStreamService } from './video-stream.service'
     TypeOrmModule,
     VideoProbeService,
     VideoStreamService,
+    EmbeddedSubtitleService,
   ],
-  providers: [VideoProbeService, VideoStreamService],
+  providers: [VideoProbeService, VideoStreamService, EmbeddedSubtitleService],
   controllers: [],
 })
 export class VideoModule {}

@@ -5515,6 +5515,64 @@
         ]
       }
     },
+    "/api/v1/cinema/subtitles/{videoId}/streams/{streamIndex}": {
+      "get": {
+        "operationId": "CinemaController_getEmbeddedSubtitle",
+        "summary": "🛡️ Get an embedded subtitle track as WebVTT.",
+        "description": "A SubRip, ASS, SSA, WebVTT or MP4 timed text track inside the video file, by its streamIndex, converted to WebVTT for players that cannot read it out of the container, transcoded HLS streams included. The first request for a file reads all of its text tracks, which takes as long as reading the file; the playback endpoint starts that early. Image subtitles (PGS, VobSub) are a 404. Needs FFmpeg on the server (503 without).<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaApp.Login</code></h3>",
+        "parameters": [
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "streamIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/cinema/movie/stream/{videoId}": {
       "get": {
         "operationId": "CinemaController_streamMovie",

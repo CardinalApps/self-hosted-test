@@ -24,12 +24,13 @@ import {
 import { GetCinemaGenresDto } from './dtos/GetCinemaGenres.dto'
 import { GetUnsortedVideosDto } from './dtos/GetUnsortedVideos.dto'
 import { GetCinemaVideosDto } from './dtos/GetCinemaVideos.dto'
-import { GetCinemaSubtitleParamsDto, GetCinemaSubtitleQueryDto } from './dtos/GetCinemaSubtitle.dto'
+import { GetCinemaSubtitleParamsDto, GetCinemaSubtitleQueryDto, GetEmbeddedSubtitleParamsDto } from './dtos/GetCinemaSubtitle.dto'
 import { StreamCinemaVideoDto } from './dtos/StreamCinemaVideo.dto'
 
 import { Video } from '../video/video.entity'
 import { VideoStreamService } from '../video/video-stream.service'
 import { subtitleFileToVtt, VTT_MIME } from '../video/subtitles/srt-to-vtt'
+import { EmbeddedSubtitleService } from '../video/subtitles/embedded-subtitles.service'
 
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 import { ApiSecurityTypes } from '../../guards/types'
@@ -40,6 +41,7 @@ export class CinemaController {
   constructor(
     private readonly cinemaService: CinemaService,
     private readonly videoStreamService: VideoStreamService,
+    private readonly embeddedSubtitles: EmbeddedSubtitleService,
   ) {}
 
   /**
@@ -114,6 +116,29 @@ export class CinemaController {
     res.set('Content-Type', VTT_MIME)
 
     return await subtitleFileToVtt(absolutePath)
+  }
+
+  /**
+   * Serve an embedded text subtitle track as WebVTT.
+   */
+  @Get('/subtitles/:videoId/streams/:streamIndex')
+  @Header('Cache-Control', 'private, max-age=3600')
+  @StandardEndpoint({
+    summary: 'Get an embedded subtitle track as WebVTT.',
+    description: 'A SubRip, ASS, SSA, WebVTT or MP4 timed text track inside the video file, by its streamIndex, converted to WebVTT for players that cannot read it out of the container, transcoded HLS streams included. The first request for a file reads all of its text tracks, which takes as long as reading the file; the playback endpoint starts that early. Image subtitles (PGS, VobSub) are a 404. Needs FFmpeg on the server (503 without).',
+    capabilities: ['CinemaApp.Login'],
+  })
+  @ApiSecurity(ApiSecurityTypes.LOCAL_USER_JWT_QUERY)
+  async getEmbeddedSubtitle(
+    @Param() { videoId, streamIndex }: GetEmbeddedSubtitleParamsDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<string> {
+    const video = await this.cinemaService.getVideoWithFile(videoId, { streams: true })
+    const vtt = await this.embeddedSubtitles.vtt(video, streamIndex)
+
+    res.set('Content-Type', VTT_MIME)
+
+    return vtt
   }
 
   /**

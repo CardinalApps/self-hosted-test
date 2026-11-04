@@ -215,11 +215,12 @@ export class CinemaService {
   /**
    * Returns one video with its file, which is what the stream endpoints need.
    */
-  async getVideoWithFile(videoId: string): Promise<Video> {
+  async getVideoWithFile(videoId: string, options: { streams?: boolean } = {}): Promise<Video> {
     const video = await this.videoRepository.findOne({
       where: { videoId },
       relations: {
         file: true,
+        streams: !!options.streams,
         cinemaVideo: { movie: true, episode: true, season: true, show: true },
       },
     })
