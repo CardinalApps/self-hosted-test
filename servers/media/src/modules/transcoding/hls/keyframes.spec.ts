@@ -20,7 +20,11 @@ const uint = (id: number, value: number, width = 4): Buffer => {
   return element(id, bytes)
 }
 
-const cuePoint = (time: number, track: number) => element(0xbb, uint(0xb3, time), element(0xb7, uint(0xf7, track, 1), uint(0xf1, 0)))
+const cuePoint = (time: number, track: number, cluster = 0, relative?: number) => element(
+  0xbb,
+  uint(0xb3, time),
+  element(0xb7, uint(0xf7, track, 1), uint(0xf1, cluster), ...(relative === undefined ? [] : [uint(0xf0, relative)])),
+)
 
 function matroska({ cuesFirst = false, scale = 1_000_000 } = {}): Buffer {
   const info = element(0x1549a966, uint(0x2ad7b1, scale))
@@ -30,7 +34,7 @@ function matroska({ cuesFirst = false, scale = 1_000_000 } = {}): Buffer {
     element(0xae, uint(0xd7, 1, 1), uint(0x83, 1, 1)),
   )
   const cluster = element(0x1f43b675, Buffer.alloc(64))
-  const cues = element(0x1c53bb6b, cuePoint(0, 1), cuePoint(2002, 1), cuePoint(3000, 2), cuePoint(4004, 1))
+  const cues = element(0x1c53bb6b, cuePoint(0, 1, 100), cuePoint(2002, 1, 100, 5000), cuePoint(3000, 2, 900), cuePoint(4004, 1, 90_000))
   const seekHead = (cuesOffset: number) => element(0x114d9b74, element(0x4dbb, element(0x53ab, Buffer.from('1c53bb6b', 'hex')), uint(0x53ac, cuesOffset)))
 
   const before = cuesFirst ? [info, tracks, cues, cluster] : [info, tracks, cluster]
@@ -42,15 +46,24 @@ function matroska({ cuesFirst = false, scale = 1_000_000 } = {}): Buffer {
 
 describe('readMatroskaKeyframes', () => {
   test('reads the video track\'s cue times through the SeekHead, skipping other tracks\' cues', async () => {
-    expect(await readMatroskaKeyframes(ByteSource.fromBuffer(matroska()))).toEqual([0, 2.002, 4.004])
+    expect((await readMatroskaKeyframes(ByteSource.fromBuffer(matroska())))?.times).toEqual([0, 2.002, 4.004])
+  })
+
+  test('places each keyframe in the file: its Cluster, from the Segment\'s data, and its place in the Cluster', async () => {
+    const file = matroska()
+    const keyframes = await readMatroskaKeyframes(ByteSource.fromBuffer(file))
+    // The EBML header, then the Segment's id and 8-byte size
+    const segmentData = file.indexOf(Buffer.from('18538067', 'hex')) + 4 + 8
+
+    expect(keyframes?.positions).toEqual([segmentData + 100, segmentData + 100 + 5000, segmentData + 90_000])
   })
 
   test('finds Cues placed before the first Cluster', async () => {
-    expect(await readMatroskaKeyframes(ByteSource.fromBuffer(matroska({ cuesFirst: true })))).toEqual([0, 2.002, 4.004])
+    expect((await readMatroskaKeyframes(ByteSource.fromBuffer(matroska({ cuesFirst: true }))))?.times).toEqual([0, 2.002, 4.004])
   })
 
   test('applies the timestamp scale', async () => {
-    const times = await readMatroskaKeyframes(ByteSource.fromBuffer(matroska({ scale: 100_000 })))
+    const { times } = await readMatroskaKeyframes(ByteSource.fromBuffer(matroska({ scale: 100_000 })))
 
     expect(times.map((time) => time.toFixed(4))).toEqual(['0.0000', '0.2002', '0.4004'])
   })

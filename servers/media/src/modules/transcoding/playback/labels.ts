@@ -120,6 +120,8 @@ export function megabits(bitsPerSecond: number): string {
   return `${mbps >= 10 ? Math.round(mbps) : Math.round(mbps * 10) / 10} Mb/s`
 }
 
+export const megabytes = (bytes: number): string => `${Math.round(bytes / 1_000_000)} MB`
+
 export function joinAnd(items: string[]): string {
   if (items.length <= 1) {
     return items.join('')

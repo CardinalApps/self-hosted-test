@@ -8,7 +8,9 @@ import { CinemaVideoRole } from '../../cinema/enums'
 import type { User } from '../../user/user.entity'
 import { isFfmpegBinaryAvailable } from '../../../utils/ffmpeg'
 import { EmbeddedSubtitleService, TEXT_SUBTITLE_CODECS } from '../../video/subtitles/embedded-subtitles.service'
-import { HlsSessionService } from '../hls/hls-session.service'
+import { HlsSessionService, planCopy } from '../hls/hls-session.service'
+import { KeyframeIndex, readKeyframes } from '../hls/keyframes'
+import type { CopyPlan } from '../hls/segment-plan'
 import { probeVideo, VideoProbe } from '../hls/probe'
 import { decidePlayback, Decision, refuse } from './decide'
 import { DeviceProfile, HDR_FORMATS, HdrFormat, PlaybackMethod, ReasonCode } from './device'
@@ -63,7 +65,7 @@ function deviceOf(dto: PlaybackRequestDto['device']): DeviceProfile {
     containers: dto.containers,
     video: video(dto.video) ?? [],
     audio: dto.audio ?? [],
-    hls: dto.hls ? { video: video(dto.hls.video), audio: dto.hls.audio } : undefined,
+    hls: dto.hls ? { video: video(dto.hls.video), audio: dto.hls.audio, maxSegmentBytes: dto.hls.maxSegmentBytes } : undefined,
   }
 }
 
@@ -114,12 +116,25 @@ export class PlaybackService {
     const startSeconds = Math.max(0, Math.min(request.startSeconds ?? 0, Math.max(0, (facts.durationSeconds ?? Infinity) - 1)))
 
     const canTranscode = await isFfmpegBinaryAvailable('ffmpeg')
-    let decision = decidePlayback(facts, {
-      device: deviceOf(request.device),
-      maxBitrate: request.maxBitrate,
-      audioStreamIndex,
-      force: request.force,
-    }, { canTranscode })
+    const device = deviceOf(request.device)
+    const decide = () => decidePlayback(facts, { device, maxBitrate: request.maxBitrate, audioStreamIndex, force: request.force }, { canTranscode })
+    let decision = decide()
+    let copy: { keyframes: KeyframeIndex, plan: CopyPlan } | undefined
+
+    // A client with a segment size limit: plan the copy before settling on it (the Matroska cues take a few ms)
+    const maxSegmentBytes = device.hls?.maxSegmentBytes
+
+    if (maxSegmentBytes && (decision.method === 'remux' || decision.method === 'audio') && !request.force) {
+      const keyframes = await readKeyframes(video.file.absolutePath)
+      const plan = planCopy(keyframes, facts, Number(video.file.size), maxSegmentBytes)
+      const maxSeconds = Math.max(...plan.durations)
+      // Without positions: the longest segment at the copied video's bitrate, with room for its peaks
+      const maxBytes = plan.segmentBytes ? Math.max(...plan.segmentBytes) : maxSeconds * ((decision.video?.bitrate ?? facts.bitrate ?? 0) / 8) * 1.3
+
+      facts.copySegments = { maxBytes, maxSeconds }
+      copy = { keyframes, plan }
+      decision = decide()
+    }
 
     // The embedded subtitles need FFmpeg too
     const subtitles = canTranscode ? facts.subtitles.filter((subtitle) => TEXT_SUBTITLE_CODECS.includes(subtitle.codec)) : []
@@ -157,6 +172,7 @@ export class PlaybackService {
       decision,
       probe,
       startSeconds,
+      copy: decision.video?.action === 'copy' ? copy : undefined,
     })
 
     return answer(decision, session.sessionId)

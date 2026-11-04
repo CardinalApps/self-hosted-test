@@ -12291,6 +12291,11 @@
             "items": {
               "$ref": "#/components/schemas/AudioCapabilityDto"
             }
+          },
+          "maxSegmentBytes": {
+            "type": "number",
+            "minimum": 1000000,
+            "description": "The largest HLS media segment the player buffers, in bytes. A copied video whose planned segments would be larger is converted instead. Roku: about 20 MB."
           }
         }
       },

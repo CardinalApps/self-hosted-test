@@ -58,6 +58,8 @@ export type MediaFacts = {
   video?: VideoFacts,
   audio: AudioTrackFacts[],
   subtitles: SubtitleTrackFacts[],
+  // The segments a copy of the video would come in, once planned (only asked when a client has a limit)
+  copySegments?: { maxBytes: number, maxSeconds: number },
 }
 
 const CONTAINERS: Record<string, DirectContainer> = {

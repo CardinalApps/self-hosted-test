@@ -6,6 +6,8 @@ import { resolveFfmpegBinary } from '../../../utils/ffmpeg'
 export type KeyframeIndex = {
   // Presentation times of the primary video track's keyframes, in seconds, ascending
   times: number[],
+  // Where each keyframe starts in the file, in bytes, when the index says
+  positions?: number[],
   source: 'mkv-cues' | 'ffprobe',
   elapsedMs: number,
 }
@@ -30,6 +32,8 @@ const ID = {
   cueTime: 0xb3,
   cueTrackPositions: 0xb7,
   cueTrack: 0xf7,
+  cueClusterPosition: 0xf1,
+  cueRelativePosition: 0xf0,
 }
 
 const MATROSKA_VIDEO_TRACK = 1
@@ -137,12 +141,15 @@ async function readElementAt(source: ByteSource, position: number): Promise<Elem
   return { ...header, dataStart: position + header.dataStart }
 }
 
+export type Keyframes = { times: number[], positions: number[] }
+
 /**
- * Reads the keyframe times of the first video track from a Matroska file's Cues. mkvmerge and
- * FFmpeg both write a cue point for every video keyframe, so this is the full list, read from a
- * few hundred KB of the file. Returns null when the file has no usable Cues.
+ * Reads the keyframe times of the first video track from a Matroska file's Cues, with where each
+ * one sits in the file. mkvmerge and FFmpeg both write a cue point for every video keyframe, so
+ * this is the full list, read from a few hundred KB of the file. Returns null when the file has
+ * no usable Cues.
  */
-export async function readMatroskaKeyframes(source: ByteSource): Promise<number[] | null> {
+export async function readMatroskaKeyframes(source: ByteSource): Promise<Keyframes | null> {
   const ebml = await readElementAt(source, 0)
 
   if (!ebml || ebml.id !== ID.ebml || ebml.dataSize === null) {
@@ -216,7 +223,8 @@ export async function readMatroskaKeyframes(source: ByteSource): Promise<number[
   }
 
   const content = await source.slice(cues.dataStart, cues.dataSize)
-  const times = new Set<number>()
+  // Time to byte position; the position is the keyframe's Cluster, plus its place inside it when given
+  const keyframes = new Map<number, number>()
 
   for (const point of children(content, 0, content.length)) {
     if (point.id !== ID.cuePoint) {
@@ -224,47 +232,54 @@ export async function readMatroskaKeyframes(source: ByteSource): Promise<number[
     }
 
     let time: number | undefined
-    let forVideo = false
+    let position: number | undefined
 
     for (const field of children(content, point.start, point.end)) {
       if (field.id === ID.cueTime) {
         time = readUint(content, field.start, field.end)
       } else if (field.id === ID.cueTrackPositions && firstChildUint(content, field.start, field.end, ID.cueTrack) === videoTrack) {
-        forVideo = true
+        const cluster = firstChildUint(content, field.start, field.end, ID.cueClusterPosition) ?? 0
+        position = segment.dataStart + cluster + (firstChildUint(content, field.start, field.end, ID.cueRelativePosition) ?? 0)
       }
     }
 
-    if (forVideo && time !== undefined) {
-      times.add(time * timestampScale / 1e9)
+    if (position !== undefined && time !== undefined) {
+      keyframes.set(time * timestampScale / 1e9, position)
     }
   }
 
-  return times.size ? [...times].sort((a, b) => a - b) : null
+  if (!keyframes.size) {
+    return null
+  }
+
+  const times = [...keyframes.keys()].sort((a, b) => a - b)
+
+  return { times, positions: times.map((time) => keyframes.get(time) as number) }
 }
 
 /**
  * The slow path: every video packet's flags, which means demuxing the whole file. A 40 GB remux
  * takes tens of seconds, so this is only for files without an index we can read directly.
  */
-export function probeKeyframes(absolutePath: string): Promise<number[]> {
+export function probeKeyframes(absolutePath: string): Promise<Keyframes> {
   return new Promise((resolve, reject) => {
     execFile(
       resolveFfmpegBinary('ffprobe'),
-      ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', absolutePath],
+      ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,pos,flags', '-of', 'csv=p=0', absolutePath],
       { maxBuffer: 256 * 1024 * 1024 },
       (error, stdout) => {
         if (error) {
           return reject(error)
         }
 
-        const times = String(stdout)
+        const keyframes = String(stdout)
           .split('\n')
           .filter((line) => line.includes(',K'))
-          .map((line) => Number(line.split(',')[0]))
-          .filter((time) => Number.isFinite(time))
-          .sort((a, b) => a - b)
+          .map((line) => line.split(',').map(Number))
+          .filter(([time]) => Number.isFinite(time))
+          .sort((a, b) => a[0] - b[0])
 
-        resolve(times)
+        resolve({ times: keyframes.map(([time]) => time), positions: keyframes.map(([, position]) => position) })
       },
     )
   })
@@ -277,15 +292,18 @@ export async function readKeyframes(absolutePath: string): Promise<KeyframeIndex
     const source = await ByteSource.open(absolutePath)
 
     try {
-      const times = await readMatroskaKeyframes(source)
+      const keyframes = await readMatroskaKeyframes(source)
 
-      if (times) {
-        return { times, source: 'mkv-cues', elapsedMs: Date.now() - startedAt }
+      if (keyframes) {
+        return { ...keyframes, source: 'mkv-cues', elapsedMs: Date.now() - startedAt }
       }
     } finally {
       await source.close()
     }
   }
 
-  return { times: await probeKeyframes(absolutePath), source: 'ffprobe', elapsedMs: Date.now() - startedAt }
+  const keyframes = await probeKeyframes(absolutePath)
+  const positions = keyframes.positions.every((position) => Number.isFinite(position) && position >= 0) ? keyframes.positions : undefined
+
+  return { times: keyframes.times, positions, source: 'ffprobe', elapsedMs: Date.now() - startedAt }
 }

@@ -136,6 +136,8 @@
       { codec: 'hevc', profiles: ['main', 'main 10'], maxLevel: 5.1, maxBitDepth: 10, hdr: ['hdr10', 'hlg'] },
     ],
     audio: [{ codec: 'aac' }, { codec: 'ac3' }, { codec: 'eac3' }, { codec: 'mp3' }, { codec: 'flac' }, { codec: 'pcm' }],
+    // The Video node's HLS buffer needs two segments to fit in about 45 MiB
+    hls: { maxSegmentBytes: 20000000 },
   }
 
   const FIREFOX = {

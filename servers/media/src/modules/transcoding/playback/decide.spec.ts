@@ -129,9 +129,14 @@ const FIREFOX: DeviceProfile = {
   audio: [{ codec: 'aac' }, { codec: 'mp3' }, { codec: 'opus' }, { codec: 'flac' }, { codec: 'vorbis' }],
 }
 
-const decide = (video: Video, request: Partial<DecisionRequest> & { device: DeviceProfile }, options: { dolbyVision?: DolbyVisionFacts, canTranscode?: boolean } = {}) => (
-  decidePlayback(mediaFactsOf(video, options.dolbyVision), request, { canTranscode: options.canTranscode ?? true })
+type DecideOptions = { dolbyVision?: DolbyVisionFacts, canTranscode?: boolean, copySegments?: { maxBytes: number, maxSeconds: number } }
+
+const decide = (video: Video, request: Partial<DecisionRequest> & { device: DeviceProfile }, options: DecideOptions = {}) => (
+  decidePlayback({ ...mediaFactsOf(video, options.dolbyVision), copySegments: options.copySegments }, request, { canTranscode: options.canTranscode ?? true })
 )
+
+// What the Roku lane sends: its HLS buffer needs two segments to fit in about 45 MiB
+const ROKU_WITH_LIMIT: DeviceProfile = { ...ROKU, hls: { maxSegmentBytes: 20_000_000 } }
 
 describe('decidePlayback', () => {
   describe('direct play', () => {
@@ -330,6 +335,45 @@ describe('decidePlayback', () => {
       expect(decision.reasons).toEqual(['bitrate'])
       expect(decision.audio?.outputs.map((output) => output.bitrate)).toEqual([192_000, 128_000])
       expect(decision.reason).toBe('Converting Dolby Digital Plus 5.1 audio to Dolby Digital Plus 5.1 and AAC stereo to fit the connection')
+    })
+  })
+
+  describe('segment size', () => {
+    // Avatar's GOPs are 10.4 s and longer, so copied it comes in segments of about 26 MB and up
+    const AVATAR_SEGMENTS = { maxBytes: 33_500_000, maxSeconds: 16.4 }
+
+    it('converts a video whose copied segments would be larger than the client buffers', () => {
+      const decision = decide(AVATAR, { device: ROKU_WITH_LIMIT }, { dolbyVision: AVATAR_DOLBY_VISION, copySegments: AVATAR_SEGMENTS })
+
+      expect(decision.method).toBe('full')
+      expect(decision.reasons).toEqual(['audio.codec', 'segment.size'])
+      expect(decision.video).toMatchObject({ action: 'transcode', rung: 'original', width: 1920, height: 1080, tonemap: true })
+      expect(decision.reason).toBe('Converting HEVC Main 10 2160p Dolby Vision video to H.264 1080p SDR, as copied it would come in segments of up to 34 MB, more than the 20 MB this device takes; and DTS 5.1 audio to Dolby Digital Plus 5.1 and AAC stereo')
+    })
+
+    it('copies a video whose segments fit', () => {
+      expect(decide(AVATAR, { device: ROKU_WITH_LIMIT }, { dolbyVision: AVATAR_DOLBY_VISION, copySegments: { maxBytes: 15_000_000, maxSeconds: 6 } }).method).toBe('audio')
+    })
+
+    it('applies only to clients that state a limit', () => {
+      expect(decide(AVATAR, { device: ROKU }, { dolbyVision: AVATAR_DOLBY_VISION, copySegments: AVATAR_SEGMENTS }).method).toBe('audio')
+    })
+
+    it('leaves direct play alone, which has no segments', () => {
+      const withDts: DeviceProfile = { ...ROKU_WITH_LIMIT, audio: [...ROKU.audio, { codec: 'dts', passthrough: true }] }
+
+      expect(decide(AVATAR, { device: withDts }, { dolbyVision: AVATAR_DOLBY_VISION, copySegments: AVATAR_SEGMENTS }).method).toBe('direct')
+    })
+
+    it('stops a remux too', () => {
+      const decision = decide(GHOST_IN_THE_SHELL, { device: { ...ROKU_WITH_LIMIT, containers: ['mp4'] } }, { copySegments: { maxBytes: 30_000_000, maxSeconds: 10.4 } })
+
+      expect(decision.method).toBe('full')
+      expect(decision.reasons).toEqual(['container', 'segment.size'])
+    })
+
+    it('gives way to a forced method', () => {
+      expect(decide(AVATAR, { device: ROKU_WITH_LIMIT, force: 'audio' }, { copySegments: AVATAR_SEGMENTS }).method).toBe('audio')
     })
   })
 

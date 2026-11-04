@@ -27,11 +27,55 @@ describe('keyframePlan', () => {
     expect(plan.durations.map((duration) => Number(duration.toFixed(3)))).toEqual([6.006, 6.006, 2.988])
   })
 
-  test('takes a long gap between keyframes as one long segment', () => {
+  test('takes a long gap between keyframes as one long segment, as short as the keyframes allow', () => {
     const plan = keyframePlan([0, 1.293, 11.72, 21.813], 30)
 
-    expect(plan.starts).toEqual([0, 11.72, 21.813])
-    expect(plan.targetDuration).toBe(12)
+    expect(plan.starts).toEqual([0, 1.293, 11.72, 21.813])
+    expect(plan.targetDuration).toBe(10)
+  })
+
+  test('ends a segment early rather than let it reach ten seconds', () => {
+    expect(keyframePlan([0, 2, 4, 9, 12.5, 14, 17], 30).starts).toEqual([0, 9, 17])
+
+    // Only the gap from 10 to 21 can't be cut
+    const plan = keyframePlan([0, 2, 4, 6, 8, 10, 21, 23], 30)
+    expect(plan.starts).toContain(10)
+    expect(plan.starts).toContain(21)
+    expect(plan.durations.filter((duration) => duration >= 10)).toEqual([11])
+  })
+
+  test('splits the end of the file too, where its keyframes allow', () => {
+    expect(keyframePlan([0, 6, 9, 13], 22).starts).toEqual([0, 6, 13])
+  })
+
+  test('keeps segments under a byte limit, from where the keyframes sit in the file', () => {
+    // A keyframe every second, 10 MB of video a second
+    const keyframes = Array.from({ length: 30 }, (_, second) => second)
+    const positions = keyframes.map((second) => second * 10_000_000)
+    const plan = keyframePlan(keyframes, 30, { positions, fileSize: 300_000_000, maxBytes: 25_000_000 })
+
+    expect(Math.max(...plan.durations)).toBe(2)
+    expect(Math.max(...(plan.segmentBytes ?? []))).toBeLessThanOrEqual(25_000_000)
+  })
+
+  test('estimates each segment\'s video bytes, less the audio around it, the last one to the end of the file', () => {
+    // 1000 bytes a second of which 500 are audio (4000 bits per second)
+    const plan = keyframePlan([0, 6, 12], 18, { positions: [100, 6100, 12100], fileSize: 18100, otherBitrate: 4000 })
+
+    expect(plan.segmentBytes).toEqual([3000, 3000, 3000])
+  })
+
+  test('never makes a segment longer to make another one smaller when neither can fit', () => {
+    // Keyframes 10.4 s apart with one in between; every GOP is far over the limit
+    const keyframes = [0, 5.7, 16.1, 26.5, 36.9]
+    const positions = keyframes.map((time) => time * 9_000_000)
+    const plan = keyframePlan(keyframes, 47.3, { positions, fileSize: 47.3 * 9_000_000, maxBytes: 20_000_000 })
+
+    expect(Math.max(...plan.durations)).toBeCloseTo(10.4)
+  })
+
+  test('says nothing of sizes without positions', () => {
+    expect(keyframePlan([0, 6, 12], 18).segmentBytes).toBeUndefined()
   })
 
   test('never starts a segment on a keyframe with another one right behind it', () => {

@@ -96,6 +96,12 @@ export class HlsCapabilitiesDto {
   @ValidateNested({ each: true })
   @Type(() => AudioCapabilityDto)
   audio?: AudioCapabilityDto[]
+
+  @ApiPropertyOptional({ description: 'The largest HLS media segment the player buffers, in bytes. A copied video whose planned segments would be larger is converted instead. Roku: about 20 MB.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1_000_000)
+  maxSegmentBytes?: number
 }
 
 export class DeviceProfileDto {

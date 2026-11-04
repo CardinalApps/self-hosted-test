@@ -39,6 +39,8 @@ export type DeviceProfile = {
   hls?: {
     video?: VideoCapability[],
     audio?: AudioCapability[],
+    // The largest media segment the player buffers; a Roku Video node needs two to fit in about 45 MiB
+    maxSegmentBytes?: number,
   },
 }
 
@@ -58,6 +60,7 @@ export type ReasonCode =
   'audio.channels' |
   'container' |
   'bitrate' |
+  'segment.size' |
   'force' |
   'transcode.unavailable' |
   'transcode.busy'

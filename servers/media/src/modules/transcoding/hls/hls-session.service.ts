@@ -10,11 +10,11 @@ import { audioLabel } from '../playback/labels'
 import type { MediaFacts } from '../playback/media-facts'
 import { AudioOutputRun, X264Preset, x264Level } from './ffmpeg-args'
 import { HlsSession, KEEP_BEHIND_SEGMENTS } from './hls-session'
-import { readKeyframes } from './keyframes'
+import { KeyframeIndex, readKeyframes } from './keyframes'
 import { languageName, languageTag } from './languages'
 import { audioTrack, MasterPlaylistInput } from './playlists'
 import type { VideoProbe } from './probe'
-import { fixedPlan, keyframePlan, segmentAt, TARGET_SEGMENT_SECONDS } from './segment-plan'
+import { CopyPlan, fixedPlan, keyframePlan, segmentAt, TARGET_SEGMENT_SECONDS } from './segment-plan'
 import { sessionTag } from './session-tag'
 
 /*
@@ -45,6 +45,19 @@ export function readSessionLimits(): SessionLimits {
   }
 }
 
+/**
+ * The segments of a copy of the video: on its keyframes, under ten seconds where they allow, and
+ * under `maxBytes` where they allow, by where the keyframes sit in the file.
+ */
+export function planCopy(keyframes: KeyframeIndex, facts: MediaFacts, fileSize: number, maxBytes?: number): CopyPlan {
+  const videoBitrate = facts.video?.bitrate
+  const audioBitrate = facts.audio.reduce((sum, track) => sum + (track.bitrate ?? 0), 0)
+  // Audio and subtitles run at a steady rate beside the video, so they are taken off each span
+  const otherBitrate = videoBitrate && facts.bitrate ? Math.max(0, facts.bitrate - videoBitrate) : audioBitrate
+
+  return keyframePlan(keyframes.times, facts.durationSeconds ?? 0, { positions: keyframes.positions, fileSize, maxBytes, otherBitrate })
+}
+
 export type NewSession = {
   userId: string,
   playerId: string,
@@ -53,6 +66,8 @@ export type NewSession = {
   decision: Decision,
   probe: VideoProbe,
   startSeconds: number,
+  // The keyframes and plan the decision already worked out for a copied video
+  copy?: { keyframes: KeyframeIndex, plan: CopyPlan },
   preset?: X264Preset,
   aheadSegments?: number,
 }
@@ -214,14 +229,16 @@ export class HlsSessionService implements OnModuleInit, OnModuleDestroy {
 
     const absolutePath = video.file.absolutePath
     const copiesVideo = videoPlan.action === 'copy'
-    const keyframes = copiesVideo ? await readKeyframes(absolutePath) : null
+    const keyframes = copiesVideo ? input.copy?.keyframes ?? await readKeyframes(absolutePath) : null
     const durationSeconds = facts.durationSeconds ?? probe.durationSeconds
 
     if (!durationSeconds) {
       throw new Error('The file has no known duration')
     }
 
-    const plan = keyframes ? keyframePlan(keyframes.times, durationSeconds) : fixedPlan(durationSeconds)
+    const plan: CopyPlan = keyframes
+      ? input.copy?.plan ?? planCopy(keyframes, { ...facts, durationSeconds }, Number(video.file.size))
+      : fixedPlan(durationSeconds)
     const frameRate = probe.frameRate ?? videoFacts.frameRate
     const audio = decision.audio
     const outputs = audio?.outputs ?? []
@@ -292,6 +309,7 @@ export class HlsSessionService implements OnModuleInit, OnModuleDestroy {
       aheadSegments,
       planning: {
         keyframes: keyframes ? { source: keyframes.source, count: keyframes.times.length, elapsedMs: keyframes.elapsedMs } : null,
+        largestSegment: plan.segmentBytes ? { bytes: Math.round(Math.max(...plan.segmentBytes)), seconds: Math.max(...plan.durations) } : null,
         planningMs: Date.now() - createdAt,
         decision: { method, reasons: decision.reasons, reason: decision.reason, video: videoPlan, audio },
         video: { codec: videoFacts.codec, width: videoFacts.width, height: videoFacts.height, frameRate, hdr: videoFacts.hdr ?? null, dolbyVision: probe.dolbyVision ?? null },

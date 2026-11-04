@@ -12,6 +12,7 @@ import {
   containerLabel,
   joinAnd,
   megabits,
+  megabytes,
   resolutionLabel,
   videoLabel,
 } from './labels'
@@ -100,6 +101,7 @@ const REASON_ORDER: ReasonCode[] = [
   'audio.channels',
   'container',
   'bitrate',
+  'segment.size',
   'force',
   'transcode.unavailable',
   'transcode.busy',
@@ -417,7 +419,11 @@ export function decidePlayback(facts: MediaFacts, request: DecisionRequest, envi
     reasons.push('bitrate')
   }
 
-  const videoHls: ReasonCode | null = !video ? null : COPYABLE_VIDEO.has(video.codec) ? videoFailure(video, hlsVideoCaps) : 'video.codec'
+  const maxSegmentBytes = device.hls?.maxSegmentBytes
+  const segmentTooLarge = !!maxSegmentBytes && !!facts.copySegments && facts.copySegments.maxBytes > maxSegmentBytes
+  const videoHls: ReasonCode | null = !video
+    ? null
+    : !COPYABLE_VIDEO.has(video.codec) ? 'video.codec' : videoFailure(video, hlsVideoCaps) ?? (segmentTooLarge ? 'segment.size' : null)
   const audioHls: ReasonCode | null = !track ? null : COPYABLE_AUDIO.has(track.codec) ? audioFailure(track, hlsAudioCaps) : 'audio.codec'
 
   let method: Exclude<PlaybackMethod, 'none'>
@@ -511,7 +517,7 @@ export function decidePlayback(facts: MediaFacts, request: DecisionRequest, envi
     bitrate: bitrate ? Math.round(bitrate) : undefined,
   }
 
-  decision.reason = describe(decision, facts, track, maxBitrate)
+  decision.reason = describe(decision, facts, track, maxBitrate, maxSegmentBytes)
 
   if (method !== 'direct' && !environment.canTranscode) {
     return refuse(decision, 'transcode.unavailable', `${needsSummary(decision, facts, track)}, and this server can't convert video: FFmpeg isn't installed`)
@@ -554,7 +560,7 @@ export function needsSummary(decision: Decision, facts: MediaFacts, track?: Audi
   return `This file needs converting (${joinAnd(parts)})`
 }
 
-function describe(decision: Decision, facts: MediaFacts, track: AudioTrackFacts | undefined, maxBitrate?: number): string {
+function describe(decision: Decision, facts: MediaFacts, track: AudioTrackFacts | undefined, maxBitrate?: number, maxSegmentBytes?: number): string {
   const prefix = decision.reasons.includes('force') ? 'Forced: ' : ''
   const audio = decision.audio
   const convertedAudioText = audio?.action === 'transcode' && track
@@ -587,7 +593,11 @@ function describe(decision: Decision, facts: MediaFacts, track: AudioTrackFacts 
         ? `Reducing ${source} video to ${sameShape ? '' : `${output} at `}${megabits(total)} for the connection (the file is ${megabits(facts.bitrate)})`
         : `Converting ${source} video to ${output}${plan.rung !== 'original' && maxBitrate ? ` at ${megabits(total)}` : ''}`
 
-      return `${prefix}${videoText}${convertedAudioText ? `, and ${convertedAudioText}` : ''}`
+      const segments = decision.reasons.includes('segment.size') && facts.copySegments && maxSegmentBytes
+        ? `, as copied it would come in segments of up to ${megabytes(facts.copySegments.maxBytes)}, more than the ${megabytes(maxSegmentBytes)} this device takes`
+        : ''
+
+      return `${prefix}${videoText}${segments}${convertedAudioText ? `${segments ? ';' : ','} and ${convertedAudioText}` : ''}`
     }
 
     default:
