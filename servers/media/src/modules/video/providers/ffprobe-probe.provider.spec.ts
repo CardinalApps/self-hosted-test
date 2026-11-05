@@ -151,6 +151,14 @@ describe('normalizeFfprobeReport on the legacy containers', () => {
     expect(result.streams.map((stream) => [stream.kind, stream.codec])).toEqual([['video', 'h264'], ['audio', 'aac']])
   })
 
+  test('names a DVD VOB as an MPEG program stream', () => {
+    const result = normalize('legacy.vob')
+
+    expect(result.container).toBe('mpeg')
+    expect(result.streams.map((stream) => [stream.kind, stream.codec])).toEqual([['video', 'mpeg2'], ['audio', 'mp2']])
+    expect(result.width).toBe(128)
+  })
+
   test.each([
     ['asf', 'asf'],
     ['flv', 'flv'],

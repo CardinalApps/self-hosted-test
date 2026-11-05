@@ -27,7 +27,7 @@ const FFPROBE = process.env.FFPROBE_BIN || path.join(BIN_DIR, 'ffprobe')
 // Must match FFPROBE_ARGS and extradataArgs() in src/modules/video/providers/ffprobe-probe.provider.ts
 const FFPROBE_ARGS = ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', '-show_chapters']
 
-const VIDEO_EXTENSIONS = new Set(['.mkv', '.mp4', '.m4v', '.mov', '.webm', '.avi', '.ts'])
+const VIDEO_EXTENSIONS = new Set(['.mkv', '.mp4', '.m4v', '.mov', '.webm', '.avi', '.ts', '.vob'])
 const MAX_BYTES = 100 * 1024
 
 const captureOnly = process.argv.includes('--capture')
@@ -126,6 +126,13 @@ function writeFixtures() {
     ...picture, ...silence('stereo'), '-t', '1',
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '32k',
     path.join(VIDEO_DIR, 'legacy.ts'),
+  ])
+
+  // A standalone DVD VOB: MPEG-2 video + MP2 in an MPEG program stream
+  ffmpeg([
+    ...picture, ...silence('stereo'), '-t', '1',
+    '-c:v', 'mpeg2video', '-q:v', '10', '-c:a', 'mp2', '-b:a', '64k',
+    '-f', 'vob', path.join(VIDEO_DIR, 'legacy.vob'),
   ])
 }
 

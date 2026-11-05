@@ -25,6 +25,7 @@ const CONTENT_TYPES: Record<string, string> = {
   [SupportedVideoFileExtensions.M2TS]: 'video/mp2t',
   [SupportedVideoFileExtensions.FLV]: 'video/x-flv',
   [SupportedVideoFileExtensions.MPG]: 'video/mpeg',
+  [SupportedVideoFileExtensions.VOB]: 'video/mpeg',
 }
 
 export const DEFAULT_VIDEO_CONTENT_TYPE = 'application/octet-stream'

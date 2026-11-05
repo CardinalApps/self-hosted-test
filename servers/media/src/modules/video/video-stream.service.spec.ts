@@ -53,6 +53,7 @@ describe('videoContentType', () => {
     expect(videoContentType('/library/A.m2ts')).toBe('video/mp2t')
     expect(videoContentType('/library/A.flv')).toBe('video/x-flv')
     expect(videoContentType('/library/A.mpg')).toBe('video/mpeg')
+    expect(videoContentType('/library/A.VOB')).toBe('video/mpeg')
   })
 
   test('falls back rather than guessing for an unknown container', () => {

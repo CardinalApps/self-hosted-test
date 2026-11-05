@@ -409,3 +409,114 @@ describe('ScannerService system folders', () => {
     expect(onFileFound.mock.calls.map(([p]) => p)).toEqual([path.join(nested, 'Show', 'Season 01', 'Show S01E01.mkv')])
   })
 })
+
+describe('ScannerService folders named like videos', () => {
+  let scanner: ScannerService
+  let tvDir: string
+  let onFileFound: jest.Mock
+
+  const folder = 'Cheers/Cheers.S08.1080p.WEB-DL.DD2.0.H.264-TrollHD.mkv'
+  const videos = [
+    `${folder}/Cheers.S08E01.1080p.WEB-DL.DD2.0.H.264-TrollHD.mkv`,
+    'Cheers/Season 01/Cheers S01E01.mkv',
+  ]
+
+  const absolute = (rel: string) => path.join(tvDir, rel)
+
+  beforeEach(() => {
+    scanner = makeScanner()
+    tvDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-spec-'))
+    process.env.TV_DIR = tvDir
+    onFileFound = jest.fn()
+
+    for (const rel of videos) {
+      fs.mkdirSync(path.dirname(absolute(rel)), { recursive: true })
+      fs.writeFileSync(absolute(rel), 'video')
+    }
+    fs.symlinkSync(absolute(videos[1]), absolute('Cheers/Season 01/Cheers S01E01 (link).mkv'))
+    fs.symlinkSync(absolute(folder), absolute('Cheers/Season 08.mkv'))
+    fs.symlinkSync(absolute('Cheers/missing.mkv'), absolute('Cheers/Season 01/Dangling.mkv'))
+  })
+
+  afterEach(() => {
+    delete process.env.TV_DIR
+    fs.rmSync(tvDir, { recursive: true, force: true })
+    jest.restoreAllMocks()
+  })
+
+  const expected = () => [...videos, 'Cheers/Season 01/Cheers S01E01 (link).mkv'].map(absolute).sort()
+  const notFiles = [folder, 'Cheers/Season 08.mkv', 'Cheers/Season 01/Dangling.mkv']
+
+  test('are walked into, but never found as files', async () => {
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    const found = onFileFound.mock.calls.map(([p]) => p)
+    expect(found).toEqual(expect.arrayContaining(expected()))
+    for (const rel of notFiles) {
+      expect(found).not.toContain(absolute(rel))
+    }
+    expect(results.verification[MediaType.TV].recoveredFiles).toEqual([])
+  })
+
+  test('nor recovered as files by verification', async () => {
+    mockGlobStream(scanner, streamOf([]))
+
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p).sort()).toEqual(expected())
+    expect(results.verification[MediaType.TV].converged).toBe(true)
+  })
+})
+
+describe('ScannerService DVD folders', () => {
+  let scanner: ScannerService
+  let moviesDir: string
+  let onFileFound: jest.Mock
+
+  const dvd = [
+    'DVD Movie (2003)/VIDEO_TS/VIDEO_TS.VOB',
+    'DVD Movie (2003)/VIDEO_TS/VTS_01_0.VOB',
+    'DVD Movie (2003)/VIDEO_TS/VTS_01_1.VOB',
+    'DVD Movie (2003)/VIDEO_TS/VTS_01_2.VOB',
+    'Loose Rip (2004)/VTS_01_1.VOB',
+  ]
+  const videos = ['Home Video (2001)/Home Video (2001).VOB']
+
+  const absolute = (rel: string) => path.join(moviesDir, rel)
+
+  beforeEach(() => {
+    scanner = makeScanner()
+    moviesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-spec-'))
+    process.env.MOVIES_DIR = moviesDir
+    onFileFound = jest.fn()
+
+    for (const rel of [...dvd, ...videos]) {
+      fs.mkdirSync(path.dirname(absolute(rel)), { recursive: true })
+      fs.writeFileSync(absolute(rel), 'video')
+    }
+  })
+
+  afterEach(() => {
+    delete process.env.MOVIES_DIR
+    fs.rmSync(moviesDir, { recursive: true, force: true })
+    jest.restoreAllMocks()
+  })
+
+  test('are left out, once per folder, and a VOB on its own is found', async () => {
+    const results = await scanner.scanMovies(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p)).toEqual(videos.map(absolute))
+    expect(results.dvdFolders[MediaType.MOVIES].sort()).toEqual([
+      absolute('DVD Movie (2003)/VIDEO_TS'),
+      absolute('Loose Rip (2004)'),
+    ])
+  })
+
+  test('are counted afresh after a reset', async () => {
+    await scanner.scanMovies(onFileFound, new AbortController())
+    scanner.reset()
+    const results = await scanner.scanMovies(onFileFound, new AbortController())
+
+    expect(results.dvdFolders[MediaType.MOVIES]).toHaveLength(2)
+  })
+})

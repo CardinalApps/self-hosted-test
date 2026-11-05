@@ -24,7 +24,7 @@ describe('VideoProbeService provider selection', () => {
   })
 
   test('leaves the legacy containers to ffprobe', () => {
-    for (const extension of ['avi', 'wmv', 'ts', 'm2ts', 'flv', 'mpg']) {
+    for (const extension of ['avi', 'wmv', 'ts', 'm2ts', 'flv', 'mpg', 'vob']) {
       expect(service.supports(`.${extension}`)).toBe(false)
       expect(new FfprobeProbeProvider(new HeaderProbeProvider()).supports(`.${extension}`)).toBe(true)
     }

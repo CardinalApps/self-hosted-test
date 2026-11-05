@@ -81,6 +81,7 @@ export enum SupportedVideoFileExtensions {
   M2TS = 'm2ts',
   FLV = 'flv',
   MPG = 'mpg',
+  VOB = 'vob',
 }
 
 /**

@@ -25,6 +25,7 @@ import { CinemaIndexResult, InMemoryRun, InMemoryRunMediaCounts, FileToIndexInQu
 
 import { ScannerService, ScanResults } from './scanner.service'
 import { fileBytesChanged } from './file-hasher.service'
+import { fileErrorDetails } from './file-error-reasons'
 import { PhotoIndexingService } from './media/indexing.photos.service'
 import { MusicIndexingService } from './media/music/indexing.music.service'
 import { CinemaIndexingService } from './media/cinema/indexing.cinema.service'
@@ -690,6 +691,7 @@ export class IndexingService {
 
       Promise.all([
         this.recordScanVerification(scanResults),
+        this.recordDvdFolders(scanResults),
         this.cinemaIndexingService.loadTvLibraryFolders(),
       ]).finally(() => {
         this.importLoop()
@@ -749,6 +751,31 @@ export class IndexingService {
         }
       } catch (error) {
         Logger.error(`Could not record scan verification in the run log. ${error?.message}`, 'Indexing')
+      }
+    }
+  }
+
+  /**
+   * Records each DVD folder the scan left out, so the run log says why its VOBs are missing.
+   */
+  private async recordDvdFolders(scanResults: ScanResults): Promise<void> {
+    if (!scanResults?.dvdFolders || !this.runEntity) {
+      return
+    }
+
+    for (const [mediaType, folders] of Object.entries(scanResults.dvdFolders)) {
+      for (const folder of folders ?? []) {
+        try {
+          await this.runLogRepository.save({
+            run: this.runEntity,
+            event: RunLogEvent.DVD_FOLDER_NOT_INDEXED,
+            filePath: makeMediaFilePathRelative(folder),
+            mediaType,
+            details: { reason: 'DVD folders are not supported yet' },
+          })
+        } catch (error) {
+          Logger.error(`Could not record a DVD folder in the run log. ${error?.message}`, 'Indexing')
+        }
       }
     }
   }
@@ -995,7 +1022,7 @@ export class IndexingService {
       event: RunLogEvent.FILE_ERRORED,
       filePath: relativePath,
       mediaType,
-      details: { message },
+      details: fileErrorDetails(message),
     })
 
     this.eventService.emitPrivate(IndexingEvents.FILE_ERRORED, {
@@ -1135,7 +1162,7 @@ export class IndexingService {
         event: RunLogEvent.FILE_ERRORED,
         filePath: relativePath,
         mediaType,
-        details: { message: error?.message },
+        details: fileErrorDetails(error?.message),
       })
 
       this.eventService.emitPrivate(IndexingEvents.FILE_ERRORED, {

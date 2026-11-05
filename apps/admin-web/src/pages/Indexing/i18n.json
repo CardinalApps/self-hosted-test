@@ -239,6 +239,9 @@
   "run.logs.event.cinema_name_mismatch": {
     "en": "Name mismatch"
   },
+  "run.logs.event.dvd_folder_not_indexed": {
+    "en": "Not indexed"
+  },
   "run.logs.col.reason": {
     "en": "Reason"
   },

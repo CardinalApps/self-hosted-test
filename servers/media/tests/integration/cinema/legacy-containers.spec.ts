@@ -9,6 +9,7 @@ import { createTestApp, destroyTestApp, waitForBackgroundJobs, TestApp } from '.
 import { loginAsGuest } from '../../helpers/guest'
 import { IndexingStates, RunLogEvent, RunType } from '../../../src/modules/indexing/enums'
 import { RunLog } from '../../../src/modules/indexing/entities/run-log.entity'
+import { FileErrorReason } from '../../../src/modules/indexing/file-error-reasons'
 import { Movie } from '../../../src/modules/movie/movie.entity'
 
 /*
@@ -56,6 +57,12 @@ const movieByTitle = (title: string) => movieRepository.findOne({
 beforeAll(async () => {
   place('legacy.avi', 'Old Movie (1999)/Old Movie (1999).avi')
   place('legacy.ts', 'Broadcast Movie (2005)/Broadcast Movie (2005).ts')
+  place('legacy.vob', 'Home Video (2001)/Home Video (2001).VOB')
+  fs.mkdirSync(path.join(moviesDir, 'Damaged Movie (2002)'))
+  fs.writeFileSync(path.join(moviesDir, 'Damaged Movie (2002)/Damaged Movie (2002).avi'), Buffer.alloc(4096, 0x0a))
+  for (const part of ['VIDEO_TS.VOB', 'VTS_01_0.VOB', 'VTS_01_1.VOB', 'VTS_01_2.VOB']) {
+    place('legacy.vob', `DVD Movie (2003)/VIDEO_TS/${part}`)
+  }
   fs.mkdirSync(tvDir, { recursive: true })
 
   /* eslint-disable turbo/no-undeclared-env-vars -- the indexer reads the library roots from the environment */
@@ -86,17 +93,20 @@ afterAll(async () => {
 })
 
 describe('legacy video containers', () => {
-  it('index without errors', async () => {
-    const errored = await testApp.moduleRef.get<Repository<RunLog>>(getRepositoryToken(RunLog)).count({
+  it('index without errors, except a damaged file, which the run log explains', async () => {
+    const errored = await testApp.moduleRef.get<Repository<RunLog>>(getRepositoryToken(RunLog)).find({
       where: { event: RunLogEvent.FILE_ERRORED },
     })
 
-    expect(errored).toBe(0)
+    expect(errored.map((row) => row.filePath)).toEqual(['/Damaged Movie (2002)/Damaged Movie (2002).avi'])
+    expect(errored[0].details.reason).toBe(FileErrorReason.UNREADABLE)
+    expect(errored[0].details.message).toMatch(/ffprobe/)
   })
 
   it.each([
     ['Old Movie', 1999, 'avi', ['mpeg4', 'mp3'], 'video/vnd.avi'],
     ['Broadcast Movie', 2005, 'mpegts', ['h264', 'aac'], null],
+    ['Home Video', 2001, 'mpeg', ['mpeg2', 'mp2'], 'video/MP2P'],
   ])('probe %s with ffprobe', async (title, year, container, codecs, mimeType) => {
     const movie = await movieByTitle(title)
     const video = movie.videos[0].video
@@ -109,5 +119,17 @@ describe('legacy video containers', () => {
     expect(video.streams.sort((a, b) => a.streamIndex - b.streamIndex).map((stream) => stream.codec)).toEqual(codecs)
     // What the players ask the browser about: a type no browser plays directly, or none, which no browser plays either
     expect(video.file.mimeType).toBe(mimeType)
+  })
+})
+
+describe('DVD folders', () => {
+  it('are not indexed, and the run log says why once per folder', async () => {
+    const rows = await testApp.moduleRef.get<Repository<RunLog>>(getRepositoryToken(RunLog)).find({
+      where: { event: RunLogEvent.DVD_FOLDER_NOT_INDEXED },
+    })
+
+    expect(await movieByTitle('DVD Movie')).toBeNull()
+    expect(rows.map((row) => [row.filePath, row.mediaType])).toEqual([['/DVD Movie (2003)/VIDEO_TS', 'movies']])
+    expect(rows[0].details).toEqual({ reason: 'DVD folders are not supported yet' })
   })
 })

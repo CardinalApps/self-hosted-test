@@ -47,4 +47,5 @@ export enum RunLogEvent {
   FILE_UNSORTED = 'file_unsorted',
   CINEMA_NAME_SUSPECT = 'cinema_name_suspect',
   CINEMA_NAME_MISMATCH = 'cinema_name_mismatch',
+  DVD_FOLDER_NOT_INDEXED = 'dvd_folder_not_indexed',
 }

@@ -12,6 +12,7 @@ import { PhotoService } from '../photo/photo.service'
 import { VIDEO_FILE_EXTENSIONS } from './media/cinema/cinema-file-extensions'
 import { isMovieInShowFolder } from './media/cinema/tv-folder-structure'
 import { isSampleClip } from './media/cinema/sample-clips'
+import { dvdFolderOf } from './media/cinema/dvd-folders'
 import { isInSystemFolder, isSystemName } from './system-folders'
 
 import { envVar, getMediaDirs } from '../../utils/env'
@@ -33,6 +34,7 @@ export type ScanResults = {
   foundTV: string[],
   suspectedDuplicatePhotos?: string[],
   verification?: Partial<Record<MediaType, ScanVerification>>,
+  dvdFolders?: Partial<Record<MediaType, string[]>>,
 }
 
 /**
@@ -46,6 +48,33 @@ export type ScanVerification = {
   recoveredFiles: string[],
   unreadableDirs: string[],
   converged: boolean,
+}
+
+type FileTypeEntry = {
+  fullpath?: () => string,
+  isFile?: () => boolean,
+  isSymbolicLink?: () => boolean,
+  isUnknown?: () => boolean,
+}
+
+/**
+ * Whether a walked entry is a regular file or a symlink to one. A folder can carry a video's name
+ * (`Show.S08.1080p.mkv/`), and the extension glob matches it like a file.
+ */
+async function isFileEntry(entry: FileTypeEntry, absolutePath = entry.fullpath?.()): Promise<boolean> {
+  if (entry.isFile?.()) {
+    return true
+  }
+
+  if (entry.isFile && entry.isSymbolicLink && !entry.isSymbolicLink() && !entry.isUnknown?.()) {
+    return false
+  }
+
+  try {
+    return (await fs.promises.stat(absolutePath)).isFile()
+  } catch {
+    return false
+  }
 }
 
 @Injectable()
@@ -78,6 +107,7 @@ export class ScannerService {
     this.scanResults.foundMovies = []
     this.scanResults.foundTV = []
     this.scanResults.verification = undefined
+    this.scanResults.dvdFolders = undefined
   }
 
   /**
@@ -203,7 +233,7 @@ export class ScannerService {
         cancelScanTimeout()
 
         const file = entry.fullpath()
-        if (this.isLeftOutOf(mediaType, mediaDir, file)) {
+        if (this.isLeftOutOf(mediaType, mediaDir, file) || !(await isFileEntry(entry))) {
           continue
         }
         found.push(file)
@@ -367,10 +397,10 @@ export class ScannerService {
 
       if (entry.isDirectory()) {
         await this.walkMediaFiles(absolutePath, extensions, files, unreadableDirs)
-      } else if (entry.isFile() && !isSystemName(entry.name)) {
+      } else if ((entry.isFile() || entry.isSymbolicLink()) && !isSystemName(entry.name)) {
         const extension = entry.name.split('.').pop()?.toLowerCase()
 
-        if (extensions.has(extension) && !this.shouldIgnoreFile(absolutePath)) {
+        if (extensions.has(extension) && !this.shouldIgnoreFile(absolutePath) && await isFileEntry(entry, absolutePath)) {
           files.push(absolutePath)
         }
       }
@@ -451,8 +481,9 @@ export class ScannerService {
 
   /**
    * Files of a supported type that a media type's library still does not
-   * index: anything in a system folder, release sample clips, and films kept
-   * inside a TV show's folder.
+   * index: anything in a system folder, release sample clips, films kept
+   * inside a TV show's folder, and the VOBs of a DVD folder, which are noted
+   * so the run log can say why.
    */
   private isLeftOutOf(mediaType: MediaType, mediaDir: string, file: string): boolean {
     if (isInSystemFolder(file, mediaDir)) {
@@ -462,7 +493,27 @@ export class ScannerService {
     if (mediaType !== MediaType.MOVIES && mediaType !== MediaType.TV) {
       return false
     }
+
+    const dvdFolder = dvdFolderOf(file, mediaDir)
+
+    if (dvdFolder) {
+      this.noteDvdFolder(mediaType, dvdFolder)
+      return true
+    }
+
     return isSampleClip(file, mediaDir) || (mediaType === MediaType.TV && isMovieInShowFolder(file, mediaDir))
+  }
+
+  /**
+   * Adds a DVD folder to the scan results once.
+   */
+  private noteDvdFolder(mediaType: MediaType, folder: string): void {
+    this.scanResults.dvdFolders ??= {}
+    const folders = this.scanResults.dvdFolders[mediaType] ??= []
+
+    if (!folders.includes(folder)) {
+      folders.push(folder)
+    }
   }
 
   /**
