@@ -16,7 +16,7 @@ import { VideoChapter } from './video-chapter.entity'
 import { VideoMetadata } from './video-metadata.entity'
 import { CinemaVideo } from '../cinema/cinema-video.entity'
 
-export type VideoContainer = 'matroska' | 'webm' | 'mp4' | 'quicktime'
+export type VideoContainer = 'matroska' | 'webm' | 'mp4' | 'quicktime' | 'avi' | 'mpegts' | 'asf' | 'flv' | 'mpeg'
 
 export type VideoProbeProviderName = 'header' | 'ffprobe'
 

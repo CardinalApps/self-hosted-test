@@ -135,6 +135,31 @@ describe('normalizeFfprobeReport on MP4 and QuickTime files', () => {
   })
 })
 
+describe('normalizeFfprobeReport on the legacy containers', () => {
+  test('names an AVI', () => {
+    const result = normalize('legacy.avi')
+
+    expect(result.container).toBe('avi')
+    expect(result.streams.map((stream) => [stream.kind, stream.codec])).toEqual([['video', 'mpeg4'], ['audio', 'mp3']])
+    expect(result.width).toBe(128)
+  })
+
+  test('names an MPEG transport stream', () => {
+    const result = normalize('legacy.ts')
+
+    expect(result.container).toBe('mpegts')
+    expect(result.streams.map((stream) => [stream.kind, stream.codec])).toEqual([['video', 'h264'], ['audio', 'aac']])
+  })
+
+  test.each([
+    ['asf', 'asf'],
+    ['flv', 'flv'],
+    ['mpeg', 'mpeg'],
+  ])('names the %s format', (formatName, container) => {
+    expect(normalize('legacy.avi', (loaded) => { loaded.format.format_name = formatName }).container).toBe(container)
+  })
+})
+
 describe('normalizeFfprobeReport on HDR', () => {
   test('names HDR10 from the PQ transfer and reads the bit depth from the pixel format', () => {
     const result = normalize('hdr10.mp4')

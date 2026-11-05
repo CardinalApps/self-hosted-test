@@ -3,6 +3,7 @@ import * as path from 'path'
 
 import { VideoProbeService } from './video-probe.service'
 import { HeaderProbeProvider, parsePlist } from './providers/header-probe.provider'
+import { FfprobeProbeProvider } from './providers/ffprobe-probe.provider'
 import { ProbeProvider, VideoProbeResult } from './types'
 
 const fixtures = path.join(__dirname, '../../../tests/fixtures/video')
@@ -22,9 +23,10 @@ describe('VideoProbeService provider selection', () => {
     }
   })
 
-  test('does not support the legacy containers the FFmpeg phase adds', () => {
+  test('leaves the legacy containers to ffprobe', () => {
     for (const extension of ['avi', 'wmv', 'ts', 'm2ts', 'flv', 'mpg']) {
       expect(service.supports(`.${extension}`)).toBe(false)
+      expect(new FfprobeProbeProvider(new HeaderProbeProvider()).supports(`.${extension}`)).toBe(true)
     }
   })
 
@@ -74,7 +76,15 @@ describe('VideoProbeService with more than one provider', () => {
     expect((await withoutFfprobe.probe(path.join(fixtures, 'tagged.mkv'))).provider).toBe('header')
   })
 
-  test('falls back to the next provider when one fails on a file', async () => {
+  test('reaches ffprobe for a container only ffprobe reads', async () => {
+    const ffprobeOnly: ProbeProvider = { ...fakeFfprobe(), supports: () => true, probe: async () => ({ provider: 'ffprobe' }) as VideoProbeResult }
+    const both = new VideoProbeService([ffprobeOnly, header])
+
+    expect((await both.providerFor('.avi')).name).toBe('ffprobe')
+    expect((await both.probe('/library/Movie.avi')).provider).toBe('ffprobe')
+  })
+
+    test('falls back to the next provider when one fails on a file', async () => {
     const failing = new VideoProbeService([fakeFfprobe({ fails: true }), header])
 
     expect((await failing.probe(path.join(fixtures, 'tagged.mkv'))).provider).toBe('header')

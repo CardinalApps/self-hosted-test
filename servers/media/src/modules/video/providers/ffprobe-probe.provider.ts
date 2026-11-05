@@ -2,6 +2,7 @@ import * as path from 'path'
 import { spawn } from 'child_process'
 
 import { isFfmpegBinaryAvailable, resolveFfmpegBinary } from '../../../utils/ffmpeg'
+import { SupportedVideoFileExtensions } from '../../../utils/media'
 import { VideoContainer } from '../video.entity'
 import { VideoStreamKind } from '../video-stream.entity'
 import {
@@ -83,6 +84,17 @@ const CODEC_NAMES: Record<string, string> = {
 
 const KINDS: string[] = ['video', 'audio', 'subtitle']
 
+const SUPPORTED_EXTENSIONS: string[] = Object.values(SupportedVideoFileExtensions)
+
+// ffprobe's format names for the containers only ffprobe reads
+const LEGACY_CONTAINERS: [string, VideoContainer][] = [
+  ['avi', 'avi'],
+  ['mpegts', 'mpegts'],
+  ['asf', 'asf'],
+  ['flv', 'flv'],
+  ['mpeg', 'mpeg'],
+]
+
 /**
  * The authoritative probe. ffprobe reads the technical facts: exact codec strings, HDR format,
  * bit depth, frame rate, rotation, chapters, and every track's flags. Tags and embedded artwork
@@ -98,7 +110,7 @@ export class FfprobeProbeProvider implements ProbeProvider {
   constructor(private readonly header = new HeaderProbeProvider()) {}
 
   supports(extension: string): boolean {
-    return this.header.supports(extension)
+    return SUPPORTED_EXTENSIONS.includes(extension.replace(/^\./, '').toLowerCase())
   }
 
   isAvailable(): Promise<boolean> {
@@ -116,7 +128,7 @@ export class FfprobeProbeProvider implements ProbeProvider {
     let header: VideoProbeResult | null = null
 
     try {
-      header = await this.header.probe(absolutePath)
+      header = this.header.supports(path.extname(absolutePath)) ? await this.header.probe(absolutePath) : null
     } catch (error) {
       // A header the in-house readers cannot parse loses its tags, never the probe
     }
@@ -336,6 +348,12 @@ function containerOf(report: FfprobeReport, absolutePath: string): VideoContaine
 
   if (formatName.includes('matroska')) {
     return path.extname(absolutePath).toLowerCase() === '.webm' ? 'webm' : 'matroska'
+  }
+
+  const legacy = LEGACY_CONTAINERS.find(([format]) => formatName.split(',').includes(format))
+
+  if (legacy) {
+    return legacy[1]
   }
 
   return report.format?.tags?.major_brand?.trim() === 'qt' ? 'quicktime' : 'mp4'

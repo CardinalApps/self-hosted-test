@@ -27,7 +27,7 @@ const FFPROBE = process.env.FFPROBE_BIN || path.join(BIN_DIR, 'ffprobe')
 // Must match FFPROBE_ARGS and extradataArgs() in src/modules/video/providers/ffprobe-probe.provider.ts
 const FFPROBE_ARGS = ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', '-show_chapters']
 
-const VIDEO_EXTENSIONS = new Set(['.mkv', '.mp4', '.m4v', '.mov', '.webm'])
+const VIDEO_EXTENSIONS = new Set(['.mkv', '.mp4', '.m4v', '.mov', '.webm', '.avi', '.ts'])
 const MAX_BYTES = 100 * 1024
 
 const captureOnly = process.argv.includes('--capture')
@@ -113,6 +113,19 @@ function writeFixtures() {
     '-disposition:s:0', 'forced', '-disposition:s:1', 'hearing_impaired',
     '-metadata', 'title=Fixture Tracks',
     path.join(VIDEO_DIR, 'multi-track.mkv'),
+  ])
+
+  // The legacy containers the header readers cannot open: MPEG-4 Part 2 + MP3 in AVI, H.264 + AAC in MPEG-TS
+  ffmpeg([
+    ...picture, ...silence('stereo'), '-t', '1',
+    '-c:v', 'mpeg4', '-q:v', '10', '-c:a', 'libmp3lame', '-b:a', '32k',
+    path.join(VIDEO_DIR, 'legacy.avi'),
+  ])
+
+  ffmpeg([
+    ...picture, ...silence('stereo'), '-t', '1',
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '32k',
+    path.join(VIDEO_DIR, 'legacy.ts'),
   ])
 }
 

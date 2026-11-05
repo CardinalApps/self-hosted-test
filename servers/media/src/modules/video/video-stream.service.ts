@@ -19,6 +19,12 @@ const CONTENT_TYPES: Record<string, string> = {
   [SupportedVideoFileExtensions.MOV]: 'video/quicktime',
   [SupportedVideoFileExtensions.WEBM]: 'video/webm',
   [SupportedVideoFileExtensions.MKV]: 'video/x-matroska',
+  [SupportedVideoFileExtensions.AVI]: 'video/x-msvideo',
+  [SupportedVideoFileExtensions.WMV]: 'video/x-ms-wmv',
+  [SupportedVideoFileExtensions.TS]: 'video/mp2t',
+  [SupportedVideoFileExtensions.M2TS]: 'video/mp2t',
+  [SupportedVideoFileExtensions.FLV]: 'video/x-flv',
+  [SupportedVideoFileExtensions.MPG]: 'video/mpeg',
 }
 
 export const DEFAULT_VIDEO_CONTENT_TYPE = 'application/octet-stream'

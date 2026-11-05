@@ -13,7 +13,8 @@ export enum SupportedPhotoFileExtensions {
 }
 
 /**
- * Supported music file types.
+ * Supported music file types. Playback transcodes everything but MP3, so any format that both
+ * music-metadata and FFmpeg read can be listed here.
  */
 export enum SupportedMusicFileExtensions {
   MP3 = 'mp3',
@@ -22,6 +23,13 @@ export enum SupportedMusicFileExtensions {
   WAV = 'wav',
   AAC = 'aac',
   OPUS = 'opus',
+  OGG = 'ogg',
+  WMA = 'wma',
+  APE = 'ape',
+  WV = 'wv',
+  DSF = 'dsf',
+  AIFF = 'aiff',
+  AIF = 'aif',
 }
 
 /*
@@ -36,6 +44,13 @@ const MUSIC_MIME_TYPES: Record<SupportedMusicFileExtensions, string> = {
   [SupportedMusicFileExtensions.AAC]: 'audio/aac',
   // .opus files are Ogg-contained (RFC 7845)
   [SupportedMusicFileExtensions.OPUS]: 'audio/ogg',
+  [SupportedMusicFileExtensions.OGG]: 'audio/ogg',
+  [SupportedMusicFileExtensions.WMA]: 'audio/x-ms-wma',
+  [SupportedMusicFileExtensions.APE]: 'audio/ape',
+  [SupportedMusicFileExtensions.WV]: 'audio/wavpack',
+  [SupportedMusicFileExtensions.DSF]: 'audio/dsf',
+  [SupportedMusicFileExtensions.AIFF]: 'audio/aiff',
+  [SupportedMusicFileExtensions.AIF]: 'audio/aiff',
 }
 
 // The Content-Type to serve a music file's bytes with
@@ -50,9 +65,9 @@ export const musicFileMimeType = (file: { extension: string, mimeType?: string |
 }
 
 /**
- * Supported video file types. Everything here can be probed in pure JS and
- * direct-played by at least one browser; the legacy containers (avi, wmv, ts,
- * m2ts, flv, mpg) arrive with the FFmpeg phase.
+ * Supported video file types. The first five can be probed in pure JS and
+ * direct-played by at least one browser. The legacy containers are probed by
+ * ffprobe only, and no browser plays them, so they wait for video transcoding.
  */
 export enum SupportedVideoFileExtensions {
   MKV = 'mkv',
@@ -60,7 +75,24 @@ export enum SupportedVideoFileExtensions {
   M4V = 'm4v',
   MOV = 'mov',
   WEBM = 'webm',
+  AVI = 'avi',
+  WMV = 'wmv',
+  TS = 'ts',
+  M2TS = 'm2ts',
+  FLV = 'flv',
+  MPG = 'mpg',
 }
+
+/**
+ * The video containers the in-house header readers open.
+ */
+export const HeaderProbeVideoFileExtensions: readonly SupportedVideoFileExtensions[] = Object.freeze([
+  SupportedVideoFileExtensions.MKV,
+  SupportedVideoFileExtensions.MP4,
+  SupportedVideoFileExtensions.M4V,
+  SupportedVideoFileExtensions.MOV,
+  SupportedVideoFileExtensions.WEBM,
+])
 
 /**
  * @deprecated - Renamed to SupportedVideoFileExtensions. Kept for one release.

@@ -9,6 +9,13 @@ describe('Utils: media', () => {
       ['wav', 'audio/wav'],
       ['aac', 'audio/aac'],
       ['opus', 'audio/ogg'],
+      ['ogg', 'audio/ogg'],
+      ['wma', 'audio/x-ms-wma'],
+      ['ape', 'audio/ape'],
+      ['wv', 'audio/wavpack'],
+      ['dsf', 'audio/dsf'],
+      ['aiff', 'audio/aiff'],
+      ['aif', 'audio/aiff'],
     ])('maps .%s to %s', (extension, expected) => {
       expect(musicFileMimeType({ extension })).toBe(expected)
     })
@@ -23,7 +30,7 @@ describe('Utils: media', () => {
     })
 
     it('falls back to the sniffed audio type for an unknown extension', () => {
-      expect(musicFileMimeType({ extension: 'ogg', mimeType: 'audio/ogg' })).toBe('audio/ogg')
+      expect(musicFileMimeType({ extension: 'mka', mimeType: 'audio/x-matroska' })).toBe('audio/x-matroska')
     })
 
     it('falls back to a generic binary type when nothing is known', () => {

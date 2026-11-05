@@ -1,7 +1,7 @@
 import * as path from 'path'
 
 import { readEmbeddedMusicMetadata } from '../../../utils/file'
-import { SupportedVideoFileExtensions } from '../../../utils/media'
+import { HeaderProbeVideoFileExtensions } from '../../../utils/media'
 import { VideoStreamKind } from '../video-stream.entity'
 import { ProbeProvider, VideoProbeArtwork, VideoProbeResult, VideoProbeStream } from '../types'
 
@@ -60,7 +60,7 @@ const MKV_CODECS: [RegExp, string][] = [
   [/^S_VOBSUB$/, 'vobsub'],
 ]
 
-const SUPPORTED_EXTENSIONS: string[] = Object.values(SupportedVideoFileExtensions)
+const SUPPORTED_EXTENSIONS: string[] = [...HeaderProbeVideoFileExtensions]
 
 /**
  * The phase-1 probe: two in-house container readers plus `music-metadata` for
