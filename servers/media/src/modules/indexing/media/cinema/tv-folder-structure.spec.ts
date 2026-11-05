@@ -568,7 +568,7 @@ describe('resolveEpisode: SpongeBob SquarePants', () => {
   })
 })
 
-describe('resolveEpisode: Plex extras folders', () => {
+describe('resolveEpisode: extras folders of one type', () => {
   test.each([
     ['Behind The Scenes', CinemaExtraType.BEHIND_THE_SCENES],
     ['Deleted Scenes', CinemaExtraType.DELETED_SCENE],
@@ -1087,6 +1087,21 @@ describe('resolveEpisode: episodes named by air date', () => {
     expect(resolveEpisode('/tv/Show/Show.2014.02.30.mp4', LIBRARY_ROOT).role).toBe(CinemaVideoRole.UNSORTED)
   })
 
+  test('a day written with one digit', () => {
+    expect(resolveEpisode('/tv/The Late Late Show with Craig Ferguson/2012/Craig.Ferguson.2012.04.4.Jeffrey.Tambor.&.The.Lumineers.mp4', LIBRARY_ROOT))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 2012, episode: 20120404, airDate: '2012-04-04' })
+  })
+
+  test('a date with no separators, glued to the words around it', () => {
+    const resolved = resolveEpisode(
+      '/tv/The Late Show with Jay Leno/2011/The.Tonight.Show.With.Jay.Leno.2011.720p.July/jayleno20110719jennafischer-x264-hilswaltb.mkv',
+      LIBRARY_ROOT,
+    )
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 2011, episode: 20110719, airDate: '2011-07-19' })
+    expect(resolveEpisode('/tv/Show/Show 20141345.mkv', LIBRARY_ROOT).role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolveEpisode('/tv/Show/Show 120110719.mkv', LIBRARY_ROOT).role).toBe(CinemaVideoRole.UNSORTED)
+  })
+
   test('an episode marker beats a date', () => {
     expect(resolveEpisode('/tv/Show/Show - S01E05 - 2014-01-06.mkv', LIBRARY_ROOT)).toMatchObject({ season: 1, episode: 5, title: '2014-01-06' })
   })
@@ -1129,11 +1144,64 @@ describe('resolveEpisode: numbers the season folder confirms', () => {
     expect(resolve('Show/Season 1/Top 10 - Best Moments.mkv').role).toBe(CinemaVideoRole.UNSORTED)
   })
 
-  test('without a season folder a number is no episode', () => {
-    const resolved = resolve('Goosebumps/Goosebumps - 101 - The Haunted Mask.mkv')
-    expect(resolved.role).toBe(CinemaVideoRole.UNSORTED)
-    expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_EPISODE_MARKER)
-    expect(resolve('Taken/Taken (2002) DvdRip x264 (complete) multisub/1.Beyond the Sky.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+  test('a marker with a space after the E', () => {
+    expect(resolve('Stargate SG-1 S01-S10 br 10bit ac3 hevc-d3g/Stargate SG1 S10/Stargate SG-1 S10E 20 BluRay 10Bit 1080p AC3 HEVC-d3g.mkv'))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 10, episode: 20 })
+    expect(resolve('Show/Season 3/Show S01E 20 Title.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+  })
+})
+
+describe('resolveEpisode: numbers with no season folder', () => {
+  const resolve = (relative: string) => resolveEpisode(`/tv/${relative}`, LIBRARY_ROOT)
+
+  test('a numbered part at the start of the name is an episode of season 1', () => {
+    expect(resolve('Taken/Taken (2002) DvdRip x264 (complete) multisub/1.Beyond the Sky.mkv'))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 1, title: 'Beyond the Sky' })
+    expect(resolve('Taken/Taken (2002) DvdRip x264 (complete) multisub/10.Taken.mkv')).toMatchObject({ season: 1, episode: 10, title: 'Taken' })
+    expect(resolve('Show/03 - Title.mkv')).toMatchObject({ season: 1, episode: 3, title: 'Title' })
+  })
+
+  test('a number after the show\'s name is an episode of season 1', () => {
+    expect(resolve('Frozen Planet/BBC.Frozen.Planet.01.To.the.Ends.of.the.Earth.2011.BluRay.1080i.DTS-HD.MA.5.1.AVC.REMUX-FraMeSToR.mkv'))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 1, title: 'To the Ends of the Earth' })
+    expect(resolve('Show Name/Show Name - 12.mkv')).toMatchObject({ season: 1, episode: 12 })
+  })
+
+  test('three digits after the show\'s name are the season and the episode', () => {
+    expect(resolve('Goosebumps/Goosebumps - 101 - The Haunted Mask.mkv'))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 1, title: 'The Haunted Mask' })
+    expect(resolve('Goosebumps/Goosebumps - 224 - Night of the Living Dummy III.mkv')).toMatchObject({ season: 2, episode: 24 })
+  })
+
+  test('a number that could be anything else stays unsorted', () => {
+    const unsorted = [
+      'Show/2 Fast 2 Furious.mkv',
+      'Show/10.Cloverfield.Lane.2016.1080p.BluRay.mkv',
+      'Show/101 - Title.mkv',
+      'Show/Other Show - 101 - Title.mkv',
+      'Show/Other Show - 05.mkv',
+      'Show/Show - 100 - Title.mkv',
+      'Show/Show - 720 - Title.mkv',
+      'Show/Show.1080p.mkv',
+      'Show/Show 5.1 Mix.mkv',
+      'Show/Show 2008.mkv',
+      '24/24 S01-09 br 10bit hevc-d3g/24-Redemption 2008 BluRay 10Bit 1080p DD5.1 H265-d3g.mkv',
+    ]
+    for (const relative of unsorted) {
+      const resolved = resolve(relative)
+      expect([relative, resolved.role]).toEqual([relative, CinemaVideoRole.UNSORTED])
+      expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_EPISODE_MARKER)
+    }
+  })
+
+  test('a season folder still decides', () => {
+    expect(resolve('Show/Season 3/01. Title.mkv')).toMatchObject({ season: 3, episode: 1 })
+    expect(resolve('Show/Season 3/Show - 101 - Title.mkv').role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolve('Show/Season 3/Show - 101 - Title.mkv')).toMatchObject({ season: 3, episode: 101 })
+  })
+
+  test('a library folder of shows is not made a show folder by a numbered file', () => {
+    expect(isShowFolderListing('Kids', [{ name: '01. Title.mkv', isDirectory: false }])).toBe(false)
   })
 })
 
@@ -1148,5 +1216,11 @@ describe('resolveEpisode: extras named like episodes', () => {
       '/tv/Better Call Saul/Better.Call.Saul.S05.Extras.1080p.BluRay.Remux.AVC.DD.2.0-PmP/Ethics.Training.with.Kim.Wexler.10.Decision.Making.mkv',
       LIBRARY_ROOT,
     )).toMatchObject({ role: CinemaVideoRole.EXTRA, season: 5, episode: null })
+  })
+
+  test('a season\'s extras folder named with the season', () => {
+    expect(resolveEpisode('/tv/The Man Show/The Man Show Series 4/S4 Extras/Wheel.of.Destiny.Outtakes.DVDRip.XviD-TVV.avi', LIBRARY_ROOT))
+      .toMatchObject({ role: CinemaVideoRole.EXTRA, season: 4, episode: null })
+    expect(resolveEpisode('/tv/Show/Season 2 Extras/Gag Reel.mkv', LIBRARY_ROOT)).toMatchObject({ role: CinemaVideoRole.EXTRA, season: 2 })
   })
 })

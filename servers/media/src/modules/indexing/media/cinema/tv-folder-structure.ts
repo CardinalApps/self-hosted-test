@@ -51,9 +51,12 @@ const SEGMENT_LETTER = /^([a-z])(?![\p{L}\p{N}])/iu
 // An episode marker with no season, `Show.Name.E01.Title`
 const EPISODE_ONLY_MARKER = /(?<![\p{L}\p{N}])(?:e(\d{2,3})|ep\.?\s?(\d{1,3}))(?![\p{L}\p{N}])/giu
 
-// An air date, `2014-01-06`, `2014.01.06`, or the American `05-29-1992`
-const YMD_DATE = /(?<![\p{L}\p{N}])(\d{4})([-._ ])(\d{2})\2(\d{2})(?![\p{L}\p{N}])/gu
+// An air date, `2014-01-06`, `2014.01.06`, `2012.04.4`, or the American `05-29-1992`
+const YMD_DATE = /(?<![\p{L}\p{N}])(\d{4})([-._ ])(\d{2})\2(\d{1,2})(?![\p{L}\p{N}])/gu
 const MDY_DATE = /(?<![\p{L}\p{N}])(\d{2})([-._])(\d{2})\2(\d{4})(?![\p{L}\p{N}])/gu
+
+// `jayleno20110719guest`, an air date with no separators, read only when no other date is there
+const COMPACT_DATE = /(?<!\d)(\d{4})(\d{2})(\d{2})(?!\d)/g
 
 // `s01extra07`, an extra numbered like an episode
 const EXTRA_MARKER = /(?<![\p{L}\p{N}])s(\d{1,4})[ ._-]?extras?[ ._-]?\d{1,3}(?![\p{L}\p{N}])/iu
@@ -61,13 +64,16 @@ const EXTRA_MARKER = /(?<![\p{L}\p{N}])s(\d{1,4})[ ._-]?extras?[ ._-]?\d{1,3}(?!
 // A season pack of extras, `Show.Name.S05.Extras.1080p.BluRay`, but not `Show S01 + Extras`, which holds both
 const EXTRAS_PACK_WORD = /(?:^|[\s._-])(?:s\d{1,4}|season[\s._-]?\d{1,4})[\s._-]+(?:extras|bonus|featurettes)(?=[\s._-]|$)/i
 
+// `S4 Extras`, `Season 2 Extras`
+const SEASON_EXTRAS_FOLDER = /^(?:s|season[\s._-]?)(\d{1,4})[\s._-]+(?:extras|bonus|featurettes)$/i
+
 /*
   The forms only a season folder makes readable, because their numbers could be anything else without it, in the
   order they are tried. A form that names a season counts only when it is the season folder's.
 */
 const CONFIRMED_FORMS: { pattern: RegExp, read: (match: RegExpMatchArray) => { season: number | null, episode: number } }[] = [
-  // `mms08e01`, a marker glued to other letters
-  { pattern: /(?<!\d)s(\d{1,4})[ ._-]?e(\d{1,4})(?!\d)/gi, read: (match) => ({ season: Number(match[1]), episode: Number(match[2]) }) },
+  // `mms08e01`, a marker glued to other letters, and `S10E 20`
+  { pattern: /(?<!\d)s(\d{1,4})[ ._-]?e ?(\d{1,4})(?!\d)/gi, read: (match) => ({ season: Number(match[1]), episode: Number(match[2]) }) },
   // `S0408`
   { pattern: /(?<![\p{L}\p{N}])s(\d{2})(\d{2})(?![\p{L}\p{N}])/giu, read: (match) => ({ season: Number(match[1]), episode: Number(match[2]) }) },
   // `10x01`, `6-23`, `5.01`
@@ -94,7 +100,18 @@ const TRAILING_BRACKET = /\s*\[([^\]]+)\]\s*$/
 // A season pack's season word: `S01`, `s1`, or the range `S01-S05`, which is no one season
 const SEASON_TOKEN = /^s(\d{1,4})(?:-s?(\d{1,4}))?$/i
 
-// A folder of films inside a show, which the TV library leaves out, as Plex does
+/*
+  With no season folder, a number opening the name (`1.Title`, `01 - Title`) or right after the show's name
+  (`Show.Name.01.Title`, `Show Name - 101 - Title`) numbers the episode.
+*/
+const LEADING_NUMBER = /^(\d{1,2})(?:\.|\s-\s)\s*(?=\p{L})/u
+const STANDALONE_NUMBER = /(?<![\p{L}\p{N}])(\d{1,3})(?![\p{L}\p{N}]|[.,]\d)/gu
+const RESOLUTION_NUMBER = /^(?:480|576|720)$/
+
+// A broadcaster's initials in front of the show's name, `BBC.Frozen.Planet`
+const BROADCASTER_PREFIX = /^\p{Lu}{2,5}[\s._-]+(?=\S)/u
+
+// A folder of films inside a show, which the TV library leaves out
 const MOVIES_FOLDER = /^(?:movies?|films?)$/i
 
 // `Complete Series`, `Complete Collection`, `Complete Seasons`, `Complete Box Set`
@@ -180,7 +197,19 @@ function parseInnerSeasonFolder(name: string): number | null {
  * True for a season pack of extras, `Show.Name.S05.Extras.1080p.BluRay`.
  */
 function isExtrasPack(name: string): boolean {
-  return (parseReleaseFolder(name)?.season ?? null) !== null && EXTRAS_PACK_WORD.test(name)
+  return extrasPackSeason(name) !== null
+}
+
+/**
+ * The season a season's extras folder names, `Show.Name.S05.Extras.1080p.BluRay` or `S4 Extras`.
+ */
+function extrasPackSeason(name: string): number | null {
+  const short = SEASON_EXTRAS_FOLDER.exec(name.trim())
+  if (short) {
+    return Number(short[1])
+  }
+  const season = parseReleaseFolder(name)?.season ?? null
+  return season !== null && EXTRAS_PACK_WORD.test(name) ? season : null
 }
 
 /**
@@ -544,6 +573,52 @@ function namedAround(working: string, index: number, end: number): Pick<EpisodeN
 }
 
 /**
+ * Reads the number of an episode with no marker and no season folder, the way a miniseries numbers its parts: as
+ * the episode of season 1, or as the season and a two digit episode when it has three digits (`101`, as a season
+ * folder would confirm it). The number must open the name, in a name with no year that could make it a film, or
+ * come right after the show's name. Null for anything else.
+ */
+function parseSeasonlessNumber(stem: string, show: MovieNameParts): EpisodeNameParts | null {
+  const working = stem.replace(TRAILING_BRACKET, '').trim()
+
+  const leading = LEADING_NUMBER.exec(working)
+  const hasYear = [...working.matchAll(/(?<!\d)\d{4}(?!\d)/g)].some((year) => isPlausibleYear(year[0]))
+  if (leading && !hasYear && Number(leading[1]) > 0) {
+    return { ...namedAround(working, 0, leading[0].length), season: 1, episode: Number(leading[1]) }
+  }
+
+  for (const match of working.matchAll(STANDALONE_NUMBER)) {
+    const index = match.index ?? 0
+    const end = index + match[0].length
+    const prefix = working.slice(0, index)
+    const digits = match[1]
+    const season = digits.length === 3 ? Number(digits[0]) : 1
+    const episode = Number(digits.length === 3 ? digits.slice(1) : digits)
+
+    if (!/[\s._-]$/.test(prefix) || !/^(?:$|[\s._\-([])/.test(working.slice(end))) {
+      continue
+    }
+    if (!namesShow(prefix.replace(/[\s._-]+$/, ''), show) || episode === 0 || RESOLUTION_NUMBER.test(digits)) {
+      continue
+    }
+
+    const { title, ...rest } = namedAround(working, index, end)
+    const withoutYear = title?.replace(/\s(\d{4})$/, (text, year) => isPlausibleYear(year) ? '' : text)
+    return { ...rest, ...(withoutYear && { title: withoutYear }), season, episode }
+  }
+
+  return null
+}
+
+/**
+ * True when the words in front of a number are the show's name, perhaps after a broadcaster's initials.
+ */
+function namesShow(prefix: string, show: MovieNameParts): boolean {
+  const names = (value: string) => Boolean(value) && compactTitle(value) === compactTitle(show.title)
+  return names(prefix) || names(prefix.replace(BROADCASTER_PREFIX, ''))
+}
+
+/**
  * The first real calendar date in a name.
  */
 function findAirDate(working: string): { index: number, end: number, year: number, month: number, day: number } | null {
@@ -552,7 +627,9 @@ function findAirDate(working: string): { index: number, end: number, year: numbe
     ...[...working.matchAll(MDY_DATE)].map((match) => ({ match, year: match[4], month: match[1], day: match[3] })),
   ].sort((a, b) => (a.match.index ?? 0) - (b.match.index ?? 0))
 
-  for (const { match, year, month, day } of dates) {
+  const compact = [...working.matchAll(COMPACT_DATE)].map((match) => ({ match, year: match[1], month: match[2], day: match[3] }))
+
+  for (const { match, year, month, day } of [...dates, ...compact]) {
     const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
     if (isPlausibleYear(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day)) {
       const index = match.index ?? 0
@@ -694,7 +771,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
       }
     }
 
-    const season = parseInnerSeasonFolder(name) ?? pack?.season ?? null
+    const season = parseInnerSeasonFolder(name) ?? pack?.season ?? extrasPackSeason(name)
 
     if (season !== null && seasonFromFolder === null) {
       seasonFromFolder = season
@@ -713,8 +790,12 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     seasonFolder = showFolder
   }
 
-  const parsed = parseEpisodeName(stem, seasonFromFolder)
   const extraMarker = EXTRA_MARKER.exec(stem)
+  const named = parseEpisodeName(stem, seasonFromFolder)
+  const seasonless = named.episode === null && seasonFromFolder === null && show && !isExtra && !extraMarker
+    ? parseSeasonlessNumber(stem, show)
+    : null
+  const parsed = seasonless ? { ...seasonless, ...(named.versionLabel && { versionLabel: named.versionLabel }) } : named
 
   if (!show) {
     return {
