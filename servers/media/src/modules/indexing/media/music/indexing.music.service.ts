@@ -28,7 +28,7 @@ import {
 } from '../../../../utils/file'
 import { envVar } from '../../../../utils/env'
 
-import { findFolderStructureMetadata } from './indexing.music-folder-structure'
+import { findFolderStructureMetadata, splitDiscMarker } from './indexing.music-folder-structure'
 import {
   buildKioskEmbeddedMetadata,
   buildKioskFileStatMetadata,
@@ -454,17 +454,18 @@ export class MusicIndexingService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Analyzes all the given metadata to determine the proper release name.
+   * Analyzes all the given metadata to determine the proper release name. A disc marker at the
+   * end of the name is dropped, so `Album (CD1)` and `Album (CD2)` are one release.
    */
   determineReleaseTitle(embeddedMetadata?: Partial<MusicTrackMetadata>[], fsMetadata?: Partial<MusicTrackMetadata>[]): string | null {
     const album = embeddedMetadata.find((metadata) => metadata?.metaKey === 'album')?.metaValue
-    if (album) return album
+    if (album) return splitDiscMarker(album).name
 
     const albumSort = embeddedMetadata.find((metadata) => metadata?.metaKey === 'albumsort')?.metaValue
-    if (albumSort) return albumSort
+    if (albumSort) return splitDiscMarker(albumSort).name
 
     const fsReleaseName = fsMetadata.find((metadata) => metadata?.metaKey === 'releaseName')?.metaValue
-    if (fsReleaseName) return fsReleaseName
+    if (fsReleaseName) return splitDiscMarker(fsReleaseName).name
 
     return IndexingFallbacks.UNKNOWN_RELEASE
   }
@@ -574,7 +575,8 @@ export class MusicIndexingService {
   }
 
   /**
-   * Analyzes all given metadata to find the disc number. Defaults to 1 if nothing is found.
+   * Analyzes all given metadata to find the disc number: the disc tag, then a disc marker at the
+   * end of the album tag, then the folders. Defaults to 1 if nothing is found.
    */
   determineDiscNumber(embeddedMetadata?: Partial<MusicTrackMetadata>[], fsMetadata?: Partial<MusicTrackMetadata>[]): number {
     const fromEmbeddedMetadata = embeddedMetadata.find((metadata) => metadata?.metaKey === 'disk' || metadata?.metaKey === 'disc')
@@ -589,6 +591,13 @@ export class MusicIndexingService {
       if (parsed?.no != null) {
         return parsed.no
       }
+    }
+
+    const album = embeddedMetadata.find((metadata) => metadata?.metaKey === 'album')?.metaValue
+    const fromAlbumTag = album ? splitDiscMarker(album).disc : null
+
+    if (fromAlbumTag !== null) {
+      return fromAlbumTag
     }
 
     const fromFolderStructure = fsMetadata.find((meta) => meta.metaKey === 'discNumber')?.metaValue

@@ -935,6 +935,7 @@ export class IndexingService {
         case MediaType.MUSIC:
           await this.musicIndexingService.indexMusicTrackEntities(file, queryRunner)
           log(LogModule.INDEXING, LogLevel.DEBUG, `Indexed file: ${relativePath}`)
+          if (this.currentRun) this.currentRun[mediaType].added++
           break
 
         // The file is a movie

@@ -60,6 +60,8 @@ const SCALAR_KEYS = new Set([
   'embedded:track',
   'embedded:disk',
   'embedded:disc',
+  // The disc number falls back to a disc marker at the end of the album tag
+  'embedded:album',
   'embedded:duration',
   'embedded:bitrate',
   'fs-structure:trackName',

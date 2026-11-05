@@ -66,42 +66,85 @@ export function getTrackAndDiscNumberFromFileName(fileName: string): { track: nu
 }
 
 /**
- * Looks for the disc number in the folder structure.
+ * A disc marker anywhere in a name: `Disc 2`, `CD2`, `disk-2`.
  */
-export function findDiscNumberInFolderStructure(filePath: string): number | null {
-  const potentialDiscPart = filePath.split(path.sep).slice(-2, -1)[0]
+const MATCH_DISC_MARKER = /\b(?:disc|disk|cd)[\s._#-]*(\d{1,3})\b/i
 
-  const matchDisc = /disc[ -]?\d+/gi
-  const matchCd = /cd[ -]?\d+/gi
+/*
+  A disc marker that ends a longer name, optionally bracketed, after a dash, colon or comma, and
+  optionally followed by "of N": `Album (CD1)`, `Album - Disc 2`, `Album [Disc 1 of 2]`, `Album CD2`.
+*/
+const MATCH_TRAILING_DISC_MARKER = /^(.*?\S)\s*(?:[-–—:,]\s*)?[([]?\s*\b(?:disc|disk|cd)[\s._#-]*(\d{1,3})(?:\s*(?:of|\/)\s*\d{1,3})?\s*[)\]]?\s*$/i
 
-  // look for "disc" or "cd" with an optional space or dash, and then any number
-  if (!(matchDisc.exec(potentialDiscPart)) && !(matchCd.exec(potentialDiscPart))) {
+/**
+ * Splits a disc marker off the end of an album title or release folder name, so every disc of a
+ * multi-disc release shares one release. A name that is only a marker is left alone.
+ */
+export function splitDiscMarker(name: string): { name: string, disc: number | null } {
+  const match = MATCH_TRAILING_DISC_MARKER.exec(name)
+
+  if (!match) {
+    return { name, disc: null }
+  }
+
+  return { name: match[1].replace(/[\s,:–—-]+$/, ''), disc: Number(match[2]) }
+}
+
+/*
+  How a file's parent folder carries a disc marker. 'disc' is a disc folder inside the release
+  folder (`CD 2`, or `Album (Disc 2)` inside `Album [FLAC]`), and 'release' is the release folder
+  itself with the marker appended (`Artist/Album (Disc 2)`).
+*/
+function discFolderKind(filePath: string): 'disc' | 'release' | null {
+  const [grandparent, parent] = filePath.split(path.sep).slice(-3, -1)
+
+  if (!parent || !MATCH_DISC_MARKER.test(parent)) {
     return null
   }
 
-  const matchNumbers = /\d+/g
-  const matchedNumbers = matchNumbers.exec(potentialDiscPart)
+  const { name, disc } = splitDiscMarker(parent)
 
-  if (matchedNumbers.length) {
-    return Number(matchedNumbers[0])
+  if (disc === null || !grandparent) {
+    return 'disc'
   }
 
-  const fileName = filePath.split(path.sep).pop()
-  const trackAndDisc = getTrackAndDiscNumberFromFileName(fileName)
+  return grandparent.toLowerCase().startsWith(name.toLowerCase()) ? 'disc' : 'release'
+}
 
-  if (trackAndDisc.disc) {
-    return trackAndDisc.disc
+/**
+ * The folder that names the release, with any disc marker already removed.
+ */
+function findReleaseFolderName(filePath: string): string | undefined {
+  const kind = discFolderKind(filePath)
+
+  if (kind === 'disc') {
+    return filePath.split(path.sep).slice(-3, -2)[0]
   }
 
-  return null
+  const parent = filePath.split(path.sep).slice(-2, -1)[0]
+
+  return kind === 'release' ? splitDiscMarker(parent).name : parent
+}
+
+/**
+ * Looks for the disc number in the folder structure.
+ */
+export function findDiscNumberInFolderStructure(filePath: string): number | null {
+  const potentialDiscPart = filePath.split(path.sep).slice(-2, -1)[0] ?? ''
+  const marker = MATCH_DISC_MARKER.exec(potentialDiscPart)
+
+  if (!marker) {
+    return null
+  }
+
+  return Number(marker[1])
 }
 
 /**
  * Looks for the artist name in the folder structure.
  */
 export function findArtistNameInFolderStructure(filePath: string): string | null {
-  const hasDiscFolder = findDiscNumberInFolderStructure(filePath)
-  const artistNamePart = hasDiscFolder
+  const artistNamePart = discFolderKind(filePath) === 'disc'
     ? filePath.split(path.sep).slice(-4, -3)[0]
     : filePath.split(path.sep).slice(-3, -2)[0]
 
@@ -116,10 +159,7 @@ export function findArtistNameInFolderStructure(filePath: string): string | null
  * Looks for the release year in the folder structure.
  */
 export function findReleaseYearInFolderStructure(filePath: string): number | null {
-  const hasDiscFolder = findDiscNumberInFolderStructure(filePath)
-  const releaseNamePart = hasDiscFolder
-    ? filePath.split(path.sep).slice(-3, -2)[0]
-    : filePath.split(path.sep).slice(-2, -1)[0]
+  const releaseNamePart = findReleaseFolderName(filePath)
 
   if (!releaseNamePart) {
     return null
@@ -141,10 +181,7 @@ export function findReleaseYearInFolderStructure(filePath: string): number | nul
  * Looks for the release name in the folder structure.
  */
 export function findReleaseNameInFolderStructure(filePath: string): string | null {
-  const hasDiscFolder = findDiscNumberInFolderStructure(filePath)
-  const releaseNamePart = hasDiscFolder
-    ? filePath.split(path.sep).slice(-3, -2)[0]
-    : filePath.split(path.sep).slice(-2, -1)[0]
+  const releaseNamePart = findReleaseFolderName(filePath)
 
   if (!releaseNamePart) {
     return null

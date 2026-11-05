@@ -8,6 +8,9 @@ to ingest.
 
 ```
 music/   — existing MP3 fixtures (artist/release/track tree)
+music-formats/ — a double album whose album tag carries the disc, a WMA
+           file, and a recycle-bin copy and resource fork that are never indexed
+           (generate-music-format-fixtures.mjs)
 movies/  — every movie folder rule, good and bad: movie folders, a loose file,
            editions, parts, versions across grouping folders, brace id tags, a
            bracketed year, a name with no year, an extras folder with a feature
