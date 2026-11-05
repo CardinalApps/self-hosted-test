@@ -618,7 +618,7 @@ export class CinemaIndexingService {
     const link = await this.saveCinemaVideo(video, {
       role: resolution.role,
       edition: null,
-      partNumber: null,
+      partNumber: resolution.partNumber ?? null,
       versionLabel: structure.versionLabel ?? null,
       extraType: resolution.extraType ?? null,
       extraTitle: resolution.extraTitle ?? null,
@@ -630,7 +630,7 @@ export class CinemaIndexingService {
       // Extras hang off the season or the show they sit in; episodes reach both through their season
       season: episode ? null : season,
       show: episode ? null : show,
-      sortKey: this.buildSortKey(file, null, structure.versionLabel, null),
+      sortKey: this.buildSortKey(file, resolution.partNumber, structure.versionLabel, null),
     }, queryRunner)
 
     if (show) {
@@ -745,6 +745,7 @@ export class CinemaIndexingService {
         season,
         number: resolution.episode,
         endNumber: resolution.endEpisode ?? null,
+        airDate: resolution.airDate ?? null,
         title,
         sortTitle: sortableString(title),
       } as Partial<TvEpisode>)
@@ -763,7 +764,7 @@ export class CinemaIndexingService {
     }
 
     this.fillWhenEmpty(patch, episode, 'overview', this.firstValue(embedded, ['ldes', 'desc', 'episode:SYNOPSIS', 'episode:DESCRIPTION']))
-    this.fillWhenEmpty(patch, episode, 'airDate', this.firstValue(embedded, ['©day', 'episode:DATE_RELEASED']))
+    this.fillWhenEmpty(patch, episode, 'airDate', resolution.airDate ?? this.firstValue(embedded, ['©day', 'episode:DATE_RELEASED']))
 
     if (Object.keys(patch).length) {
       await queryRunner.manager.save(TvEpisode, { id: episode.id, ...patch } as Partial<TvEpisode>)

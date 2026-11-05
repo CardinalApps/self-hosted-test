@@ -8,8 +8,18 @@ import { extrasFolderType, isExtrasFolder, parseExtraName } from './cinema-extra
 import { findReleaseYear, isPlausibleYear, isReleaseGroupTag, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
 import { VIDEO_FILE_EXTENSIONS } from './cinema-file-extensions'
 
-// `Season 1`, `Season 01`, `Season-1`, `Season.1`, `Season 0`
-const SEASON_WORD_FOLDER = /^season[\s._-]?(\d{1,4})$/i
+const SPELLED_NUMBERS = (
+  'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'
+).split(' ')
+
+// `Season 1`, `Season 01`, `Season-1`, `Season.1`, `Season 0`, `Season One`
+const SEASON_WORD_FOLDER = new RegExp(`^season[\\s._-]?(\\d{1,4}|${SPELLED_NUMBERS.join('|')})$`, 'i')
+
+// `Season 02-TVRip-XviD-IPT`, `S06 1080p Bluray`: a season folder with release tags after it
+const SEASON_WITH_TAGS_FOLDER = /^(?:season[\s._-]?(\d{1,4})|s(\d{1,4}))[\s._-]+(.+)$/i
+
+// `Radio Active (S1)`, `Show Name [Season 2]`
+const BRACKETED_SEASON_FOLDER = /^.+?[\s._-]*[([]\s*(?:s|season[\s._-]?)(\d{1,4})\s*[)\]]$/i
 
 // `Series 1`, the British spelling, which is only a season folder below the show folder
 const SERIES_WORD_FOLDER = /^series[\s._-]?(\d{1,4})$/i
@@ -25,6 +35,58 @@ const SE_MARKER = /s(\d{1,4})[ ._-]?e(\d{1,4})(?:(?:-e?|[ ]?-[ ]?e|e)(\d{1,4}))?
   resolution in a name (`1920x1080`) is never read as season 1920.
 */
 const NX_MARKER = /(?<![\dx])(\d{1,2})x(\d{1,3})(?:-x?(\d{1,3}))?/gi
+
+/*
+  A marker filling a pair of brackets is delimited by them: `(S01E24)`, `[S2E09]`, `(S01E01-E02)` and the spelled
+  `(S. 1, Ep. 26)`.
+*/
+const BRACKETED_MARKER = /[([]\s*(?:s(\d{1,4})[ ._-]?e(\d{1,4})(?:-?e(\d{1,4}))?|s\.?\s?(\d{1,4}),?\s*ep?\.?\s?(\d{1,4}))\s*[)\]]/gi
+
+// The next marker of a run, `_S02E010`, `E19`, `-E03`, `S04E01`
+const MARKER_LINK = /^(?:_|-|\s?-\s?(?=e))?(?:s(\d{1,4})[ ._-]?)?e(\d{1,4})(?!\d)/i
+
+// A lettered segment of an episode, `S04E01a` or `S10E23B`, which is a part of it
+const SEGMENT_LETTER = /^([a-z])(?![\p{L}\p{N}])/iu
+
+// An episode marker with no season, `Show.Name.E01.Title`
+const EPISODE_ONLY_MARKER = /(?<![\p{L}\p{N}])(?:e(\d{2,3})|ep\.?\s?(\d{1,3}))(?![\p{L}\p{N}])/giu
+
+// An air date, `2014-01-06`, `2014.01.06`, or the American `05-29-1992`
+const YMD_DATE = /(?<![\p{L}\p{N}])(\d{4})([-._ ])(\d{2})\2(\d{2})(?![\p{L}\p{N}])/gu
+const MDY_DATE = /(?<![\p{L}\p{N}])(\d{2})([-._])(\d{2})\2(\d{4})(?![\p{L}\p{N}])/gu
+
+// `s01extra07`, an extra numbered like an episode
+const EXTRA_MARKER = /(?<![\p{L}\p{N}])s(\d{1,4})[ ._-]?extras?[ ._-]?\d{1,3}(?![\p{L}\p{N}])/iu
+
+// A season pack of extras, `Show.Name.S05.Extras.1080p.BluRay`, but not `Show S01 + Extras`, which holds both
+const EXTRAS_PACK_WORD = /(?:^|[\s._-])(?:s\d{1,4}|season[\s._-]?\d{1,4})[\s._-]+(?:extras|bonus|featurettes)(?=[\s._-]|$)/i
+
+/*
+  The forms only a season folder makes readable, because their numbers could be anything else without it, in the
+  order they are tried. A form that names a season counts only when it is the season folder's.
+*/
+const CONFIRMED_FORMS: { pattern: RegExp, read: (match: RegExpMatchArray) => { season: number | null, episode: number } }[] = [
+  // `mms08e01`, a marker glued to other letters
+  { pattern: /(?<!\d)s(\d{1,4})[ ._-]?e(\d{1,4})(?!\d)/gi, read: (match) => ({ season: Number(match[1]), episode: Number(match[2]) }) },
+  // `S0408`
+  { pattern: /(?<![\p{L}\p{N}])s(\d{2})(\d{2})(?![\p{L}\p{N}])/giu, read: (match) => ({ season: Number(match[1]), episode: Number(match[2]) }) },
+  // `10x01`, `6-23`, `5.01`
+  {
+    pattern: /(?<![\p{L}\p{N}]|\d\.)(\d{1,2})(?:x(\d{1,3})|[.-](\d{2,3}))(?![\p{L}\p{N}])/giu,
+    read: (match) => ({ season: Number(match[1]), episode: Number(match[2] ?? match[3]) }),
+  },
+  // `101`, `2601`: the season and a two digit episode, but never a year
+  {
+    pattern: /(?<![\p{L}\p{N}]|\d\.)(\d{1,2})(\d{2})(?![\p{L}\p{N}])/gu,
+    read: (match) => ({ season: isPlausibleYear(match[0]) ? -1 : Number(match[1]), episode: Number(match[2]) }),
+  },
+  // `01. Title`, `18 Title`: a bare number at the start, which names no season
+  { pattern: /^(\d{1,3})(?=[\s.-]|$)/g, read: (match) => ({ season: null, episode: Number(match[1]) }) },
+  // `Happy Days 212 - Title`: a bare number after the show's name
+  { pattern: /(?<=\S\s)(\d{1,3})(?= - )/g, read: (match) => ({ season: null, episode: Number(match[1]) }) },
+]
+
+const BRACKET_ONLY_MARKER = new RegExp(`^${BRACKETED_MARKER.source}$`, 'i')
 
 // A trailing bracket on an episode file is a version label, unless it is the release group's tag
 const TRAILING_BRACKET = /\s*\[([^\]]+)\]\s*$/
@@ -57,6 +119,7 @@ type MarkerCandidate = {
   season: number,
   episode: number,
   endEpisode?: number,
+  partNumber?: number,
 }
 
 /**
@@ -72,7 +135,7 @@ export function parseSeasonFolder(name: string): number | null {
 
   const word = SEASON_WORD_FOLDER.exec(trimmed)
   if (word) {
-    return Number(word[1])
+    return seasonNumber(word[1])
   }
 
   const short = SEASON_SHORT_FOLDER.exec(trimmed)
@@ -84,11 +147,40 @@ export function parseSeasonFolder(name: string): number | null {
 }
 
 /**
- * Reads a season folder below the show folder, where `Series 1` is a season too.
+ * A season number written in digits or spelled out.
+ */
+function seasonNumber(value: string): number {
+  const spelled = SPELLED_NUMBERS.indexOf(value.toLowerCase())
+  return spelled === -1 ? Number(value) : spelled
+}
+
+/**
+ * Reads a season folder below the show folder, where `Series 1` is a season too, and so is a season folder with
+ * release tags after it (`Season 02-TVRip-XviD`) or a title with the season in brackets (`Radio Active (S1)`).
  */
 function parseInnerSeasonFolder(name: string): number | null {
-  const series = SERIES_WORD_FOLDER.exec((name ?? '').trim())
-  return parseSeasonFolder(name) ?? (series ? Number(series[1]) : null)
+  const trimmed = (name ?? '').trim()
+  const series = SERIES_WORD_FOLDER.exec(trimmed)
+  const tagged = SEASON_WITH_TAGS_FOLDER.exec(trimmed)
+  const bracketed = BRACKETED_SEASON_FOLDER.exec(trimmed)
+
+  if (parseSeasonFolder(trimmed) !== null) {
+    return parseSeasonFolder(trimmed)
+  }
+  if (series) {
+    return Number(series[1])
+  }
+  if (tagged && isReleaseTag(tagged[3].split(/[\s._-]+/)[0])) {
+    return Number(tagged[1] ?? tagged[2])
+  }
+  return bracketed ? Number(bracketed[1]) : null
+}
+
+/**
+ * True for a season pack of extras, `Show.Name.S05.Extras.1080p.BluRay`.
+ */
+function isExtrasPack(name: string): boolean {
+  return (parseReleaseFolder(name)?.season ?? null) !== null && EXTRAS_PACK_WORD.test(name)
 }
 
 /**
@@ -111,6 +203,10 @@ function seasonWordAt(words: string[], index: number): number | null | undefined
   const spelled = /^seasons?$/i.test(word) ? /^(\d{1,4})(-\d{1,4})?$/.exec(next) : null
   if (spelled) {
     return spelled[2] === undefined ? Number(spelled[1]) : null
+  }
+
+  if (/^season$/i.test(word) && SPELLED_NUMBERS.includes(next.toLowerCase())) {
+    return seasonNumber(next)
   }
 
   return undefined
@@ -226,6 +322,7 @@ function isDelimited(stem: string, index: number, end: number): boolean {
   const after = end === stem.length
     || stem.slice(end).startsWith(' - ')
     || stem.slice(end).startsWith(' [')
+    || stem.slice(end).startsWith('[')
     || stem.slice(end).startsWith('.')
 
   return before && after
@@ -255,21 +352,59 @@ function findMarkers(stem: string, loose: boolean): MarkerCandidate[] {
 
   for (const pattern of patterns) {
     for (const match of stem.matchAll(pattern)) {
-      const index = match.index ?? 0
-      const end = index + match[0].length
-      if (accepts(stem, index, end)) {
-        candidates.push({
-          index,
-          end,
-          season: Number(match[1]),
-          episode: Number(match[2]),
-          ...(match[3] !== undefined && { endEpisode: Number(match[3]) }),
-        })
+      const candidate = extendMarker(stem, {
+        index: match.index ?? 0,
+        end: (match.index ?? 0) + match[0].length,
+        season: Number(match[1]),
+        episode: Number(match[2]),
+        ...(match[3] !== undefined && { endEpisode: Number(match[3]) }),
+      })
+      if (accepts(stem, candidate.index, candidate.end)) {
+        candidates.push(candidate)
       }
     }
   }
 
-  return candidates.sort((a, b) => a.index - b.index)
+  if (!loose) {
+    for (const match of stem.matchAll(BRACKETED_MARKER)) {
+      const end = match[3] ?? match[2]
+      candidates.push({
+        index: match.index ?? 0,
+        end: (match.index ?? 0) + match[0].length,
+        season: Number(match[1] ?? match[4]),
+        episode: Number(match[2] ?? match[5]),
+        ...(match[3] !== undefined && { endEpisode: Number(end) }),
+      })
+    }
+  }
+
+  // The links of a run are markers of their own too, so only the run's first one stays
+  return candidates
+    .sort((a, b) => a.index - b.index)
+    .filter((candidate, index, sorted) => !sorted.slice(0, index).some((other) => candidate.index < other.end))
+}
+
+/**
+ * Takes in what is glued to a marker: the rest of a run of episodes (`S02E009_S02E010_S02E011`, `S03E18E19E20`),
+ * where a marker of another season is passed over, and a lettered segment (`S04E01a`).
+ */
+function extendMarker(stem: string, marker: MarkerCandidate): MarkerCandidate {
+  const extended = { ...marker }
+
+  for (let link = MARKER_LINK.exec(stem.slice(extended.end)); link; link = MARKER_LINK.exec(stem.slice(extended.end))) {
+    extended.end += link[0].length
+    if (link[1] === undefined || Number(link[1]) === extended.season) {
+      extended.endEpisode = Number(link[2])
+    }
+  }
+
+  const letter = SEGMENT_LETTER.exec(stem.slice(extended.end))
+  if (letter) {
+    extended.end += 1
+    extended.partNumber = letter[1].toLowerCase().charCodeAt(0) - 96
+  }
+
+  return extended
 }
 
 /**
@@ -296,33 +431,37 @@ function releaseEpisodeTitle(after: string): string {
  * Parses an episode file stem. Everything before the winning marker is the
  * show prefix, which the folder overrides; everything after ` - ` is the title.
  * A name with no delimited marker is read as a release name instead, whose
- * title ends at the first release tag.
+ * title ends at the first release tag. A name with no marker at all can still
+ * be named by its air date, carry an episode with no season (`E01`), or, given
+ * the season its folder names, number the episode in a way only that season
+ * confirms (`10x01`, `101`, `01. Title`).
  */
-export function parseEpisodeName(stem: string): EpisodeNameParts {
+export function parseEpisodeName(stem: string, folderSeason: number | null = null): EpisodeNameParts {
   let working = (stem ?? '').trim()
   let versionLabel: string | undefined
 
   const trailing = TRAILING_BRACKET.exec(working)
-  if (trailing) {
+  if (trailing && !BRACKET_ONLY_MARKER.test(trailing[0].trim())) {
     working = working.slice(0, trailing.index).trim()
     if (!isReleaseGroupTag(trailing[1], working)) {
       versionLabel = trailing[1].trim()
     }
   }
 
+  const label = versionLabel ? { versionLabel } : {}
   const delimited = findMarkers(working, false)
   const markers = delimited.length ? delimited : findMarkers(working, true)
   const marker = markers[markers.length - 1]
 
   if (!marker) {
     return {
-      season: null,
-      episode: null,
-      ...(versionLabel && { versionLabel }),
+      ...(parseUnmarkedName(working, folderSeason) ?? { season: null, episode: null }),
+      ...label,
     }
   }
 
-  const after = working.slice(marker.end)
+  // A tag glued to the marker, `S01E04[S].Title`, is neither title nor version
+  const after = working.slice(marker.end).replace(/^\[[^\]]*\]/, '')
   const prefix = working.slice(0, marker.index).replace(/[\s._-]+$/, '').trim()
   // `_ ` is how a file name writes the colon it cannot hold: `Legends of Bikini Bottom_ Sponge-Cano`
   const title = (!delimited.length || after.startsWith('.')
@@ -333,10 +472,103 @@ export function parseEpisodeName(stem: string): EpisodeNameParts {
     season: marker.season,
     episode: marker.episode,
     ...(marker.endEpisode !== undefined && marker.endEpisode > marker.episode && { endEpisode: marker.endEpisode }),
+    ...(marker.partNumber !== undefined && { partNumber: marker.partNumber }),
     ...(title && { title }),
-    ...(versionLabel && { versionLabel }),
+    ...label,
     ...(prefix && { showPrefix: prefix }),
   }
+}
+
+/**
+ * Reads a name with no episode marker: an air date, then an episode with no
+ * season, then the numbers the season folder confirms. Null when none of them
+ * is there.
+ */
+function parseUnmarkedName(working: string, folderSeason: number | null): EpisodeNameParts | null {
+  const dated = findAirDate(working)
+  if (dated) {
+    const { year, month, day } = dated
+    const airDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    return {
+      ...namedAround(working, dated.index, dated.end),
+      season: folderSeason ?? year,
+      episode: year * 10000 + month * 100 + day,
+      airDate,
+      title: unwrapped(releaseEpisodeTitle(working.slice(dated.end))) || airDate,
+    }
+  }
+
+  const episodeOnly = [...working.matchAll(EPISODE_ONLY_MARKER)][0]
+  if (episodeOnly) {
+    const index = episodeOnly.index ?? 0
+    return {
+      ...namedAround(working, index, index + episodeOnly[0].length),
+      season: folderSeason ?? 1,
+      episode: Number(episodeOnly[1] ?? episodeOnly[2]),
+    }
+  }
+
+  if (folderSeason === null) {
+    return null
+  }
+
+  for (const { pattern, read } of CONFIRMED_FORMS) {
+    for (const match of working.matchAll(pattern)) {
+      const { season, episode } = read(match)
+      if (season === null || season === folderSeason) {
+        const index = match.index ?? 0
+        return {
+          ...namedAround(working, index, index + match[0].length),
+          season: folderSeason,
+          episode,
+          ...(season === null && index > 0 && { bareNumber: true }),
+        }
+      }
+    }
+  }
+
+  return null
+}
+
+/**
+ * The show prefix and title around the part of a name that numbers the episode.
+ */
+function namedAround(working: string, index: number, end: number): Pick<EpisodeNameParts, 'title' | 'showPrefix'> {
+  const prefix = working.slice(0, index).replace(/[\s._-]+$/, '').trim()
+  // A release year after the number, `Band.Of.Brothers.E01.2001.1080p`, is no title
+  const title = releaseEpisodeTitle(working.slice(end)).replace(/^\d{4}$/, (year) => isPlausibleYear(year) ? '' : year)
+  return {
+    ...(title && { title }),
+    ...(prefix && { showPrefix: prefix }),
+  }
+}
+
+/**
+ * The first real calendar date in a name.
+ */
+function findAirDate(working: string): { index: number, end: number, year: number, month: number, day: number } | null {
+  const dates = [
+    ...[...working.matchAll(YMD_DATE)].map((match) => ({ match, year: match[1], month: match[3], day: match[4] })),
+    ...[...working.matchAll(MDY_DATE)].map((match) => ({ match, year: match[4], month: match[1], day: match[3] })),
+  ].sort((a, b) => (a.match.index ?? 0) - (b.match.index ?? 0))
+
+  for (const { match, year, month, day } of dates) {
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+    if (isPlausibleYear(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day)) {
+      const index = match.index ?? 0
+      return { index, end: index + match[0].length, year: Number(year), month: Number(month), day: Number(day) }
+    }
+  }
+
+  return null
+}
+
+/**
+ * A title wholly in parentheses, `(Mel Gibson, Molly Ivins)`, without them.
+ */
+function unwrapped(title: string): string {
+  const inner = /^\(([^()]*)\)$/.exec(title)
+  return inner ? inner[1].trim() : title
 }
 
 /**
@@ -450,16 +682,18 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
   for (let index = segments.length - 1; index >= showDepth; index--) {
     const name = segments[index]
     const folderType = extrasFolderType(name)
+    const pack = parseReleaseFolder(name)
 
-    if (isExtrasFolder(name) || folderType) {
+    if (isExtrasFolder(name) || folderType || isExtrasPack(name)) {
       if (!isExtra) {
         extraFolderType = folderType
       }
       isExtra = true
-      continue
+      if (!isExtrasPack(name)) {
+        continue
+      }
     }
 
-    const pack = parseReleaseFolder(name)
     const season = parseInnerSeasonFolder(name) ?? pack?.season ?? null
 
     if (season !== null && seasonFromFolder === null) {
@@ -479,7 +713,8 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     seasonFolder = showFolder
   }
 
-  const parsed = parseEpisodeName(stem)
+  const parsed = parseEpisodeName(stem, seasonFromFolder)
+  const extraMarker = EXTRA_MARKER.exec(stem)
 
   if (!show) {
     return {
@@ -511,8 +746,10 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
   const yearHint = show.year === null ? packYear ?? (prefixNamesShow ? prefix.year : null) : null
   const showYearHint = yearHint === null ? {} : { showYearHint: yearHint }
 
-  if (isExtra) {
-    const { extraType, extraTitle } = parseExtraName(stem, extraFolderType)
+  if (isExtra || (extraMarker && parsed.episode === null)) {
+    const { extraType, extraTitle } = isExtra
+      ? parseExtraName(stem, extraFolderType)
+      : { extraType: CinemaExtraType.OTHER, extraTitle: releaseEpisodeTitle(stem.slice(extraMarker.index + extraMarker[0].length)) || stem }
     return {
       role: CinemaVideoRole.EXTRA,
       show,
@@ -520,7 +757,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
       showFolder,
       seasonFolder,
       itemFolder: parent,
-      season: seasonFromFolder,
+      season: isExtra ? seasonFromFolder : Number(extraMarker[1]),
       episode: null,
       extraType,
       extraTitle,
@@ -528,7 +765,10 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     }
   }
 
-  if (parsed.season === null || parsed.episode === null) {
+  // `Top 10 - Best Moments` numbers nothing; `Happy Days 212 - Letting Go` does
+  const unconfirmedNumber = parsed.bareNumber && !prefixNamesShow
+
+  if (parsed.season === null || parsed.episode === null || unconfirmedNumber) {
     return {
       role: CinemaVideoRole.UNSORTED,
       show,
@@ -559,6 +799,8 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     season: parsed.season,
     episode: parsed.episode,
     ...(parsed.endEpisode !== undefined && { endEpisode: parsed.endEpisode }),
+    ...(parsed.partNumber !== undefined && { partNumber: parsed.partNumber }),
+    ...(parsed.airDate && { airDate: parsed.airDate }),
     ...(title && { title }),
     ...(parsed.versionLabel && { versionLabel: parsed.versionLabel }),
     notes,

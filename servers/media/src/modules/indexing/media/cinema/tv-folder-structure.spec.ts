@@ -85,7 +85,7 @@ describe('parseEpisodeName', () => {
 
   test('no marker means no season and no episode', () => {
     expect(parseEpisodeName('Show Name - Episode 5')).toMatchObject({ season: null, episode: null })
-    expect(parseEpisodeName('Show Name - 2024-03-15')).toMatchObject({ season: null, episode: null })
+    expect(parseEpisodeName('Show Name - Pilot')).toMatchObject({ season: null, episode: null })
   })
 
   test('an undelimited marker does not count', () => {
@@ -938,5 +938,215 @@ describe('isShowFolderListing', () => {
 
   test('a whole-show pack holding season folders is a show', () => {
     expect(isShowFolderListing('Frasier.COMPLETE.S01-S11.720p', [folder('Season 1')])).toBe(true)
+  })
+})
+
+describe('parseSeasonFolder: spelled numbers', () => {
+  test('a season number may be spelled out', () => {
+    expect(parseSeasonFolder('Season One')).toBe(1)
+    expect(parseSeasonFolder('season twelve')).toBe(12)
+    expect(parseSeasonFolder('Season Twenty')).toBe(20)
+  })
+
+  test('a season pack may spell its season', () => {
+    expect(parseReleaseFolder('Reading.Rainbow.Season.Five')).toMatchObject({ show: { title: 'Reading Rainbow' }, season: 5 })
+  })
+})
+
+describe('resolveEpisode: season folders with more in their name', () => {
+  test('release tags glued to a season folder', () => {
+    expect(resolveEpisode('/tv/BattleBots/Season 02-TVRip-XviD-IPT/BattleBots S02E01.avi', LIBRARY_ROOT).seasonFolder)
+      .toBe('/tv/BattleBots/Season 02-TVRip-XviD-IPT')
+    expect(resolveEpisode('/tv/Sunny/S06 1080p Bluray/Sunny.S06E01.mkv', LIBRARY_ROOT).seasonFolder).toBe('/tv/Sunny/S06 1080p Bluray')
+  })
+
+  test('a season in brackets after a title', () => {
+    const resolved = resolveEpisode('/tv/Radio Active/Radio Active (S1)/Radio Active (S. 1, Ep. 10) - Teens.mp4', LIBRARY_ROOT)
+    expect(resolved.seasonFolder).toBe('/tv/Radio Active/Radio Active (S1)')
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 10, title: 'Teens' })
+  })
+
+  test('a season folder is never a word that only starts like one', () => {
+    expect(resolveEpisode('/tv/Show/Season Finale/Show - S02E10.mkv', LIBRARY_ROOT).seasonFolder).toBeNull()
+  })
+})
+
+describe('parseEpisodeName: markers in brackets', () => {
+  test('a marker in parentheses', () => {
+    expect(parseEpisodeName('Frasier (S01E24) The Show Where Sam Shows Up'))
+      .toMatchObject({ season: 1, episode: 24, title: 'The Show Where Sam Shows Up', showPrefix: 'Frasier' })
+  })
+
+  test('a spelled-out marker in parentheses', () => {
+    expect(parseEpisodeName('Radio Active (S. 1, Ep. 26) - Teens')).toMatchObject({ season: 1, episode: 26, title: 'Teens' })
+  })
+
+  test('a marker in square brackets', () => {
+    expect(parseEpisodeName('Big Wolf On Campus [S2E09] 101 Damnations')).toMatchObject({ season: 2, episode: 9, title: '101 Damnations' })
+    expect(parseEpisodeName('Show Name [S2E09]')).toMatchObject({ season: 2, episode: 9 })
+  })
+
+  test('a bracket holding anything else is no marker', () => {
+    expect(parseEpisodeName('Show Name (2005) Pilot')).toMatchObject({ season: null, episode: null })
+  })
+
+  test('a tag glued to the end of a marker', () => {
+    expect(parseEpisodeName('S01E04[S].Christmas.Road.Trip.Three.Unwise.Men.1080p.HDTV.H264-LiNKLE'))
+      .toMatchObject({ season: 1, episode: 4, title: 'Christmas Road Trip Three Unwise Men' })
+  })
+})
+
+describe('parseEpisodeName: multi-episode files', () => {
+  test('a run of joined markers is one file of several episodes', () => {
+    expect(parseEpisodeName("Dexter's.Laboratory.S02E009_S02E010_S02E011.Hunger.Strikes.1080p.HMAX.WEB-DL"))
+      .toMatchObject({ season: 2, episode: 9, endEpisode: 11, title: 'Hunger Strikes' })
+    expect(parseEpisodeName('Avatar.The.Last.Airbender.S03E18E19E20E21.Sozins.Comet.1080p.AMZN.WEB-DL'))
+      .toMatchObject({ season: 3, episode: 18, endEpisode: 21, title: 'Sozins Comet' })
+    expect(parseEpisodeName('Show Name - S01E01-E02-E03 - Title')).toMatchObject({ season: 1, episode: 1, endEpisode: 3, title: 'Title' })
+  })
+
+  test('a run across two seasons keeps its first episode', () => {
+    const parsed = parseEpisodeName('Star.Trek.The.Next.Generation.S03E26S04E01.The.Best.Of.Both.Worlds.BluRay.10Bit.1080p')
+    expect(parsed).toMatchObject({ season: 3, episode: 26, title: 'The Best Of Both Worlds' })
+    expect(parsed.endEpisode).toBeUndefined()
+  })
+
+  test('markers apart from each other are still not a run', () => {
+    expect(parseEpisodeName('S1E1 Podcast - S01E03')).toMatchObject({ season: 1, episode: 3 })
+    expect(parseEpisodeName('S1E1 Podcast - S01E03').endEpisode).toBeUndefined()
+  })
+})
+
+describe('parseEpisodeName: lettered segments', () => {
+  test('a letter after the marker is a part of the episode', () => {
+    expect(parseEpisodeName('MASH.S04E01a.Welcome.to.Korea.Part.1.1080p.AMZN.WEB-DL'))
+      .toMatchObject({ season: 4, episode: 1, partNumber: 1, title: 'Welcome to Korea Part 1' })
+    expect(parseEpisodeName("SpongeBob SquarePants - S10E23B - Sandy's Vacation in Ruins"))
+      .toMatchObject({ season: 10, episode: 23, partNumber: 2, title: "Sandy's Vacation in Ruins" })
+    expect(parseEpisodeName('Cops s1e14b')).toMatchObject({ season: 1, episode: 14, partNumber: 2 })
+  })
+
+  test('a word after the marker is no segment', () => {
+    expect(parseEpisodeName('Show Name - S01E05abc')).toMatchObject({ season: null, episode: null })
+  })
+})
+
+describe('resolveEpisode: an episode marker with no season', () => {
+  test('E01 is season 1 without a season folder', () => {
+    expect(resolveEpisode('/tv/Planet Earth/Planet.Earth.E01.From.Pole.to.Pole.1080i.BluRay.REMUX.mkv', LIBRARY_ROOT))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 1, title: 'From Pole to Pole' })
+    expect(resolveEpisode('/tv/Band of Brothers/Band.Of.Brothers.E02.2001.1080p.BluRay.mkv', LIBRARY_ROOT))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 2 })
+    expect(resolveEpisode('/tv/Band of Brothers/Band.Of.Brothers.E02.2001.1080p.BluRay.mkv', LIBRARY_ROOT).title).toBeUndefined()
+  })
+
+  test('the season folder gives E01 its season', () => {
+    expect(resolveEpisode('/tv/Show/Season 2/Show.E03.Title.mkv', LIBRARY_ROOT)).toMatchObject({ season: 2, episode: 3, title: 'Title' })
+  })
+})
+
+describe('resolveEpisode: episodes named by air date', () => {
+  test('YYYY-MM-DD is the season of its year, numbered by the date', () => {
+    const resolved = resolveEpisode(
+      "/tv/Late Night with Conan O'Brien/1998/Late Night with Conan O'Brien - 1998-01-02 - Nicholas Turturro, Joey Lauren Adams.avi",
+      LIBRARY_ROOT,
+    )
+    expect(resolved).toMatchObject({
+      role: CinemaVideoRole.FEATURE,
+      season: 1998,
+      episode: 19980102,
+      airDate: '1998-01-02',
+      title: 'Nicholas Turturro, Joey Lauren Adams',
+    })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('a season folder keeps the episode in its season', () => {
+    const resolved = resolveEpisode(
+      '/tv/The Late Late Show with Craig Ferguson/Season 10/craig.ferguson.2014.01.06.kathy.griffin.hdtv.x264-2hd.mp4',
+      LIBRARY_ROOT,
+    )
+    expect(resolved).toMatchObject({ season: 10, episode: 20140106, airDate: '2014-01-06', title: 'kathy griffin' })
+    expect(reasons(resolved.notes)).not.toContain(CinemaNameReason.SEASON_FOLDER_MISMATCH)
+  })
+
+  test('a date with nothing after it is the title', () => {
+    expect(resolveEpisode('/tv/The Late Late Show with Craig Ferguson/Season 1/Craig.Ferguson.2005.01.03.mp4', LIBRARY_ROOT))
+      .toMatchObject({ season: 1, episode: 20050103, title: '2005-01-03' })
+  })
+
+  test('MM-DD-YYYY', () => {
+    expect(resolveEpisode(
+      '/tv/The Tonight Show with Jay Leno/Tonight Show with Jay Leno 05-29-1992 (Mel Gibson, Molly Ivins, Kathleen Battle).mp4',
+      LIBRARY_ROOT,
+    )).toMatchObject({ season: 1992, episode: 19920529, airDate: '1992-05-29', title: 'Mel Gibson, Molly Ivins, Kathleen Battle' })
+  })
+
+  test('an impossible date is no date', () => {
+    expect(resolveEpisode('/tv/Show/Show.2014.13.45.mp4', LIBRARY_ROOT).role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolveEpisode('/tv/Show/Show.2014.02.30.mp4', LIBRARY_ROOT).role).toBe(CinemaVideoRole.UNSORTED)
+  })
+
+  test('an episode marker beats a date', () => {
+    expect(resolveEpisode('/tv/Show/Show - S01E05 - 2014-01-06.mkv', LIBRARY_ROOT)).toMatchObject({ season: 1, episode: 5, title: '2014-01-06' })
+  })
+})
+
+describe('resolveEpisode: numbers the season folder confirms', () => {
+  const resolve = (relative: string) => resolveEpisode(`/tv/${relative}`, LIBRARY_ROOT)
+
+  test('NxNN between words', () => {
+    expect(resolve('The Joy of Painting/The Joy of Painting With Bob Ross - Season 10 (720p WEBrip)/The Joy of Painting With Bob Ross 10x01 - Towering Peaks.mp4'))
+      .toMatchObject({ role: CinemaVideoRole.FEATURE, season: 10, episode: 1, title: 'Towering Peaks' })
+    expect(resolve('Peaky Blinders/Peaky.Blinders.S01.1080p.BluRay.x264-DON/1x02 Episode 2.mkv')).toMatchObject({ season: 1, episode: 2 })
+    expect(resolve('Happy Days/Happy Days Season 6 DVDRip/6-23.Fonzies.Funeral.Part.2.avi'))
+      .toMatchObject({ season: 6, episode: 23, title: 'Fonzies Funeral Part 2' })
+    expect(resolve('Reading Rainbow/Reading.Rainbow.Season.Five/Reading.Rainbow.5.01.Tooth-Gnasher.Superflash.480p.WEB-DL.mkv'))
+      .toMatchObject({ season: 5, episode: 1, title: 'Tooth-Gnasher Superflash' })
+  })
+
+  test('a marker glued to other letters', () => {
+    expect(resolve('Murdoch Mysteries/Murdoch.Mysteries.S08.1080p.BluRay.x264-FLHD/flhd-mms08e01-1080p.mkv')).toMatchObject({ season: 8, episode: 1 })
+    expect(resolve('The Wire/The.Wire.S04.1080p.BluRay.DD5.1.x264-CtrlHD/The.Wire.S0408.1080p.BluRay.DD5.1.x264-CtrlHD.mkv'))
+      .toMatchObject({ season: 4, episode: 8 })
+  })
+
+  test('a number that starts with the season', () => {
+    expect(resolve('The Amazing Race/The.Amazing.Race.S.26/the.amazing.race.2601.hdtv-lol.mp4')).toMatchObject({ season: 26, episode: 1 })
+    expect(resolve('Bill Nye/Bill Nye the Science Guy Season 1/101 - Flight.avi')).toMatchObject({ season: 1, episode: 1, title: 'Flight' })
+  })
+
+  test('a bare episode number', () => {
+    expect(resolve('The Outer Limits/SEASON 1/01. Sandkings.mkv')).toMatchObject({ season: 1, episode: 1, title: 'Sandkings' })
+    expect(resolve('Metalocalypse/Season 1/02 Dethwater (1080p HD).mp4')).toMatchObject({ season: 1, episode: 2, title: 'Dethwater' })
+    expect(resolve('Happy Days/HAPPY DAYS - SEASON 10/Happy Days 212 - Letting Go.avi')).toMatchObject({ season: 10, episode: 212, title: 'Letting Go' })
+  })
+
+  test('a number the season folder does not confirm stays unsorted', () => {
+    expect(resolve('Show/Season 3/Show 1x05 - Title.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolve('Show/Season 19/Show.1999.Special.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolve('Show/Season 1/Making of 1080p.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolve('Show/Season 1/Top 10 - Best Moments.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+  })
+
+  test('without a season folder a number is no episode', () => {
+    const resolved = resolve('Goosebumps/Goosebumps - 101 - The Haunted Mask.mkv')
+    expect(resolved.role).toBe(CinemaVideoRole.UNSORTED)
+    expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_EPISODE_MARKER)
+    expect(resolve('Taken/Taken (2002) DvdRip x264 (complete) multisub/1.Beyond the Sky.mkv').role).toBe(CinemaVideoRole.UNSORTED)
+  })
+})
+
+describe('resolveEpisode: extras named like episodes', () => {
+  test('sNNextraNN is an extra of that season', () => {
+    expect(resolveEpisode('/tv/Star Trek DS9/Star Trek Deep Space Nine s01extra07 - Section 31 Hidden File 01 NTSC DVD x264 DD2.0-JCH.mkv', LIBRARY_ROOT))
+      .toMatchObject({ role: CinemaVideoRole.EXTRA, season: 1, episode: null, extraType: CinemaExtraType.OTHER, extraTitle: 'Section 31 Hidden File 01' })
+  })
+
+  test('a season pack of extras is an extras folder of that season', () => {
+    expect(resolveEpisode(
+      '/tv/Better Call Saul/Better.Call.Saul.S05.Extras.1080p.BluRay.Remux.AVC.DD.2.0-PmP/Ethics.Training.with.Kim.Wexler.10.Decision.Making.mkv',
+      LIBRARY_ROOT,
+    )).toMatchObject({ role: CinemaVideoRole.EXTRA, season: 5, episode: null })
   })
 })

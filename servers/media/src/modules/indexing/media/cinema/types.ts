@@ -57,9 +57,15 @@ export type EpisodeNameParts = {
   season: number | null,
   episode: number | null,
   endEpisode?: number,
+  /** A lettered segment's place in its episode: `S04E12A` is part 1. */
+  partNumber?: number,
+  /** The day an episode named by its date aired, `YYYY-MM-DD`. */
+  airDate?: string,
   title?: string,
   versionLabel?: string,
   showPrefix?: string,
+  /** The episode is a bare number after a prefix, which must name the show to count. */
+  bareNumber?: boolean,
 }
 
 /**
@@ -77,6 +83,8 @@ export type EpisodeResolution = {
   season: number | null,
   episode: number | null,
   endEpisode?: number,
+  partNumber?: number,
+  airDate?: string,
   title?: string,
   versionLabel?: string,
   extraType?: CinemaExtraType,
