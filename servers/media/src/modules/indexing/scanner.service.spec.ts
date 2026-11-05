@@ -320,3 +320,92 @@ describe('ScannerService sample clips', () => {
     expect(results.foundTV.sort()).toEqual(videos.map(absolute).sort())
   })
 })
+
+describe('ScannerService system folders', () => {
+  let scanner: ScannerService
+  let root: string
+  let onFileFound: jest.Mock
+
+  const media = [
+    'Artists/Coldplay/[2000] Parachutes/01 - Don\'t Panic.flac',
+    'Artists/Metallica/...And Justice for All/01 - Blackened.flac',
+    'Show/Season 01/Show S01E01.mkv',
+  ]
+  const system = [
+    '#recycle/Artists/Post Malone/01. Wrong Ones.flac',
+    '#recycle/Pluribus/Pluribus.S01E01.mkv',
+    '#snapshot/GMT-05-2026.11.01/Show/Season 01/Show S01E01.mkv',
+    'Artists/Coldplay/@eaDir/01 - Don\'t Panic.flac',
+    '@Recycle/Show S01E02.mkv',
+    '.@__thumb/Show S01E03.mkv',
+    '.Trash-1000/files/Show S01E04.mkv',
+    '$RECYCLE.BIN/S-1-5-21/Show S01E05.mkv',
+    'System Volume Information/Show S01E06.mkv',
+    'lost+found/#1234.flac',
+    '.hidden/Show S01E07.mkv',
+    'Artists/Coldplay/[2000] Parachutes/._01 - Don\'t Panic.flac',
+  ]
+
+  const absolute = (rel: string) => path.join(root, rel)
+
+  beforeEach(() => {
+    scanner = makeScanner()
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'scanner-spec-'))
+    onFileFound = jest.fn()
+
+    for (const rel of [...media, ...system]) {
+      fs.mkdirSync(path.dirname(absolute(rel)), { recursive: true })
+      fs.writeFileSync(absolute(rel), 'media')
+    }
+  })
+
+  afterEach(() => {
+    delete process.env.MUSIC_DIR
+    delete process.env.TV_DIR
+    fs.rmSync(root, { recursive: true, force: true })
+    jest.restoreAllMocks()
+  })
+
+  const expectOnly = (expected: string[]) => {
+    expect(onFileFound.mock.calls.map(([p]) => p).sort()).toEqual(expected.map(absolute).sort())
+  }
+
+  test('are not walked by the real glob, nor recovered by verification', async () => {
+    process.env.TV_DIR = root
+
+    const results = await scanner.scanTv(onFileFound, new AbortController())
+
+    expectOnly(media.filter((rel) => rel.endsWith('.mkv')))
+    expect(results.verification[MediaType.TV].recoveredFiles).toEqual([])
+  })
+
+  test('leave a name that opens with an ellipsis to the walk', async () => {
+    process.env.MUSIC_DIR = root
+
+    const results = await scanner.scanMusic(onFileFound, new AbortController())
+
+    expectOnly(media.filter((rel) => rel.endsWith('.flac')))
+    expect(results.verification[MediaType.MUSIC].recoveredFiles).toEqual([])
+  })
+
+  test('are left out when the walk returns them', async () => {
+    process.env.MUSIC_DIR = root
+    const flac = [...media, ...system].filter((rel) => rel.endsWith('.flac'))
+    mockGlobStream(scanner, streamOf(globItems(flac.map(absolute))))
+
+    await scanner.scanMusic(onFileFound, new AbortController())
+
+    expectOnly(media.filter((rel) => rel.endsWith('.flac')))
+  })
+
+  test('only count below the library root', async () => {
+    const nested = path.join(root, '.config', 'media', '#recycle-not')
+    fs.mkdirSync(path.join(nested, 'Show', 'Season 01'), { recursive: true })
+    fs.writeFileSync(path.join(nested, 'Show', 'Season 01', 'Show S01E01.mkv'), 'media')
+    process.env.TV_DIR = nested
+
+    await scanner.scanTv(onFileFound, new AbortController())
+
+    expect(onFileFound.mock.calls.map(([p]) => p)).toEqual([path.join(nested, 'Show', 'Season 01', 'Show S01E01.mkv')])
+  })
+})

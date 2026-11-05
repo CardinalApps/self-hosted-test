@@ -12,6 +12,7 @@ import { PhotoService } from '../photo/photo.service'
 import { VIDEO_FILE_EXTENSIONS } from './media/cinema/cinema-file-extensions'
 import { isMovieInShowFolder } from './media/cinema/tv-folder-structure'
 import { isSampleClip } from './media/cinema/sample-clips'
+import { isInSystemFolder, isSystemName } from './system-folders'
 
 import { envVar, getMediaDirs } from '../../utils/env'
 import { helpCode } from '../../utils/help-codes'
@@ -195,7 +196,7 @@ export class ScannerService {
     log(LogModule.INDEXING, LogLevel.DEBUG, `Starting scan for ${mediaType} with a ${timeoutSeconds} second timeout`)
 
     try {
-      const glob = this.createGlobStream([pattern], abortController)
+      const glob = this.createGlobStream([pattern], abortController, mediaDir)
 
       for await (const entry of glob) {
         // Cancel the timeout when we find the first file
@@ -248,14 +249,17 @@ export class ScannerService {
   /**
    * Creates the glob stream for a scan walk.
    */
-  protected createGlobStream(patterns: string[], abortController: AbortController) {
+  protected createGlobStream(patterns: string[], abortController: AbortController, mediaDir: string) {
     return globStream(patterns, {
+      // Hidden folders are left to childrenIgnored, so a name like `...And Justice for All` is walked
+      dot: true,
       stat: true,
       withFileTypes: true,
       nocase: true,
       signal: abortController.signal,
       ignore: {
         ignored: (p: PathPosix) => this.shouldIgnoreFile(p),
+        childrenIgnored: (p: PathPosix) => isInSystemFolder(p.fullpath(), mediaDir),
       },
       follow: false,
     })
@@ -298,7 +302,7 @@ export class ScannerService {
 
       const files: string[] = []
       const unreadableDirs: string[] = []
-      await this.walkMediaFiles(mediaDir, extensions, files, unreadableDirs)
+      await this.walkMediaFiles(mediaDir, extensions, files, unreadableDirs, true)
 
       const fresh = files.filter((file) => !found.has(file) && !this.isLeftOutOf(mediaType, mediaDir, file))
 
@@ -338,7 +342,17 @@ export class ScannerService {
    * collected instead of thrown so a single bad directory cannot end the
    * enumeration.
    */
-  private async walkMediaFiles(dir: string, extensions: Set<string>, files: string[], unreadableDirs: string[]): Promise<void> {
+  private async walkMediaFiles(
+    dir: string,
+    extensions: Set<string>,
+    files: string[],
+    unreadableDirs: string[],
+    isRoot = false,
+  ): Promise<void> {
+    if (!isRoot && isSystemName(path.basename(dir))) {
+      return
+    }
+
     let entries: fs.Dirent[]
 
     try {
@@ -353,7 +367,7 @@ export class ScannerService {
 
       if (entry.isDirectory()) {
         await this.walkMediaFiles(absolutePath, extensions, files, unreadableDirs)
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && !isSystemName(entry.name)) {
         const extension = entry.name.split('.').pop()?.toLowerCase()
 
         if (extensions.has(extension) && !this.shouldIgnoreFile(absolutePath)) {
@@ -401,6 +415,7 @@ export class ScannerService {
         signal: abortController.signal,
         ignore: {
           ignored: (p: PathPosix) => this.shouldIgnoreFile(p),
+          childrenIgnored: (p: PathPosix) => isInSystemFolder(p.fullpath(), mediaDirs.photos),
         },
         follow: false,
       })
@@ -410,7 +425,7 @@ export class ScannerService {
         cancelPhotosScanTimeout()
 
         const file = found.fullpath()
-        if (!this.suspectedDuplicates.includes(file)) {
+        if (!this.suspectedDuplicates.includes(file) && !isInSystemFolder(file, mediaDirs.photos)) {
           this.scanResults.foundPhotos.push(file)
           onFileFound(file, MediaType.PHOTOS)
         }
@@ -436,9 +451,14 @@ export class ScannerService {
 
   /**
    * Files of a supported type that a media type's library still does not
-   * index: release sample clips, and films kept inside a TV show's folder.
+   * index: anything in a system folder, release sample clips, and films kept
+   * inside a TV show's folder.
    */
   private isLeftOutOf(mediaType: MediaType, mediaDir: string, file: string): boolean {
+    if (isInSystemFolder(file, mediaDir)) {
+      return true
+    }
+
     if (mediaType !== MediaType.MOVIES && mediaType !== MediaType.TV) {
       return false
     }
