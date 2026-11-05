@@ -38,7 +38,7 @@ import {
 import { sortableString } from '../../../../utils/string'
 import { log, LogLevel, LogModule } from '../../../../utils/logging'
 
-import { deriveVersionLabel, resolveMovie, withNfoIdentity } from './movie-folder-structure'
+import { deriveVersionLabel, FolderListing, resolveMovie, withNfoIdentity } from './movie-folder-structure'
 import { findMovieNfoFor, MovieNfo } from './movie-nfo'
 import { episodeTitleFromTag, isShowFolderListing, resolveEpisode, TvLibraryFolder } from './tv-folder-structure'
 import { movieIdentityKey, showIdentityKey } from './identity-key'
@@ -134,6 +134,9 @@ const GENRE_SEPARATORS = /[,;/]/
 export class CinemaIndexingService {
   private tvLibraryFolders: TvLibraryFolder[] = []
 
+  // Movie folder listings for the current run, so each folder is read from disk once rather than once per file
+  private movieFolderListings = new Map<string, FolderListing>()
+
   constructor(
     @InjectDataSource()
     private dataSource: DataSource,
@@ -143,9 +146,11 @@ export class CinemaIndexingService {
 
   /**
    * Reads the Library folders inside the TV share, which decide where the show folders are. Called once per run,
-   * before the first file is indexed.
+   * before the first file is indexed, so it also forgets the previous run's movie folder listings.
    */
   async loadTvLibraryFolders(): Promise<void> {
+    this.movieFolderListings.clear()
+
     const tvRoot = getMediaDirs().tv
 
     if (!tvRoot) {
@@ -220,7 +225,12 @@ export class CinemaIndexingService {
     const probe = await this.probe(file.absolutePath)
 
     const named = mediaType === MediaType.MOVIES
-      ? await resolveMovie(file.absolutePath, libraryRoot, (folder) => this.folderHoldsFeatureVideo(folder, queryRunner))
+      ? await resolveMovie(
+        file.absolutePath,
+        libraryRoot,
+        (folder) => this.folderHoldsFeatureVideo(folder, queryRunner),
+        (folder) => this.readMovieFolder(folder),
+      )
       : resolveEpisode(file.absolutePath, libraryRoot, this.tvLibraryFolders)
 
     const nfo = mediaType === MediaType.MOVIES ? await findMovieNfoFor(file.absolutePath, named as MovieResolution) : null
@@ -1003,6 +1013,35 @@ export class CinemaIndexingService {
     })
 
     return indexed > 0
+  }
+
+  /**
+   * The video files and subfolders directly in a movie file's folder, read once per run. An unreadable folder
+   * lists nothing, which leaves the file to the rules that need no listing.
+   */
+  private async readMovieFolder(folder: string): Promise<FolderListing> {
+    const cached = this.movieFolderListings.get(folder)
+
+    if (cached) {
+      return cached
+    }
+
+    const listing: FolderListing = { videos: [], folders: [] }
+
+    try {
+      for (const entry of await fs.promises.readdir(folder, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          listing.folders.push(entry.name)
+        } else if (entry.isFile() && VIDEO_FILE_EXTENSIONS.has(path.extname(entry.name).slice(1).toLowerCase())) {
+          listing.videos.push(entry.name)
+        }
+      }
+    } catch (error) {
+      log(LogModule.INDEXING, LogLevel.DEBUG, `Could not read ${folder} while naming a movie`)
+    }
+
+    this.movieFolderListings.set(folder, listing)
+    return listing
   }
 
   // ---------------------------------------------------------------------------

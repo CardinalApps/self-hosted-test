@@ -58,6 +58,7 @@ export enum CinemaArtworkSource {
 export enum CinemaNameReason {
   NO_EPISODE_MARKER = 'no episode marker',
   EXTRAS_FOLDER_HAS_NO_MOVIE = 'extras folder has no movie',
+  EPISODE_IN_MOVIES_LIBRARY = 'tv episode in the movies library',
   NO_SHOW_FOLDER = 'file at the library root',
   NO_YEAR = 'no year in the name',
   UNPARSED_NAME = 'unreadable text after the year',

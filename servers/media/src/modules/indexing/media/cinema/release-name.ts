@@ -14,6 +14,9 @@ export const EDITION_WORD = /^(?:extended|uncut|unrated|uncensored|remastered|re
 // Edition words that are only an edition beside a strong one: `Extended Edition`, but `The Final Cut`
 export const EDITION_WORD_WEAK = /^(?:edition|cut|version|special|ultimate|final|anniversary|\d+(?:st|nd|rd|th))$/i
 
+// Words that name a set of films rather than one: `The.Mummy.Trilogy.1999.2008`, `Harry Potter … COMPLETE`
+const COLLECTION_WORD = /^(?:duology|trilogy|quadrilogy|pentalogy|hexalogy|anthology|complete|collection)$/i
+
 export type ReleaseToken = { text: string, start: number, end: number }
 
 /**
@@ -31,15 +34,33 @@ export function isPlausibleYear(value: string | number): boolean {
 /**
  * Splits a name into its words. A name with no spaces and dots or underscores
  * between its words is dotted, and those are its separators; otherwise spaces
- * are. Words with no letter or digit (a lone `-`) are dropped.
+ * are. With `mixed`, a spaced name whose dotted words hold a release tag or a
+ * year (`Death at a Funeral.2010.1080p`) is split on all three and counts as
+ * dotted. Words with no letter or digit (a lone `-`) are dropped.
  */
-export function tokenizeRelease(name: string): { dotted: boolean, tokens: ReleaseToken[] } {
-  const dotted = !/\s/.test(name) && /[^._][._][^._]/.test(name)
-  const tokens = [...name.matchAll(dotted ? /[^._]+/g : /\S+/g)]
+export function tokenizeRelease(name: string, options: { mixed?: boolean } = {}): { dotted: boolean, tokens: ReleaseToken[] } {
+  const mixed = Boolean(options.mixed) && hasDottedReleaseWord(name)
+  const dotted = mixed || (!/\s/.test(name) && /[^._][._][^._]/.test(name))
+  const tokens = [...name.matchAll(mixed ? /[^\s._]+/g : dotted ? /[^._]+/g : /\S+/g)]
     .map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }))
     .filter((token) => /[\p{L}\p{N}]/u.test(token.text))
 
   return { dotted, tokens }
+}
+
+/**
+ * True for a spaced name with a dotted word in it that holds a release tag or a
+ * year, never for a dotted title word like `Mr.` or `3.5`.
+ */
+function hasDottedReleaseWord(name: string): boolean {
+  if (!/\s/.test(name)) {
+    return false
+  }
+
+  return name.split(/\s+/).some((word) => {
+    const parts = word.split(/[._]+/).filter(Boolean)
+    return parts.length > 1 && parts.some((part) => isReleaseTag(part) || (/^\d{4}$/.test(part) && isPlausibleYear(part)))
+  })
 }
 
 /**
@@ -76,6 +97,38 @@ export function findReleaseYear(tokens: ReleaseToken[], end: number): number {
     }
   }
   return -1
+}
+
+/**
+ * Where a year range ending at `yearIndex` starts, or -1 when the year stands
+ * alone. A range is two rising years in a row, either in brackets
+ * (`(2001 - 2011)`) or in a name that calls itself a collection
+ * (`The.Mummy.Trilogy.1999.2008`); `Wonder.Woman.1984.2020` is a title number
+ * and a year.
+ */
+export function yearRangeStart(tokens: ReleaseToken[], yearIndex: number): number {
+  const start = yearIndex - 1
+
+  if (start < 1) {
+    return -1
+  }
+
+  const first = /^[([]?(\d{4})$/.exec(tokens[start].text)
+
+  if (!first || !isPlausibleYear(first[1]) || Number(first[1]) >= releaseYear(tokens[yearIndex])) {
+    return -1
+  }
+
+  const bracketed = /^[([]/.test(tokens[start].text) && /[)\]]$/.test(tokens[yearIndex].text)
+  return bracketed || isCollectionName(tokens.map((token) => token.text)) ? start : -1
+}
+
+/**
+ * True when a name's words call it a set of films, `Trilogy` or `Collection`,
+ * but not a `Criterion Collection` release of one film.
+ */
+export function isCollectionName(words: string[]): boolean {
+  return words.some((word, index) => COLLECTION_WORD.test(word) && !/^criterion$/i.test(words[index - 1] ?? ''))
 }
 
 /**

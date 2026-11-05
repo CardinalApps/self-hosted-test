@@ -17,6 +17,17 @@ const hasFeature = () => true
 
 const reasons = (notes: { reason: CinemaNameReason }[]) => notes.map((note) => note.reason)
 
+// A folder reader over a fixed tree: the video files directly in each folder, and its subfolders
+const listing = (videos: Record<string, string[]>, folders: Record<string, string[]> = {}) => {
+  return (folder: string) => ({ videos: videos[folder] ?? [], folders: folders[folder] ?? [] })
+}
+
+// Resolves a file that is the only video in its folder
+const resolveAlone = (file: string, folders: string[] = []) => {
+  const parent = file.slice(0, file.lastIndexOf('/'))
+  return resolveMovie(file, LIBRARY_ROOT, noFeature, listing({ [parent]: [file.slice(parent.length + 1)] }, { [parent]: folders }))
+}
+
 describe('parseMovieName: the folder name', () => {
   test('Blade Runner 2049 (2017)', () => {
     const parsed = parseMovieName('Blade Runner 2049 (2017)')
@@ -271,6 +282,38 @@ describe('parseMovieName: release names', () => {
 
   test('a bracketed release tag after release tags is still a version label', () => {
     expect(parseMovieName('Avatar (2009) 1080p BluRay x264 [4K HDR]').versionLabel).toBe('4K HDR')
+  })
+
+  test('a release name with spaces among its dotted words is still read as one', () => {
+    expect(parseMovieName('Kill.Bill.Vol.1.2003.1080p.BluRay.REMUX.AVC.DTS-HD.MA 5.1-AROMA'))
+      .toMatchObject({ title: 'Kill Bill Vol 1', year: 2003, releaseName: true })
+    expect(parseMovieName('Death at a Funeral.2010.1080p.BluRay.DTS5.1.x264-HQMUX'))
+      .toMatchObject({ title: 'Death at a Funeral', year: 2010 })
+    expect(parseMovieName('The Lincoln Lawyer 2011.1080p.Blu-Ray DTSMA dxva x264-FLAWL3SS'))
+      .toMatchObject({ title: 'The Lincoln Lawyer', year: 2011 })
+    expect(parseMovieName('Zombieland.2009.1080p.BluRay.x264.DTS-HD MA 5.1-NoHaTE'))
+      .toMatchObject({ title: 'Zombieland', year: 2009 })
+    expect(parseMovieName('Robin.Williams.An Evening.at the.Met.1986.NTSC.DVD.REMUX.DD2.0-C0ff33'))
+      .toMatchObject({ title: 'Robin Williams An Evening at the Met', year: 1986 })
+    expect(parseMovieName('Louis.C.K..Chewed.Up.2008.PAL.DVD.REMUX.DD 5.1-CyberMafia'))
+      .toMatchObject({ title: 'Louis C.K. Chewed Up', year: 2008 })
+  })
+
+  test('a spaced name with a dot in a title word is not a dotted release name', () => {
+    expect(parseMovieName('Mr. Holland\'s Opus 1995 1080p BluRay')).toMatchObject({ title: 'Mr. Holland\'s Opus', year: 1995 })
+    expect(parseMovieName('Jackass 3.5 2011 1080p WEB-DL').title).toBe('Jackass 3.5')
+  })
+
+  test('a year range is not the year of a collection', () => {
+    expect(parseMovieName('Harry Potter (2001 - 2011) COMPLETE (1080p BDRip x265 10bit EAC3 5.1 - xtrem3x) [TAoE]'))
+      .toMatchObject({ title: 'Harry Potter', year: null })
+    expect(parseMovieName('The.Mummy.Trilogy.1999.2008.1080p.BluRay.DTS.x264-NORDiCHD'))
+      .toMatchObject({ title: 'The Mummy Trilogy', year: null })
+  })
+
+  test('two years in a row are a title number and a year unless the name is a collection', () => {
+    expect(parseMovieName('Wonder.Woman.1984.2020.1080p.WEB-DL')).toMatchObject({ title: 'Wonder Woman 1984', year: 2020 })
+    expect(parseMovieName('Ambulance.2022.2022.1080p.WEB-DL')).toMatchObject({ title: 'Ambulance 2022', year: 2022 })
   })
 
   test('a release name and its documented name share a key', () => {
@@ -556,6 +599,18 @@ describe('resolveMovie', () => {
     expect(resolved.identity).toMatchObject({ title: 'Gojira-1.0', year: 2023 })
   })
 
+  test('the same file takes the folder title once the folder is known to hold only that film', async () => {
+    const resolved = await resolveMovie(
+      '/movies/Godzilla Minus One/Gojira-1.0.2023.1080p.BluRay.DD+.7.1.x264-SPHD.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+      listing({ '/movies/Godzilla Minus One': ['Gojira-1.0.2023.1080p.BluRay.DD+.7.1.x264-SPHD.mkv'] }),
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Godzilla Minus One', year: 2023 })
+    expect(resolved.movieFolder).toBe('/movies/Godzilla Minus One')
+  })
+
   test('a bracketed release group on a file in its movie folder is not a version label', async () => {
     const resolved = await resolveMovie(
       '/movies/Jack and Jill/Jack and Jill (2011) (1080p BDRip x265 10bit DTS-HD MA 5.1 + AC3 5.1 - r0b0t) [TAoE].mkv',
@@ -572,6 +627,212 @@ describe('resolveMovie', () => {
     const resolved = await resolveMovie('/movies/Blade Runner 2049/Blade Runner 2049.mkv', LIBRARY_ROOT, noFeature)
 
     expect(reasons(resolved.notes)).toContain(CinemaNameReason.NO_YEAR)
+  })
+})
+
+describe('resolveMovie: a folder holding one film names it', () => {
+  test.each([
+    ['/movies/Bug/hd1080-bug-x264.mkv', 'Bug', null],
+    ['/movies/Toy Story 2/besthd-toy.story.2-1080p.mkv', 'Toy Story 2', null],
+    ['/movies/Louis CK Live at the Beacon Center/Louis_CK_Beacon_1280x720.mp4', 'Louis CK Live at the Beacon Center', null],
+    ['/movies/Joe Pera Helps You Find the Perfect Christmas Tree/joe.pera.perfect.christmas.tree.2016.720p.hdtv.x264-mtg.mkv', 'Joe Pera Helps You Find the Perfect Christmas Tree', 2016],
+    ['/movies/Kill Bill Vol. 1/Kill.Bill.Vol.1.2003.1080p.BluRay.REMUX.AVC.DTS-HD.MA 5.1-AROMA.mkv', 'Kill Bill Vol. 1', 2003],
+    ['/movies/Dr Dolittle/halcyon-drdolittle.1080p-x264.mkv', 'Dr Dolittle', null],
+    ['/movies/The Hunt/Jagten.2012.1080p.BluRay.DD+5.1.x264-POH.mkv', 'The Hunt', 2012],
+    ['/movies/Speed/tl-speed.mkv', 'Speed', null],
+  ])('%s', async (file, title, year) => {
+    const resolved = await resolveAlone(file)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.identity).toMatchObject({ title, year })
+    expect(resolved.movieFolder).toBe(file.slice(0, file.lastIndexOf('/')))
+  })
+
+  test('a readable release title that spells out the folder title gives the spelling', async () => {
+    const superman = await resolveAlone('/movies/Superman IV/Superman.IV.The.Quest.for.Peace.1987.1080p.BluRay.REMUX.AVC.DTS-HD.MA.2.0-EPSiLON.mkv')
+    expect(superman.identity).toMatchObject({ title: 'Superman IV The Quest for Peace', year: 1987 })
+    expect(superman.movieFolder).toBe('/movies/Superman IV')
+
+    const gladiator = await resolveAlone('/movies/Gladiator 2/Gladiator.II.2024.1080p.AMZN.WEB-DL.DDP5.1.H.264-APEX.mkv')
+    expect(gladiator.identity.title).toBe('Gladiator II')
+
+    const hedberg = await resolveAlone('/movies/Mitch Hedberg Uncut/Comedy.Central.Presents.Mitch.Hedberg.Uncut.1999.DVDRip.x264-HANDJOB.mkv')
+    expect(hedberg.identity.title).toBe('Comedy Central Presents Mitch Hedberg')
+    expect(hedberg.edition).toBe('Uncut')
+  })
+
+  test('initials and the year count as spelled out', async () => {
+    expect((await resolveAlone('/movies/AI/A.I.Artificial.Intelligence.2001.1080p.AMZN.WEB-DL.DDP5.1.H.264-BLOOM.mkv')).identity.title)
+      .toBe('A.I. Artificial Intelligence')
+    expect((await resolveAlone('/movies/Louis CK Sincerely/Sincerely.Louis.C.K.2020.1080p.WEB-DL.AAC.2.0.H.264.mkv')).identity.title)
+      .toBe('Sincerely Louis C.K.')
+    expect((await resolveAlone('/movies/1990 - Doin It Again [Standard]/George.Carlin.Doin.It.Again.1990.DVDRip.x264-HANDJOB.mkv')).identity)
+      .toMatchObject({ title: 'George Carlin Doin It Again', year: 1990 })
+  })
+
+  test('a lower-case release spells nothing', async () => {
+    const resolved = await resolveAlone('/movies/Greenberg/greenberg.limited.1080p.bluray.x264.mkv')
+
+    expect(resolved.identity.title).toBe('Greenberg')
+  })
+
+  test('a file named Title (Year) keeps its own name, release tags or not', async () => {
+    const resolved = await resolveAlone('/movies/The Nutty Professor II/The Nutty Professor (1996) (1080p BDRip x265 10bit DTS 5.1 - JBENT)[TAoE].mkv')
+
+    expect(resolved.identity).toMatchObject({ title: 'The Nutty Professor', year: 1996 })
+  })
+
+  test('a sample clip named from the front is not a second film', async () => {
+    const folder = '/movies/Lost.in.Translation.2003.Blu-Ray.1080p.x264.DXVA.DTS'
+    const resolved = await resolveMovie(
+      `${folder}/(Sample).Lost.in.Translation.2003.Blu-Ray.1080p.x264.DXVA.DTS.mkv`,
+      LIBRARY_ROOT,
+      noFeature,
+      listing({ [folder]: ['Lost.in.Translation.2003.Blu-Ray.1080p.x264.DXVA.DTS.mkv', '(Sample).Lost.in.Translation.2003.Blu-Ray.1080p.x264.DXVA.DTS.mkv', '!Sample.mkv'] }),
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'Lost in Translation', year: 2003 })
+    expect(resolved.movieFolder).toBe(folder)
+  })
+
+  test('the file still carries the edition', async () => {
+    const resolved = await resolveAlone('/movies/Avatar/Avatar.2009.Extended.Collectors.Edition.2160p.UHD.BluRay.x265-HiDt.mkv')
+
+    expect(resolved.identity).toMatchObject({ title: 'Avatar', year: 2009 })
+    expect(resolved.edition).toBe('Extended Collectors Edition')
+  })
+
+  test('a file named with the documented grammar keeps its own name', async () => {
+    const resolved = await resolveAlone('/movies/Shorts/Piper (2016).mkv')
+
+    expect(resolved.identity).toMatchObject({ title: 'Piper', year: 2016 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('a folder whose year contradicts the file is a grouping folder', async () => {
+    const resolved = await resolveAlone('/movies/Frozen (2013)/Frozen.II.2019.1080p.BluRay.mkv')
+
+    expect(resolved.identity).toMatchObject({ title: 'Frozen II', year: 2019 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('a release-named folder only names a file that names it back', async () => {
+    const bronson = await resolveAlone('/movies/Bronson.LIMITED.1080p.BluRay.x264-HD1080/hd1080-bronson.mkv')
+    expect(bronson.identity.title).toBe('Bronson')
+
+    const other = await resolveAlone('/movies/Bronson.LIMITED.1080p.BluRay.x264-HD1080/hd1080-speed.mkv')
+    expect(other.identity.title).toBe('hd1080-speed')
+  })
+
+  test('versions of one film in one folder still let the folder name it', async () => {
+    const resolved = await resolveMovie(
+      '/movies/The Hunt/Jagten.2012.1080p.BluRay.x264-POH.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+      listing({ '/movies/The Hunt': ['Jagten.2012.1080p.BluRay.x264-POH.mkv', 'Jagten.2012.2160p.UHD.BluRay.x265-POH.mkv', 'Jagten.2012.1080p.BluRay.x264-POH-sample.mkv'] }),
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'The Hunt', year: 2012 })
+  })
+
+  test('a folder holding several films lends its name to none of them', async () => {
+    const folders = {
+      '/movies/Star Wars': ['Star.Wars.The.Last.Jedi.2017.1080p.BluRay.x264-SPARKS.mkv', 'Solo.A.Star.Wars.Story.2018.1080p.BluRay.x264-SPARKS.mkv'],
+      '/movies/Leaving Las Vegas': ['Leaving.Las.Vegas.1995.1080p.BluRay.x264.mkv', 'Manchester.by.the.Sea.2016.1080p.BluRay.x264.mkv'],
+    }
+
+    const jedi = await resolveMovie(`/movies/Star Wars/${folders['/movies/Star Wars'][0]}`, LIBRARY_ROOT, noFeature, listing(folders))
+    expect(jedi.identity).toMatchObject({ title: 'Star Wars The Last Jedi', year: 2017 })
+    expect(jedi.movieFolder).toBeNull()
+
+    const manchester = await resolveMovie(`/movies/Leaving Las Vegas/${folders['/movies/Leaving Las Vegas'][1]}`, LIBRARY_ROOT, noFeature, listing(folders))
+    expect(manchester.identity).toMatchObject({ title: 'Manchester by the Sea', year: 2016 })
+
+    const vegas = await resolveMovie(`/movies/Leaving Las Vegas/${folders['/movies/Leaving Las Vegas'][0]}`, LIBRARY_ROOT, noFeature, listing(folders))
+    expect(vegas.identity).toMatchObject({ title: 'Leaving Las Vegas', year: 1995 })
+  })
+
+  test('a folder with a movie folder inside it is a grouping folder', async () => {
+    const resolved = await resolveAlone('/movies/Missing/Mission.Impossible.1996.1080p.BluRay.x264-NTb.mkv', ['Missing.2023.1080p.WEB.H264-NAISU'])
+
+    expect(resolved.identity).toMatchObject({ title: 'Mission Impossible', year: 1996 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('extras, sample and subtitle folders do not make it a grouping folder', async () => {
+    const resolved = await resolveAlone('/movies/The Hunt/Jagten.2012.1080p.BluRay.x264-POH.mkv', ['Extras', 'Featurettes', 'Sample', 'Subs'])
+
+    expect(resolved.identity.title).toBe('The Hunt')
+  })
+
+  test('a collection folder holding one film does not name it', async () => {
+    const resolved = await resolveAlone('/movies/The Mummy Trilogy/The.Mummy.Tomb.of.the.Dragon.Emperor.2008.1080p.BluRay.x264.mkv')
+
+    expect(resolved.identity).toMatchObject({ title: 'The Mummy Tomb of the Dragon Emperor', year: 2008 })
+  })
+})
+
+describe('resolveMovie: collections', () => {
+  test('a film in a year-range folder names itself', async () => {
+    const folder = '/movies/Harry Potter (2001 - 2011) COMPLETE (1080p BDRip x265 10bit EAC3 5.1 - xtrem3x) [TAoE]'
+    const file = `${folder}/Harry Potter and the Deathly Hallows - Part 2 (2011) (1080p BDRip x265 10bit EAC3 5.1 - xtrem3x) [TAoE].mkv`
+
+    const resolved = await resolveMovie(file, LIBRARY_ROOT, noFeature)
+
+    expect(resolved.identity).toMatchObject({ title: 'Harry Potter and the Deathly Hallows - Part 2', year: 2011 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+
+  test('a film in a dotted collection release folder names itself', async () => {
+    const resolved = await resolveMovie(
+      '/movies/The Mummy Trilogy/The.Mummy.Trilogy.1999.2008.1080p.BluRay.DTS.x264-NORDiCHD/The.Mummy.Tomb.of.the.Dragon.Emperor.2008.1080p.BluRay.DTS.x264-NORDiCHD.mkv',
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.identity).toMatchObject({ title: 'The Mummy Tomb of the Dragon Emperor', year: 2008 })
+    expect(resolved.movieFolder).toBeNull()
+  })
+})
+
+describe('resolveMovie: TV episodes in the movies library', () => {
+  const pack = '/movies/Impractical.Jokers.The.Movie.2020.1080p.WEB-DL.H264.AC3-EVO'
+
+  test('an episode in a season pack is unsorted', async () => {
+    const resolved = await resolveMovie(
+      `${pack}/Impractical Jokers S01 1080p Amazon WEB-DL DD+ 2.0 x264-TrollHD/Impractical Jokers S01E01 Pay It Forward 1080p Amazon WEB-DL DD+ 2.0 x264-TrollHD.mkv`,
+      LIBRARY_ROOT,
+      noFeature,
+    )
+
+    expect(resolved.role).toBe(CinemaVideoRole.UNSORTED)
+    expect(resolved.movieFolder).toBeNull()
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.EPISODE_IN_MOVIES_LIBRARY])
+
+    const dotted = await resolveMovie(`${pack}/Impractical.Jokers.S03.1080p/Impractical.Jokers.S03E05.Bonus.Footage.1080p.mkv`, LIBRARY_ROOT, noFeature)
+    expect(dotted.role).toBe(CinemaVideoRole.UNSORTED)
+  })
+
+  test('the movie beside the season packs still indexes', async () => {
+    const resolved = await resolveMovie(`${pack}/Impractical.Jokers.The.Movie.2020.1080p.WEB-DL.H264.AC3-EVO.mkv`, LIBRARY_ROOT, noFeature)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.identity).toMatchObject({ title: 'Impractical Jokers The Movie', year: 2020 })
+  })
+
+  test('an episode alone in a folder named for it is that film', async () => {
+    const resolved = await resolveAlone(
+      "/movies/Louis Theroux Savile/Louis Theroux S01E28 Savile 1080p Netflix WEB-DL DD+ 2.0 x264-TrollHD.mkv",
+    )
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
+    expect(resolved.identity.title).toBe('Louis Theroux Savile')
+  })
+
+  test('a marker inside a word is not an episode', async () => {
+    const resolved = await resolveMovie('/movies/Loose/Mars1E2 (2019).mkv', LIBRARY_ROOT, noFeature)
+
+    expect(resolved.role).toBe(CinemaVideoRole.FEATURE)
   })
 })
 
