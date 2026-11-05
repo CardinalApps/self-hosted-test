@@ -208,10 +208,11 @@ export class IndexingService {
       return null
     }
     const toPublic = ({ found, ...rest }: InMemoryRunMediaCounts) => ({ found: found.length, ...rest })
+    const { runType, mediaTypes } = this.currentRun.options
     return {
       runId: this.currentRun.runId,
       startedAt: this.currentRun.startedAt,
-      options: this.currentRun.options,
+      options: { runType, mediaTypes },
       music: toPublic(this.currentRun.music),
       photos: toPublic(this.currentRun.photos),
       movies: toPublic(this.currentRun.movies),

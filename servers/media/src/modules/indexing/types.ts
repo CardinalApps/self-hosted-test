@@ -41,12 +41,17 @@ export type InMemoryRun = {
 }
 
 /**
+ * The run options clients see: the user who started the run stays on the server.
+ */
+export type PublicRunOptions = Omit<NewRunOptions, 'user'>
+
+/**
  * The public shape of an active run, as returned to clients.
  */
 export type InMemoryRunPublic = {
   runId: string,
   startedAt: number,
-  options: NewRunOptions,
+  options: PublicRunOptions,
   music: {
     found: number,
     indexed: number,
