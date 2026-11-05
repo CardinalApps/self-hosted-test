@@ -693,6 +693,7 @@ export class IndexingService {
         this.recordScanVerification(scanResults),
         this.recordDvdFolders(scanResults),
         this.cinemaIndexingService.loadTvLibraryFolders(),
+        this.cinemaIndexingService.loadMatchOverrides(),
       ]).finally(() => {
         this.importLoop()
       })

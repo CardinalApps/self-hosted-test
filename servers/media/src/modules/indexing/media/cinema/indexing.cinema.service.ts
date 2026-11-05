@@ -26,6 +26,7 @@ import { CinemaVideoRole } from '../../../cinema/enums'
 
 import { EventService } from '../../../event/event.service'
 import { Library } from '../../../library/library.entity'
+import { CinemaMatchOverride } from '../../../cinema-match/cinema-match-override.entity'
 
 import { MediaType } from '../../../../utils/media'
 import { getMediaDirs } from '../../../../utils/env'
@@ -42,13 +43,14 @@ import { deriveVersionLabel, FolderListing, resolveMovie, withNfoIdentity } from
 import { findMovieNfoFor, MovieNfo } from './movie-nfo'
 import { episodeTitleFromTag, isShowFolderListing, resolveEpisode, TvLibraryFolder } from './tv-folder-structure'
 import { movieIdentityKey, showIdentityKey } from './identity-key'
-import { MovieResolution, EpisodeResolution, CinemaNameNote } from './types'
+import { MovieResolution, EpisodeResolution, CinemaIds, CinemaNameNote } from './types'
 import {
   buildMetadataSnapshot,
   buildRunLogDiff,
   diffMetadataSnapshots,
 } from './cinema-metadata-diff'
 import { VIDEO_FILE_EXTENSIONS } from './cinema-file-extensions'
+import { applicableOverrides, applyEpisodeOverrides, applyMovieOverrides, matchOverrideStructure } from './match-overrides'
 
 /*
   Embedded tag keys the enrichment step actually reads. A change to one of these
@@ -117,7 +119,55 @@ const IDENTITY_KEYS = new Set([
   'fs-structure:episodeTitle',
   'sidecar-nfo:title',
   'sidecar-nfo:year',
+  'match-override:paths',
+  'match-override:title',
+  'match-override:year',
+  'match-override:edition',
+  'match-override:showTitle',
+  'match-override:showYear',
+  'match-override:season',
+  'match-override:episode',
+  'match-override:endEpisode',
+  'match-override:imdbId',
+  'match-override:tmdbId',
+  'match-override:tvdbId',
 ])
+
+// The rows a probe writes, which a re-resolve of unchanged bytes reuses instead of probing again
+const PROBED_FORMATS = new Set(['embedded', 'fs-stat'])
+
+const OVERRIDE_ID_COLUMNS = [['imdb', 'imdbId'], ['tmdb', 'tmdbId'], ['tvdb', 'tvdbId']] as const
+
+/**
+ * What the pipeline reads from a probe, whether fresh or stored.
+ */
+type ProbedMedia = {
+  probe: VideoProbeResult | null,
+  height?: number,
+  width?: number,
+  hdrFormat?: string,
+  rows: Partial<VideoMetadata>[],
+}
+
+/**
+ * The catalogue rows the files of a correction were linked to before it, by internal id.
+ */
+type LeftBehind = {
+  movies: Set<number>,
+  episodes: Set<number>,
+  seasons: Set<number>,
+  shows: Set<number>,
+}
+
+/**
+ * What re-resolving one file did.
+ */
+export type CinemaReresolveResult = {
+  file: File,
+  changed: boolean,
+  notes: CinemaIndexNote[],
+  error?: string,
+}
 
 const GENRE_SEPARATORS = /[,;/]/
 
@@ -136,6 +186,9 @@ export class CinemaIndexingService {
 
   // Movie folder listings for the current run, so each folder is read from disk once rather than once per file
   private movieFolderListings = new Map<string, FolderListing>()
+
+  // The match overrides for the current run, by media type
+  private matchOverrides = new Map<string, CinemaMatchOverride[]>()
 
   constructor(
     @InjectDataSource()
@@ -170,6 +223,21 @@ export class CinemaIndexingService {
     } catch (error) {
       Logger.error(`Could not read the Library folders for TV. ${error?.message}`, 'Indexing')
       this.tvLibraryFolders = []
+    }
+  }
+
+  /**
+   * Reads the match overrides. Called once per run, before the first file is indexed, and before a re-resolve.
+   */
+  async loadMatchOverrides(): Promise<void> {
+    this.matchOverrides.clear()
+
+    try {
+      for (const override of await this.dataSource.getRepository(CinemaMatchOverride).find()) {
+        this.matchOverrides.set(override.mediaType, [...(this.matchOverrides.get(override.mediaType) ?? []), override])
+      }
+    } catch (error) {
+      Logger.error(`Could not read the match overrides. ${error?.message}`, 'Indexing')
     }
   }
 
@@ -215,6 +283,7 @@ export class CinemaIndexingService {
     mediaType: MediaType,
     queryRunner: QueryRunner,
     isUpdate: boolean,
+    reuseProbe = false,
   ): Promise<CinemaIndexResult> {
     const libraryRoot = mediaType === MediaType.MOVIES ? getMediaDirs().movies : getMediaDirs().tv
 
@@ -222,7 +291,13 @@ export class CinemaIndexingService {
       throw new Error(`No ${mediaType} directory is configured`)
     }
 
-    const probe = await this.probe(file.absolutePath)
+    const existingVideo = isUpdate
+      ? await queryRunner.manager.findOne(Video, { where: { file: { id: file.id } }, withDeleted: true })
+      : null
+
+    const media = reuseProbe && existingVideo
+      ? await this.storedProbe(existingVideo, queryRunner)
+      : this.freshProbe(await this.probe(file.absolutePath), file)
 
     const named = mediaType === MediaType.MOVIES
       ? await resolveMovie(
@@ -235,23 +310,28 @@ export class CinemaIndexingService {
 
     const nfo = mediaType === MediaType.MOVIES ? await findMovieNfoFor(file.absolutePath, named as MovieResolution) : null
 
-    const resolution = nfo
+    const fromNames = nfo
       ? withNfoIdentity(named as MovieResolution, nfo.nfo, file.absolutePath, libraryRoot)
       : named
 
-    const structure = mediaType === MediaType.MOVIES
-      ? this.movieStructure(named as MovieResolution, resolution as MovieResolution, probe)
-      : this.episodeStructure(resolution as EpisodeResolution, probe)
+    // A correction is the user giving the path a better name than the one on disk, so it wins over the names and the NFO
+    const overrides = applicableOverrides(file.relativePath, this.matchOverrides.get(mediaType) ?? [])
 
-    const existingVideo = isUpdate
-      ? await queryRunner.manager.findOne(Video, { where: { file: { id: file.id } }, withDeleted: true })
-      : null
+    const resolution = mediaType === MediaType.MOVIES
+      ? applyMovieOverrides(fromNames as MovieResolution, overrides)
+      : applyEpisodeOverrides(fromNames as EpisodeResolution, overrides)
+
+    const derivedVersionLabel = deriveVersionLabel(media.height, media.hdrFormat, media.width)
+
+    const structure = mediaType === MediaType.MOVIES
+      ? this.movieStructure(named as MovieResolution, resolution as MovieResolution, derivedVersionLabel)
+      : this.episodeStructure(resolution as EpisodeResolution, derivedVersionLabel)
 
     const newRows = [
-      ...this.embeddedRows(probe),
-      ...this.fsStatRows(file),
+      ...media.rows,
       ...this.fsStructureRows(structure),
       ...this.nfoRows(nfo),
+      ...this.matchOverrideRows(matchOverrideStructure(overrides)),
     ]
 
     let diff: RunLogDiff | undefined
@@ -272,7 +352,7 @@ export class CinemaIndexingService {
       diff = buildRunLogDiff(oldSnapshot, newSnapshot, changes.changedKeys)
     }
 
-    const video = await this.saveVideo(file, probe, existingVideo, queryRunner)
+    const video = media.probe ? await this.saveVideo(file, media.probe, existingVideo, queryRunner) : existingVideo
 
     await queryRunner.manager.delete(VideoMetadata, { video: { id: video.id } })
     await queryRunner.manager.save(VideoMetadata, newRows.map((row) => ({ ...row, video })))
@@ -295,6 +375,47 @@ export class CinemaIndexingService {
       changed: true,
       notes: this.toRunLogNotes(resolution.notes),
       ...(diff && { diff }),
+    }
+  }
+
+  /**
+   * What the pipeline needs from a fresh probe.
+   */
+  private freshProbe(probe: VideoProbeResult, file: File): ProbedMedia {
+    return {
+      probe,
+      height: probe.height,
+      width: probe.width,
+      hdrFormat: this.hdrFormat(probe),
+      rows: [...this.embeddedRows(probe), ...this.fsStatRows(file)],
+    }
+  }
+
+  /**
+   * What the last probe of an unchanged file found, read back from its Video row and metadata rows. The rows are
+   * read raw, because the metaValue transformer turns `01` into `1` and would rewrite them on the way back.
+   */
+  private async storedProbe(video: Video, queryRunner: QueryRunner): Promise<ProbedMedia> {
+    const rows: Partial<VideoMetadata>[] = await queryRunner.manager
+      .createQueryBuilder(VideoMetadata, 'metadata')
+      .innerJoin('metadata.video', 'video')
+      .select('metadata.metadataType', 'metadataType')
+      .addSelect('metadata.metadataFormat', 'metadataFormat')
+      .addSelect('metadata.metaKey', 'metaKey')
+      .addSelect('metadata.metaValue', 'metaValue')
+      .where('video.id = :videoId', { videoId: video.id })
+      .andWhere('metadata.metadataFormat IN (:...formats)', { formats: [...PROBED_FORMATS] })
+      .andWhere('metadata.deletedAt IS NULL')
+      .orderBy('metadata.id', 'ASC')
+      .getRawMany()
+    const tag = (key: string) => rows.find((row) => row.metadataFormat === 'embedded' && row.metaKey === key)?.metaValue
+
+    return {
+      probe: null,
+      height: video.height ?? undefined,
+      width: video.width ?? undefined,
+      hdrFormat: video.hdrFormat ?? tag('hdrFormat') ?? tag('com.apple.quicktime.hdr') ?? undefined,
+      rows,
     }
   }
 
@@ -404,12 +525,24 @@ export class CinemaIndexingService {
   }
 
   /**
+   * What the match overrides of a file said, kept as rows beside what the names said.
+   */
+  private matchOverrideRows(structure: Record<string, string | number>): Partial<VideoMetadata>[] {
+    return Object.entries(structure).map(([metaKey, metaValue]) => ({
+      metadataType: 'string',
+      metadataFormat: 'match-override',
+      metaKey,
+      metaValue: serializeMetadataValue(metaValue),
+    } as Partial<VideoMetadata>))
+  }
+
+  /**
    * Flattens a movie resolution into the folder structure metadata rows. The
    * title and year are what the names said; the folder is the one the movie
    * ended up with, which an NFO can settle.
    */
-  private movieStructure(named: MovieResolution, resolution: MovieResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
-    const versionLabel = resolution.versionLabel ?? deriveVersionLabel(probe.height, this.hdrFormat(probe), probe.width)
+  private movieStructure(named: MovieResolution, resolution: MovieResolution, derivedVersionLabel?: string): CinemaFileSystemStructureMetadata {
+    const versionLabel = resolution.versionLabel ?? derivedVersionLabel
 
     return {
       role: resolution.role,
@@ -430,8 +563,8 @@ export class CinemaIndexingService {
   /**
    * Flattens an episode resolution into the folder structure metadata rows.
    */
-  private episodeStructure(resolution: EpisodeResolution, probe: VideoProbeResult): CinemaFileSystemStructureMetadata {
-    const versionLabel = resolution.versionLabel ?? deriveVersionLabel(probe.height, this.hdrFormat(probe), probe.width)
+  private episodeStructure(resolution: EpisodeResolution, derivedVersionLabel?: string): CinemaFileSystemStructureMetadata {
+    const versionLabel = resolution.versionLabel ?? derivedVersionLabel
 
     return {
       role: resolution.role,
@@ -552,6 +685,7 @@ export class CinemaIndexingService {
     this.fillWhenEmpty(patch, movie, 'imdbId', fromNfo('imdbId') ?? structure.imdbId ?? this.firstValue(embedded, ['movie:IMDB']))
     this.fillWhenEmpty(patch, movie, 'tmdbId', fromNfo('tmdbId') ?? structure.tmdbId ?? this.firstValue(embedded, ['movie:TMDB']))
     this.fillWhenEmpty(patch, movie, 'tvdbId', fromNfo('tvdbId') ?? structure.tvdbId ?? this.firstValue(embedded, ['movie:TVDB']))
+    this.takeOverrideIds(patch, movie, resolution.overrideIds)
 
     const genres = await this.getOrCreateGenres(embedded, queryRunner)
 
@@ -687,6 +821,7 @@ export class CinemaIndexingService {
     this.fillWhenEmpty(patch, show, 'imdbId', resolution.show.ids.imdb ?? this.firstValue(embedded, ['collection:IMDB']))
     this.fillWhenEmpty(patch, show, 'tmdbId', resolution.show.ids.tmdb ?? this.firstValue(embedded, ['collection:TMDB']))
     this.fillWhenEmpty(patch, show, 'tvdbId', resolution.show.ids.tvdb ?? this.firstValue(embedded, ['collection:TVDB']))
+    this.takeOverrideIds(patch, show, resolution.overrideIds)
 
     const genres = await this.getOrCreateGenres(embedded, queryRunner)
 
@@ -928,6 +1063,17 @@ export class CinemaIndexingService {
   }
 
   /**
+   * The ids a match override gives are the user's word, so unlike every enrichment source they replace what is there.
+   */
+  private takeOverrideIds(patch: Partial<Movie | TvShow>, current: Movie | TvShow, ids?: CinemaIds): void {
+    for (const [key, column] of OVERRIDE_ID_COLUMNS) {
+      if (ids?.[key] && current[column] !== ids[key]) {
+        patch[column] = ids[key]
+      }
+    }
+  }
+
+  /**
    * The first of several metadata keys that carries a value.
    */
   private firstValue(rows: Partial<VideoMetadata>[], keys: string[]): string | undefined {
@@ -1042,6 +1188,136 @@ export class CinemaIndexingService {
 
     this.movieFolderListings.set(folder, listing)
     return listing
+  }
+
+  // ---------------------------------------------------------------------------
+  // Corrections
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Re-resolves indexed files after a match override covering them was created, changed or deleted. Their bytes
+   * have not changed, so the stored probe stands in for a new one, and the override rows are what makes the
+   * update see a change.
+   *
+   * Unlike a run, a correction tidies up after itself: a movie, episode, season or show it left with nothing to
+   * play is soft deleted, which keeps its ids for when the override goes and the files come back to it.
+   */
+  async reresolveFiles(files: File[]): Promise<CinemaReresolveResult[]> {
+    await this.loadTvLibraryFolders()
+    await this.loadMatchOverrides()
+
+    const left: LeftBehind = { movies: new Set(), episodes: new Set(), seasons: new Set(), shows: new Set() }
+    const results: CinemaReresolveResult[] = []
+
+    for (const file of files) {
+      const before = await this.dataSource.getRepository(CinemaVideo).findOne({
+        where: { video: { file: { id: file.id } } },
+        relations: { movie: true, episode: { season: { show: true } }, season: { show: true }, show: true },
+      })
+
+      const queryRunner = this.dataSource.createQueryRunner()
+      await queryRunner.connect()
+      await queryRunner.startTransaction()
+
+      try {
+        const result = await this.upsert(file, file.mediaType as MediaType, queryRunner, true, true)
+        await queryRunner.commitTransaction()
+        results.push({ file, changed: result.changed, notes: result.notes })
+
+        if (result.changed && before) {
+          this.collectLeftBehind(before, left)
+        }
+      } catch (error) {
+        await queryRunner.rollbackTransaction()
+        Logger.error(`Could not re-resolve ${file.relativePath}. ${error?.message}`, 'Indexing')
+        results.push({ file, changed: false, notes: [], error: error?.message })
+      } finally {
+        await queryRunner.release()
+      }
+    }
+
+    await this.tidyLeftBehind(left)
+
+    return results
+  }
+
+  /**
+   * Notes the catalogue rows a file was linked to before it moved.
+   */
+  private collectLeftBehind(link: CinemaVideo, left: LeftBehind): void {
+    const season = link.episode?.season ?? link.season
+    const show = season?.show ?? link.show
+
+    if (link.movie) left.movies.add(link.movie.id)
+    if (link.episode) left.episodes.add(link.episode.id)
+    if (season) left.seasons.add(season.id)
+    if (show) left.shows.add(show.id)
+  }
+
+  /**
+   * Soft deletes the rows a correction left with nothing to play, and recounts the ones it only made smaller.
+   */
+  private async tidyLeftBehind(left: LeftBehind): Promise<void> {
+    if (!left.movies.size && !left.shows.size) {
+      return
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner()
+    await queryRunner.connect()
+    await queryRunner.startTransaction()
+
+    const { manager } = queryRunner
+    const isLive = (links?: CinemaVideo[]) => (links ?? []).some((link) => link.video?.file)
+
+    try {
+      for (const id of left.movies) {
+        const movie = await manager.findOne(Movie, { where: { id }, relations: { videos: { video: { file: true } } } })
+        if (!movie) continue
+
+        if (isLive(movie.videos)) {
+          await this.refreshMovieAggregates(movie, queryRunner)
+        } else {
+          await manager.softDelete(Movie, id)
+        }
+      }
+
+      for (const id of left.episodes) {
+        const episode = await manager.findOne(TvEpisode, { where: { id }, relations: { videos: { video: { file: true } } } })
+        if (episode && !isLive(episode.videos)) {
+          await manager.softDelete(TvEpisode, id)
+        }
+      }
+
+      for (const id of left.seasons) {
+        const season = await manager.findOne(TvSeason, { where: { id }, relations: { episodes: true } })
+        if (!season || season.episodes?.length) continue
+
+        const extras = await manager.find(CinemaVideo, { where: { season: { id } }, relations: { video: { file: true } } })
+        if (!isLive(extras)) {
+          await manager.softDelete(TvSeason, id)
+        }
+      }
+
+      for (const id of left.shows) {
+        const show = await manager.findOne(TvShow, { where: { id }, relations: { seasons: true } })
+        if (!show) continue
+
+        const extras = await manager.find(CinemaVideo, { where: { show: { id } }, relations: { video: { file: true } } })
+
+        if (show.seasons?.length || isLive(extras)) {
+          await this.refreshShowAggregates(show, queryRunner)
+        } else {
+          await manager.softDelete(TvShow, id)
+        }
+      }
+
+      await queryRunner.commitTransaction()
+    } catch (error) {
+      await queryRunner.rollbackTransaction()
+      Logger.error(`Could not tidy the rows a correction left behind. ${error?.message}`, 'Indexing')
+    } finally {
+      await queryRunner.release()
+    }
   }
 
   // ---------------------------------------------------------------------------

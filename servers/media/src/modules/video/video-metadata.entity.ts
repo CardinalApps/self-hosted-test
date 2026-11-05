@@ -12,7 +12,7 @@ import { Video } from './video.entity'
 import { EmbeddedMetadataType } from '../../utils/file'
 import { unstringifyIfPrimitive } from '../../utils/transformers'
 
-export type VideoMetadataSource = 'embedded' | 'fs-stat' | 'fs-structure' | 'sidecar-nfo'
+export type VideoMetadataSource = 'embedded' | 'fs-stat' | 'fs-structure' | 'sidecar-nfo' | 'match-override'
 
 /**
  * Key/value rows, one per flattened probe tag, in the same shape as MusicTrackMetadata.

@@ -29,6 +29,7 @@ import { MovieModule } from '../movie/movie.module'
 import { TvModule } from '../tv/tv.module'
 import { CinemaModule } from '../cinema/cinema.module'
 import { CinemaHistoryModule } from '../cinema-history/cinema-history.module'
+import { CinemaMatchModule } from '../cinema-match/cinema-match.module'
 import { PhotoAlbumModule } from '../photo-album/photo-album.module'
 import { ThumbnailModule } from '../thumbnail/thumbnail.module'
 import { JobModule } from '../job/job.module'
@@ -167,6 +168,7 @@ const resolvePostgresHost = () => {
     TvModule,
     CinemaModule,
     CinemaHistoryModule,
+    CinemaMatchModule,
     PhotoAlbumModule,
     ThumbnailModule,
     JobModule,

@@ -23,6 +23,7 @@ import { NotificationType } from '../notification/types'
 
 import { User } from '../user/user.entity'
 import { RoleAssignment } from '../rbac/role-assignment.entity'
+import { CinemaMatchOverride } from '../cinema-match/cinema-match-override.entity'
 import { Setting } from '../settings/setting.entity'
 import { Library } from '../library/library.entity'
 import { Invitation } from '../invitation/invitation.entity'
@@ -298,7 +299,7 @@ export class AppService {
 
   /**
    * Deletes everything that belongs to the people who have used this server:
-   * their accounts, the libraries and queues they made, and every setting
+   * their accounts, the libraries, queues and match corrections they made, and every setting
    * saved against them or against the install as a whole.
    *
    * Rows are removed in one transaction because they reference each other. On
@@ -319,7 +320,7 @@ export class AppService {
 
     try {
       if (this.dataSource.options.type === 'postgres') {
-        const tables = [PlaybackQueueItem, PlaybackQueue, PhotoAlbumEntry, PhotoAlbumMetadata, PhotoAlbum, Rating, Invitation, Library, RoleAssignment, Setting, User]
+        const tables = [PlaybackQueueItem, PlaybackQueue, PhotoAlbumEntry, PhotoAlbumMetadata, PhotoAlbum, Rating, CinemaMatchOverride, Invitation, Library, RoleAssignment, Setting, User]
           .map((entity) => `"${this.dataSource.getMetadata(entity).tableName}"`)
           .concat(queueLibrariesTable ? [`"${queueLibrariesTable}"`] : [])
           .join(', ')
@@ -334,6 +335,7 @@ export class AppService {
         await queryRunner.manager.clear(PhotoAlbumMetadata)
         await queryRunner.manager.clear(PhotoAlbum)
         await queryRunner.manager.clear(Rating)
+        await queryRunner.manager.clear(CinemaMatchOverride)
         await queryRunner.manager.clear(Invitation)
         await queryRunner.manager.clear(Library)
         await queryRunner.manager.clear(RoleAssignment)

@@ -6172,6 +6172,267 @@
         ]
       }
     },
+    "/api/v1/cinema/match-overrides": {
+      "get": {
+        "operationId": "CinemaMatchController_list",
+        "summary": "🛡️ Query match overrides.",
+        "description": "Corrections to what the indexer made of movie and TV files and show folders, each keyed by its path relative to the movies or TV folder. Returns the overrides and their total count.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Indexing.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "movies",
+                "tv"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "file",
+                "folder"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "pathPrefix",
+            "required": false,
+            "in": "query",
+            "description": "Only overrides whose path starts with this, e.g. `/Star Trek`.",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "CinemaMatchController_put",
+        "summary": "🛡️ Correct a match.",
+        "description": "Gives a movie file a movie, a TV file an episode and or a show, or a TV folder a show for every file below it. Replaces the override the path already has. The covered files are re-resolved before the response, which lists what each one is now. The override outlives re-indexing and resets of the index.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Indexing.Operate</code></h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutMatchOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOverrideResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The identity does not fit the media type and target; A year is not plausible; The path leaves the library."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          },
+          "404": {
+            "description": "The file is not in the index, or the folder is not in the library."
+          },
+          "409": {
+            "description": "Indexing is running or paused. Corrections wait for it to finish."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/match-overrides/applied": {
+      "get": {
+        "operationId": "CinemaMatchController_applied",
+        "summary": "🛡️ Get the match overrides that apply to a path.",
+        "description": "The override of the file or folder itself, then the folder overrides above it, the most specific first. For a file, the first one to name a show gives it its show.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Indexing.Read</code></h3>",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "movies",
+                "tv"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "description": "A file or folder, relative to the movies or TV folder.",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedMatchOverridesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/match-overrides/{matchOverrideId}": {
+      "delete": {
+        "operationId": "CinemaMatchController_delete",
+        "summary": "🛡️ Delete a match correction.",
+        "description": "Every file the override covered goes back to the identity its names give it. The response lists what each one is now.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Indexing.Operate</code></h3>",
+        "parameters": [
+          {
+            "name": "matchOverrideId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOverrideResultResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          },
+          "404": {
+            "description": "There is no override with that id."
+          },
+          "409": {
+            "description": "Indexing is running or paused. Corrections wait for it to finish."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/thumbnails": {
       "delete": {
         "operationId": "ThumbnailController_deleteThumbnailFileCache",
@@ -11860,6 +12121,525 @@
             "default": false
           }
         }
+      },
+      "MatchOverrideMovieResponse": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "year",
+          "edition"
+        ]
+      },
+      "MatchOverrideShowResponse": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "year"
+        ]
+      },
+      "MatchOverrideEpisodeResponse": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number"
+          },
+          "episode": {
+            "type": "number"
+          },
+          "endEpisode": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "season",
+          "episode",
+          "endEpisode"
+        ]
+      },
+      "MatchOverrideIdsResponse": {
+        "type": "object",
+        "properties": {
+          "imdb": {
+            "type": "string",
+            "nullable": true
+          },
+          "tmdb": {
+            "type": "string",
+            "nullable": true
+          },
+          "tvdb": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "imdb",
+          "tmdb",
+          "tvdb"
+        ]
+      },
+      "MatchOverrideResponse": {
+        "type": "object",
+        "properties": {
+          "matchOverrideId": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movies",
+              "tv"
+            ]
+          },
+          "target": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the movies or TV folder."
+          },
+          "movie": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideMovieResponse"
+              }
+            ]
+          },
+          "show": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideShowResponse"
+              }
+            ]
+          },
+          "episode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideEpisodeResponse"
+              }
+            ]
+          },
+          "ids": {
+            "$ref": "#/components/schemas/MatchOverrideIdsResponse"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The userId of the local user who last set the override."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "matchOverrideId",
+          "mediaType",
+          "target",
+          "path",
+          "movie",
+          "show",
+          "episode",
+          "ids",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AppliedMatchOverridesResponse": {
+        "type": "object",
+        "properties": {
+          "overrides": {
+            "description": "The overrides that apply to the path, the most specific first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchOverrideResponse"
+            }
+          }
+        },
+        "required": [
+          "overrides"
+        ]
+      },
+      "MatchOverrideMovieDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The movie's title."
+          },
+          "year": {
+            "type": "number",
+            "description": "The release year. Left out, the movie has no year."
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The edition, e.g. `Director's Cut`. Left out, the file has no edition."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "MatchOverrideShowDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The show's title."
+          },
+          "year": {
+            "type": "number",
+            "description": "The year the show began. Left out, the show has no year."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "MatchOverrideEpisodeDto": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999,
+            "description": "The season number. Season 0 holds the specials."
+          },
+          "episode": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99999999,
+            "description": "The episode number. Episodes named by their air date are numbered `YYYYMMDD`."
+          },
+          "endEpisode": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99999999,
+            "description": "The last episode a multi-episode file holds."
+          }
+        },
+        "required": [
+          "season",
+          "episode"
+        ]
+      },
+      "MatchOverrideIdsDto": {
+        "type": "object",
+        "properties": {
+          "imdb": {
+            "type": "string",
+            "pattern": "/^tt\\d{1,12}$/",
+            "example": "tt0105236"
+          },
+          "tmdb": {
+            "type": "string",
+            "pattern": "/^\\d{1,12}$/",
+            "example": "500"
+          },
+          "tvdb": {
+            "type": "string",
+            "pattern": "/^\\d{1,12}$/",
+            "example": "72073"
+          }
+        }
+      },
+      "PutMatchOverrideDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "movies",
+              "tv"
+            ]
+          },
+          "target": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "type": "string",
+            "description": "A file, or a TV folder whose every file the override names the show of."
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "The file or folder, relative to the movies or TV folder, e.g. `/Star Trek DS9`."
+          },
+          "movie": {
+            "description": "The movie a movie file is. Movies only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideMovieDto"
+              }
+            ]
+          },
+          "show": {
+            "description": "The show a TV file or folder belongs to. TV only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideShowDto"
+              }
+            ]
+          },
+          "episode": {
+            "description": "The episode a TV file is. TV files only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideEpisodeDto"
+              }
+            ]
+          },
+          "ids": {
+            "description": "Ids of the movie, or of the show.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchOverrideIdsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mediaType",
+          "target",
+          "path"
+        ]
+      },
+      "MatchedMovieResponse": {
+        "type": "object",
+        "properties": {
+          "movieId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "movieId",
+          "title",
+          "year"
+        ]
+      },
+      "MatchedShowResponse": {
+        "type": "object",
+        "properties": {
+          "tvShowId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tvShowId",
+          "title",
+          "year"
+        ]
+      },
+      "MatchedEpisodeResponse": {
+        "type": "object",
+        "properties": {
+          "tvEpisodeId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "endNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tvEpisodeId",
+          "number",
+          "endNumber",
+          "title"
+        ]
+      },
+      "MatchedItemNoteResponse": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "The run log event, e.g. `file_unsorted`."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "reason"
+        ]
+      },
+      "MatchedItemResponse": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the movies or TV folder."
+          },
+          "role": {
+            "nullable": true,
+            "enum": [
+              "feature",
+              "extra",
+              "unsorted"
+            ],
+            "type": "string"
+          },
+          "movie": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchedMovieResponse"
+              }
+            ]
+          },
+          "show": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchedShowResponse"
+              }
+            ]
+          },
+          "season": {
+            "type": "number",
+            "nullable": true
+          },
+          "episode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MatchedEpisodeResponse"
+              }
+            ]
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          },
+          "extraType": {
+            "nullable": true,
+            "enum": [
+              "trailer",
+              "teaser",
+              "deleted_scene",
+              "behind_the_scenes",
+              "featurette",
+              "interview",
+              "scene",
+              "short",
+              "bloopers",
+              "other"
+            ],
+            "type": "string"
+          },
+          "extraTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "description": "The indexer's current notes about the file's name.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedItemNoteResponse"
+            }
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the file could not be re-resolved, if it could not."
+          }
+        },
+        "required": [
+          "fileId",
+          "path",
+          "role",
+          "movie",
+          "show",
+          "season",
+          "episode",
+          "edition",
+          "extraType",
+          "extraTitle",
+          "notes",
+          "error"
+        ]
+      },
+      "MatchOverrideResultResponse": {
+        "type": "object",
+        "properties": {
+          "override": {
+            "$ref": "#/components/schemas/MatchOverrideResponse"
+          },
+          "items": {
+            "description": "Every indexed file the override covers, as it resolves now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedItemResponse"
+            }
+          }
+        },
+        "required": [
+          "override",
+          "items"
+        ]
       },
       "CreateJobDto": {
         "type": "object",

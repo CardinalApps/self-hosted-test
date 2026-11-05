@@ -47,6 +47,8 @@ export type MovieResolution = {
   versionLabel?: string,
   extraType?: CinemaExtraType,
   extraTitle?: string,
+  /** The ids a match override gave the movie, which win over any it already has. */
+  overrideIds?: CinemaIds,
   notes: CinemaNameNote[],
 }
 
@@ -89,5 +91,7 @@ export type EpisodeResolution = {
   versionLabel?: string,
   extraType?: CinemaExtraType,
   extraTitle?: string,
+  /** The ids a match override gave the show, which win over any it already has. */
+  overrideIds?: CinemaIds,
   notes: CinemaNameNote[],
 }
