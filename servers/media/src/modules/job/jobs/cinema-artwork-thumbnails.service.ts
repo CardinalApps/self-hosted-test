@@ -8,7 +8,7 @@ import { v4 as uuid } from 'uuid'
 import { Job } from '../job.entity'
 import { JobTask } from '../job-task.entity'
 
-import { ThumbnailService } from '../../thumbnail/thumbnail.service'
+import { ThumbnailService, unrenderableImageReason } from '../../thumbnail/thumbnail.service'
 import { CreatedThumbnails, CreateThumbnailsOptions } from '../../thumbnail/types'
 import { VideoProbeService } from '../../video/video-probe.service'
 import { CinemaArtwork } from '../../cinema/cinema-artwork.entity'
@@ -361,10 +361,11 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     }
 
     const location = await this.locate(owner)
-    const candidates = await this.findArtwork(owner, kinds, location)
+    const rejected: string[] = []
+    const candidates = await this.findArtwork(owner, kinds, location, rejected)
 
     if (!candidates.length) {
-      return await this._noArtwork(task, owner)
+      return await this._noArtwork(task, owner, rejected)
     }
 
     const created: DeepPartial<CinemaArtwork>[] = []
@@ -410,7 +411,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     }
 
     if (!created.length) {
-      return await this._noArtwork(task, owner)
+      return await this._noArtwork(task, owner, rejected)
     }
 
     await this.cinemaArtworkRepository.save(created)
@@ -582,11 +583,13 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
 
   /**
    * The best source for each kind still missing: the file system first, then the container.
+   * A source that is not an image sharp can render is passed over, and why goes in `rejected`.
    */
   private async findArtwork(
     owner: ArtworkOwnerRef,
     kinds: CinemaArtworkKind[],
     location: ArtworkLocation,
+    rejected: string[],
   ): Promise<ArtworkCandidate[]> {
     const candidates: ArtworkCandidate[] = []
     const folder = location.folder
@@ -608,7 +611,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
           ?? (videoFolder ? this.inFolder(videoFolder, findVideoArtwork(videoFolderEntries, location.fileStem, kind)) : undefined)
       }
 
-      if (found) {
+      if (found && await this.isRenderable(found, path.basename(found), rejected)) {
         candidates.push({
           kind,
           source: CinemaArtworkSource.SIDECAR,
@@ -630,7 +633,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       return candidates
     }
 
-    const embedded = await this.readEmbeddedArtwork(location.videoPath)
+    const embedded = await this.renderableEmbedded(location.videoPath, rejected)
 
     for (const kind of missing) {
       const picture = this.pickEmbedded(embedded, kind)
@@ -646,6 +649,41 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     }
 
     return candidates
+  }
+
+  /**
+   * Whether sharp can render an artwork source. When it cannot, the reason is noted.
+   */
+  private async isRenderable(input: string | Buffer, label: string, rejected: string[]): Promise<boolean> {
+    const reason = await unrenderableImageReason(input)
+
+    if (reason) {
+      rejected.push(`${label}: ${reason}`)
+      log(LogModule.JOBS, LogLevel.DEBUG, `Skipped cinema artwork ${label}: ${reason}`)
+    }
+
+    return !reason
+  }
+
+  /**
+   * The images a container carries that sharp can render.
+   */
+  private async renderableEmbedded(videoPath: string, rejected: string[]): Promise<{ data: Buffer, mime: string, name?: string }[]> {
+    const renderable: { data: Buffer, mime: string, name?: string }[] = []
+
+    for (const picture of await this.readEmbeddedArtwork(videoPath)) {
+      if (!(picture.mime ?? '').toLowerCase().startsWith('image/')) {
+        continue
+      }
+
+      const label = `${path.basename(videoPath)} (${picture.name ?? 'attached image'})`
+
+      if (await this.isRenderable(picture.data, label, rejected)) {
+        renderable.push(picture)
+      }
+    }
+
+    return renderable
   }
 
   /**
@@ -725,14 +763,16 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
    * as a failure would leave the job permanently errored, and the owners that genuinely were
    * missing a size would never be revisited.
    */
-  private async _noArtwork(task: JobTask, owner: ArtworkOwnerRef): Promise<JobTask> {
+  private async _noArtwork(task: JobTask, owner: ArtworkOwnerRef, rejected: string[] = []): Promise<JobTask> {
     this.ownersWithoutArtwork.add(`${owner.type}:${owner.id}`)
 
     log(LogModule.JOBS, LogLevel.DEBUG, `No cinema artwork for ${owner.type} ${owner.id}`)
 
     return await this._taskEnd(task, JobTaskStatus.COMPLETED, {
       results: {
-        message: 'No artwork was found.',
+        message: rejected.length
+          ? `No usable artwork was found. ${rejected.join('; ')}.`
+          : 'No artwork was found.',
       },
     })
   }

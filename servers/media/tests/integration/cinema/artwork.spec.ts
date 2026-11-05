@@ -157,6 +157,15 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(moviesDir, BARE_MOVIE_DIR), { recursive: true })
   fs.copyFileSync(path.join(moviesDir, 'Loose Movie (2018).mp4'), path.join(moviesDir, BARE_MOVIE_DIR, 'Bare Movie (2024).mp4'))
 
+  // Sidecars that are not images: one movie can fall back to its attached cover, the other has nothing else
+  fs.mkdirSync(path.join(moviesDir, 'Fake Sidecar Movie (2016)'), { recursive: true })
+  fs.copyFileSync(path.join(FIXTURES_DIR, 'video/tagged.mkv'), path.join(moviesDir, 'Fake Sidecar Movie (2016)/Fake Sidecar Movie (2016).mkv'))
+  fs.writeFileSync(path.join(moviesDir, 'Fake Sidecar Movie (2016)/Fake Sidecar Movie (2016).jpg'), '<html><body>Not found</body></html>')
+
+  fs.mkdirSync(path.join(moviesDir, 'Empty Poster Movie (2017)'), { recursive: true })
+  fs.copyFileSync(path.join(moviesDir, 'Loose Movie (2018).mp4'), path.join(moviesDir, 'Empty Poster Movie (2017)/Empty Poster Movie (2017).mp4'))
+  fs.writeFileSync(path.join(moviesDir, 'Empty Poster Movie (2017)/poster.jpg'), '')
+
   // A grouping folder: two movies in one folder, so its poster belongs to neither of them
   fs.copyFileSync(SAMPLE_IMAGE, path.join(moviesDir, 'Frozen (2013)/poster.jpg'))
 
@@ -311,6 +320,29 @@ describe('artwork embedded in the container', () => {
     expect(posters).toHaveLength(2)
     expect(posters[0].source).toBe(CinemaArtworkSource.EMBEDDED)
     expect(posters[0].sourcePath.endsWith('Covr Movie (2023).mp4')).toBe(true)
+  })
+})
+
+describe('artwork files that are not images', () => {
+  it('are passed over for the next source', async () => {
+    const movie = await movieByTitle('Fake Sidecar Movie')
+    const posters = (await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId))
+      .filter((row) => row.kind === CinemaArtworkKind.POSTER)
+
+    expect(posters).toHaveLength(2)
+    expect(posters[0].source).toBe(CinemaArtworkSource.EMBEDDED)
+  })
+
+  it('complete the task with the reason when nothing else is found', async () => {
+    const movie = await movieByTitle('Empty Poster Movie')
+    const task = await jobTaskRepository.findOne({
+      where: { target: `${CinemaArtworkOwnerType.MOVIE}:${movie.movieId}` },
+      order: { id: 'DESC' },
+    })
+
+    expect(await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)).toEqual([])
+    expect(task.status).toBe(JobTaskStatus.COMPLETED)
+    expect(task.results).toEqual({ message: 'No usable artwork was found. poster.jpg: empty file.' })
   })
 })
 

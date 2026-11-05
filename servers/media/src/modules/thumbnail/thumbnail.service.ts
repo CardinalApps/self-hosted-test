@@ -1,8 +1,10 @@
+import * as fs from 'fs'
 import * as path from 'path'
 import * as worker_threads from 'worker_threads'
 import { Injectable, Logger } from '@nestjs/common'
 import { v4 as uuid } from 'uuid'
 import * as fsExtra from 'fs-extra'
+import * as fileType from 'file-type'
 
 import { PhotoService } from '../photo/photo.service'
 
@@ -33,6 +35,41 @@ export const ThumbnailSourceExtensions: readonly string[] = Object.freeze([
  */
 export function isThumbnailSourceExtension(extension: string): boolean {
   return ThumbnailSourceExtensions.includes((extension ?? '').toLowerCase().replace(/^\./, ''))
+}
+
+// file-type's names for the formats the bundled sharp build decodes
+const DecodableImageTypes = new Set(['jpg', 'png', 'webp', 'gif', 'tif', 'avif'])
+
+/**
+ * Why sharp could not render an image, read from its bytes, or null when it can. A file named
+ * `.jpg` can still be a web page, an empty download, or a format sharp has no decoder for.
+ */
+export async function unrenderableImageReason(input: string | Buffer): Promise<string | null> {
+  let detected: fileType.FileTypeResult | undefined
+
+  try {
+    if (typeof input === 'string') {
+      if (!(await fs.promises.stat(input)).size) {
+        return 'empty file'
+      }
+
+      detected = await fileType.fromFile(input)
+    } else {
+      if (!input?.length) {
+        return 'empty file'
+      }
+
+      detected = await fileType.fromBuffer(input)
+    }
+  } catch (error) {
+    return 'unreadable file'
+  }
+
+  if (!detected?.mime.startsWith('image/')) {
+    return 'not an image'
+  }
+
+  return DecodableImageTypes.has(detected.ext) ? null : `unsupported image format (${detected.ext.toUpperCase()})`
 }
 
 @Injectable()
