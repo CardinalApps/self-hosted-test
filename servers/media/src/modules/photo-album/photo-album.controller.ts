@@ -195,7 +195,7 @@ export class PhotoAlbumController {
     const numEntries = await this.photoAlbumEntryService.countPhotoAlbumEntries(photoAlbum.id)
 
     if (added) {
-      this.eventService.emitPublic(PhotoAlbumEvents.PHOTOS_ADDED_TO_ALBUM, { photoAlbumId: photoAlbum.id, photos, added })
+      this.eventService.emitPublic(PhotoAlbumEvents.PHOTOS_ADDED_TO_ALBUM, { photoAlbumId: photoAlbum.photoAlbumId, photos, added })
     }
 
     return { added, skipped, numEntries }
@@ -222,7 +222,7 @@ export class PhotoAlbumController {
     const numEntries = await this.photoAlbumEntryService.countPhotoAlbumEntries(photoAlbum.id)
 
     if (removed) {
-      this.eventService.emitPublic(PhotoAlbumEvents.PHOTOS_REMOVED_FROM_ALBUM, { photoAlbumId: photoAlbum.id, photos, removed })
+      this.eventService.emitPublic(PhotoAlbumEvents.PHOTOS_REMOVED_FROM_ALBUM, { photoAlbumId: photoAlbum.photoAlbumId, photos, removed })
     }
 
     return { removed, numEntries }
@@ -252,7 +252,7 @@ export class PhotoAlbumController {
       throw new NotFoundException()
     }
 
-    this.eventService.emitPublic(PhotoAlbumEvents.PHOTO_ALBUM_UPDATED, { photoAlbumId: photoAlbum.id, featuredPhoto: photo })
+    this.eventService.emitPublic(PhotoAlbumEvents.PHOTO_ALBUM_UPDATED, { photoAlbumId: photoAlbum.photoAlbumId, featuredPhoto: photo })
 
     return featured
   }

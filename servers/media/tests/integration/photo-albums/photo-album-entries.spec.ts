@@ -6,6 +6,7 @@ import { Repository } from 'typeorm'
 
 import { createTestApp, destroyTestApp, waitForBackgroundJobs, TestApp } from '../../helpers/create-app'
 import { UserService } from '../../../src/modules/user/user.service'
+import { EventService } from '../../../src/modules/event/event.service'
 import { IndexingStates, RunType } from '../../../src/modules/indexing/enums'
 import { Photo } from '../../../src/modules/photo/photo.entity'
 import { PhotoThumbnail } from '../../../src/modules/photo/photo-thumbnail.entity'
@@ -786,5 +787,49 @@ describe('photo album identifier contracts', () => {
 
   it('returns 404 for an all-digits identifier that overflows the row ID column', () => {
     return auth(request(api()).get('/api/v1/photo-album/999999999999999999')).expect(404)
+  })
+})
+
+// -------------------------------------------------------------------------
+// Album events
+// -------------------------------------------------------------------------
+
+describe('photo album events', () => {
+  let emitPublic: jest.SpyInstance
+
+  beforeEach(() => {
+    emitPublic = jest.spyOn(testApp.moduleRef.get(EventService), 'emitPublic')
+  })
+
+  afterEach(() => {
+    emitPublic.mockRestore()
+  })
+
+  const payloadOf = (type: string) => emitPublic.mock.calls.find(([emitted]) => emitted === type)?.[1]
+
+  it('identifies the album by its public photoAlbumId when photos are added', async () => {
+    const album = await createAlbum('Events Added')
+    await addEntries(album.id, [photos[0]])
+
+    expect(payloadOf('photo_album.photos_added').photoAlbumId).toBe(album.photoAlbumId)
+  })
+
+  it('identifies the album by its public photoAlbumId when photos are removed', async () => {
+    const album = await createAlbum('Events Removed')
+    await addEntries(album.id, [photos[0]])
+    await removeEntries(album.id, [photos[0]])
+
+    expect(payloadOf('photo_album.photos_removed').photoAlbumId).toBe(album.photoAlbumId)
+  })
+
+  it('identifies the album by its public photoAlbumId when the featured photo changes', async () => {
+    const album = await createAlbum('Events Featured')
+    await addEntries(album.id, [photos[0], photos[1]])
+
+    await auth(request(api()).put(`/api/v1/photo-album/${album.photoAlbumId}/featured`))
+      .send({ photo: photos[1].id })
+      .expect(200)
+
+    expect(payloadOf('photo_album.updated').photoAlbumId).toBe(album.photoAlbumId)
   })
 })
