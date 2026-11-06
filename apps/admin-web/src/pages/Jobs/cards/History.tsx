@@ -100,7 +100,6 @@ function History() {
   useEffect(() => {
     switch (latestEvent?.type) {
       case 'sse/job.preparing':
-      case 'sse/job.prepared':
       case 'sse/job.started':
         refetchActiveJobs()
         break

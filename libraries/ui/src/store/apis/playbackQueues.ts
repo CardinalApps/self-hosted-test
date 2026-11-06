@@ -114,12 +114,7 @@ export const playbackQueueApi = baseMediaServerApi
         invalidatesTags: ['PlaybackQueue.List'],
       }),
 
-      /*
-        Adds tracks to an existing queue, either right after the current item ('next') or at
-        the end ('end'). The server's /extend endpoint is still a stub, so for now this call
-        succeeds without changing the queue — the client contract is settled here so the
-        server work can land independently.
-      */
+      // Adds tracks to an existing queue, either right after the current item ('next') or at the end ('end')
       extendQueue: builder.mutation<
         void,
         {

@@ -66,7 +66,6 @@ const ActivityIcon = () => {
     if (userCanReadJobs) {
       switch (latestEvent?.type) {
         case 'sse/job.preparing':
-        case 'sse/job.prepared':
         case 'sse/job.started':
         case 'sse/job.resume':
         case 'sse/job.completed':
