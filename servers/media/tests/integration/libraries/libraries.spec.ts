@@ -2,6 +2,7 @@ import * as request from 'supertest'
 
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
 import { UserService } from '../../../src/modules/user/user.service'
+import { EventService } from '../../../src/modules/event/event.service'
 
 let testApp: TestApp
 let authToken: string
@@ -223,5 +224,44 @@ describe('DELETE /api/v1/library/:id', () => {
       .get(`/api/v1/library/${libraryId}`)
       .set('Authorization', `Bearer ${authToken}`)
       .expect(404)
+  })
+})
+
+// -------------------------------------------------------------------------
+// Library events
+// -------------------------------------------------------------------------
+
+describe('library events', () => {
+  let emitPublic: jest.SpyInstance
+
+  beforeEach(() => {
+    emitPublic = jest.spyOn(testApp.moduleRef.get(EventService), 'emitPublic')
+  })
+
+  afterEach(() => {
+    emitPublic.mockRestore()
+  })
+
+  const emittedTypes = () => emitPublic.mock.calls.map(([type]) => type)
+
+  it('emits library.* events, never the photo album event types', async () => {
+    const created = await request(testApp.app.getHttpServer())
+      .post('/api/v1/library')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ name: 'Events Library', paths: ['/events'] })
+      .expect(201)
+
+    await request(testApp.app.getHttpServer())
+      .patch(`/api/v1/library/${created.body.id}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ name: 'Events Library Renamed' })
+      .expect(200)
+
+    await request(testApp.app.getHttpServer())
+      .delete(`/api/v1/library/${created.body.id}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    expect(emittedTypes()).toEqual(['library.created', 'library.updated', 'library.deleted'])
   })
 })

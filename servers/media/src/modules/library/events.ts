@@ -1,5 +1,5 @@
 export enum LibraryEvents {
-  CREATED = `photo_album.created`,
-  UPDATED = `photo_album.updated`,
-  DELETED = `photo_album.deleted`,
+  CREATED = `library.created`,
+  UPDATED = `library.updated`,
+  DELETED = `library.deleted`,
 }
