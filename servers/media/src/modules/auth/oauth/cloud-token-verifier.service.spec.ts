@@ -14,7 +14,16 @@ let privateKey: CryptoKey
 let publicJwk: JWK
 const kid = randomUUID()
 
+// The URLs above are the development auth server's, and the verifier picks its auth server from NODE_ENV, which a
+// bare `jest` run sets to `test`
+const originalNodeEnv = process.env.NODE_ENV
+
+afterAll(() => {
+  process.env.NODE_ENV = originalNodeEnv
+})
+
 beforeAll(async () => {
+  process.env.NODE_ENV = 'development'
   const pair = await generateKeyPair('RS256', { extractable: true })
   privateKey = pair.privateKey
   publicJwk = { ...(await exportJWK(pair.publicKey)), kid, alg: 'RS256', use: 'sig' }
