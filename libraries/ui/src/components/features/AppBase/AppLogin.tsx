@@ -23,7 +23,8 @@ import { appSelectors } from '../../../store/slices/app'
 
 type User = {
   designation: string,
-  role: string,
+  isOwner?: boolean,
+  role?: string,
   userId: string,
   cachedCloudUser: Record<string, unknown>
 }
@@ -75,7 +76,7 @@ function AppLogin({
    * Returns the owner account from the fetched accounts.
    */
   const getOwnerAccount = () => {
-    return allUsers.find((user) => user.role === 'owner')
+    return allUsers.find((user) => user.isOwner ?? user.role === 'owner')
   }
 
   /**
