@@ -38,6 +38,11 @@ const RELEASE_KEYS = new Set([
   'embedded:albumsort',
   'embedded:releasetype',
   'embedded:compilation',
+  // Discs and years decide whether tracks with differing album tags share a release
+  'embedded:disk',
+  'embedded:disc',
+  'embedded:year',
+  'embedded:date',
   'embedded:albumartist',
   'embedded:albumartistsort',
   'embedded:artist',

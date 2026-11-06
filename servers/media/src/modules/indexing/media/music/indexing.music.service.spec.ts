@@ -2,6 +2,7 @@ import { MusicIndexingService } from './indexing.music.service'
 import { MusicTrackMetadata } from '../../../music-track/music-track-metadata.entity'
 import {
   splitDiscMarker,
+  findReleaseFolder,
   findDiscNumberInFolderStructure,
   findArtistNameInFolderStructure,
   findReleaseNameInFolderStructure,
@@ -9,6 +10,13 @@ import {
   findTrackNameInFolderStructure,
   findTrackNumberInFolderStructure,
 } from './indexing.music-folder-structure'
+import {
+  ReleaseTrackIdentity,
+  VARIOUS_ARTISTS,
+  commonReleaseTitle,
+  matchRelease,
+  releaseArtistByMajority,
+} from './indexing.music-release-identity'
 
 describe('Music indexing', () => {
   describe('Find metadata in folder structure', () => {
@@ -126,6 +134,11 @@ describe('Music indexing', () => {
       ['Senjutsu (Disc 1 of 2)', 'Senjutsu', 1],
       ['Senjutsu, Disk 2', 'Senjutsu', 2],
       ['Stranger Heads Prevail (disc-2)', 'Stranger Heads Prevail', 2],
+      ["Hurry Up, We're Dreaming (Disc One)", "Hurry Up, We're Dreaming", 1],
+      ["Hurry Up, We're Dreaming (Disc Two)", "Hurry Up, We're Dreaming", 2],
+      ['The Original Motion Picture Soundtrack (Disc Two)', 'The Original Motion Picture Soundtrack', 2],
+      ['Box Set - CD Ten', 'Box Set', 10],
+      ['Senjutsu (Disc One of Two)', 'Senjutsu', 1],
     ])('%s', (title, name, disc) => {
       expect(splitDiscMarker(title)).toEqual({ name, disc })
     })
@@ -138,6 +151,8 @@ describe('Music indexing', () => {
       'Everything Is Wrong (Bonus Disc)',
       'Singles 93-03 (2CD)',
       'Live at Wembley CD 1 (Remastered)',
+      'Disc One',
+      'Twenty One',
     ])('leaves %s alone', (title) => {
       expect(splitDiscMarker(title)).toEqual({ name: title, disc: null })
     })
@@ -165,5 +180,97 @@ describe('Music indexing', () => {
       expect(service.determineDiscNumber(embedded({ album: 'Brotherhood' }), folder({ discNumber: '3' }))).toEqual(3)
       expect(service.determineDiscNumber(embedded({ album: 'Brotherhood' }), [])).toEqual(1)
     })
+  })
+
+  describe('findReleaseFolder()', () => {
+    test.each([
+      ['/Artists/Katatonia/The Great Cold Distance/Disc 1 - The Great Cold Distance/01 Leaders.flac', '/Artists/Katatonia/The Great Cold Distance'],
+      ['/Artists/M83/Hurry Up/CD2/01 Echoes.flac', '/Artists/M83/Hurry Up'],
+      ['/Artists/Thank You Scientist/[2016] Stranger Heads Prevail (CD2)/01 Mr. Invisible.mp3', '/Artists/Thank You Scientist/[2016] Stranger Heads Prevail'],
+      ['/Soundtracks/2015 - Spectre/01 Writing.flac', '/Soundtracks/2015 - Spectre'],
+      ['/01 Loose Track.mp3', ''],
+    ])('%s', (relativePath, folder) => {
+      expect(findReleaseFolder(relativePath)).toEqual(folder)
+    })
+  })
+
+  describe('matchRelease()', () => {
+    const track = (album: string, rest: Partial<ReleaseTrackIdentity> = {}): ReleaseTrackIdentity => ({
+      album, disc: 1, discTotal: null, year: 2015, albumArtist: null, ...rest,
+    })
+
+    test('tracks in one folder with one album tag are one release, whatever the track artists', () => {
+      expect(matchRelease(track('Spectre'), [track('Spectre')], true)).toEqual('same-album')
+      expect(matchRelease(track('Star Wars - Episode VI-  Return of the Jedi'), [track('Star Wars - Episode VI:  Return of the Jedi')], true))
+        .toEqual('same-album')
+    })
+
+    test('the same album tag in another folder is not matched here', () => {
+      expect(matchRelease(track('Spectre'), [track('Spectre')], false)).toEqual(null)
+    })
+
+    test('album artist tags that disagree keep releases apart', () => {
+      expect(matchRelease(track('Split', { albumArtist: 'Band A' }), [track('Split', { albumArtist: 'Band B' })], true)).toEqual(null)
+      expect(matchRelease(track('Split', { albumArtist: 'Band A' }), [track('Split', { albumArtist: 'band a' })], true)).toEqual('same-album')
+    })
+
+    describe('disc subtitles', () => {
+      const discs = [
+        track('The Great Cold Distance', { disc: 1, discTotal: 3, year: 2017, albumArtist: 'Katatonia' }),
+        track('The Great Cold Distance - B-Sides & Extras', { disc: 2, discTotal: 3, year: 2017, albumArtist: 'Katatonia' }),
+      ]
+      const third = track('The Great Cold Distance - Live in Bulgaria with the Plovdiv Philharmonic Orchestra', {
+        disc: 3, discTotal: 3, year: 2017, albumArtist: 'Katatonia',
+      })
+
+      test('a disc whose album tag adds a subtitle joins the release', () => {
+        expect(matchRelease(third, discs, true)).toEqual('disc-subtitle')
+        expect(matchRelease(discs[1], [discs[0]], true)).toEqual('disc-subtitle')
+        expect(matchRelease(discs[0], [discs[1]], true)).toEqual('disc-subtitle')
+      })
+
+      test('sibling disc folders join too', () => {
+        const dawn = track('Mellon Collie and the Infinite Sadness: Dawn to Dusk', { disc: 1, discTotal: 2, year: 1995 })
+        const twilight = track('Mellon Collie and the Infinite Sadness: Twilight to Starlight', { disc: 2, discTotal: 2, year: 1995 })
+
+        expect(matchRelease(twilight, [dawn], false)).toEqual('disc-subtitle')
+      })
+
+      test('the disc tags must agree on a total of more than one disc', () => {
+        expect(matchRelease({ ...third, discTotal: 4 }, discs, true)).toEqual(null)
+        expect(matchRelease({ ...third, discTotal: null }, discs, true)).toEqual(null)
+        expect(matchRelease(track('Everything Is Wrong - Remixes', { discTotal: 1 }), [track('Everything Is Wrong')], true)).toEqual(null)
+      })
+
+      test('a disc that already carries another album tag does not take a second one', () => {
+        expect(matchRelease({ ...third, disc: 2 }, discs, true)).toEqual(null)
+      })
+
+      test('the year must agree', () => {
+        expect(matchRelease({ ...third, year: 2006 }, discs, true)).toEqual(null)
+      })
+
+      test('albums that only share the start of their name stay apart', () => {
+        expect(matchRelease(track('Underwaters 1-5', { disc: 2, discTotal: 2 }), [track('Everything Is Wrong', { discTotal: 2 })], true))
+          .toEqual(null)
+        expect(matchRelease(track('Greatest Hits Vol. 2', { disc: 2, discTotal: 2 }), [track('Greatest Hits', { discTotal: 2 })], false))
+          .toEqual(null)
+      })
+    })
+  })
+
+  test('commonReleaseTitle() keeps the shared name', () => {
+    expect(commonReleaseTitle('The Great Cold Distance - B-Sides & Extras', 'The Great Cold Distance')).toEqual('The Great Cold Distance')
+    expect(commonReleaseTitle('The Great Cold Distance', 'The Great Cold Distance - B-Sides & Extras')).toEqual('The Great Cold Distance')
+    expect(commonReleaseTitle('Star Wars: A New Hope', 'Star Wars: A New Hope')).toEqual('Star Wars: A New Hope')
+  })
+
+  test('releaseArtistByMajority() picks the artist of most tracks, else Various Artists', () => {
+    expect(releaseArtistByMajority(new Map([['Thomas Newman', 24], ['Thomas Newman feat. Tambuco', 2]]))).toEqual('Thomas Newman')
+    expect(releaseArtistByMajority(new Map([['Shirley Bassey', 4], ['Tom Jones', 18], ['Radio Spot', 3]])))
+      .toEqual('Tom Jones')
+    expect(releaseArtistByMajority(new Map([['The John Barry Orchestra', 9], ['Shirley Bassey', 4], ['Tom Jones', 3], ['Radio Spot', 3]])))
+      .toEqual(VARIOUS_ARTISTS)
+    expect(releaseArtistByMajority(new Map([['Band A', 1], ['Band B', 1]]))).toEqual(VARIOUS_ARTISTS)
   })
 })

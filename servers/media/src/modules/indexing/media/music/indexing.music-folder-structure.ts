@@ -70,11 +70,18 @@ export function getTrackAndDiscNumberFromFileName(fileName: string): { track: nu
  */
 const MATCH_DISC_MARKER = /\b(?:disc|disk|cd)[\s._#-]*(\d{1,3})\b/i
 
+const DISC_NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+
+const DISC_NUMBER = `(\\d{1,3}|${DISC_NUMBER_WORDS.join('|')})`
+
 /*
-  A disc marker that ends a longer name, optionally bracketed, after a dash, colon or comma, and
-  optionally followed by "of N": `Album (CD1)`, `Album - Disc 2`, `Album [Disc 1 of 2]`, `Album CD2`.
+  A disc marker that ends a longer name, optionally bracketed, after a dash, colon or comma, and optionally followed
+  by "of N": `Album (CD1)`, `Album - Disc 2`, `Album [Disc 1 of 2]`, `Album CD2`, `Album (Disc Two)`.
 */
-const MATCH_TRAILING_DISC_MARKER = /^(.*?\S)\s*(?:[-–—:,]\s*)?[([]?\s*\b(?:disc|disk|cd)[\s._#-]*(\d{1,3})(?:\s*(?:of|\/)\s*\d{1,3})?\s*[)\]]?\s*$/i
+const MATCH_TRAILING_DISC_MARKER = new RegExp(
+  `^(.*?\\S)\\s*(?:[-–—:,]\\s*)?[([]?\\s*\\b(?:disc|disk|cd)[\\s._#-]*${DISC_NUMBER}(?:\\s*(?:of|\\/)\\s*${DISC_NUMBER})?\\s*[)\\]]?\\s*$`,
+  'i',
+)
 
 /**
  * Splits a disc marker off the end of an album title or release folder name, so every disc of a
@@ -87,7 +94,9 @@ export function splitDiscMarker(name: string): { name: string, disc: number | nu
     return { name, disc: null }
   }
 
-  return { name: match[1].replace(/[\s,:–—-]+$/, ''), disc: Number(match[2]) }
+  const word = DISC_NUMBER_WORDS.indexOf(match[2].toLowerCase())
+
+  return { name: match[1].replace(/[\s,:–—-]+$/, ''), disc: word === -1 ? Number(match[2]) : word + 1 }
 }
 
 /*
@@ -124,6 +133,25 @@ function findReleaseFolderName(filePath: string): string | undefined {
   const parent = filePath.split(path.sep).slice(-2, -1)[0]
 
   return kind === 'release' ? splitDiscMarker(parent).name : parent
+}
+
+/**
+ * The folder that holds a release, with disc folders folded into it: `/Artist/Album` for both
+ * `/Artist/Album/CD 2/01 Song.flac` and `/Artist/Album (Disc 2)/01 Song.flac`. Empty for a file in the library root.
+ */
+export function findReleaseFolder(relativePath: string): string {
+  const folders = relativePath.split(path.sep).slice(0, -1)
+  const kind = discFolderKind(relativePath)
+
+  if (kind === 'disc') {
+    return folders.slice(0, -1).join(path.sep)
+  }
+
+  if (kind === 'release') {
+    return [...folders.slice(0, -1), splitDiscMarker(folders[folders.length - 1]).name].join(path.sep)
+  }
+
+  return folders.join(path.sep)
 }
 
 /**
