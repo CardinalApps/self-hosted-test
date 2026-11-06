@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm'
-import { Repository, DataSource, QueryRunner, EntityManager, In, Like } from 'typeorm'
+import { Repository, DataSource, QueryRunner, EntityManager } from 'typeorm'
 import * as path from 'path'
 
 import { File } from '../../entities/file.entity'
@@ -56,6 +56,9 @@ const RELEASE_FOLDER_KEY = 'releaseFolder'
 const RELEASE_IDENTITY_KEYS = [
   'album', 'albumsort', 'albumartist', 'albumartistsort', 'disk', 'disc', 'year', 'date', 'releaseName', 'discNumber',
 ]
+
+// Release IDs per identity query, below the bound-parameter limits of both databases
+const RELEASE_ID_CHUNK = 500
 
 // A tag value as text. Stored metadata reads numeric-looking values back as numbers: the album `18`, the artist `1755`
 function tagText(value: unknown): string | null {
@@ -519,15 +522,12 @@ export class MusicIndexingService {
     trackId: number,
     manager: EntityManager,
   ): Promise<{ release: MusicRelease, match: ReleaseMatch } | null> {
-    const inFolder = await manager.find(MusicReleaseMetadata, {
-      where: { metaKey: RELEASE_FOLDER_KEY, metaValue: folder },
-      relations: { release: { artist: true } },
-      order: { id: 'ASC' },
-    })
+    const inFolder = await this.findReleaseFolderRows(manager, '=', folder)
+    const inFolderIdentities = await this.loadReleaseTrackIdentities(inFolder.map((row) => row.releaseId), trackId, manager)
 
-    for (const { release } of inFolder) {
-      const match = matchRelease(identity, await this.loadReleaseTrackIdentities(release.id, trackId, manager), true)
-      if (match) return { release, match }
+    for (const { releaseId } of inFolder) {
+      const match = matchRelease(identity, inFolderIdentities.get(releaseId) ?? [], true)
+      if (match) return { release: await this.loadRelease(releaseId, manager), match }
     }
 
     const parent = folder.slice(0, folder.lastIndexOf(path.sep))
@@ -537,21 +537,44 @@ export class MusicIndexingService {
     }
 
     // LIKE is case-insensitive in SQLite and treats `_` and `%` in folder names as wildcards, so siblings are re-checked
-    const siblings = (await manager.find(MusicReleaseMetadata, {
-      where: { metaKey: RELEASE_FOLDER_KEY, metaValue: Like(`${parent}${path.sep}%`) },
-      relations: { release: { artist: true } },
-      order: { id: 'ASC' },
-    })).filter(({ metaValue }) => {
-      const value = String(metaValue)
-      return value !== folder && value.slice(0, value.lastIndexOf(path.sep)) === parent
-    })
+    const siblings = (await this.findReleaseFolderRows(manager, 'LIKE', `${parent}${path.sep}%`)).filter(({ folder: value }) => (
+      value !== folder && value.slice(0, value.lastIndexOf(path.sep)) === parent
+    ))
+    const siblingIdentities = await this.loadReleaseTrackIdentities(siblings.map((row) => row.releaseId), trackId, manager)
 
-    for (const { release } of siblings) {
-      const match = matchRelease(identity, await this.loadReleaseTrackIdentities(release.id, trackId, manager), false)
-      if (match === 'disc-subtitle') return { release, match }
+    for (const { releaseId } of siblings) {
+      const match = matchRelease(identity, siblingIdentities.get(releaseId) ?? [], false)
+      if (match === 'disc-subtitle') return { release: await this.loadRelease(releaseId, manager), match }
     }
 
     return null
+  }
+
+  /**
+   * The release folder rows whose folder equals or is LIKE a value, in the order they were recorded.
+   */
+  private async findReleaseFolderRows(
+    manager: EntityManager,
+    operator: '=' | 'LIKE',
+    value: string,
+  ): Promise<{ releaseId: number, folder: string }[]> {
+    const rows: { releaseId: number, folder: unknown }[] = await manager.createQueryBuilder(MusicReleaseMetadata, 'folder')
+      .innerJoin('folder.release', 'release')
+      .select('release.id', 'releaseId')
+      .addSelect('folder.metaValue', 'folder')
+      .where('folder.metaKey = :metaKey', { metaKey: RELEASE_FOLDER_KEY })
+      .andWhere(`folder.metaValue ${operator} :value`, { value })
+      .orderBy('folder.id', 'ASC')
+      .getRawMany()
+
+    return rows.map((row) => ({ releaseId: Number(row.releaseId), folder: String(row.folder) }))
+  }
+
+  /**
+   * A release with its artist, as a candidate that matched.
+   */
+  private async loadRelease(releaseId: number, manager: EntityManager): Promise<MusicRelease> {
+    return manager.findOne(MusicRelease, { where: { id: releaseId }, relations: { artist: true } })
   }
 
   /**
@@ -571,14 +594,22 @@ export class MusicIndexingService {
       order: { id: 'ASC' },
     })
 
-    for (const release of candidates) {
-      const inFolder = release.metadata?.some((m) => m.metaKey === RELEASE_FOLDER_KEY && String(m.metaValue) === folder)
+    const inFolder = (release: MusicRelease) => release.metadata?.some((m) => (
+      m.metaKey === RELEASE_FOLDER_KEY && String(m.metaValue) === folder
+    ))
 
-      if (inFolder || !identity.year) {
+    if (!candidates.length || !identity.year || inFolder(candidates[0])) {
+      return candidates[0] ?? null
+    }
+
+    const identities = await this.loadReleaseTrackIdentities(candidates.map((release) => release.id), trackId, manager)
+
+    for (const release of candidates) {
+      if (inFolder(release)) {
         return release
       }
 
-      const years = (await this.loadReleaseTrackIdentities(release.id, trackId, manager)).map((t) => t.year).filter(Boolean)
+      const years = (identities.get(release.id) ?? []).map((t) => t.year).filter(Boolean)
 
       if (!years.length || years.includes(identity.year)) {
         return release
@@ -650,24 +681,51 @@ export class MusicIndexingService {
   }
 
   /**
-   * What the tracks already in a release say about it, leaving out the track being indexed.
+   * What the tracks already in each release say about it, leaving out the track being indexed. Reads raw rows, because
+   * a folder can hold a thousand releases, and hydrates the values the way an entity would be.
    */
-  private async loadReleaseTrackIdentities(releaseId: number, trackId: number, manager: EntityManager): Promise<ReleaseTrackIdentity[]> {
-    const rows = await manager.find(MusicTrackMetadata, {
-      where: { track: { release: { id: releaseId } }, metaKey: In(RELEASE_IDENTITY_KEYS) },
-      relations: { track: true },
-    })
+  private async loadReleaseTrackIdentities(
+    releaseIds: number[],
+    trackId: number,
+    manager: EntityManager,
+  ): Promise<Map<number, ReleaseTrackIdentity[]>> {
+    const metadata = manager.connection.getMetadata(MusicTrackMetadata)
+    const columns = ['metadataType', 'metadataFormat', 'metaKey', 'metaValue'] as const
+    const byRelease = new Map<number, Map<number, Partial<MusicTrackMetadata>[]>>()
 
-    const byTrack = new Map<number, Partial<MusicTrackMetadata>[]>()
-    for (const row of rows) {
-      if (row.track.id === trackId) continue
-      byTrack.set(row.track.id, [...(byTrack.get(row.track.id) ?? []), row])
+    for (let i = 0; i < releaseIds.length; i += RELEASE_ID_CHUNK) {
+      const rows: Record<string, unknown>[] = await manager.createQueryBuilder(MusicTrackMetadata, 'metadata')
+        .innerJoin('metadata.track', 'track')
+        .innerJoin('track.release', 'release')
+        .select('release.id', 'releaseId')
+        .addSelect('track.id', 'trackId')
+        .addSelect(columns.map((column) => `metadata.${column}`))
+        .where('release.id IN (:...releaseIds)', { releaseIds: releaseIds.slice(i, i + RELEASE_ID_CHUNK) })
+        .andWhere('track.id != :trackId', { trackId })
+        .andWhere('metadata.metaKey IN (:...keys)', { keys: RELEASE_IDENTITY_KEYS })
+        .orderBy('metadata.id', 'ASC')
+        .getRawMany()
+
+      for (const row of rows) {
+        const entity = Object.fromEntries(columns.map((column) => {
+          const columnMetadata = metadata.findColumnWithPropertyName(column)
+          const value = row[`metadata_${columnMetadata.databaseName}`]
+          return [column, manager.connection.driver.prepareHydratedValue(value, columnMetadata)]
+        })) as Partial<MusicTrackMetadata>
+
+        const tracks = byRelease.get(Number(row.releaseId)) ?? new Map<number, Partial<MusicTrackMetadata>[]>()
+        byRelease.set(Number(row.releaseId), tracks)
+        tracks.set(Number(row.trackId), [...(tracks.get(Number(row.trackId)) ?? []), entity])
+      }
     }
 
-    return [...byTrack.values()].map((trackRows) => this.buildReleaseTrackIdentity(
-      trackRows.filter((row) => row.metadataFormat === 'embedded'),
-      trackRows.filter((row) => row.metadataFormat === 'fs-structure'),
-    ))
+    return new Map([...byRelease].map(([releaseId, tracks]) => [
+      releaseId,
+      [...tracks.values()].map((trackRows) => this.buildReleaseTrackIdentity(
+        trackRows.filter((row) => row.metadataFormat === 'embedded'),
+        trackRows.filter((row) => row.metadataFormat === 'fs-structure'),
+      )),
+    ]))
   }
 
   /**

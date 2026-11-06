@@ -7,7 +7,7 @@ import { TestApp } from './create-app'
  * Records the SQL of every statement TypeORM runs, so a test can measure how
  * many rows a request actually asked the database for.
  */
-class CapturingLogger {
+export class CapturingLogger {
   public captured: { query: string, parameters?: unknown[] }[] = []
   public capturing = false
 
@@ -27,14 +27,24 @@ class CapturingLogger {
 export type WidestResultSet = (path: string) => Promise<number>
 
 /**
+ * Swaps the app's query logger for one that captures SQL while `capturing` is set.
+ */
+export function captureQueries(testApp: TestApp): CapturingLogger {
+  const dataSource = testApp.moduleRef.get(DataSource)
+  const logger = new CapturingLogger()
+  // TypeORM types the logger as readonly, but it is read fresh on every query
+  Object.defineProperty(dataSource, 'logger', { value: logger, writable: true, configurable: true })
+
+  return logger
+}
+
+/**
  * Swaps the app's query logger for one that captures SQL, and returns a function that runs a GET
  * and answers with the largest number of rows any one of its SELECTs returned (SQLite only).
  */
 export function measureWidestResultSet(testApp: TestApp, authToken: () => string): WidestResultSet {
   const dataSource = testApp.moduleRef.get(DataSource)
-  const logger = new CapturingLogger()
-  // TypeORM types the logger as readonly, but it is read fresh on every query
-  Object.defineProperty(dataSource, 'logger', { value: logger, writable: true, configurable: true })
+  const logger = captureQueries(testApp)
 
   return async (path: string): Promise<number> => {
     logger.captured = []
