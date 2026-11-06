@@ -223,26 +223,15 @@ export class TrackSelection {
       return null
     }
 
-    const favorites = await this.ratingRepository.find({
-      select: {
-        mediaId: true,
-      },
-      where: {
-        mediaType: 'music_track',
-        rating: FAVORITE_THRESHOLD,
-        user: {
-          id: queue.user.id,
-        },
-      },
-    })
-
-    if (!favorites.length) {
-      return null
-    }
-
     const favoriteQuery = this.musicTrackRepository
       .createQueryBuilder('music_track')
-      .where('music_track.musicTrackId IN (:...favoriteIds)', { favoriteIds: favorites.map((favorite) => favorite.mediaId) })
+      .innerJoin(
+        Rating,
+        'favorite',
+        'favorite.media_id = music_track.music_track_id AND favorite.media_type = :mediaType'
+          + ' AND favorite.rating = :favoriteThreshold AND favorite.user_id = :userId',
+        { mediaType: 'music_track', favoriteThreshold: FAVORITE_THRESHOLD, userId: queue.user.id },
+      )
       .orderBy('RANDOM()')
       .limit(1)
 
