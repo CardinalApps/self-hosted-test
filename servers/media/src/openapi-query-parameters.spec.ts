@@ -29,6 +29,18 @@ describe('openapi.json query parameters', () => {
     })
   })
 
+  describe('GET /api/v1/photo/{id}/thumbnail', () => {
+    const route = '/api/v1/photo/{id}/thumbnail'
+
+    it('documents size as a string enum', () => {
+      expect(parameter(route, 'size')).toMatchObject({
+        in: 'query',
+        required: false,
+        schema: { type: 'string', enum: ['small_nocrop', 'medium_nocrop'], default: 'small_nocrop' },
+      })
+    })
+  })
+
   describe('GET /api/v1/music/stream/{id}', () => {
     const route = '/api/v1/music/stream/{id}'
 

@@ -4267,6 +4267,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "small_nocrop",
+              "enum": [
+                "small_nocrop",
+                "medium_nocrop"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9309,7 +9322,7 @@
   },
   "info": {
     "title": "Cardinal Media Server API",
-    "description": "<p>This is the API specification for your <a href=\"https://cardinalapps.io/cardinal-media-server\" target=\"_blank\">Cardinal Media Server</a>.</p>\n      <p>For the responsible disclosure of a security vulnerability, please email <a href=\"mailto:hackers@cardinalapps.io\">hackers@cardinalapps.io</a>.</p>\n      <h2>Authorization</h2>\n      <p>There are two authorization tokens, and both are stored in your browser after you log in. You can enable developer mode in the app settings and copy the tokens from there.</p>\n      <ul>\n        <li><code>@cardinal/media_server_user_tolkien</code>: Token for an account in your Media Server.</li>\n        <li><code>@cardinal/cloud_user_tolkien</code>: Token for a Cardinal cloud account. Some endpoints require this in addition to the other token.</li>\n      </ul>\n      <p>Use the <code>media_server_user_tolkien</code> as the main authorization token in this API. Use the <code>cloud_user_tolkien</code> for endpoints that require the <code>CardinalTolkien</code> parameter or header.</p>\n      <p>Some endpoints (e.g. audio streaming) accept the local user JWT as a <code>token</code> query parameter instead of the <code>Authorization</code> header, for contexts where custom request headers cannot be set (such as the browser's native <code>&lt;audio&gt;</code> element). The query parameter takes lower priority than the header; use the header wherever possible.</p>\n      <h2>Deleting Things</h2>\n      <p>None of the deletion endpoints in this API will delete your source media files. The only files that Cardinal will delete are the ones from its own cache. Rest assured that you can delete things from your database and your original files will stay safe.</p>\n    ",
+    "description": "<p>This is the API specification for your <a href=\"https://cardinalapps.io/cardinal-media-server\" target=\"_blank\">Cardinal Media Server</a>.</p>\n      <p>For the responsible disclosure of a security vulnerability, please email <a href=\"mailto:hackers@cardinalapps.io\">hackers@cardinalapps.io</a>.</p>\n      <h2>Authorization</h2>\n      <p>Every request acts as one user on this server and is limited to that user's roles. Send one of these credentials in the <code>Authorization</code> header:</p>\n      <ul>\n        <li><strong>Personal access token</strong>: starts with <code>cardinal_pat_</code>. Create one in the Admin app under <strong>Users</strong>, in the user's <strong>Personal Access Tokens</strong> section. Recommended for apps and scripts.</li>\n        <li><strong>Local user JWT</strong>: returned by <code>POST /api/v1/auth/login</code>. Expires after 15 minutes; renew it with <code>POST /api/v1/auth/refresh</code>.</li>\n      </ul>\n      <p>Interactive sessions for accounts linked to a Cardinal Account also need the Cardinal Account token in the <code>CardinalTolkien</code> header. Personal access tokens do not.</p>\n      <p>Where a request cannot carry headers, such as a browser <code>&lt;audio&gt;</code> or <code>&lt;img&gt;</code> element, send the credential as the <code>token</code> query parameter instead. Prefer the header wherever possible.</p>\n      <p>See <a href=\"https://help.cardinalapps.io/guides/build-your-own-apps/authentication\" target=\"_blank\">Authentication</a> for details.</p>\n      <h2>Deleting Things</h2>\n      <p>None of the deletion endpoints in this API will delete your source media files. The only files that Cardinal will delete are the ones from its own cache. Rest assured that you can delete things from your database and your original files will stay safe.</p>\n    ",
     "version": "",
     "contact": {}
   },
