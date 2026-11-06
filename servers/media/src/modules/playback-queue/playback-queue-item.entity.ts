@@ -29,7 +29,7 @@ export class PlaybackQueueItem extends BaseEntity {
   @UuidColumn({ unique: true })
   queueItemId: string
 
-  @ManyToOne(() => PlaybackQueue)
+  @ManyToOne(() => PlaybackQueue, (playbackQueue) => playbackQueue.items, { onDelete: 'CASCADE' })
   queue: PlaybackQueue
 
   @OneToOne(() => MusicHistory, (musicHistory) => musicHistory.queueItem, { nullable: true })

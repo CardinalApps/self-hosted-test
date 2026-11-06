@@ -5,8 +5,11 @@ import { Repository } from 'typeorm'
 
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
 import { loginAsGuest } from '../../helpers/server-owner'
+import { UserService } from '../../../src/modules/user/user.service'
 import { EventService } from '../../../src/modules/event/event.service'
+import { MusicHistory } from '../../../src/modules/music-history/music-history.entity'
 import { PlaybackQueue } from '../../../src/modules/playback-queue/playback-queue.entity'
+import { PlaybackQueueItem } from '../../../src/modules/playback-queue/playback-queue-item.entity'
 import { StaticPlayback } from '../../../src/modules/playback-queue/static-playback-queue.service'
 
 let testApp: TestApp
@@ -37,6 +40,31 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await destroyTestApp(testApp)
+})
+
+describe('DELETE /playback-queues/:id', () => {
+  it('deletes a queue with items, its items, and keeps the history that pointed at them', async () => {
+    const queue = await createStaticQueue(['track-a', 'track-b'])
+
+    const itemRepository: Repository<PlaybackQueueItem> = testApp.moduleRef.get(getRepositoryToken(PlaybackQueueItem))
+    const historyRepository: Repository<MusicHistory> = testApp.moduleRef.get(getRepositoryToken(MusicHistory))
+    const guest = await testApp.moduleRef.get(UserService).getGuestAccount()
+
+    const playedItem = await itemRepository.findOneOrFail({ where: { queue: { queueId: queue.queueId }, mediaId: 'track-a' } })
+    const history = await historyRepository.save({ progress: 0.5, queueItem: playedItem, user: guest })
+
+    const res = await request(testApp.app.getHttpServer())
+      .delete(`/api/v1/playback-queues/${queue.queueId}`)
+      .set('Authorization', `Bearer ${guestToken}`)
+      .expect(200)
+
+    expect(res.text).toBe('true')
+    expect(await itemRepository.count({ where: { queue: { queueId: queue.queueId } } })).toBe(0)
+
+    const keptHistory = await historyRepository.findOne({ where: { id: history.id }, relations: { queueItem: true } })
+    expect(keptHistory).not.toBeNull()
+    expect(keptHistory.queueItem).toBeNull()
+  })
 })
 
 describe('POST /playback-queues', () => {

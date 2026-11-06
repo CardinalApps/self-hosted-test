@@ -35,7 +35,7 @@ export class CinemaHistory extends BaseEntity {
   playbackEntryId: string
 
   @Index({ unique: true })
-  @OneToOne(() => PlaybackQueueItem, (queueItem) => queueItem.cinemaHistory, { nullable: true })
+  @OneToOne(() => PlaybackQueueItem, (queueItem) => queueItem.cinemaHistory, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn()
   queueItem?: PlaybackQueueItem
 

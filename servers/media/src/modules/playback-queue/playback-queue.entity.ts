@@ -46,7 +46,6 @@ export class PlaybackQueue extends BaseEntity {
   @JoinTable()
   libraries: Library[]
 
-  @OneToMany(() => PlaybackQueueItem, (playbackQueueItem) => playbackQueueItem.queue, { onDelete: 'CASCADE' })
-  @JoinColumn()
+  @OneToMany(() => PlaybackQueueItem, (playbackQueueItem) => playbackQueueItem.queue)
   items?: PlaybackQueueItem[]
 }

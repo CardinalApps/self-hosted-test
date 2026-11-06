@@ -30,7 +30,7 @@ export class MusicHistory extends BaseEntity {
   @JoinColumn()
   track: MusicTrack
 
-  @OneToOne(() => PlaybackQueueItem, (queueItem) => queueItem.history)
+  @OneToOne(() => PlaybackQueueItem, (queueItem) => queueItem.history, { onDelete: 'SET NULL' })
   @JoinColumn()
   queueItem?: PlaybackQueueItem
 
