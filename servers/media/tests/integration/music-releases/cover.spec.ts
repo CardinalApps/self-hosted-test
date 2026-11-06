@@ -60,4 +60,11 @@ describe('GET /api/v1/music/releases/:id/cover', () => {
   it('rejects a size that does not exist', async () => {
     await getCover({ size: 'huge' }).expect(400)
   })
+
+  it('answers 404 without leaking the server path when the thumbnail file is missing', async () => {
+    const res = await getCover({ size: 'medium_nocrop' }).expect(404)
+
+    expect(res.headers['content-type']).toMatch(/application\/json/)
+    expect(JSON.stringify(res.body)).not.toContain('nowhere')
+  })
 })

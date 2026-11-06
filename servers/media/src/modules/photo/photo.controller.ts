@@ -36,6 +36,7 @@ import { PhotoEvents } from './events'
 import { PhotoCoordinate } from './types'
 
 import { getAppDir } from '../../utils/env'
+import { fileExists } from '../../utils/file'
 import { SupportedPhotoFileExtensions, canonicalExtension } from '../../utils/media'
 import { PhotoTransformationHeaders } from '../../utils/headers'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
@@ -273,6 +274,11 @@ export class PhotoController {
     }
 
     const thumbnailFile = getAppDir(thumbnail.relativeSrc)
+
+    if (!(await fileExists(thumbnailFile))) {
+      throw new NotFoundException('The thumbnail file for this photo is missing.')
+    }
+
     const file = fs.createReadStream(thumbnailFile)
 
     return new StreamableFile(file)

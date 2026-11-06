@@ -172,3 +172,12 @@ export async function statWithRetry(absolutePath: string, attempts = 3, delayMs 
 
   return null
 }
+
+// Checks for a regular file without throwing, e.g. before streaming a cached thumbnail that may have been deleted.
+export async function fileExists(absolutePath: string): Promise<boolean> {
+  try {
+    return (await fs.promises.stat(absolutePath)).isFile()
+  } catch {
+    return false
+  }
+}

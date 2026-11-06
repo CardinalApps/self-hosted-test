@@ -26,6 +26,7 @@ import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { EventService } from '../event/event.service'
 import { GetMusicReleaseCover } from './dtos/GetMusicReleaseCover.dto'
 import { getAppDir } from '../../utils/env'
+import { fileExists } from '../../utils/file'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 
 @Controller()
@@ -119,6 +120,13 @@ export class MusicReleaseController {
     }
 
     const thumbnailFile = getAppDir(thumbnail.relativeSrc)
+
+    if (!(await fileExists(thumbnailFile))) {
+      res.removeHeader('ETag')
+      res.removeHeader('Last-Modified')
+      throw new NotFoundException('The thumbnail file for this release is missing.')
+    }
+
     const file = fs.createReadStream(thumbnailFile)
 
     const format = (thumbnail.format || 'jpeg').toLowerCase()
