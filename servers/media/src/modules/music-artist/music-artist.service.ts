@@ -175,14 +175,16 @@ export class MusicArtistService {
 
     const qb = this.musicArtistRepository.createQueryBuilder('musicArtist')
 
-    if (metadata) qb.leftJoinAndSelect('musicArtist.metadata', 'metadata')
-    if (releases) qb.leftJoinAndSelect('musicArtist.releases', 'releases')
-    if (tracks) qb.leftJoinAndSelect('musicArtist.tracks', 'tracks')
+    // Releases times tracks per artist when joined together. See MusicTrackService.getTracksByOwner.
+    qb.setFindOptions({
+      relations: { metadata, releases },
+      relationLoadStrategy: 'query',
+    })
 
-    // When filtering by library, join files
-    if (libraries && libraries.length) {
-      const libraryEntities = await this.libraryService.getLibraries(libraries)
-      if (!tracks) qb.leftJoin('musicArtist.tracks', 'tracks')
+    const libraryEntities = libraries?.length ? await this.libraryService.getLibraries(libraries) : undefined
+
+    if (libraryEntities) {
+      qb.innerJoin('musicArtist.tracks', 'tracks')
       qb.innerJoin('tracks.file', ...this.libraryService.createJoinArgs(libraryEntities))
     }
 
@@ -193,7 +195,18 @@ export class MusicArtistService {
       .take(take)
       .skip(skip)
 
-    return qb.getManyAndCount()
+    const [artists, count] = await qb.getManyAndCount()
+
+    if (tracks) {
+      const tracksByArtist = await this.musicTrackService.getTracksByOwner(
+        'artist',
+        artists.map((artist) => artist.id),
+        libraryEntities,
+      )
+      artists.forEach((artist) => { artist.tracks = tracksByArtist.get(artist.id) })
+    }
+
+    return [artists, count]
   }
 
   /**

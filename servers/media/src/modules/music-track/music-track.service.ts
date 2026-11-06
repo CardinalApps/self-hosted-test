@@ -11,6 +11,7 @@ import { EventService } from '../event/event.service'
 import { GetMusicTracksDto } from './dtos/GetMusicTracks.dto'
 import { applyReleasedSince } from './released-since.util'
 import { LibraryService } from '../library/library.service'
+import { Library } from '../library/library.entity'
 import { MusicHistory } from '../music-history/music-history.entity'
 import { Rating, RatingMediaType } from '../rating/rating.entity'
 import { FAVORITE_THRESHOLD } from '../rating/rating.service'
@@ -247,6 +248,59 @@ export class MusicTrackService {
       .getRawMany()
 
     return new Map(rows.map((row) => [parseInt(row.trackId, 10), parseInt(row.playCount, 10) || 0]))
+  }
+
+  /*
+    The tracks of a page of releases or artists, grouped by owner id, in album order. List queries
+    load tracks here, in their own statement, rather than joining them in next to the owner's other
+    to-many relations, where every relation multiplies the row count of the rest.
+  */
+  async getTracksByOwner(
+    owner: 'release' | 'artist',
+    ownerIds: number[],
+    libraries?: Library[],
+  ): Promise<Map<number, MusicTrack[]>> {
+    const byOwner = new Map<number, MusicTrack[]>(ownerIds.map((id) => [id, []]))
+
+    if (!ownerIds.length) {
+      return byOwner
+    }
+
+    const qb = this.musicTrackRepository.createQueryBuilder('track')
+
+    if (owner === 'release') {
+      qb
+        .addSelect('track.release_id', 'owner_id')
+        .where('track.release_id IN (:...ownerIds)', { ownerIds })
+    } else {
+      qb
+        .innerJoin('track.artists', 'owner')
+        .addSelect('owner.id', 'owner_id')
+        .where('owner.id IN (:...ownerIds)', { ownerIds })
+    }
+
+    if (libraries) {
+      qb.innerJoin('track.file', ...this.libraryService.createJoinArgs(libraries))
+    }
+
+    qb
+      .orderBy('track.release_id', 'ASC')
+      .addOrderBy('track.discNumber', 'ASC')
+      .addOrderBy('track.trackNumber', 'ASC')
+      .addOrderBy('track.id', 'ASC')
+
+    // A track by two artists on the same page is one entity but two raw rows, one per owner
+    const { entities, raw } = await qb.getRawAndEntities()
+    const tracksById = new Map(entities.map((track) => [track.id, track]))
+
+    for (const row of raw) {
+      const track = tracksById.get(Number(row.track_id))
+      if (track) {
+        byOwner.get(Number(row.owner_id))?.push(track)
+      }
+    }
+
+    return byOwner
   }
 
   /**
