@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { EventSource, type FetchLike } from 'eventsource'
 import { mediaServerAPI } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
 
-import { MEDIA_SERVER_HOST } from '../../env'
+import { MEDIA_SERVER_HOST, subscribeToMediaServerHost } from '../../env'
 import { getJWT, isJwtExpiringSoon, JWT_TYPE } from '../lib/auth/jwt'
 import { runTokenRefresh } from '../lib/mediaServer/mediaServerAPI'
 import { mediaServerAuthHeaders } from '../lib/mediaServer/mediaServerAuthHeaders'
@@ -40,6 +40,8 @@ export const authorizedSseFetch: FetchLike = async (url, init) => mediaServerAPI
  *
  * The React component that uses this hook will need to remain mounted for the
  * events to keep flowing.
+ *
+ * The stream follows the Media Server origin when a Cardinal-hosted build moves to another one.
  */
 export default function useServerSideEvents(endpoint = '/events/subscribe', apiVersion = 1) {
   const dispatch = useDispatch()
@@ -54,6 +56,20 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
     let failedAttempts = 0
     let disposed = false
+    // Bumped by every connect and close, so an attempt that was waiting on a token refresh knows it was superseded
+    let generation = 0
+
+    const close = () => {
+      generation += 1
+
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer)
+        reconnectTimer = null
+      }
+
+      eventSource?.close()
+      eventSource = null
+    }
 
     // Schedules a reconnection with exponential backoff
     const scheduleReconnect = () => {
@@ -72,9 +88,11 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
 
     // Opens the SSE connection, refreshing a stale access token first
     const connect = async () => {
+      const attempt = ++generation
       const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
 
-      if (!token) {
+      // A Cardinal-hosted build has no origin until the connection walk settles, and says so when it does
+      if (!token || !MEDIA_SERVER_HOST) {
         return
       }
 
@@ -86,7 +104,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
         // Connect anyway and let the 401 handling below deal with it
       }
 
-      if (disposed) {
+      if (disposed || attempt !== generation || !MEDIA_SERVER_HOST) {
         return
       }
 
@@ -113,7 +131,7 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
            the auth headers. HTTP errors close the connection permanently (per the SSE
            spec), so those reconnects are handled here — after a token refresh when the
            server said 401. */
-        if (source.readyState !== EventSource.CLOSED) {
+        if (source !== eventSource || source.readyState !== EventSource.CLOSED) {
           return
         }
 
@@ -123,16 +141,18 @@ export default function useServerSideEvents(endpoint = '/events/subscribe', apiV
       }
     }
 
+    const unsubscribe = subscribeToMediaServerHost(() => {
+      close()
+      failedAttempts = 0
+      connect()
+    })
+
     connect()
 
     return () => {
       disposed = true
-
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer)
-      }
-
-      eventSource?.close()
+      unsubscribe()
+      close()
     }
   }, [loggedIn])
 }
