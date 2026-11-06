@@ -17,7 +17,8 @@ environment variable.
 | `CARDINAL_MCP_URL` | `--url` | Base URL of the Media Server, e.g. `http://localhost:3080`. |
 | `CARDINAL_MCP_TOKEN` | `--token` | A personal access token, starting with `cardinal_pat_`. |
 
-Issue a personal access token from the Admin app, under your user profile. The server sends
+Issue a personal access token from the Admin app: open Users, select the user, and use the Personal
+Access Tokens section of their drawer. The server sends
 it in the `Authorization` header and makes no other kind of request, so everything it can do
 is bounded by the roles held by the user the token belongs to.
 
