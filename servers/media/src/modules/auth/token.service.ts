@@ -92,7 +92,6 @@ export class TokenService {
     return this.jwtService.sign(
       {
         uid: user.userId,
-        role: user.role,
         designation: user.designation,
         cardinalId: cardinalJWTPayload ? cardinalJWTPayload.userId : null,
         type: 'access',

@@ -506,7 +506,6 @@ export class UserService {
   cleanseUserObject(userObject): Partial<User> {
     return {
       userId: userObject.userId,
-      role: userObject.role,
       designation: userObject.designation,
       createdAt: userObject.createdAt,
       cardinalId: userObject.cardinalId,

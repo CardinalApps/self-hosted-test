@@ -20,7 +20,7 @@ afterAll(async () => {
 })
 
 describe('GET /api/v1/users/public', () => {
-  it('flags the server owner from its role assignment', async () => {
+  it('flags the server owner from its role assignment, without the deprecated role column', async () => {
     const res = await request(testApp.app.getHttpServer())
       .get('/api/v1/users/public')
       .expect(200)
@@ -30,6 +30,7 @@ describe('GET /api/v1/users/public', () => {
     expect(owners[0].cardinalId).toBe('cloud-owner-1')
 
     res.body.forEach((user) => {
+      expect(user).not.toHaveProperty('role')
       expect(typeof user.isOwner).toBe('boolean')
     })
   })
