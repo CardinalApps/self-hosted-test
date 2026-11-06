@@ -8,13 +8,6 @@ import { UserService } from '../../../src/modules/user/user.service'
 import { OutputCacheDirectories } from '../../../src/modules/thumbnail/enums'
 import { getAppDir, touchAppDir } from '../../../src/utils/env'
 
-/*
- * DELETE /thumbnails empties the thumbnail cache directory inside the app data
- * directory, which is a fixed per-platform path rather than anything the test
- * harness can redirect. These specs therefore write and then assert on their own
- * uniquely named files, and the endpoint clears the whole directory as designed
- * — a regenerable cache belonging to the local development server.
- */
 const THUMBNAIL_CACHE_DIR = getAppDir(OutputCacheDirectories.PHOTO_THUMBNAILS)
 
 let testApp: TestApp

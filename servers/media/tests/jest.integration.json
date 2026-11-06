@@ -2,7 +2,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": "../",
   "testRegex": "tests/integration/.*\\.spec\\.ts$",
-  "testEnvironment": "node",
+  "testEnvironment": "<rootDir>/tests/helpers/isolated-app-dir-environment.ts",
   "silent": true,
   "verbose": true,
   "transform": {

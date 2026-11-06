@@ -33,6 +33,7 @@ export type ENV_VAR =
   'RELEASE_CHANNEL' |
   'CARDINAL_CONTAINER' |
   'CARDINAL_ENABLE_DEV_ENDPOINTS' |
+  'CARDINAL_APP_DIR' |
   'KIOSK_MODE' |
   'CONNECT_HOST' |
   'CONNECT_RELAY_HOST' |
@@ -148,6 +149,13 @@ export function getCurrentMode(): Mode {
  * @param suffix - An array of paths to add to the end.
  */
 export function getAppDir(...args): string {
+  // Integration tests point this at a temp dir so they never touch the developer's real app data. Ignored in production,
+  // so it is not a user-facing setting.
+  const override = getCurrentMode() !== Mode.PRODUCTION ? envVar('CARDINAL_APP_DIR', null) as string | null : null
+  if (override) {
+    return path.join(override, ...args)
+  }
+
   switch (getCurrentEnv()) {
     case Env.CONTAINER:
       return path.join('/config', ...args)
