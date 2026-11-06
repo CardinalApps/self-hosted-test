@@ -12,7 +12,7 @@ import PlaybackControlBar from '../PlaybackSidebar/PlaybackControlBar'
 import ReleaseArtwork from './ReleaseArtwork'
 
 import { audioSelectors, audioActions } from '../../../store/slices/music'
-import { CACHED_SEEK_SESSION_STORAGE_KEY, PLAYBACK_STATE } from '../../../store/slices/music/constants'
+import { PLAYBACK_STATE } from '../../../store/slices/music/constants'
 import play from '../../../store/slices/music/thunks/play'
 import next from '../../../store/slices/music/thunks/next'
 import previous from '../../../store/slices/music/thunks/previous'
@@ -28,10 +28,6 @@ import { useGetMusicTrackQuery, useGetMusicTrackWaveformQuery } from '../../../s
 import { secondsToMMSS } from '../../../lib/formatting/time'
 
 import './AudioPlayer.css'
-
-export type CachedSeekPositionType = {
-  [playerId: string]: number,
-}
 
 /*
   The wide layout's title aims for 24px and sheds size as the title grows, reaching the 16px
@@ -129,22 +125,6 @@ const AudioPlayer = ({
     dispatch(audioActions.stop(player.id))
   }
 
-  const getCachedSeekPositions = () => {
-    try {
-      return JSON.parse(sessionStorage.getItem(CACHED_SEEK_SESSION_STORAGE_KEY))
-    } catch (error) {
-      console.error(error)
-    }
-  }
-
-  const cacheSeekPosition = (playerId, seek) => {
-    const cached = getCachedSeekPositions()
-    sessionStorage.setItem(CACHED_SEEK_SESSION_STORAGE_KEY, JSON.stringify({
-      ...cached,
-      [playerId]: seek,
-    }))
-  }
-
   /**
    * Regularly update the current playback time.
    */
@@ -156,7 +136,6 @@ const AudioPlayer = ({
       playbackTimeInterval.current = setInterval(() => {
         const seek = howl.seek()
         setPlaybackSeconds(seek)
-        cacheSeekPosition(playerId, seek)
 
         try {
           const audioEl = howl._sounds[0]?._node as HTMLAudioElement

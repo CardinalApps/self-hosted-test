@@ -7,10 +7,12 @@ import { Provider } from 'react-redux'
 import { store } from '../../store'
 import useHowler from './index'
 import playThunk from '../../store/slices/music/thunks/play'
-import { CACHED_SEEK_SESSION_STORAGE_KEY, PLAYBACK_STATE } from '../../store/slices/music/constants'
+import nextThunk from '../../store/slices/music/thunks/next'
+import { PLAYBACK_STATE } from '../../store/slices/music/constants'
 import { globalActions } from '../../store/constants/actions'
 import { CLOUD_USER_JWT_LOCALSTORAGE_KEY, MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY } from '../../lib/auth/jwt'
 import { setMediaServerHost } from '../../../env.cloud'
+import { registerTokenRefreshProvider } from '../../lib/mediaServer/mediaServerAPI'
 
 // The Cardinal-hosted build swaps env.ts for env.cloud.ts through a bundler alias; this is that alias.
 vi.mock('../../../env', () => import('../../../env.cloud'))
@@ -31,6 +33,8 @@ type FakeHowl = {
   handlers: Record<string, () => void>,
   seek: ReturnType<typeof vi.fn>,
   playing: ReturnType<typeof vi.fn>,
+  state: ReturnType<typeof vi.fn>,
+  duration: ReturnType<typeof vi.fn>,
   unload: ReturnType<typeof vi.fn>,
   play: ReturnType<typeof vi.fn>,
   pause: ReturnType<typeof vi.fn>,
@@ -45,6 +49,8 @@ vi.mock('howler', () => ({
     handlers: Record<string, () => void> = {}
     seek = vi.fn()
     playing = vi.fn(() => false)
+    state = vi.fn(() => 'loading')
+    duration = vi.fn(() => 180)
     unload = vi.fn()
     play = vi.fn()
     pause = vi.fn()
@@ -101,10 +107,30 @@ const seedPlayer = async (playerId = 'p1', trackId = 'track-1') => {
 }
 
 const loaded = async (howl: FakeHowl) => {
+  howl.state.mockReturnValue('loaded')
   await act(async () => {
     howl.handlers.load()
   })
 }
+
+// The positions sent to the history endpoint, in the order they were sent
+const reportedPositions = async () => {
+  const bodies = await Promise.all(vi.mocked(fetch).mock.calls.map(async ([input, init]) => {
+    const request = input instanceof Request ? input : new Request(String(input), init)
+    return request.url.includes('/music/history') ? await request.clone().json() : null
+  }))
+
+  return bodies.filter(Boolean).map((body) => body.seconds)
+}
+
+// Lets the history mutation reach the stubbed fetch
+const flush = () => act(async () => {
+  await vi.advanceTimersByTimeAsync(0)
+})
+
+const jwtExpiringIn = (seconds: number, sub = 'local') => (
+  `e30.${btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + seconds }))}.sig`
+)
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -112,7 +138,6 @@ beforeEach(() => {
   howls.length = 0
   localStorage.setItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY, CLOUD_JWT)
   localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, MEDIA_JWT)
-  sessionStorage.setItem(CACHED_SEEK_SESSION_STORAGE_KEY, '{}')
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
   setMediaServerHost(LAN, 'direct')
 })
@@ -215,6 +240,119 @@ describe('useHowler on a connection change', () => {
 
     await act(async () => {
       setMediaServerHost(null)
+    })
+
+    expect(howls).toHaveLength(1)
+  })
+})
+
+describe('useHowler history reports', () => {
+  it('reports where the new track starts, not where the last one on the player stopped', async () => {
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+    howls[0].seek.mockReturnValue(99)
+
+    await act(async () => {
+      store.dispatch(nextThunk.fulfilled({
+        playerId: 'p1',
+        update: { trackId: 'track-2', state: PLAYBACK_STATE.LOADING },
+      } as never, 'request', {} as never))
+    })
+    await loaded(howls[1])
+    await flush()
+
+    expect(howls[1].src).toContain('/stream/track-2')
+    expect((await reportedPositions()).at(-1)).toBe(0)
+  })
+
+  it('reports the whole track when it plays to the end', async () => {
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+
+    await act(async () => {
+      howls[0].handlers.end()
+    })
+    await flush()
+
+    expect(await reportedPositions()).toEqual([0, 180])
+  })
+
+  // Howler resets a stream's position before it emits 'stop', so the position has to be read before the unload
+  it('reports where a playing track had got to when the player is removed', async () => {
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+    howls[0].playing.mockReturnValue(true)
+    howls[0].seek.mockReturnValue(73)
+
+    await act(async () => {
+      store.dispatch({ type: 'audio/stop', payload: 'p1' })
+    })
+    await flush()
+
+    expect(howls[0].unload).toHaveBeenCalled()
+    expect(await reportedPositions()).toEqual([0, 73])
+  })
+})
+
+describe('useHowler when the stream token has expired', () => {
+  const expired = jwtExpiringIn(-60)
+  const fresh = jwtExpiringIn(900, 'fresh')
+
+  // The stream URL carries the 15-minute access token, so a seek after it lapses is refused
+  it('rebuilds the stream with a fresh token at the same position', async () => {
+    localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, expired)
+    registerTokenRefreshProvider(async () => {
+      localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, fresh)
+      return fresh
+    })
+
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+    howls[0].seek.mockReturnValue(42)
+
+    await act(async () => {
+      howls[0].handlers.loaderror()
+    })
+
+    expect(howls[0].unload).toHaveBeenCalled()
+    expect(howls).toHaveLength(2)
+    expect(howls[1].src).toContain(`token=${fresh}`)
+    expect(howls[1].autoplay).toBe(true)
+
+    await loaded(howls[1])
+    expect(howls[1].seek).toHaveBeenCalledWith(42)
+  })
+
+  it('leaves a stream alone when its token was still good', async () => {
+    localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, fresh)
+
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+
+    await act(async () => {
+      howls[0].handlers.loaderror()
+    })
+
+    expect(howls).toHaveLength(1)
+  })
+
+  it('gives up when the session cannot be refreshed', async () => {
+    localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, expired)
+    registerTokenRefreshProvider(async () => {
+      throw new Error('refresh refused')
+    })
+
+    await mount()
+    await seedPlayer()
+    await loaded(howls[0])
+
+    await act(async () => {
+      howls[0].handlers.loaderror()
     })
 
     expect(howls).toHaveLength(1)
