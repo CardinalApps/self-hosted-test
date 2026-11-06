@@ -46,26 +46,28 @@ export class QueueService {
       ? await Promise.all(libraries.map((lib) => this.libraryService.getLibrary(lib.libraryId)))
       : undefined
 
-    try {
-      const saved = await this.queueRepository.save({
-        user,
-        type,
-        dynamicType,
-        seedMediaType,
-        seedMediaId,
-        libraries: libraryEntities,
-      })
+    const saved = await this.queueRepository.save({
+      user,
+      type,
+      dynamicType,
+      seedMediaType,
+      seedMediaId,
+      libraries: libraryEntities,
+    })
 
+    try {
       if (type === 'static') {
         await this.staticQueueService.initStaticQueue(saved, staticItems)
       } else if (type === 'dynamic') {
         await this.dynamicQueueService.initDynamicQueue(saved)
       }
-
-      return await this.get(saved.id, user)
     } catch (error) {
-      Logger.error(error)
+      // Best effort: a failed cleanup must not mask the original error
+      await this.delete(saved.id).catch((cleanupError) => Logger.error(cleanupError, 'Playback'))
+      throw error
     }
+
+    return await this.get(saved.id, user)
   }
 
   /**
@@ -85,6 +87,11 @@ export class QueueService {
         user: true,
         libraries: true,
         items: true,
+      },
+      order: {
+        items: {
+          position: 'ASC',
+        },
       },
     })
 

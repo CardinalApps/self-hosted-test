@@ -1,4 +1,4 @@
-import { IsArray, IsIn, IsOptional, IsString } from 'class-validator'
+import { IsArray, IsEnum, IsIn, IsOptional, IsString, ValidateIf } from 'class-validator'
 import { Library } from '../../library/library.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
 
@@ -22,11 +22,11 @@ export enum QueueSeedMediaType {
 }
 
 export class CreatePlaybackQueueDto {
-  @IsString()
+  @IsEnum(QueueType)
   type: QueueType
 
-  @IsString()
-  @IsOptional()
+  @ValidateIf((dto) => dto.type === QueueType.DYNAMIC || dto.dynamicType !== undefined)
+  @IsEnum(DynamicQueueType)
   dynamicType?: DynamicQueueType
 
   @IsIn(['music_release', 'music_artist'])

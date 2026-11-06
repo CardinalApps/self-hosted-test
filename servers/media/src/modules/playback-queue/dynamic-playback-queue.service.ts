@@ -108,19 +108,14 @@ export class DynamicPlayback implements OnModuleInit {
       return false
     }
 
-    try {
-      const trackIds = await dynamicQueue.init(queue)
+    const trackIds = await dynamicQueue.init(queue)
 
-      if (!trackIds.length) {
-        return false
-      }
-
-      await this.appendQueueItems(queue, trackIds)
-      return true
-    } catch (err) {
-      Logger.error(err)
+    if (!trackIds.length) {
       return false
     }
+
+    await this.appendQueueItems(queue, trackIds)
+    return true
   }
 
   /**

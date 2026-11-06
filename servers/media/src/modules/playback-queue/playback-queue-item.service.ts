@@ -10,6 +10,7 @@ import { MusicHistory } from '../music-history/music-history.entity'
 import { CinemaHistory } from '../cinema-history/cinema-history.entity'
 
 import { DynamicPlayback } from './dynamic-playback-queue.service'
+import { PlaybackQueueEvents } from './events'
 import { QueryPlaybackQueueItemsDto } from './dtos/QueryPlaybackQueueItem.dto'
 
 @Injectable()
@@ -202,7 +203,7 @@ export class QueueItemService {
       throw new BadRequestException('No valid items to insert.')
     }
 
-    return await this.dataSource.transaction(async (manager) => {
+    const inserted = await this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(PlaybackQueueItem)
 
       /*
@@ -266,6 +267,13 @@ export class QueueItemService {
 
       throw new BadRequestException('The queue has no room for more items.')
     })
+
+    this.eventService.emitToUser(queue.user?.userId, PlaybackQueueEvents.EXTENDED, {
+      queueId: queue.queueId,
+      addedCount: inserted.length,
+    })
+
+    return inserted
   }
 
   /**
