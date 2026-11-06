@@ -1,13 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as React from 'react'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
+import type { UnknownAction } from '@reduxjs/toolkit'
 import { Provider } from 'react-redux'
 import { act, cleanup, renderHook } from '@testing-library/react'
 
 import { setMediaServerHost } from '../../env.cloud'
+import { baseMediaServerApi } from '../store/apis/baseMediaServerApi'
 import { MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY } from '../lib/auth/jwt'
 
-import useServerSideEvents from './useServerSideEvents'
+import useServerSideEvents, { invalidateMediaServerCaches } from './useServerSideEvents'
 
 // The Cardinal-hosted build swaps env.ts for env.cloud.ts through a bundler alias; this is that alias.
 vi.mock('../../env', () => import('../../env.cloud'))
@@ -59,11 +61,20 @@ const userSlice = createSlice({
   reducers: {},
 })
 
+let dispatched: UnknownAction[]
+
 const render = () => {
   const store = configureStore({
     reducer: {
       mediaServerUser: userSlice.reducer,
+      [baseMediaServerApi.reducerPath]: baseMediaServerApi.reducer,
     },
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware()
+      .concat(baseMediaServerApi.middleware)
+      .concat(() => (next) => (action) => {
+        dispatched.push(action as UnknownAction)
+        return next(action)
+      }),
   })
 
   const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>
@@ -77,8 +88,11 @@ const settle = () => act(async () => {
   await Promise.resolve()
 })
 
+const invalidations = () => dispatched.filter((action) => action.type === `${baseMediaServerApi.reducerPath}/invalidateTags`)
+
 beforeEach(() => {
   sources.length = 0
+  dispatched = []
   localStorage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, MEDIA_JWT)
   setMediaServerHost(LAN, 'direct')
 })
@@ -134,5 +148,119 @@ describe('useServerSideEvents on a connection change', () => {
     await settle()
 
     expect(sources).toHaveLength(0)
+  })
+})
+
+describe('useServerSideEvents after a reconnect', () => {
+  const NETWORK_ERROR = {}
+  const CONNECTING = 0
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // The EventSource retries a dropped stream by itself and opens the same instance again
+  const dropAndRetry = (source: FakeEventSource, downForMs: number) => {
+    act(() => {
+      source.readyState = CONNECTING
+      source.onerror?.(NETWORK_ERROR)
+    })
+    vi.advanceTimersByTime(downForMs)
+    act(() => source.onopen?.())
+  }
+
+  it('leaves the caches alone on the first connection', async () => {
+    render()
+    await settle()
+
+    act(() => sources[0].onopen?.())
+
+    expect(invalidations()).toHaveLength(0)
+  })
+
+  // An idle proxy drops a stream from a server without the keep-alive about once a minute
+  it('leaves the caches alone when the EventSource retries straight away', async () => {
+    render()
+    await settle()
+    act(() => sources[0].onopen?.())
+
+    dropAndRetry(sources[0], 3_500)
+    dropAndRetry(sources[0], 3_500)
+
+    expect(invalidations()).toHaveLength(0)
+  })
+
+  // Whatever the server sent while nothing was listening is gone; the caches it would have updated are stale
+  it('invalidates the cached queries when a stream comes back after a long outage', async () => {
+    render()
+    await settle()
+    act(() => sources[0].onopen?.())
+
+    dropAndRetry(sources[0], 30_000)
+
+    expect(invalidations()).toHaveLength(1)
+  })
+
+  it('invalidates the cached queries when a Cardinal-hosted build gets its origin back after a long outage', async () => {
+    render()
+    await settle()
+    act(() => sources[0].onopen?.())
+
+    act(() => setMediaServerHost(null))
+    vi.advanceTimersByTime(30_000)
+    act(() => setMediaServerHost(RELAY, 'relay'))
+    await settle()
+    act(() => sources[1].onopen?.())
+
+    expect(invalidations()).toHaveLength(1)
+  })
+
+  it('leaves the caches alone when the stream just moves to a new origin', async () => {
+    render()
+    await settle()
+    act(() => sources[0].onopen?.())
+
+    act(() => setMediaServerHost(RELAY, 'relay'))
+    await settle()
+    act(() => sources[1].onopen?.())
+
+    expect(invalidations()).toHaveLength(0)
+  })
+})
+
+describe('invalidateMediaServerCaches', () => {
+  const probeApi = baseMediaServerApi.injectEndpoints({
+    endpoints: (builder) => ({
+      probe: builder.query<unknown, void>({
+        query: () => '/probe',
+        providesTags: ['Probe' as never],
+      }),
+    }),
+  })
+
+  // Pins the shape of RTK Query's `provided` state, which the invalidation reads its tag types from
+  it('invalidates every tag type a cached query provides', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })))
+
+    const store = configureStore({
+      reducer: { [baseMediaServerApi.reducerPath]: baseMediaServerApi.reducer },
+      middleware: (getDefaultMiddleware) => getDefaultMiddleware()
+        .concat(baseMediaServerApi.middleware)
+        .concat(() => (next) => (action) => {
+          dispatched.push(action as UnknownAction)
+          return next(action)
+        }),
+    })
+
+    await store.dispatch(probeApi.endpoints.probe.initiate())
+    store.dispatch(invalidateMediaServerCaches() as never)
+
+    expect(invalidations().map((action) => action.payload)).toEqual([['Probe']])
+
+    vi.unstubAllGlobals()
   })
 })
