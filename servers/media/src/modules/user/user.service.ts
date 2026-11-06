@@ -449,7 +449,7 @@ export class UserService {
   /**
    * Returns an array of all users with all sensitive information filtered out.
    */
-  async getUsersForPublic(): Promise<Partial<User>[]> {
+  async getUsersForPublic(): Promise<(Partial<User> & { isOwner: boolean })[]> {
     let users
 
     if (await this.guestAccountIsEnabled()) {
@@ -463,7 +463,9 @@ export class UserService {
       })
     }
 
-    return users.map((user) => this.cleanseUserObject(user))
+    const owner = await this.getServerOwner()
+
+    return users.map((user) => ({ ...this.cleanseUserObject(user), isOwner: user.id === owner?.id }))
   }
 
   /**
