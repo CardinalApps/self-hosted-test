@@ -57,6 +57,11 @@ const RELEASE_IDENTITY_KEYS = [
   'album', 'albumsort', 'albumartist', 'albumartistsort', 'disk', 'disc', 'year', 'date', 'releaseName', 'discNumber',
 ]
 
+// A tag value as text. Stored metadata reads numeric-looking values back as numbers: the album `18`, the artist `1755`
+function tagText(value: unknown): string | null {
+  return value === null || value === undefined || value === '' ? null : String(value)
+}
+
 /**
  * Handles everything needed to index a music track.
  */
@@ -689,8 +694,8 @@ export class MusicIndexingService {
    * The album artist tag, if the track has one.
    */
   private findAlbumArtistTag(embeddedMetadata: Partial<MusicTrackMetadata>[]): string | null {
-    return embeddedMetadata.find((m) => m.metaKey === 'albumartist')?.metaValue
-      || embeddedMetadata.find((m) => m.metaKey === 'albumartistsort')?.metaValue
+    return tagText(embeddedMetadata.find((m) => m.metaKey === 'albumartist')?.metaValue)
+      || tagText(embeddedMetadata.find((m) => m.metaKey === 'albumartistsort')?.metaValue)
       || null
   }
 
@@ -744,13 +749,13 @@ export class MusicIndexingService {
    * end of the name is dropped, so `Album (CD1)` and `Album (CD2)` are one release.
    */
   determineReleaseTitle(embeddedMetadata?: Partial<MusicTrackMetadata>[], fsMetadata?: Partial<MusicTrackMetadata>[]): string | null {
-    const album = embeddedMetadata.find((metadata) => metadata?.metaKey === 'album')?.metaValue
+    const album = tagText(embeddedMetadata.find((metadata) => metadata?.metaKey === 'album')?.metaValue)
     if (album) return splitDiscMarker(album).name
 
-    const albumSort = embeddedMetadata.find((metadata) => metadata?.metaKey === 'albumsort')?.metaValue
+    const albumSort = tagText(embeddedMetadata.find((metadata) => metadata?.metaKey === 'albumsort')?.metaValue)
     if (albumSort) return splitDiscMarker(albumSort).name
 
-    const fsReleaseName = fsMetadata.find((metadata) => metadata?.metaKey === 'releaseName')?.metaValue
+    const fsReleaseName = tagText(fsMetadata.find((metadata) => metadata?.metaKey === 'releaseName')?.metaValue)
     if (fsReleaseName) return splitDiscMarker(fsReleaseName).name
 
     return IndexingFallbacks.UNKNOWN_RELEASE

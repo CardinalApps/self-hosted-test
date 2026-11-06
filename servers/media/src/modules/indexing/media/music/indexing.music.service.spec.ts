@@ -174,6 +174,16 @@ describe('Music indexing', () => {
       expect(service.determineReleaseTitle([], folder({ releaseName: 'Temporal (Disc 2)' }))).toEqual('Temporal')
     })
 
+    test('a numeric album or album artist tag, as stored metadata reads back, is a string identity', () => {
+      const stored = [
+        { metaKey: 'album', metaValue: 18, metadataType: 'string' },
+        { metaKey: 'albumartist', metaValue: 1755, metadataType: 'string' },
+      ] as unknown as Partial<MusicTrackMetadata>[]
+
+      expect(service.determineReleaseTitle(stored, [])).toEqual('18')
+      expect(service.buildReleaseTrackIdentity(stored, [])).toMatchObject({ album: '18', albumArtist: '1755' })
+    })
+
     test('the disc number comes from the tag first, then the album tag marker, then the folders', () => {
       expect(service.determineDiscNumber(embedded({ album: 'Brotherhood (CD1)', disk: '{"no":2,"of":2}' }), [])).toEqual(2)
       expect(service.determineDiscNumber(embedded({ album: 'Brotherhood (CD2)', disk: '{"no":null,"of":null}' }), [])).toEqual(2)
