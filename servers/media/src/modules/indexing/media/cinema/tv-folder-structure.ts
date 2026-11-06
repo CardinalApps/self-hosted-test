@@ -3,6 +3,7 @@ import * as path from 'path'
 import { CinemaExtraType, CinemaNameReason, CinemaVideoRole } from '../../../cinema/enums'
 import { CinemaNameNote, EpisodeNameParts, EpisodeResolution, MovieNameParts } from './types'
 import { compactTitle } from './identity-key'
+import { namesOneShow } from './show-names'
 import { extractIds, parseMovieName } from './movie-folder-structure'
 import { extrasFolderType, isExtrasFolder, parseExtraName } from './cinema-extras'
 import { findReleaseYear, isPlausibleYear, isReleaseGroupTag, isReleaseTag, joinReleaseWords, releaseYear, tokenizeRelease } from './release-name'
@@ -815,10 +816,7 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
 
   const prefix = parsed.showPrefix ? parseMovieName(parsed.showPrefix) : null
   const prefixNamesShow = prefix && compactTitle(prefix.title) === compactTitle(show.title)
-
-  if (prefix && !prefixNamesShow) {
-    notes.push({ kind: 'mismatch', reason: CinemaNameReason.SHOW_PREFIX_MISMATCH })
-  }
+  const prefixNamesOtherShow = prefix && !prefixNamesShow && namesOtherShow(prefix.title, show, segments.slice(showDepth))
 
   /*
     A pack's or a file's year only describes the show, it never keys it: a show folder with no
@@ -864,6 +862,10 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     }
   }
 
+  if (prefixNamesOtherShow) {
+    notes.push({ kind: 'mismatch', reason: CinemaNameReason.SHOW_PREFIX_MISMATCH })
+  }
+
   if (seasonFromFolder !== null && seasonFromFolder !== parsed.season) {
     notes.push({ kind: 'mismatch', reason: CinemaNameReason.SEASON_FOLDER_MISMATCH })
   }
@@ -886,6 +888,22 @@ export function resolveEpisode(absolutePath: string, libraryRoot: string, librar
     ...(parsed.versionLabel && { versionLabel: parsed.versionLabel }),
     notes,
   }
+}
+
+/**
+ * True when an episode's show prefix names a different show than its folder (`Douglas.Is.Cancelled.S01E01` in `Doom
+ * Patrol`). A prefix naming a plain folder below the show, such as one course of `MasterClass`, names that folder.
+ */
+function namesOtherShow(prefix: string, show: MovieNameParts, foldersBelowShow: string[]): boolean {
+  if (namesOneShow(prefix, show.title)) {
+    return false
+  }
+
+  return !foldersBelowShow.some((name) => /\p{L}/u.test(name)
+    && parseReleaseFolder(name) === null
+    && parseInnerSeasonFolder(name) === null
+    && parseEpisodeName(name).episode === null
+    && namesOneShow(prefix, parseMovieName(name, { releaseNames: false }).title))
 }
 
 /**

@@ -275,6 +275,53 @@ describe('resolveEpisode', () => {
     expect(reasons(resolved.notes)).toContain(CinemaNameReason.SHOW_PREFIX_MISMATCH)
   })
 
+  test('episodes of another show in a show folder keep the folder, and say so', () => {
+    const resolved = resolveEpisode('/tv/Doom Patrol/Douglas.Is.Cancelled.S01E01.1080p.WEB.h264-GROUP/Douglas.Is.Cancelled.S01E01.1080p.WEB.h264-GROUP.mkv', LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 1, episode: 1 })
+    expect(resolved.show.title).toBe('Doom Patrol')
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.SHOW_PREFIX_MISMATCH])
+  })
+
+  test('a season pack of another show is noted too', () => {
+    const resolved = resolveEpisode('/tv/The Last Man on Earth/The.Last.of.Us.S01.1080p.WEB-DL-GROUP/The.Last.of.Us.S01E01.Title.1080p.WEB-DL-GROUP.mkv', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('The Last Man on Earth')
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.SHOW_PREFIX_MISMATCH])
+  })
+
+  test.each([
+    '/tv/The Office (US)/Season 1/The.Office.US.S01E01.Pilot.mkv',
+    '/tv/Star Trek DS9/Season 1/Star Trek Deep Space Nine - S01E01 - Emissary.mkv',
+    "/tv/Hell's Kitchen/Season 1/Hells.Kitchen.US.S01E01.720p.HDTV.mkv",
+    '/tv/The Late Late Show with Craig Ferguson/2012/Craig.Ferguson.2012.04.04.Guest.mp4',
+    '/tv/Murdoch Mysteries/Murdoch.Mysteries.S05.1080p.BluRay.x264-aAF/aaf-murdoch.mysteries.s05e01.1080p.bluray.x264.mkv',
+    '/tv/Home Improvement 1991-1999 DVD Remux NTSC/Season 1/Home Improvement 1991-1999 DVD Remux NTSC S01E01 Pilot.mkv',
+  ])('a shortened, longer, regional or abbreviated name of the show is no mismatch: %s', (file) => {
+    expect(reasons(resolveEpisode(file, LIBRARY_ROOT).notes)).not.toContain(CinemaNameReason.SHOW_PREFIX_MISMATCH)
+  })
+
+  test('a year folder is not a folder the prefix can name', () => {
+    const resolved = resolveEpisode('/tv/The Late Show with Jay Leno/1992/Tonight Show with Jay Leno 05-25-1992 First Show.mp4', LIBRARY_ROOT)
+
+    expect(resolved.show.title).toBe('The Late Show with Jay Leno')
+    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.SHOW_PREFIX_MISMATCH])
+  })
+
+  test('a prefix naming the plain folder the file is in is no mismatch', () => {
+    const resolved = resolveEpisode('/tv/MasterClass/Alice Waters Teaches Cooking/Alice Waters Teaches Cooking S29E01 Intro.mkv', LIBRARY_ROOT)
+
+    expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 29, episode: 1 })
+    expect(resolved.notes).toEqual([])
+  })
+
+  test('only episodes are checked: an extra named for its kind is no mismatch', () => {
+    const resolved = resolveEpisode('/tv/Better Call Saul/Better.Call.Saul.S05.Extras.1080p/Deleted.Scenes.Ep1.Title.mkv', LIBRARY_ROOT)
+
+    expect(resolved.role).toBe(CinemaVideoRole.EXTRA)
+    expect(reasons(resolved.notes)).not.toContain(CinemaNameReason.SHOW_PREFIX_MISMATCH)
+  })
+
   test('a file with no marker is unsorted but stays attached to its show', () => {
     const resolved = resolveEpisode('/tv/Show Name/Season 01/Show Name - Episode 5.mkv', LIBRARY_ROOT)
 
@@ -543,12 +590,12 @@ describe('resolveEpisode: SpongeBob SquarePants', () => {
     expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 8, episode: 27, title: 'Square Roots The Story Of Spongebob Squarepants' })
   })
 
-  test('a misspelled show prefix still places the episode, and says so', () => {
+  test('a misspelled show prefix still places the episode, with no note', () => {
     const resolved = resolveEpisode(`${SPONGEBOB}/Season 10/SpongBob Squarepants -S10E01 - Extreme Spots .mp4`, LIBRARY_ROOT)
 
     expect(resolved).toMatchObject({ role: CinemaVideoRole.FEATURE, season: 10, episode: 1, title: 'Extreme Spots' })
     expect(resolved.show.title).toBe('SpongeBob SquarePants')
-    expect(reasons(resolved.notes)).toEqual([CinemaNameReason.SHOW_PREFIX_MISMATCH])
+    expect(resolved.notes).toEqual([])
   })
 
   test('a title starting with a number is not an episode range', () => {
