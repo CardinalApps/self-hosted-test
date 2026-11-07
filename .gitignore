@@ -41,5 +41,8 @@ servers/media/public/photos
 
 .claude/worktrees/
 
+# The catalog server's development image store
+servers/catalog/.metadata-store/
+
 # wrangler local state
 .wrangler/
