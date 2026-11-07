@@ -39,5 +39,7 @@ servers/media/public/photos
 .claude/plans/*/MORNING.md
 .claude/plans/MORNING.md
 
+.claude/worktrees/
+
 # wrangler local state
 .wrangler/
