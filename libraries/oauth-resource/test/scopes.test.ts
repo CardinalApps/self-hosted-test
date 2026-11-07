@@ -102,8 +102,14 @@ describe('the registry', () => {
 
   test('matches a reserved family by its wildcard, bare name included', () => {
     expect(lookupScope('music:read')?.status).toBe('reserved')
-    expect(lookupScope('music')?.status).toBe('reserved')
+    expect(lookupScope('photos')?.status).toBe('reserved')
     expect(isGrantableScope('photos:write')).toBe(false)
+  })
+
+  test('opens bare music to Cardinal\'s own apps, and keeps the rest of the family reserved', () => {
+    expect(lookupScope('music')).toEqual({ scope: 'music', family: 'music', resource: 'media-server', status: 'first-party' })
+    expect(isGrantableScope('music')).toBe(false)
+    expect(lookupScope('music:read')?.status).toBe('reserved')
   })
 
   test('opens bare video to Cardinal\'s own apps, and keeps the rest of the family reserved', () => {

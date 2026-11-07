@@ -26,6 +26,7 @@ export const SCOPE_REGISTRY: readonly ScopeRegistryEntry[] = [
   { scope: 'offline_access', family: 'identity', resource: 'none', status: 'grantable' },
   { scope: 'notes', family: 'notes', resource: NOTES_RESOURCE, status: 'grantable' },
   { scope: 'notes:read', family: 'notes', resource: NOTES_RESOURCE, status: 'grantable' },
+  { scope: 'music', family: 'music', resource: 'media-server', status: 'first-party' },
   { scope: 'music:*', family: 'music', resource: 'media-server', status: 'reserved' },
   { scope: 'photos:*', family: 'photos', resource: 'media-server', status: 'reserved' },
   { scope: 'video', family: 'video', resource: 'media-server', status: 'first-party' },
