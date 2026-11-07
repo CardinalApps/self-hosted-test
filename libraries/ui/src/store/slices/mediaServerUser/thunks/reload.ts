@@ -2,9 +2,6 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import { cloudUserActions } from '../../cloudUser'
-import cloudUserLogout from '../../cloudUser/thunks/logout'
-
-import mediaServerUserLogout from './logout'
 
 import { STORE_KEY } from '../constants'
 
@@ -17,11 +14,6 @@ const reloadUser = createAsyncThunk(`${STORE_KEY}/reload`, async (data, thunkAPI
   try {
     response = await mediaServerAPI('/users/current')
   } catch(error) {
-    // Session was revoked via the auth app
-    if (error?.statusCode == 405) {
-      thunkAPI.dispatch(mediaServerUserLogout())
-      thunkAPI.dispatch(cloudUserLogout())
-    }
     throw new Error(error)
   }
 
