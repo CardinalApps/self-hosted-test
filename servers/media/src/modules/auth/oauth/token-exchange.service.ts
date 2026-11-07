@@ -4,7 +4,7 @@ import { AccessTokenError, type AccessTokenPrincipal } from '@cardinalapps/oauth
 import { CloudTokenVerifier, CLOCK_SKEW_SEC } from './cloud-token-verifier.service'
 import { RedeemedCloudTokenService } from './redeemed-cloud-token.service'
 import { SessionRefreshTokenService } from './session-refresh-token.service'
-import { ACCESS_TOKEN_TYPE, MEDIA_SERVER_SCOPE, OAUTH_ERROR, OAuthTokenError } from './types'
+import { ACCESS_TOKEN_TYPE, MEDIA_SERVER_SCOPES, type MediaServerScope, OAUTH_ERROR, OAuthTokenError } from './types'
 import { TokenResponse } from './dtos/TokenResponse.dto'
 import { CardinalSSOStrategy } from '../strategies/cardinal-sso.service'
 import { ACCESS_TOKEN_LIFETIME_SEC, TokenService } from '../token.service'
@@ -13,8 +13,11 @@ import { UserService } from '../../user/user.service'
 import { User } from '../../user/user.entity'
 import { CardinalApp } from '../../../utils/apps'
 
-// `video` is Movies, TV and Cinema, which this server serves through the Cinema app's login capability
-const MEDIA_SERVER_SCOPE_APP = CardinalApp.CINEMA
+// The app whose login capability admits the account, for each scope: Movies, TV and Cinema are the Cinema app's
+const MEDIA_SERVER_SCOPE_APP: Record<MediaServerScope, CardinalApp> = {
+  music: CardinalApp.MUSIC,
+  video: CardinalApp.CINEMA,
+}
 
 const invalidGrant = (description: string, status = 400) =>
   new OAuthTokenError(status, OAUTH_ERROR.INVALID_GRANT, description)
@@ -45,8 +48,10 @@ export class TokenExchangeService {
       throw invalidGrant('The token was not issued to one of Cardinal\'s own apps.')
     }
 
-    if (!principal.scopes.includes(MEDIA_SERVER_SCOPE)) {
-      throw invalidGrant(`The token does not carry the ${MEDIA_SERVER_SCOPE} scope.`)
+    const scope = MEDIA_SERVER_SCOPES.find((candidate) => principal.scopes.includes(candidate))
+
+    if (!scope) {
+      throw invalidGrant(`The token carries none of the ${MEDIA_SERVER_SCOPES.join(' or ')} scopes.`)
     }
 
     if (!principal.tokenId) {
@@ -59,7 +64,7 @@ export class TokenExchangeService {
       throw invalidGrant('The token has already been redeemed.')
     }
 
-    const user = await this.admit(principal)
+    const user = await this.admit(principal, MEDIA_SERVER_SCOPE_APP[scope])
 
     return {
       access_token: await this.createAccessToken(user),
@@ -120,11 +125,11 @@ export class TokenExchangeService {
     }
   }
 
-  private async admit(principal: AccessTokenPrincipal): Promise<User> {
+  private async admit(principal: AccessTokenPrincipal, app: CardinalApp): Promise<User> {
     let user: User
 
     try {
-      user = await this.ssoStrategy.admitCloudAccount(principal.sub, MEDIA_SERVER_SCOPE_APP)
+      user = await this.ssoStrategy.admitCloudAccount(principal.sub, app)
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {
         throw unavailable('The Cardinal cloud could not be reached.')

@@ -88,6 +88,16 @@ describe('TokenExchangeService.exchange', () => {
     })
   })
 
+  it('admits a music token through the Music app\'s login, and a video token through Cinema\'s', async () => {
+    const music = makeService({ verify: jest.fn().mockResolvedValue(principal({}, { scopes: ['music'] })) })
+    await music.service.exchange('cloud.access.token')
+    expect(music.ssoStrategy.admitCloudAccount).toHaveBeenCalledWith(CLOUD_ID, CardinalApp.MUSIC)
+
+    const video = makeService({ verify: jest.fn().mockResolvedValue(principal({}, { scopes: ['video'] })) })
+    await video.service.exchange('cloud.access.token')
+    expect(video.ssoStrategy.admitCloudAccount).toHaveBeenCalledWith(CLOUD_ID, CardinalApp.CINEMA)
+  })
+
   it('answers 401 for a token the verifier refuses, before anything else', async () => {
     const { service, redeemedTokens, ssoStrategy } = makeService({
       verify: jest.fn().mockRejectedValue(AccessTokenError.invalid('expired', 'token expired')),
@@ -116,7 +126,8 @@ describe('TokenExchangeService.exchange', () => {
     ['first_party is false', principal({ first_party: false })],
     ['first_party is absent', principal({ first_party: undefined })],
     ['first_party is not a boolean', principal({ first_party: 'true' })],
-    ['the token does not carry video', principal({}, { scopes: ['openid'] })],
+    ['the token carries neither music nor video', principal({}, { scopes: ['openid'] })],
+    ['the token carries a narrower music scope only', principal({}, { scopes: ['music:read'] })],
     ['the token has no jti', principal({}, { tokenId: null })],
   ])('refuses the token when %s', async (_, verified) => {
     const { service, redeemedTokens, ssoStrategy } = makeService({ verify: jest.fn().mockResolvedValue(verified) })

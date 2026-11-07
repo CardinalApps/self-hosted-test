@@ -164,7 +164,7 @@ describe('exchanging a cloud access token', () => {
     await exchange(await tokenFor(OWNER_CLOUD_ID, { firstParty: undefined })).expect(400)
   })
 
-  it('refuses a token that does not carry video', async () => {
+  it('refuses a token that carries neither music nor video', async () => {
     const res = await exchange(await tokenFor(OWNER_CLOUD_ID, { scope: 'openid' })).expect(400)
 
     expect(res.body.error).toBe('invalid_grant')
@@ -217,6 +217,22 @@ describe('a Cardinal account the server has never seen', () => {
     claimSpy.mockResolvedValue({ role: 'music_user' })
 
     await exchange(await tokenFor(joinerId)).expect(400)
+  })
+
+  it('joins with a music token when its role can use Music', async () => {
+    const joinerId = '6a2c71b8-0e3d-4f5a-9b1c-2d3e4f5a6b7c'
+    claimSpy.mockResolvedValue({ role: 'music_user' })
+
+    const res = await exchange(await tokenFor(joinerId, { scope: 'music' })).expect(200)
+
+    await currentUser(res.body.access_token).expect(200)
+  })
+
+  it('is refused a music token when its role cannot use Music', async () => {
+    const joinerId = '7b3d82c9-1f4e-4a6b-8c2d-3e4f5a6b7c8d'
+    claimSpy.mockResolvedValue({ role: 'cinema_user' })
+
+    await exchange(await tokenFor(joinerId, { scope: 'music' })).expect(400)
   })
 })
 

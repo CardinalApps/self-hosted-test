@@ -7,8 +7,10 @@ export const GRANT_TYPE = {
 
 export const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token'
 
-// The scope a cloud access token must carry to sign in here: Movies, TV and Cinema
-export const MEDIA_SERVER_SCOPE = 'video'
+// The scopes a cloud access token may carry to sign in here, one per app
+export const MEDIA_SERVER_SCOPES = ['music', 'video'] as const
+
+export type MediaServerScope = typeof MEDIA_SERVER_SCOPES[number]
 
 export const OAUTH_ERROR = {
   INVALID_REQUEST: 'invalid_request',
