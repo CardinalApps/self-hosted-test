@@ -22,6 +22,7 @@ export enum CloudService {
   AUTH = "auth",
   BACKUPS = "backups",
   BEV = "bev",
+  CATALOG = "catalog",
   HELP = "help",
   INTAKE = "intake",
   POPULARITY = "popularity",
@@ -69,6 +70,15 @@ export const CloudEdge = {
       prod: 'https://backups-api.cardinalapps.cloud',
     },
   },
+  // Popularity and Metadata, under /popularity and /metadata. The popularity entry below is the same server
+  catalog: {
+    provider: InfrastructureProvider.AZURE,
+    name: 'Catalog',
+    entry: {
+      dev: 'http://localhost:4042',
+      prod: 'https://catalog-api.cardinalapps.cloud',
+    },
+  },
   intake: {
     provider: InfrastructureProvider.AZURE,
     name: 'Intake',
@@ -77,6 +87,7 @@ export const CloudEdge = {
       prod: 'https://intake-api.cardinalapps.cloud',
     },
   },
+  // The Catalog server's legacy hostname, which Media Servers in the field call with unprefixed paths
   popularity: {
     provider: InfrastructureProvider.AZURE,
     name: 'Popularity Data Pool',
