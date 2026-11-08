@@ -1,4 +1,4 @@
-import { decideRefresh, REFRESH_GRACE_MS } from './session-refresh-token.service'
+import { ABSOLUTE_LIFETIME_MS, decideRefresh, REFRESH_GRACE_MS } from './session-refresh-token.service'
 
 const NOW = new Date('2026-11-02T12:00:00Z')
 const DAY = 24 * 60 * 60 * 1000
@@ -55,5 +55,32 @@ describe('decideRefresh', () => {
     const withdrawnSuccessor = { ...live(), revokedAt: at(-500) }
 
     expect(decideRefresh(replaced, withdrawnSuccessor, NOW, 30 * DAY)).toBe('reuse')
+  })
+
+  // A cloud-side ban or revocation reaches this server only when the app next trades a cloud token
+  it('expires a fresh token once its family is older than the absolute lifetime', () => {
+    const token = { ...live(), familyStartedAt: at(-ABSOLUTE_LIFETIME_MS - 1) }
+
+    expect(decideRefresh(token, null, NOW, 30 * DAY)).toBe('expired')
+  })
+
+  it('rotates a token whose family is inside the absolute lifetime', () => {
+    expect(decideRefresh({ ...live(), familyStartedAt: at(-ABSOLUTE_LIFETIME_MS + DAY) }, null, NOW, 30 * DAY)).toBe('rotate')
+  })
+
+  it('counts a family recorded before the absolute lifetime existed from its token', () => {
+    const token = { ...live(), createdAt: at(-ABSOLUTE_LIFETIME_MS - 1), familyStartedAt: null }
+
+    expect(decideRefresh(token, null, NOW, 30 * DAY)).toBe('expired')
+  })
+
+  it('expires a family exactly at the absolute lifetime', () => {
+    expect(decideRefresh({ ...live(), familyStartedAt: at(-ABSOLUTE_LIFETIME_MS) }, null, NOW, 30 * DAY)).toBe('expired')
+  })
+
+  it('refuses a retry once the family is past the absolute lifetime', () => {
+    const replaced = { ...live(), replacedAt: at(-1000), familyStartedAt: at(-ABSOLUTE_LIFETIME_MS - 1) }
+
+    expect(decideRefresh(replaced, live(), NOW, 30 * DAY)).toBe('expired')
   })
 })

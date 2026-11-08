@@ -15,13 +15,13 @@ import {
 import { denyAuthUncacheable } from './auth-cache-headers'
 
 /*
- * A client asking for a session — login, refresh or token — may still carry the access token it is about
- * to replace: expired after its fifteen minutes, or issued by another Media Server when a
+ * A client asking for a session — login, refresh or token — or ending one at revoke may still carry the
+ * access token it is about to replace or discard: expired after its fifteen minutes, or issued by another Media Server when a
  * Cardinal-hosted app moves between servers. That token says nothing about the user this request
  * is for, so on these routes one that fails verification is treated as absent rather than ending
  * the session the request exists to create.
  */
-const SESSION_ROUTE = /\/auth\/(login|refresh|token)(\/|\?|$)/
+const SESSION_ROUTE = /\/auth\/(login|refresh|token|revoke)(\/|\?|$)/
 
 export const isSessionRequest = (request: { originalUrl?: string, url?: string }): boolean =>
   SESSION_ROUTE.test(request.originalUrl ?? request.url ?? '')

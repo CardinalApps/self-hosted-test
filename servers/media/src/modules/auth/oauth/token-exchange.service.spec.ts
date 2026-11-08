@@ -247,3 +247,23 @@ describe('TokenExchangeService.refresh', () => {
     expect(refreshTokens.spend).not.toHaveBeenCalled()
   })
 })
+
+describe('TokenExchangeService.revoke', () => {
+  const stored = { familyId: 'family-1', userId: 'local-1', cardinalId: CLOUD_ID, clientId: 'cca_roku', tokenHash: 'hash' }
+
+  it('ends the whole session the refresh token belongs to', async () => {
+    const { service, refreshTokens } = makeService({ find: jest.fn().mockResolvedValue(stored) })
+
+    await service.revoke('cms_rt_old')
+
+    expect(refreshTokens.revokeFamily).toHaveBeenCalledWith('family-1')
+  })
+
+  // RFC 7009: an unknown token is not an error, so the answer reveals nothing
+  it('accepts a token it does not know without revoking anything', async () => {
+    const { service, refreshTokens } = makeService()
+
+    await expect(service.revoke('cms_rt_unknown')).resolves.toBeUndefined()
+    expect(refreshTokens.revokeFamily).not.toHaveBeenCalled()
+  })
+})

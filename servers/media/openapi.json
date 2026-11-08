@@ -661,7 +661,7 @@
       "post": {
         "operationId": "TokenController_token",
         "summary": "🛡️ Sign in with a Cardinal cloud access token, or refresh that session.",
-        "description": "The token endpoint for apps that cannot keep this server's cookie, such as Cardinal's TV and phone apps. Takes <code>application/x-www-form-urlencoded</code>. Errors follow RFC 6749 section 5.2: <code>{ error, error_description }</code>.\n\n<strong>Signing in with a Cardinal Account</strong> (RFC 8693 token exchange): <code>grant_type=urn:ietf:params:oauth:grant-type:token-exchange</code>, <code>subject_token=&lt;cloud access token&gt;</code>, <code>subject_token_type=urn:ietf:params:oauth:token-type:access_token</code>. The subject token is the 5-minute access token the Cardinal cloud issues for this one server when the app refreshes its cloud session with <code>resource=https://&lt;instanceId&gt;.connect.cardinalapps.host</code>. This server verifies it against the cloud's published keys and refuses it unless it was issued to one of Cardinal's own apps (<code>first_party</code>), carries the <code>music</code> or <code>video</code> scope, and has never been redeemed here before. The Cardinal account is then admitted exactly as a Cardinal sign-in at <code>/auth/login</code> would admit it to the app that scope stands for, the Music app for <code>music</code> and the Cinema app for <code>video</code> (an existing linked account, or a new one with a free seat and an invitation), except that it can never claim a server that has no owner yet. The answer is this server's ordinary session for that account: what the session may do is decided by the account's role here, not by the cloud token's scopes.\n\n<strong>Refreshing</strong>: <code>grant_type=refresh_token</code>, <code>refresh_token=&lt;the last refresh token&gt;</code>. Refresh tokens are opaque, stored hashed, and single-use: each refresh returns a successor that replaces the one sent. A client that lost an answer may send the replaced token again within 60 seconds, as long as its successor was never used. Anything else that sends a replaced token back ends the whole session. A refresh token lasts as long as the Session timeout setting (30 days when that setting is not a duration), counted from the refresh that issued it. The session also ends when the account is disabled, deleted or no longer linked to the Cardinal account that signed in.\n\nNo <code>cardinal-app</code> header, cookie or <code>CardinalTolkien</code> header is needed here or with the session's access tokens. No cookie is set.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
+        "description": "The token endpoint for apps that cannot keep this server's cookie, such as Cardinal's TV and phone apps. Takes <code>application/x-www-form-urlencoded</code>. Errors follow RFC 6749 section 5.2: <code>{ error, error_description }</code>.\n\n<strong>Signing in with a Cardinal Account</strong> (RFC 8693 token exchange): <code>grant_type=urn:ietf:params:oauth:grant-type:token-exchange</code>, <code>subject_token=&lt;cloud access token&gt;</code>, <code>subject_token_type=urn:ietf:params:oauth:token-type:access_token</code>. The subject token is the 5-minute access token the Cardinal cloud issues for this one server when the app refreshes its cloud session with <code>resource=https://&lt;instanceId&gt;.connect.cardinalapps.host</code>. This server verifies it against the cloud's published keys and refuses it unless it was issued to one of Cardinal's own apps (<code>first_party</code>), carries the <code>music</code> or <code>video</code> scope, and has never been redeemed here before. The Cardinal account is then admitted exactly as a Cardinal sign-in at <code>/auth/login</code> would admit it to the app that scope stands for, the Music app for <code>music</code> and the Cinema app for <code>video</code> (an existing linked account, or a new one with a free seat and an invitation), except that it can never claim a server that has no owner yet. The answer is this server's ordinary session for that account: what the session may do is decided by the account's role here, not by the cloud token's scopes.\n\n<strong>Refreshing</strong>: <code>grant_type=refresh_token</code>, <code>refresh_token=&lt;the last refresh token&gt;</code>. Refresh tokens are opaque, stored hashed, and single-use: each refresh returns a successor that replaces the one sent. A client that lost an answer may send the replaced token again within 60 seconds, as long as its successor was never used. Anything else that sends a replaced token back ends the whole session. A refresh token lasts as long as the Session timeout setting (30 days when that setting is not a duration), counted from the refresh that issued it. However often it is refreshed, the session ends 7 days after the sign-in that started it, so the app trades a fresh cloud token at least weekly and a ban or revocation in the Cardinal cloud reaches this server within that time. The session also ends when the account is disabled, deleted or no longer linked to the Cardinal account that signed in.\n\nTo sign out, send the refresh token to <code>POST /auth/revoke</code>.\n\nNo <code>cardinal-app</code> header, cookie or <code>CardinalTolkien</code> header is needed here or with the session's access tokens. No cookie is set.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>MusicApp.Login</code> <code>CinemaApp.Login</code></h3>",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -692,6 +692,35 @@
           },
           "503": {
             "description": "<code>temporarily_unavailable</code>: the cloud's signing keys could not be fetched and none are stored, or the cloud could not be reached to claim an invitation. Nothing was redeemed when the keys were unavailable."
+          }
+        },
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/revoke": {
+      "post": {
+        "operationId": "TokenController_revoke",
+        "summary": "Sign out a session started at /auth/token.",
+        "description": "RFC 7009 token revocation for the refresh tokens <code>/auth/token</code> issues. Takes <code>application/x-www-form-urlencoded</code>. Ends the whole session the token belongs to, including every token rotated from the same sign-in. Answers 200 whether or not the token was known, so the answer reveals nothing about it. Access tokens cannot be revoked here; they expire within 15 minutes.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session is over, or the token was not one this server knows."
+          },
+          "400": {
+            "description": "<code>invalid_request</code>: <code>token</code> is missing or was sent more than once."
           }
         },
         "tags": [
@@ -10196,6 +10225,22 @@
           "expires_in",
           "refresh_token"
         ]
+      },
+      "RevokeRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "A refresh token this server issued at <code>/auth/token</code>."
+          },
+          "token_type_hint": {
+            "type": "string",
+            "description": "Optional. Only refresh tokens can be revoked here.",
+            "enum": [
+              "refresh_token"
+            ]
+          }
+        }
       },
       "CorsOrigin": {
         "type": "object",

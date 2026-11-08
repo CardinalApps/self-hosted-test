@@ -15,6 +15,11 @@ export const REFRESH_TOKEN_PREFIX = 'cms_rt_'
 // How long a replaced token may be presented again by a client that lost the answer to its refresh
 export const REFRESH_GRACE_MS = ms('60s')
 
+/* How long a session redeemed from a cloud token lasts before the app has to trade a fresh one. That
+   trade is the only time this server hears whether the cloud has banned the account or revoked the
+   app, so this is how long such a decision can take to arrive. */
+export const ABSOLUTE_LIFETIME_MS = ms('7d')
+
 // The idle lifetime when the Session timeout setting is not a duration ('session' or 'memory')
 const DEFAULT_IDLE_LIFETIME_MS = ms('30d')
 
@@ -28,6 +33,7 @@ export function hashRefreshToken(token: string): string {
 
 type TokenState = {
   createdAt: Date,
+  familyStartedAt?: Date | null,
   expiresAt: Date,
   replacedAt?: Date | null,
   revokedAt?: Date | null,
@@ -42,10 +48,12 @@ export type RefreshDecision = 'rotate' | 'retry' | 'reuse' | 'expired'
  * revoked token is reuse, and the caller ends the whole family.
  *
  * A token also expires once it is older than the current idle lifetime, so the
- * owner shortening the Session timeout reaches tokens already issued.
+ * owner shortening the Session timeout reaches tokens already issued, and every
+ * token of a family expires at its absolute lifetime, a retry included.
  */
 export function decideRefresh(token: TokenState, successor: TokenState | null, now: Date, idleLifetimeMs: number): RefreshDecision {
   if (token.revokedAt) return 'reuse'
+  if (new Date(token.familyStartedAt ?? token.createdAt).getTime() + ABSOLUTE_LIFETIME_MS <= now.getTime()) return 'expired'
 
   if (token.replacedAt) {
     if (now.getTime() - new Date(token.replacedAt).getTime() > REFRESH_GRACE_MS) return 'reuse'
@@ -74,6 +82,7 @@ export type SpendResult =
 type SessionLink = {
   cardinalId: string | null,
   clientId: string | null,
+  familyStartedAt: Date,
 }
 
 /**
@@ -91,10 +100,10 @@ export class SessionRefreshTokenService {
   /**
    * Starts a new session family for the user and returns its first token.
    */
-  async issue(user: User, link: SessionLink): Promise<string> {
+  async issue(user: User, link: Omit<SessionLink, 'familyStartedAt'>): Promise<string> {
     await this.refreshTokenRepository.delete({ expiresAt: LessThan(new Date()) })
 
-    const { token } = await this.insert({ id: user.id } as User, uuid(), link)
+    const { token } = await this.insert({ id: user.id } as User, uuid(), { ...link, familyStartedAt: new Date() })
     return token
   }
 
@@ -158,7 +167,11 @@ export class SessionRefreshTokenService {
         return { ok: false, reason: 'expired' }
       }
 
-      const next = await this.insert(token.user, token.familyId, { cardinalId: token.cardinalId ?? null, clientId: token.clientId ?? null })
+      const next = await this.insert(token.user, token.familyId, {
+        cardinalId: token.cardinalId ?? null,
+        clientId: token.clientId ?? null,
+        familyStartedAt: token.familyStartedAt ?? token.createdAt,
+      })
       const discard = () => this.refreshTokenRepository.delete({ tokenHash: next.tokenHash })
 
       if (decision === 'rotate') {
@@ -224,6 +237,7 @@ export class SessionRefreshTokenService {
       user: { id: user.id } as User,
       cardinalId: link.cardinalId,
       clientId: link.clientId,
+      familyStartedAt: link.familyStartedAt,
       expiresAt: new Date(Date.now() + await this.getIdleLifetimeMs()),
     })
 

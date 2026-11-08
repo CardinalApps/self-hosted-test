@@ -104,6 +104,15 @@ export class TokenExchangeService {
     }
   }
 
+  // RFC 7009: ends the session a refresh token belongs to, and says nothing about a token it does not know
+  async revoke(presented: string): Promise<void> {
+    const stored = await this.refreshTokens.find(presented)
+
+    if (stored) {
+      await this.refreshTokens.revokeFamily(stored.familyId)
+    }
+  }
+
   /*
    * A refused token tells the client to get a new one from the cloud (401). Keys that could not be
    * fetched say nothing about the token (503): answering 401 would sign every app out whenever the

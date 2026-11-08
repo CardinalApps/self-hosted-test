@@ -31,6 +31,7 @@ describe('isSessionRequest', () => {
     expect(isSessionRequest({ originalUrl: '/api/auth/login/' })).toBe(true)
     expect(isSessionRequest({ url: '/api/v1/auth/refresh' })).toBe(true)
     expect(isSessionRequest({ originalUrl: '/api/v1/auth/token' })).toBe(true)
+    expect(isSessionRequest({ originalUrl: '/api/v1/auth/revoke' })).toBe(true)
   })
 
   it('leaves every other route alone', () => {

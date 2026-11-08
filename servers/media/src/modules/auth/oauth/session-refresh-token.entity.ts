@@ -34,6 +34,10 @@ export class SessionRefreshToken extends BaseEntity {
   @Column()
   expiresAt: Date
 
+  // When the sign-in that started this family happened; null for families started before it was recorded
+  @Column({ nullable: true })
+  familyStartedAt?: Date | null
+
   @Column({ nullable: true })
   replacedAt?: Date
 
