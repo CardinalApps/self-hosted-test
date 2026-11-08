@@ -1,5 +1,5 @@
 import { runCloudTokenRefresh } from '../../../../lib/auth/authAPI'
-import { cloudLogout, isCredentialRejection } from '../../../../lib/auth/cloudSession'
+import { cloudLogout, isRefreshRefusal } from '../../../../lib/auth/cloudSession'
 
 /* The logout thunk's call, exactly: DELETE /user/session and nothing else. Its neighbours on the
    Sessions page — GET /user/sessions, and DELETE /user/session?sid= to revoke another device — are
@@ -17,9 +17,14 @@ const isSelfLogout = (endpoint: string, method: string) => method === 'DELETE' &
  * and leaves both the access token and the refresh cookie alone to be tried again.
  */
 export default async function handleCloudAuth401(res: Response, endpoint: string, method, _body, dispatch) {
+  if (endpoint.includes('/auth/refresh') && isRefreshRefusal(res)) {
+    cloudLogout(dispatch)
+    return
+  }
+
   if (res.status !== 401) return
 
-  if (endpoint.includes('/auth/refresh') || isSelfLogout(endpoint, method)) {
+  if (isSelfLogout(endpoint, method)) {
     cloudLogout(dispatch)
     return
   }
@@ -32,7 +37,7 @@ export default async function handleCloudAuth401(res: Response, endpoint: string
   try {
     await refresh
   } catch (error) {
-    if (isCredentialRejection(error)) {
+    if (isRefreshRefusal(error)) {
       cloudLogout(dispatch)
     }
   }

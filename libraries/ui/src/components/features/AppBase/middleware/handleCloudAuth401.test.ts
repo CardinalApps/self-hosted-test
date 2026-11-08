@@ -105,6 +105,19 @@ describe('handleCloudAuth401 endpoint matching', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'cloudUser/logout/fulfilled' })
   })
 
+  // The refresh endpoint answers 403 to an origin that may not hold a refresh cookie at all.
+  it('ends the cloud session when the refresh endpoint refuses the origin with a 403', async () => {
+    const refresh = succeeds()
+    const dispatch = vi.fn()
+    const forbidden = new Response('{}', { status: 403, headers: { 'content-type': 'application/json' } })
+
+    await handleCloudAuth401(forbidden, '/auth/refresh', 'POST', undefined, dispatch)
+
+    expect(refresh.count).toBe(0)
+    expect(storedCloudToken()).toBeNull()
+    expect(dispatch).toHaveBeenCalledWith({ type: 'cloudUser/logout/fulfilled' })
+  })
+
   it('ignores anything that is not a 401', async () => {
     const refresh = succeeds()
     const dispatch = vi.fn()
@@ -144,6 +157,16 @@ describe('handleCloudAuth401 refresh outcomes', () => {
 
   it('ends the cloud session when the refresh is refused', async () => {
     failsWith(serializedRejection(401, 'Invalid or expired refresh token'))
+    const dispatch = vi.fn()
+
+    await handleCloudAuth401(unauthorized(), '/user', 'GET', undefined, dispatch)
+
+    expect(storedCloudToken()).toBeNull()
+    expect(dispatch).toHaveBeenCalledWith({ type: 'cloudUser/logout/fulfilled' })
+  })
+
+  it('ends the cloud session when the refresh is refused with a 403', async () => {
+    failsWith(serializedRejection(403, 'This origin cannot refresh a session.'))
     const dispatch = vi.fn()
 
     await handleCloudAuth401(unauthorized(), '/user', 'GET', undefined, dispatch)
