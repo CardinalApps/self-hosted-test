@@ -5092,7 +5092,7 @@
       "get": {
         "operationId": "CinemaArtworkController_getMovieArtwork",
         "summary": "🛡️ Get a movie's artwork image.",
-        "description": "Returns one rendered size of one kind of a movie's artwork, as an image.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
+        "description": "Returns one size of one kind of a movie's artwork, as an image. Ask for a size, or for the width or height the image will be drawn at (`w`, `h`), which is rounded up to the next size. Sizes not rendered yet are rendered on the first request. With `v` set to the kind's version (the artworkId of its small_nocrop row), the response may be cached for a year.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Movies.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -5112,7 +5112,8 @@
                 "backdrop",
                 "still",
                 "banner",
-                "logo"
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -5122,12 +5123,41 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": "small_nocrop",
               "enum": [
+                "xsmall_nocrop",
                 "small_nocrop",
                 "medium_nocrop",
-                "large_nocrop"
+                "large_nocrop",
+                "xlarge_nocrop"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "w",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "h",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "v",
+            "required": false,
+            "in": "query",
+            "schema": {
               "type": "string"
             }
           }
@@ -5166,7 +5196,7 @@
       "get": {
         "operationId": "CinemaArtworkController_getTvArtwork",
         "summary": "🛡️ Get a show, season or episode artwork image.",
-        "description": "Returns one rendered size of one kind of a show's, season's or episode's artwork, as an image.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVShows.Read</code></h3>",
+        "description": "Returns one size of one kind of a show's, season's or episode's artwork, as an image. Sizes, `w`, `h` and `v` work as on the movie route.<br /><hr /><h3>🛡️ Requires Capabilities: <code>TVShows.Read</code></h3>",
         "parameters": [
           {
             "name": "ownerType",
@@ -5199,7 +5229,8 @@
                 "backdrop",
                 "still",
                 "banner",
-                "logo"
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -5209,12 +5240,41 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": "small_nocrop",
               "enum": [
+                "xsmall_nocrop",
                 "small_nocrop",
                 "medium_nocrop",
-                "large_nocrop"
+                "large_nocrop",
+                "xlarge_nocrop"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "w",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "h",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "v",
+            "required": false,
+            "in": "query",
+            "schema": {
               "type": "string"
             }
           }
@@ -5661,6 +5721,36 @@
           {
             "Local User JWT (Query Parameter)": []
           },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/thumbnails": {
+      "delete": {
+        "operationId": "ThumbnailController_deleteThumbnailFileCache",
+        "summary": "🛡️ Delete all cached thumbnails files.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>Indexing.Deindex</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Thumbnails"
+        ],
+        "security": [
           {
             "Local User JWT": []
           },
@@ -6701,36 +6791,6 @@
         ]
       }
     },
-    "/api/v1/thumbnails": {
-      "delete": {
-        "operationId": "ThumbnailController_deleteThumbnailFileCache",
-        "summary": "🛡️ Delete all cached thumbnails files.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Indexing.Deindex</code></h3>",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Thumbnails"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
     "/api/v1/job": {
       "post": {
         "operationId": "JobController_createJob",
@@ -7404,7 +7464,9 @@
             "schema": {
               "enum": [
                 "poster",
-                "backdrop"
+                "backdrop",
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -7474,7 +7536,9 @@
             "schema": {
               "enum": [
                 "poster",
-                "backdrop"
+                "backdrop",
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -7532,7 +7596,9 @@
             "schema": {
               "enum": [
                 "poster",
-                "backdrop"
+                "backdrop",
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -7615,7 +7681,9 @@
             "schema": {
               "enum": [
                 "poster",
-                "backdrop"
+                "backdrop",
+                "logo",
+                "clearart"
               ],
               "type": "string"
             }
@@ -14090,7 +14158,8 @@
               "backdrop",
               "still",
               "banner",
-              "logo"
+              "logo",
+              "clearart"
             ],
             "type": "string"
           },

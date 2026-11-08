@@ -13,7 +13,7 @@ import {
 import { CinemaArtwork } from '../cinema/cinema-artwork.entity'
 import { CinemaArtworkSelection } from '../cinema/cinema-artwork-selection.entity'
 import { CinemaArtworkKind, CinemaArtworkOwnerType, CinemaArtworkSource } from '../cinema/enums'
-import { ProviderKindsByOwnerType, SizesByKind } from '../cinema/artwork-layout'
+import { ProviderKindsByOwnerType, SizesByKind, outputFor } from '../cinema/artwork-layout'
 import { Movie } from '../movie/movie.entity'
 import { TvShow } from '../tv/tv-show.entity'
 import { TvSeason } from '../tv/tv-season.entity'
@@ -39,6 +39,7 @@ const CATALOG_KIND: Partial<Record<CinemaArtworkKind, CatalogArtworkKind>> = {
   [CinemaArtworkKind.BACKDROP]: 'backdrop',
   [CinemaArtworkKind.BANNER]: 'banner',
   [CinemaArtworkKind.LOGO]: 'logo',
+  [CinemaArtworkKind.CLEARART]: 'clearart',
 }
 
 // Text on a backdrop fights whatever is drawn over it, so textless backdrops come first
@@ -170,6 +171,7 @@ export class ProviderArtworkService {
       fileExtension: extension,
       sizes: SizesByKind[kind] ?? {},
       withoutEnlargement: true,
+      ...outputFor(kind),
     })
 
     if (rendered.status !== 'success') {

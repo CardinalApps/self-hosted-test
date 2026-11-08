@@ -3,9 +3,11 @@ import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator'
 
 import { CinemaArtworkKind } from '../../cinema/enums'
 
+const PICKABLE_KINDS = [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP, CinemaArtworkKind.LOGO, CinemaArtworkKind.CLEARART]
+
 export class ArtworkOptionsQueryDto {
-  @ApiProperty({ enum: [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP] })
-  @IsIn([CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP])
+  @ApiProperty({ enum: PICKABLE_KINDS })
+  @IsIn(PICKABLE_KINDS)
   kind: CinemaArtworkKind
 }
 
@@ -20,8 +22,8 @@ export class TvArtworkOwnerParamsDto {
 }
 
 export class TvArtworkKindParamsDto extends TvArtworkOwnerParamsDto {
-  @ApiProperty({ enum: [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP] })
-  @IsIn([CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP])
+  @ApiProperty({ enum: PICKABLE_KINDS })
+  @IsIn(PICKABLE_KINDS)
   kind: CinemaArtworkKind
 }
 
@@ -30,8 +32,8 @@ export class MovieArtworkKindParamsDto {
   @IsString()
   id: string
 
-  @ApiProperty({ enum: [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP] })
-  @IsIn([CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP])
+  @ApiProperty({ enum: PICKABLE_KINDS })
+  @IsIn(PICKABLE_KINDS)
   kind: CinemaArtworkKind
 }
 

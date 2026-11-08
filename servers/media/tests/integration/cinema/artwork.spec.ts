@@ -240,8 +240,8 @@ describe('the artwork job starts itself after indexing', () => {
 })
 
 describe('artwork from the file system', () => {
-  // A backdrop fills a whole screen behind a hero, so it gets a large size that a poster doesn't need
-  it('renders every size of a movie poster and backdrop from the sidecars beside it', async () => {
+  // Larger sizes are rendered when a client first asks for them, so the job renders the two everyday ones
+  it('renders the everyday sizes of a movie poster and backdrop from the sidecars beside it', async () => {
     const movie = await movieByTitle('Sample Movie')
     const artwork = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
 
@@ -249,7 +249,7 @@ describe('artwork from the file system', () => {
     const backdrops = artwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)
 
     expect(posters.map((row) => row.size).sort()).toEqual(['medium_nocrop', 'small_nocrop'])
-    expect(backdrops.map((row) => row.size).sort()).toEqual(['large_nocrop', 'medium_nocrop', 'small_nocrop'])
+    expect(backdrops.map((row) => row.size).sort()).toEqual(['medium_nocrop', 'small_nocrop'])
 
     expect(posters[0].source).toBe(CinemaArtworkSource.SIDECAR)
     expect(path.basename(posters[0].sourcePath)).toBe('poster.jpg')
@@ -282,7 +282,7 @@ describe('artwork from the file system', () => {
     const showArtwork = await artworkFor(CinemaArtworkOwnerType.SHOW, show.tvShowId)
 
     expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.POSTER)).toHaveLength(2)
-    expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)).toHaveLength(3)
+    expect(showArtwork.filter((row) => row.kind === CinemaArtworkKind.BACKDROP)).toHaveLength(2)
 
     const seasonOne = show.seasons.find((season) => season.number === 1)
     const seasonArtwork = await artworkFor(CinemaArtworkOwnerType.SEASON, seasonOne.tvSeasonId)
@@ -449,5 +449,76 @@ describe('the artwork endpoints', () => {
     await request(testApp.app.getHttpServer())
       .get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=poster`)
       .expect(401)
+  })
+
+  it('renders a size nobody asked for before on the first request, from the original, and keeps it', async () => {
+    const movie = await movieByTitle('Sample Movie')
+    const createThumbnails = testApp.moduleRef.get(ThumbnailService).createThumbnails as jest.Mock
+    const calls = createThumbnails.mock.calls.length
+
+    await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=backdrop&size=xlarge_nocrop`).expect(200)
+    await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=backdrop&size=xlarge_nocrop`).expect(200)
+
+    expect(createThumbnails.mock.calls.length).toBe(calls + 1)
+    expect(path.basename(createThumbnails.mock.calls[calls][0].absoluteFilePath)).toBe('backdrop.jpg')
+    expect(createThumbnails.mock.calls[calls][0].sizes).toEqual({ xlarge_nocrop: [null, 2160] })
+
+    const rows = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
+    expect(rows.filter((row) => row.kind === CinemaArtworkKind.BACKDROP).map((row) => row.size).sort())
+      .toEqual(['large_nocrop', 'medium_nocrop', 'small_nocrop', 'xlarge_nocrop'])
+  })
+
+  it('serves the nearest size when a kind has no such size', async () => {
+    const movie = await movieByTitle('Sample Movie')
+    const small = await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=poster&size=small_nocrop`).expect(200)
+    const xlarge = await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=poster&size=xlarge_nocrop`).expect(200)
+
+    expect(xlarge.headers['etag']).not.toBe(small.headers['etag'])
+  })
+
+  it('rounds a requested width up to the next size', async () => {
+    const movie = await movieByTitle('Sample Movie')
+    const rows = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
+    const medium = rows.find((row) => row.kind === CinemaArtworkKind.POSTER && row.size === 'medium_nocrop')
+
+    // The stubbed renders are 100x150, so a 2:3 poster 300 wide is 450 tall: medium
+    const res = await get(`/api/v1/cinema/movie/${movie.movieId}/artwork?kind=poster&w=300`).expect(200)
+    expect(res.headers['etag']).toBe(`"${medium.artworkId}"`)
+  })
+
+  it('lets a versioned URL be cached for a year, and nothing else', async () => {
+    const movie = await movieByTitle('Sample Movie')
+    const rows = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
+    const version = rows.find((row) => row.kind === CinemaArtworkKind.POSTER && row.size === 'small_nocrop').artworkId
+    const base = `/api/v1/cinema/movie/${movie.movieId}/artwork?kind=poster&size=medium_nocrop`
+
+    expect((await get(`${base}&v=${version}`)).headers['cache-control']).toBe('private, max-age=31536000, immutable')
+    expect((await get(`${base}&v=stale`)).headers['cache-control']).toBe('private, no-cache')
+    expect((await get(base)).headers['cache-control']).toBe('private, no-cache')
+  })
+})
+
+describe('logos and clearart', () => {
+  it('reads Kodi-style clearlogo and clearart files, and renders them as WebP by width', async () => {
+    const movie = await movieByTitle('Another Movie')
+    const folder = path.join(moviesDir, 'Another Movie (2019)')
+    fs.copyFileSync(SAMPLE_IMAGE, path.join(folder, 'clearlogo.png'))
+    fs.copyFileSync(SAMPLE_IMAGE, path.join(folder, 'clearart.png'))
+    const createThumbnails = testApp.moduleRef.get(ThumbnailService).createThumbnails as jest.Mock
+    const calls = createThumbnails.mock.calls.length
+
+    await runArtworkJob()
+
+    const rows = await artworkFor(CinemaArtworkOwnerType.MOVIE, movie.movieId)
+    expect(rows.filter((row) => row.kind === CinemaArtworkKind.LOGO).map((row) => row.size).sort()).toEqual(['medium_nocrop', 'small_nocrop'])
+    expect(rows.filter((row) => row.kind === CinemaArtworkKind.CLEARART)).toHaveLength(2)
+
+    const logoCall = createThumbnails.mock.calls.slice(calls).find(([options]) => path.basename(options.absoluteFilePath ?? '') === 'clearlogo.png')
+    expect(logoCall[0]).toMatchObject({ outputFormat: 'webp', quality: 85, sizes: { small_nocrop: [400, null], medium_nocrop: [800, null] } })
+  })
+
+  it('does not report a title without a logo as a title without artwork', async () => {
+    const tasks = await runArtworkJob()
+    expect(tasks.filter((task) => task.status !== JobTaskStatus.COMPLETED)).toEqual([])
   })
 })

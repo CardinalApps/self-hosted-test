@@ -35,7 +35,13 @@ export interface CreateThumbnailsOptions {
   rotate?: number, // -360 to 360
   // Keeps a source smaller than a size at its own dimensions instead of scaling it up
   withoutEnlargement?: boolean,
+  // JPEG by default. WebP keeps transparency.
+  outputFormat?: ThumbnailFormat,
+  // 1-100, default 100
+  quality?: number,
 }
+
+export type ThumbnailFormat = 'jpeg' | 'webp'
 
 export type HeicToJpgWorkerInput = {
   absoluteFilePath: string,
@@ -51,4 +57,6 @@ export type CreateThumbnailWorkerInput = {
   fit?: keyof FitEnum,
   position?: string | number,
   withoutEnlargement?: boolean,
+  outputFormat?: ThumbnailFormat,
+  quality?: number,
 }

@@ -91,8 +91,8 @@ export class ThumbnailService {
    * image.
    * 
    * The input image can be any of the file formats supported by the home
-   * server, but the output image will always be .jpeg with optimizations for
-   * thumbnails. All output files will be saved in the same directory with a
+   * server. The output image is .jpeg with optimizations for
+   * thumbnails, or .webp when `outputFormat` asks for it. All output files will be saved in the same directory with a
    * random part in their filename for uniqueness.
    * 
    * This only creates the thumbnail files in the file system. It does not
@@ -134,7 +134,7 @@ export class ThumbnailService {
         const thumbnail: CreatedThumbnail = await new Promise(async (thumbnailResolve) => {
           const fileNameWidth = width ? width : 'auto'
           const fileNameHeight = height ? height : 'auto'
-          const outputFileName = `${sourceFileNameWithoutExtension}__${groupUuid}__${size}__${fileNameWidth}x${fileNameHeight}.jpeg`
+          const outputFileName = `${sourceFileNameWithoutExtension}__${groupUuid}__${size}__${fileNameWidth}x${fileNameHeight}.${options.outputFormat === 'webp' ? 'webp' : 'jpeg'}`
           const outputPath = getAppDir(OutputCacheDirectories.PHOTO_THUMBNAILS, outputFileName)
 
           let sharpInput: string | Buffer = options?.absoluteFilePath
@@ -166,6 +166,8 @@ export class ThumbnailService {
             fit: options.fit,
             position: options.position,
             withoutEnlargement: options.withoutEnlargement,
+            outputFormat: options.outputFormat,
+            quality: options.quality,
           })
 
           thumbnailResolve(createdThumbnail)

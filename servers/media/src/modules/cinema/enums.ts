@@ -43,6 +43,7 @@ export enum CinemaArtworkKind {
   STILL = 'still',
   BANNER = 'banner',
   LOGO = 'logo',
+  CLEARART = 'clearart',
 }
 
 export enum CinemaArtworkSource {

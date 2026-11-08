@@ -13,7 +13,7 @@ import { CreatedThumbnails, CreateThumbnailsOptions } from '../../thumbnail/type
 import { VideoProbeService } from '../../video/video-probe.service'
 import { CinemaArtwork } from '../../cinema/cinema-artwork.entity'
 import { CinemaArtworkSelection } from '../../cinema/cinema-artwork-selection.entity'
-import { KindsByOwnerType, SizesByKind } from '../../cinema/artwork-layout'
+import { KindsByOwnerType, SizesByKind, outputFor } from '../../cinema/artwork-layout'
 import { CinemaVideo } from '../../cinema/cinema-video.entity'
 import { CinemaArtworkKind, CinemaArtworkOwnerType, CinemaArtworkSource, CinemaVideoRole } from '../../cinema/enums'
 import { Movie } from '../../movie/movie.entity'
@@ -40,6 +40,8 @@ export const ArtworkImageExtensions = ['jpg', 'jpeg', 'png', 'webp'] as const
 const FolderArtworkStems: Partial<Record<CinemaArtworkKind, string[]>> = {
   [CinemaArtworkKind.POSTER]: ['poster', 'folder', 'cover'],
   [CinemaArtworkKind.BACKDROP]: ['backdrop', 'fanart'],
+  [CinemaArtworkKind.LOGO]: ['logo', 'clearlogo'],
+  [CinemaArtworkKind.CLEARART]: ['clearart'],
 }
 
 /*
@@ -49,6 +51,8 @@ const FolderArtworkStems: Partial<Record<CinemaArtworkKind, string[]>> = {
 const VideoArtworkSuffixes: Partial<Record<CinemaArtworkKind, string[]>> = {
   [CinemaArtworkKind.POSTER]: ['-poster', ''],
   [CinemaArtworkKind.BACKDROP]: ['-fanart', '.fanart'],
+  [CinemaArtworkKind.LOGO]: ['-logo', '-clearlogo'],
+  [CinemaArtworkKind.CLEARART]: ['-clearart'],
 }
 
 // The Matroska attachment conventions: a portrait cover and a landscape one.
@@ -348,12 +352,11 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     const rejected: string[] = []
     const candidates = await this.findArtwork(owner, kinds, location, rejected)
 
+    // An owner with artwork of some kind is not without artwork; most titles have no logo or clearart file
     if (!candidates.length) {
-      // Provider artwork covers whatever is still missing locally, so this owner is not without artwork
-      if (kinds.every((kind) => providerRows.some((row) => row.kind === kind))) {
-        return await this._taskEnd(task, JobTaskStatus.COMPLETED)
-      }
-      return await this._noArtwork(task, owner, rejected)
+      return rows.length
+        ? await this._taskEnd(task, JobTaskStatus.COMPLETED)
+        : await this._noArtwork(task, owner, rejected)
     }
 
     const created: DeepPartial<CinemaArtwork>[] = []
@@ -399,7 +402,9 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     }
 
     if (!created.length) {
-      return await this._noArtwork(task, owner, rejected)
+      return rows.length
+        ? await this._taskEnd(task, JobTaskStatus.COMPLETED)
+        : await this._noArtwork(task, owner, rejected)
     }
 
     const replaced = providerRows.filter((row) => candidates.some((candidate) => candidate.kind === row.kind))
@@ -430,6 +435,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
         absoluteFilePath: candidate.absoluteFilePath,
         sizes,
         withoutEnlargement: true,
+        ...outputFor(candidate.kind),
       } as CreateThumbnailsOptions)
     }
 
@@ -439,6 +445,7 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       fileExtension: 'jpeg',
       sizes,
       withoutEnlargement: true,
+      ...outputFor(candidate.kind),
     } as CreateThumbnailsOptions)
   }
 
@@ -699,6 +706,11 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
 
     if (kind === CinemaArtworkKind.BACKDROP) {
       return images.find((picture) => MatroskaBackdropStems.includes(stemOf(picture)))
+    }
+
+    // Containers carry covers, never logos or clearart
+    if (kind !== CinemaArtworkKind.POSTER && kind !== CinemaArtworkKind.STILL) {
+      return undefined
     }
 
     // A portrait cover.jpg is the poster; the landscape cover_land.jpg beside it is not

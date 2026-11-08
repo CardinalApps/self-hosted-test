@@ -1,49 +1,25 @@
 import * as worker_threads from 'worker_threads'
-import * as sharp from 'sharp'
 import { Logger } from '@nestjs/common'
 
 import { CreateThumbnailWorkerInput, CreatedThumbnail } from '../types'
+import { renderThumbnail } from '../render-thumbnail'
 
-const {
-  sharpInput,
-  width,
-  height,
-  fit,
-  position,
-  withoutEnlargement,
-  cacheDir,
-  outputPath,
-  outputFileName,
-}: CreateThumbnailWorkerInput = worker_threads.workerData
+const input: CreateThumbnailWorkerInput = worker_threads.workerData
 
 async function createThumbnail() {
-  const result = await new Promise((thumbnailResolve) => {
-    sharp(sharpInput)
-      .rotate()
-      .resize({
-        width,
-        height,
-        fit: fit || 'cover',
-        position: position || 'centre',
-        withoutEnlargement: !!withoutEnlargement,
-      })
-      .jpeg({
-        quality: 100,
-        progressive: true,
-        chromaSubsampling: '4:4:4',
-        force: true,
-      })
-      .toFile(outputPath)
-      .then((data) => thumbnailResolve({
-        ...data,
-        absoluteFilePath: outputPath,
-        relativeSrc: `/${cacheDir}/${outputFileName}`,
-      } as CreatedThumbnail))
-      .catch((error) => {
-        Logger.error(error, 'Thumbnails')
-        thumbnailResolve(null)
-      })
-  })
+  let result: CreatedThumbnail = null
+
+  try {
+    const data = await renderThumbnail(input)
+    result = {
+      ...data,
+      absoluteFilePath: input.outputPath,
+      relativeSrc: `/${input.cacheDir}/${input.outputFileName}`,
+    }
+  } catch (error) {
+    Logger.error(error, 'Thumbnails')
+  }
+
   worker_threads.parentPort.postMessage(result)
 }
 
