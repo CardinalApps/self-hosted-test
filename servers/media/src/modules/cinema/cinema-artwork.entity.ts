@@ -54,4 +54,11 @@ export class CinemaArtwork extends BaseEntity {
 
   @Column({ nullable: true })
   format?: string
+
+  // For provider artwork: which provider to credit, and the Catalog item it came from
+  @Column({ nullable: true })
+  provider?: string
+
+  @Column({ nullable: true })
+  catalogItemId?: string
 }

@@ -11,6 +11,7 @@ import { CreateJobDto } from './dtos/CreateJob.dto'
 import { GetJobsDto } from './dtos/GetJobs.dto'
 
 import { EventService } from '../event/event.service'
+import { CatalogService } from '../catalog/catalog.service'
 import { IndexingEvents } from '../indexing/events'
 
 import { Pagination } from '../../dtos/pagination.dto'
@@ -169,9 +170,13 @@ export class JobService {
       autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.PHOTO_THUMBNAILS } }))
     }
 
-    // For new movies or TV
+    // For new movies or TV. Online artwork only fills what the files on disk didn't, so it goes second.
     if (payload?.movies?.indexed || payload?.tv?.indexed) {
       autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.CINEMA_ARTWORK_THUMBNAILS } }))
+
+      if (await this.moduleRef.get(CatalogService, { strict: false }).isActive()) {
+        autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.CINEMA_PROVIDER_ARTWORK } }))
+      }
     }
 
     if (await this.videosNeedProbing(payload)) {

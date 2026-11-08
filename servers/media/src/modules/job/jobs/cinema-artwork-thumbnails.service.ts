@@ -12,6 +12,8 @@ import { ThumbnailService, unrenderableImageReason } from '../../thumbnail/thumb
 import { CreatedThumbnails, CreateThumbnailsOptions } from '../../thumbnail/types'
 import { VideoProbeService } from '../../video/video-probe.service'
 import { CinemaArtwork } from '../../cinema/cinema-artwork.entity'
+import { CinemaArtworkSelection } from '../../cinema/cinema-artwork-selection.entity'
+import { KindsByOwnerType, SizesByKind } from '../../cinema/artwork-layout'
 import { CinemaVideo } from '../../cinema/cinema-video.entity'
 import { CinemaArtworkKind, CinemaArtworkOwnerType, CinemaArtworkSource, CinemaVideoRole } from '../../cinema/enums'
 import { Movie } from '../../movie/movie.entity'
@@ -23,6 +25,7 @@ import { JobTaskStatus, JobTaskType } from '../enums'
 import { JobProcessor } from '../types'
 
 import { log, LogModule, LogLevel } from '../../../utils/logging'
+import { getAppDir } from '../../../utils/env'
 
 /**
  * The image file types an artwork sidecar may be written in.
@@ -46,39 +49,6 @@ const FolderArtworkStems: Partial<Record<CinemaArtworkKind, string[]>> = {
 const VideoArtworkSuffixes: Partial<Record<CinemaArtworkKind, string[]>> = {
   [CinemaArtworkKind.POSTER]: ['-poster', ''],
   [CinemaArtworkKind.BACKDROP]: ['-fanart', '.fanart'],
-}
-
-/**
- * The kinds each owner can have. Banner and logo are in the enum but are not sourced yet.
- */
-const KindsByOwnerType: Record<CinemaArtworkOwnerType, CinemaArtworkKind[]> = {
-  [CinemaArtworkOwnerType.MOVIE]: [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP],
-  [CinemaArtworkOwnerType.SHOW]: [CinemaArtworkKind.POSTER, CinemaArtworkKind.BACKDROP],
-  [CinemaArtworkOwnerType.SEASON]: [CinemaArtworkKind.POSTER],
-  [CinemaArtworkOwnerType.EPISODE]: [CinemaArtworkKind.STILL],
-}
-
-/*
- * Heights only: a poster is portrait and a backdrop is wide, so pinning a width would crop or
- * letterbox one of them. Nothing is ever enlarged, so a height is a ceiling. The `_nocrop` keys, apart
- * from the backdrop's `large_nocrop`, are the closed ThumbnailSize union the photo and
- * album art thumbnails already use, reused here with cinema heights.
- */
-const SizesByKind: Partial<Record<CinemaArtworkKind, Record<string, [number | null, number | null]>>> = {
-  [CinemaArtworkKind.POSTER]: {
-    small_nocrop: [null, 240],
-    medium_nocrop: [null, 600],
-  },
-  [CinemaArtworkKind.BACKDROP]: {
-    small_nocrop: [null, 270],
-    medium_nocrop: [null, 720],
-    // What a hero stretches across a whole screen
-    large_nocrop: [null, 1440],
-  },
-  [CinemaArtworkKind.STILL]: {
-    small_nocrop: [null, 270],
-    medium_nocrop: [null, 720],
-  },
 }
 
 // The Matroska attachment conventions: a portrait cover and a landscape one.
@@ -205,6 +175,8 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     private jobTaskRepository: Repository<JobTask>,
     @InjectRepository(CinemaArtwork)
     private cinemaArtworkRepository: Repository<CinemaArtwork>,
+    @InjectRepository(CinemaArtworkSelection)
+    private cinemaArtworkSelectionRepository: Repository<CinemaArtworkSelection>,
     @InjectRepository(CinemaVideo)
     private cinemaVideoRepository: Repository<CinemaVideo>,
     @InjectRepository(Movie)
@@ -250,7 +222,8 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
   }
 
   /**
-   * Owners of one type that are missing at least one rendered size, above this run's cursor.
+   * Owners of one type that are missing at least one rendered size, above this run's cursor. Provider
+   * artwork doesn't count, so a local file that appears later still replaces it.
    */
   private incompleteOwnersQuery<T extends ObjectLiteral>(
     repository: Repository<T>,
@@ -264,8 +237,8 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       .leftJoin(
         CinemaArtwork,
         'artwork',
-        `artwork.ownerType = :ownerType AND artwork.ownerId = ${alias}.${publicIdColumn} AND artwork.deletedAt IS NULL`,
-        { ownerType },
+        `artwork.ownerType = :ownerType AND artwork.ownerId = ${alias}.${publicIdColumn} AND artwork.deletedAt IS NULL AND artwork.source != :providerSource`,
+        { ownerType, providerSource: CinemaArtworkSource.PROVIDER },
       )
       .where(`${alias}.id > :cursor`, { cursor: this.cursors[ownerType] })
       .select(`${alias}.id`, 'id')
@@ -345,11 +318,22 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
       })
     }
 
-    const existing = await this.cinemaArtworkRepository.find({
+    const rows = await this.cinemaArtworkRepository.find({
       where: { ownerType: owner.type, ownerId: owner.id },
     })
+    const existing = rows.filter((row) => row.source !== CinemaArtworkSource.PROVIDER)
+    const providerRows = rows.filter((row) => row.source === CinemaArtworkSource.PROVIDER)
+
+    // A kind someone picked stays as picked
+    const picked = new Set((await this.cinemaArtworkSelectionRepository.find({
+      where: { ownerType: owner.type, ownerId: owner.id },
+    })).map((selection) => selection.kind))
 
     const kinds = KindsByOwnerType[owner.type].filter((kind) => {
+      if (picked.has(kind)) {
+        return false
+      }
+
       const sizes = Object.keys(SizesByKind[kind] ?? {})
       const have = new Set(existing.filter((row) => row.kind === kind).map((row) => row.size))
 
@@ -365,6 +349,10 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
     const candidates = await this.findArtwork(owner, kinds, location, rejected)
 
     if (!candidates.length) {
+      // Provider artwork covers whatever is still missing locally, so this owner is not without artwork
+      if (kinds.every((kind) => providerRows.some((row) => row.kind === kind))) {
+        return await this._taskEnd(task, JobTaskStatus.COMPLETED)
+      }
       return await this._noArtwork(task, owner, rejected)
     }
 
@@ -412,6 +400,12 @@ export class CinemaArtworkThumbnailsJobService implements JobProcessor {
 
     if (!created.length) {
       return await this._noArtwork(task, owner, rejected)
+    }
+
+    const replaced = providerRows.filter((row) => candidates.some((candidate) => candidate.kind === row.kind))
+    if (replaced.length) {
+      await this.cinemaArtworkRepository.remove(replaced)
+      await Promise.all(replaced.map((row) => fs.promises.rm(getAppDir(row.relativeSrc), { force: true })))
     }
 
     await this.cinemaArtworkRepository.save(created)

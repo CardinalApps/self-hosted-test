@@ -217,3 +217,19 @@ describe('Cinema capabilities', () => {
     expect(hasCapabilities(['Movies.Read', 'Movies.Play'], ['Movies.*'])).toEqual(true)
   })
 })
+
+// Artwork is shared by everyone on the server, so changing it is an administrative act
+describe('Cinema artwork capabilities', () => {
+  test('Registered in the master lists', () => {
+    expect(MediaServerAspects).toContain('CinemaArtwork')
+    expect(MediaServerCapabilities).toContain('CinemaArtwork.Update')
+  })
+
+  test.each(['owner', 'administrator'])('Granted to the %s role', (role) => {
+    expect(hasCapability('CinemaArtwork.Update', MediaServerRoles[role].capabilities)).toEqual(true)
+  })
+
+  test.each(['media_apps_user', 'cinema_user', 'music_user', 'photos_user', 'newcomer'])('Withheld from the %s role', (role) => {
+    expect(hasCapability('CinemaArtwork.Update', MediaServerRoles[role].capabilities)).toEqual(false)
+  })
+})

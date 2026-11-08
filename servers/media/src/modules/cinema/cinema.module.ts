@@ -4,6 +4,8 @@ import { TypeOrmModule } from '@nestjs/typeorm'
 import { CinemaVideo } from './cinema-video.entity'
 import { CinemaGenre } from './cinema-genre.entity'
 import { CinemaArtwork } from './cinema-artwork.entity'
+import { CinemaArtworkSelection } from './cinema-artwork-selection.entity'
+import { CinemaArtworkLookup } from './cinema-artwork-lookup.entity'
 import { CinemaArtworkService } from './cinema-artwork.service'
 import { CinemaArtworkController } from './cinema-artwork.controller'
 import { CinemaService } from './cinema.service'
@@ -17,7 +19,7 @@ import { VideoModule } from '../video/video.module'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([CinemaVideo, CinemaGenre, CinemaArtwork, Video, Movie, TvShow, TvEpisode]),
+    TypeOrmModule.forFeature([CinemaVideo, CinemaGenre, CinemaArtwork, CinemaArtworkSelection, CinemaArtworkLookup, Video, Movie, TvShow, TvEpisode]),
     VideoModule,
   ],
   exports: [

@@ -49,6 +49,8 @@ export enum CinemaArtworkSource {
   SIDECAR = 'sidecar',
   EMBEDDED = 'embedded',
   EXTRACTED = 'extracted',
+  // Downloaded through the Catalog API
+  PROVIDER = 'provider',
 }
 
 /**

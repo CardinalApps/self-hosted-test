@@ -14,6 +14,7 @@ import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
 import { CloudBackupJobService } from './jobs/cloud-backup.service'
 import { CloudRestoreJobService } from './jobs/cloud-restore.service'
 import { CinemaArtworkThumbnailsJobService } from './jobs/cinema-artwork-thumbnails.service'
+import { CinemaProviderArtworkJobService } from './jobs/cinema-provider-artwork.service'
 import { VideoProbeJobService } from './jobs/video-probe.service'
 
 import { EventService } from '../event/event.service'
@@ -131,6 +132,10 @@ export class JobTaskQueueService implements QueueService {
 
       case JobType.CINEMA_ARTWORK_THUMBNAILS:
         this.jobWorkerService = await this.moduleRef.resolve(CinemaArtworkThumbnailsJobService)
+        break
+
+      case JobType.CINEMA_PROVIDER_ARTWORK:
+        this.jobWorkerService = await this.moduleRef.resolve(CinemaProviderArtworkJobService)
         break
 
       case JobType.VIDEO_PROBE:

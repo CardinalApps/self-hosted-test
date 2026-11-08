@@ -6830,7 +6830,7 @@
             "name": "type",
             "required": true,
             "in": "query",
-            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore, cinema_artwork_thumbnails, video_probe",
+            "description": "album_art_thumbnails, photo_variations, photo_thumbnails, generate_waveforms, cloud_backup, cloud_restore, cinema_artwork_thumbnails, cinema_provider_artwork, video_probe",
             "schema": {
               "type": "array",
               "items": {
@@ -6993,6 +6993,7 @@
                 "upload_file",
                 "restore_file",
                 "create_cinema_artwork_thumbnail",
+                "download_cinema_provider_artwork",
                 "probe_video"
               ],
               "type": "string"
@@ -7118,6 +7119,623 @@
         },
         "tags": [
           "Music"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/status": {
+      "get": {
+        "operationId": "CatalogController_status",
+        "summary": "🛡️ Get the online artwork status.",
+        "description": "Whether online artwork is on, whether this server holds a Catalog credential, and each provider with its credit and whether a personal key is stored. Keys themselves are never returned.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Read</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Catalog"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/enable": {
+      "post": {
+        "operationId": "CatalogController_enable",
+        "summary": "🛡️ Turn online artwork on.",
+        "description": "Issues a Catalog credential from Cardinal Cloud for this server. Any account that has claimed the server may. Requires the cloud account JWT header.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogStatusResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; Cardinal Cloud refused to issue the credential."
+          }
+        },
+        "tags": [
+          "Catalog"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/disable": {
+      "post": {
+        "operationId": "CatalogController_disable",
+        "summary": "🛡️ Turn online artwork off.",
+        "description": "Stops this server from asking the Catalog for anything. Artwork already downloaded stays. When the cloud account JWT header is present, the Catalog credential is also revoked with Cardinal Cloud.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDisableResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDisableResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Catalog"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/providers/{provider}/key": {
+      "put": {
+        "operationId": "CatalogController_setKey",
+        "summary": "🛡️ Store a personal API key for a provider.",
+        "description": "Sent to the Catalog with each listing request, which forwards it to the provider so new images show up sooner. Never returned by any endpoint.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogProviderKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The provider id or the key is malformed."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Catalog"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CatalogController_deleteKey",
+        "summary": "🛡️ Remove the personal API key for a provider.",
+        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Catalog"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/movie/{id}/artwork/options": {
+      "get": {
+        "operationId": "ProviderArtworkController_movieOptions",
+        "summary": "🛡️ List the online artwork a movie could use.",
+        "description": "What the Catalog offers for one kind of a movie's artwork, best first, with the movie's current artwork of that kind.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaArtwork.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkOptionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/tv/{ownerType}/{id}/artwork/options": {
+      "get": {
+        "operationId": "ProviderArtworkController_tvOptions",
+        "summary": "🛡️ List the online artwork a show or season could use.",
+        "description": "What the Catalog offers for one kind of a show's or season's artwork, best first, with its current artwork of that kind. Episodes have none.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaArtwork.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "ownerType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "show",
+                "season"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkOptionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/movie/{id}/artwork/{kind}": {
+      "put": {
+        "operationId": "ProviderArtworkController_selectMovie",
+        "summary": "🛡️ Pick a movie's artwork.",
+        "description": "Applies one of the movie's online artwork options and keeps it through re-indexing, or with `automatic` hands the kind back to the artwork jobs, which prefer files on disk.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaArtwork.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectArtworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; Neither or both of catalogItemId and automatic; The item is not one of this movie's options."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/tv/{ownerType}/{id}/artwork/{kind}": {
+      "put": {
+        "operationId": "ProviderArtworkController_selectTv",
+        "summary": "🛡️ Pick a show's or season's artwork.",
+        "description": "Applies one of the show's or season's online artwork options and keeps it through re-indexing, or with `automatic` hands the kind back to the artwork jobs.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaArtwork.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "ownerType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "show",
+                "season"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "poster",
+                "backdrop"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectArtworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; Neither or both of catalogItemId and automatic; The item is not one of this title's options."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/artwork/previews/{catalogItemId}": {
+      "get": {
+        "operationId": "ProviderArtworkController_preview",
+        "summary": "🛡️ Get a preview of an online artwork option.",
+        "description": "About 400 pixels on its longest side, fetched through the Catalog once and then kept on this server.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaArtwork.Update</code></h3>",
+        "parameters": [
+          {
+            "name": "catalogItemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The preview image."
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
+        ],
+        "security": [
+          {
+            "Local User JWT (Query Parameter)": []
+          },
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cinema/artwork/credits": {
+      "get": {
+        "operationId": "ProviderArtworkController_credits",
+        "summary": "🛡️ List the artwork providers to credit.",
+        "description": "Every provider online artwork can come from, with the credit to show. Empty when the Catalog cannot be reached.<br /><hr /><h3>🛡️ Requires Capabilities: <code>CinemaApp.Login</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArtworkCreditResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "Cinema"
         ],
         "security": [
           {
@@ -9308,259 +9926,6 @@
         },
         "tags": [
           "Uptime"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/status": {
-      "get": {
-        "operationId": "CatalogController_status",
-        "summary": "🛡️ Get the online artwork status.",
-        "description": "Whether online artwork is on, whether this server holds a Catalog credential, and each provider with its credit and whether a personal key is stored. Keys themselves are never returned.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Read</code></h3>",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogStatusResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Catalog"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/enable": {
-      "post": {
-        "operationId": "CatalogController_enable",
-        "summary": "🛡️ Turn online artwork on.",
-        "description": "Issues a Catalog credential from Cardinal Cloud for this server. Any account that has claimed the server may. Requires the cloud account JWT header.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [
-          {
-            "name": "CardinalTolkien",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogStatusResponse"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogStatusResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing."
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities; Cardinal Cloud refused to issue the credential."
-          }
-        },
-        "tags": [
-          "Catalog"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/disable": {
-      "post": {
-        "operationId": "CatalogController_disable",
-        "summary": "🛡️ Turn online artwork off.",
-        "description": "Stops this server from asking the Catalog for anything. Artwork already downloaded stays. When the cloud account JWT header is present, the Catalog credential is also revoked with Cardinal Cloud.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [
-          {
-            "name": "CardinalTolkien",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogDisableResponse"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogDisableResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Catalog"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/providers/{provider}/key": {
-      "put": {
-        "operationId": "CatalogController_setKey",
-        "summary": "🛡️ Store a personal API key for a provider.",
-        "description": "Sent to the Catalog with each listing request, which forwards it to the provider so new images show up sooner. Never returned by any endpoint.<br /><hr /><h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [
-          {
-            "name": "provider",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CatalogProviderKeyRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogStatusResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Possible reasons: Request validation failed, see response for details; The provider id or the key is malformed."
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Catalog"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "CatalogController_deleteKey",
-        "summary": "🛡️ Remove the personal API key for a provider.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [
-          {
-            "name": "provider",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogStatusResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
-          }
-        },
-        "tags": [
-          "Catalog"
         ],
         "security": [
           {
@@ -12104,6 +12469,7 @@
               "cloud_backup",
               "cloud_restore",
               "cinema_artwork_thumbnails",
+              "cinema_provider_artwork",
               "video_probe"
             ],
             "type": "string"
@@ -12200,6 +12566,7 @@
               "upload_file",
               "restore_file",
               "create_cinema_artwork_thumbnail",
+              "download_cinema_provider_artwork",
               "probe_video"
             ]
           },
@@ -13428,6 +13795,7 @@
               "cloud_backup",
               "cloud_restore",
               "cinema_artwork_thumbnails",
+              "cinema_provider_artwork",
               "video_probe"
             ]
           },
@@ -13460,6 +13828,353 @@
             "type": "string"
           }
         }
+      },
+      "CatalogPersonalKeyResponse": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "boolean",
+            "description": "Whether the owner has stored a personal key for this provider."
+          },
+          "last4": {
+            "type": "string",
+            "nullable": true,
+            "description": "The last four characters of the stored key, so the owner can tell which key it is. The key itself is never returned."
+          }
+        },
+        "required": [
+          "set",
+          "last4"
+        ]
+      },
+      "CatalogProviderResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "fanart"
+          },
+          "name": {
+            "type": "string",
+            "example": "fanart.tv"
+          },
+          "url": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "attribution": {
+            "type": "string",
+            "description": "The credit to show wherever this provider's data is shown. Display it as given."
+          },
+          "contributeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where users can add to the provider's data."
+          },
+          "personalKeyUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the owner gets a personal API key for this provider."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personalKey": {
+            "$ref": "#/components/schemas/CatalogPersonalKeyResponse"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "logoUrl",
+          "attribution",
+          "contributeUrl",
+          "personalKeyUrl",
+          "kinds",
+          "personalKey"
+        ]
+      },
+      "CatalogStatusResponse": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the owner turned online artwork on."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether this server holds a Catalog credential."
+          },
+          "reachable": {
+            "type": "boolean",
+            "description": "Whether the Catalog answered just now. When false, the providers list holds only what this server knows."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProviderResponse"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "connected",
+          "reachable",
+          "providers"
+        ]
+      },
+      "CatalogDisableResponse": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the owner turned online artwork on."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether this server holds a Catalog credential."
+          },
+          "reachable": {
+            "type": "boolean",
+            "description": "Whether the Catalog answered just now. When false, the providers list holds only what this server knows."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProviderResponse"
+            }
+          },
+          "warnings": {
+            "description": "What could not be said to Cardinal Cloud while turning online artwork off. It is off on this server either way.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "connected",
+          "reachable",
+          "providers",
+          "warnings"
+        ]
+      },
+      "CatalogProviderKeyRequest": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "The personal API key. An empty string removes it."
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "CurrentArtworkResponse": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the current artwork came from (sidecar, embedded, extracted or provider), or null when there is none."
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provider to credit, for provider artwork."
+          },
+          "catalogItemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "picked": {
+            "type": "boolean",
+            "description": "Whether someone picked it. Picked artwork is left alone by the artwork jobs."
+          }
+        },
+        "required": [
+          "source",
+          "provider",
+          "catalogItemId",
+          "picked"
+        ]
+      },
+      "ArtworkOptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "art_3k2j9"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "example": "en"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "jpeg",
+              "png"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "description": "Popularity among the provider's users."
+          },
+          "provider": {
+            "type": "string",
+            "example": "fanart"
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Path of a small preview on this server. Accepts the JWT as a query parameter, like the artwork images."
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "width",
+          "height",
+          "format",
+          "score",
+          "provider",
+          "previewUrl"
+        ]
+      },
+      "ArtworkProviderStatusResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_found",
+              "unavailable",
+              "not_configured"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ArtworkOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "poster",
+              "backdrop",
+              "still",
+              "banner",
+              "logo"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "disabled",
+              "no_id",
+              "unavailable"
+            ],
+            "description": "Why there are no options: online artwork is off, the title has no id the Catalog takes, or the Catalog could not be reached. Null when options were fetched."
+          },
+          "current": {
+            "$ref": "#/components/schemas/CurrentArtworkResponse"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtworkOptionResponse"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtworkProviderStatusResponse"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "current",
+          "options",
+          "providers"
+        ]
+      },
+      "SelectArtworkDto": {
+        "type": "object",
+        "properties": {
+          "catalogItemId": {
+            "type": "string",
+            "pattern": "/^art_[a-z0-9]+$/",
+            "description": "A Catalog artwork id from this title's options."
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "True drops any pick and hands the kind back to the artwork jobs, which prefer files on disk."
+          }
+        }
+      },
+      "ArtworkCreditResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "attribution": {
+            "type": "string",
+            "description": "Display as given wherever this provider's artwork is shown."
+          },
+          "contributeUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "logoUrl",
+          "attribution",
+          "contributeUrl"
+        ]
       },
       "CreateBackupConfigDto": {
         "type": "object",
@@ -14328,157 +15043,6 @@
           "recoveryEmail",
           "tokenExpiresAt",
           "warnings"
-        ]
-      },
-      "CatalogPersonalKeyResponse": {
-        "type": "object",
-        "properties": {
-          "set": {
-            "type": "boolean",
-            "description": "Whether the owner has stored a personal key for this provider."
-          },
-          "last4": {
-            "type": "string",
-            "nullable": true,
-            "description": "The last four characters of the stored key, so the owner can tell which key it is. The key itself is never returned."
-          }
-        },
-        "required": [
-          "set",
-          "last4"
-        ]
-      },
-      "CatalogProviderResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "fanart"
-          },
-          "name": {
-            "type": "string",
-            "example": "fanart.tv"
-          },
-          "url": {
-            "type": "string"
-          },
-          "logoUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "description": "The credit to show wherever this provider's data is shown. Display it as given."
-          },
-          "contributeUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "Where users can add to the provider's data."
-          },
-          "personalKeyUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "Where the owner gets a personal API key for this provider."
-          },
-          "kinds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "personalKey": {
-            "$ref": "#/components/schemas/CatalogPersonalKeyResponse"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "url",
-          "logoUrl",
-          "attribution",
-          "contributeUrl",
-          "personalKeyUrl",
-          "kinds",
-          "personalKey"
-        ]
-      },
-      "CatalogStatusResponse": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the owner turned online artwork on."
-          },
-          "connected": {
-            "type": "boolean",
-            "description": "Whether this server holds a Catalog credential."
-          },
-          "reachable": {
-            "type": "boolean",
-            "description": "Whether the Catalog answered just now. When false, the providers list holds only what this server knows."
-          },
-          "providers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogProviderResponse"
-            }
-          }
-        },
-        "required": [
-          "enabled",
-          "connected",
-          "reachable",
-          "providers"
-        ]
-      },
-      "CatalogDisableResponse": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the owner turned online artwork on."
-          },
-          "connected": {
-            "type": "boolean",
-            "description": "Whether this server holds a Catalog credential."
-          },
-          "reachable": {
-            "type": "boolean",
-            "description": "Whether the Catalog answered just now. When false, the providers list holds only what this server knows."
-          },
-          "providers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogProviderResponse"
-            }
-          },
-          "warnings": {
-            "description": "What could not be said to Cardinal Cloud while turning online artwork off. It is off on this server either way.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "enabled",
-          "connected",
-          "reachable",
-          "providers",
-          "warnings"
-        ]
-      },
-      "CatalogProviderKeyRequest": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "maxLength": 256,
-            "description": "The personal API key. An empty string removes it."
-          }
-        },
-        "required": [
-          "key"
         ]
       }
     }

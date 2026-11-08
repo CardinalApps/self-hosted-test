@@ -38,6 +38,7 @@ export const MediaServerAspects = [
   'TVShows',
   'TVEpisodes',
   'CinemaGenres',
+  'CinemaArtwork',
 ] as const
 
 export type MediaServerAspect = typeof MediaServerAspects[number]
@@ -147,6 +148,9 @@ export const MediaServerCapabilities = [
   'TVEpisodes.Play',
 
   'CinemaGenres.Read',
+
+  // Shared by everyone on the server, so it is left out of the Cinema roles' wildcards
+  'CinemaArtwork.Update',
 ] as const
 
 /**

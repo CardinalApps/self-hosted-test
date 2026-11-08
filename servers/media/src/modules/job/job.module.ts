@@ -14,6 +14,7 @@ import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
 import { CloudBackupJobService } from './jobs/cloud-backup.service'
 import { CloudRestoreJobService } from './jobs/cloud-restore.service'
 import { CinemaArtworkThumbnailsJobService } from './jobs/cinema-artwork-thumbnails.service'
+import { CinemaProviderArtworkJobService } from './jobs/cinema-provider-artwork.service'
 import { VideoProbeJobService } from './jobs/video-probe.service'
 
 import { Job } from './job.entity'
@@ -35,6 +36,8 @@ import { VideoModule } from '../video/video.module'
 import { CinemaModule } from '../cinema/cinema.module'
 import { MovieModule } from '../movie/movie.module'
 import { TvModule } from '../tv/tv.module'
+import { CatalogModule } from '../catalog/catalog.module'
+import { ProviderArtworkModule } from '../provider-artwork/provider-artwork.module'
 
 @Module({
   imports: [
@@ -54,6 +57,8 @@ import { TvModule } from '../tv/tv.module'
     CinemaModule,
     MovieModule,
     TvModule,
+    CatalogModule,
+    ProviderArtworkModule,
     forwardRef(() => BackupModule),
   ],
   exports: [
@@ -68,6 +73,7 @@ import { TvModule } from '../tv/tv.module'
     CloudBackupJobService,
     CloudRestoreJobService,
     CinemaArtworkThumbnailsJobService,
+    CinemaProviderArtworkJobService,
     VideoProbeJobService,
   ],
   providers: [
@@ -81,6 +87,7 @@ import { TvModule } from '../tv/tv.module'
     CloudBackupJobService,
     CloudRestoreJobService,
     CinemaArtworkThumbnailsJobService,
+    CinemaProviderArtworkJobService,
     VideoProbeJobService,
   ],
   controllers: [

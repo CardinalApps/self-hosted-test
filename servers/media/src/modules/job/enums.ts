@@ -6,6 +6,7 @@ export enum JobType {
   CLOUD_BACKUP = 'cloud_backup',
   CLOUD_RESTORE = 'cloud_restore',
   CINEMA_ARTWORK_THUMBNAILS = 'cinema_artwork_thumbnails',
+  CINEMA_PROVIDER_ARTWORK = 'cinema_provider_artwork',
   VIDEO_PROBE = 'video_probe',
 }
 
@@ -22,6 +23,7 @@ export const RUNNABLE_JOB_TYPES: readonly JobType[] = [
   JobType.CLOUD_BACKUP,
   JobType.CLOUD_RESTORE,
   JobType.CINEMA_ARTWORK_THUMBNAILS,
+  JobType.CINEMA_PROVIDER_ARTWORK,
   JobType.VIDEO_PROBE,
 ] as const
 
@@ -44,6 +46,7 @@ export enum JobTaskType {
   UPLOAD_FILE = 'upload_file',
   RESTORE_FILE = 'restore_file',
   CREATE_CINEMA_ARTWORK_THUMBNAIL = 'create_cinema_artwork_thumbnail',
+  DOWNLOAD_CINEMA_PROVIDER_ARTWORK = 'download_cinema_provider_artwork',
   PROBE_VIDEO = 'probe_video',
 }
 
