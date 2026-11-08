@@ -16,9 +16,9 @@ const run = async () => {
 describe('fetchCloudUser', () => {
   beforeEach(() => authAPI.mockReset())
 
-  it("signs a Cardinal-hosted app in without PII, which only the portal's token may read", async () => {
-    authAPI.mockImplementation(async (path: string) =>
-      path === '/user/pii' ? respond(403, { code: 'first_party_token_required' }) : respond(200, { userId: 'u1' }))
+  // The auth server gives PII only to the portal and Bird's Eye View, and answers other apps with {}
+  it('keeps a Cardinal-hosted app signed in when the PII answer is empty', async () => {
+    authAPI.mockImplementation(async (path: string) => respond(200, path === '/user/pii' ? {} : { userId: 'u1' }))
 
     const result = await run()
 
@@ -26,9 +26,8 @@ describe('fetchCloudUser', () => {
     expect(result.user).toEqual({ userId: 'u1', pii: {} })
   })
 
-  it('still fails on any other PII error', async () => {
-    authAPI.mockImplementation(async (path: string) =>
-      path === '/user/pii' ? respond(403, { code: 'something_else' }) : respond(200, { userId: 'u1' }))
+  it('still fails on a PII error', async () => {
+    authAPI.mockImplementation(async (path: string) => (path === '/user/pii' ? respond(403) : respond(200, { userId: 'u1' })))
 
     expect((await run()).status).toBe(403)
   })

@@ -62,15 +62,6 @@ const fetchCloudUser = createAsyncThunk<
     return { status: '5xx' }
   }
 
-  // PII is for the portal's own token; other Cardinal apps' tokens travel to Media Servers.
-  const piiResponse = responses[1]
-  if (piiResponse?.status === 403) {
-    const refusal = await piiResponse.json().catch(() => null)
-    if (refusal?.code === 'first_party_token_required') {
-      responses = [responses[0]]
-    }
-  }
-
   // If one or both of the requests returns a 401, then the local JWT is no
   // longer valid.
   const successfulResponses = []
