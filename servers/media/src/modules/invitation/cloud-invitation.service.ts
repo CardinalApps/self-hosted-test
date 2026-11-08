@@ -5,6 +5,7 @@ import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
 import { getCurrentMode } from '../../utils/env'
 import { authAPI, outboundHeaders } from '../../utils/cloud'
+import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE } from '../../utils/cloudRefusal'
 
 import { InvitationsAuthError, InvitationsTokenRefresher, RECONNECT_MESSAGE } from './invitations-token-refresher'
 
@@ -124,7 +125,9 @@ export class CloudInvitationService {
 
     if (response.status === 403) {
       throw new CloudInvitationError(
-        'Only the owner of this server can set up invitations, and it only has to be done once.',
+        body?.code === INSTANCE_MISMATCH
+          ? SIGN_IN_AGAIN_MESSAGE
+          : 'Only the owner of this server can set up invitations, and it only has to be done once.',
         true,
         403,
         body?.code,

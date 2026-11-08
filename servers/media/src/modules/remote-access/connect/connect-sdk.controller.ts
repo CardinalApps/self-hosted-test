@@ -92,7 +92,14 @@ export class ConnectSDKController {
   async disable(@Req() req): Promise<ConnectStatusResponse> {
     const cloudJwt = getCardinalTolkienFromHeaders(req.headers)
 
-    await this.connectSDKService.disable(cloudJwt || undefined)
+    try {
+      await this.connectSDKService.disable(cloudJwt || undefined)
+    } catch (error) {
+      if (error instanceof CloudEnableError && error.status === 403) {
+        throw new ForbiddenException({ statusCode: 403, message: error.message, code: error.code })
+      }
+      throw error
+    }
 
     return await this.connectSDKService.getStatus()
   }

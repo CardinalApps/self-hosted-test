@@ -9,6 +9,7 @@ import { EventService } from '../event/event.service'
 import { SettingsService } from '../settings/settings.service'
 import { SettingsEvents } from '../settings/events'
 import { OPTIONS } from '../../utils/options'
+import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE, credentialKeptMessage } from '../../utils/cloudRefusal'
 
 const INSTANCE_ID = 'instance-1'
 const SERVER_TOKEN = 'server-token'
@@ -200,6 +201,18 @@ describe('UptimeService.enable', () => {
     expect(harness.cloudService.ping).not.toHaveBeenCalled()
   })
 
+  it('asks the owner to sign in again when the cloud refuses a sign-in that is not this server\'s', async () => {
+    harness.cloudService.mintServerToken.mockResolvedValue({
+      status: 403,
+      json: async () => ({ code: INSTANCE_MISMATCH, message: 'This token was not issued for this server.' }),
+    } as unknown as Response)
+
+    const error = await harness.service.enable('cloud-jwt').catch((e) => e)
+
+    expect(error.message).toBe(SIGN_IN_AGAIN_MESSAGE)
+    expect(error.code).toBe(INSTANCE_MISMATCH)
+  })
+
   it('stores nothing at all when the refusal is not the access gate', async () => {
     harness.cloudService.mintServerToken.mockResolvedValue({
       status: 402,
@@ -349,6 +362,17 @@ describe('UptimeService.disable', () => {
   })
 
   afterEach(() => teardown(harness))
+
+  it('warns that the cloud kept the credential when it refuses the revoke for want of a fresh sign-in', async () => {
+    harness.cloudService.revokeServerToken.mockResolvedValue({
+      status: 403,
+      json: async () => ({ code: INSTANCE_MISMATCH, message: 'This token was not issued for this server.' }),
+    } as unknown as Response)
+
+    const result = await harness.service.disable('cloud-jwt')
+
+    expect(result.warnings).toContain(credentialKeptMessage('Uptime'))
+  })
 
   it('pauses before revoking, then forgets the credential and stops the timer', async () => {
     const order: string[] = []

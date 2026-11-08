@@ -157,7 +157,8 @@ export type BackupResetResult = {
 }
 
 /*
- * `service_access_required`, `account_suspended` and `server_slots_exhausted` are the cloud IDP's,
+ * `service_access_required`, `account_suspended`, `server_slots_exhausted` and `instance_mismatch`
+ * (the owner has to sign in to this server again) are the cloud IDP's,
  * reaching the browser as the Media Server's own 403. The rest are the backup service's refusal
  * reasons, arriving on the proxied routes in that service's shape. `cloud_unreachable` is this
  * server's report that it could not reach the cloud at all.
@@ -166,6 +167,7 @@ export type BackupsErrorCode =
   | 'service_access_required'
   | 'account_suspended'
   | 'server_slots_exhausted'
+  | 'instance_mismatch'
   | 'suspended'
   | 'access_denied'
   | 'over_quota'
@@ -185,6 +187,7 @@ const BACKUPS_ERROR_CODES: string[] = [
   SERVICE_ACCESS_REQUIRED_CODE,
   'account_suspended',
   'server_slots_exhausted',
+  'instance_mismatch',
   'suspended',
   'access_denied',
   'over_quota',

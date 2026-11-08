@@ -19,6 +19,7 @@ jest.mock('@cardinalapps/topology/dist/cjs', () => ({
 }))
 
 import { fetchAuthAPI, fetchRemoteAccessAPI } from '@cardinalapps/topology/dist/cjs'
+import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE, credentialKeptMessage } from '../../../utils/cloudRefusal'
 
 import {
   CloudEnableError,
@@ -139,6 +140,8 @@ const cloudResponses = {
   expiredJwt: () => ({ status: 401, headers: new Headers(), json: async () => ({ message: 'Invalid or expired token.' }) }),
   serverError: () => ({ status: 500, headers: new Headers(), json: async () => ({ message: 'Something went wrong.' }) }),
   rateLimited: () => ({ status: 429, headers: new Headers(), json: async () => ({ message: 'Slow down.' }) }),
+  notThisServer: () => ({ status: 403, headers: new Headers(), json: async () => ({ message: 'This token was not issued for this server.', code: INSTANCE_MISMATCH }) }),
+  revoked: () => ({ status: 204, headers: new Headers(), json: async () => ({}) }),
 }
 
 // Flushes pending microtasks without advancing fake timers. The budget has to clear the deepest
@@ -818,6 +821,41 @@ describe('ConnectSDKService enable', () => {
 
     expect(settings.values[ENABLE_REMOTE_ACCESS]).toBe(false)
     expect(mockedFetchAuthAPI).toHaveBeenCalledTimes(1)
+  })
+
+  /* The cloud takes a mint only from a sign-in to this server. A token from before sign-ins
+     recorded their server, or from another Cardinal app, needs the owner to sign in again. */
+  it('asks the owner to sign in again when the cloud refuses a sign-in that is not this server\'s', async () => {
+    const { service, settings } = makeService(DISABLED_OPTIONS)
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.notThisServer())
+
+    await expect(service.enable('admin-jwt')).rejects.toMatchObject({
+      status: 403,
+      code: INSTANCE_MISMATCH,
+      message: SIGN_IN_AGAIN_MESSAGE,
+    })
+    expect(settings.values[ENABLE_REMOTE_ACCESS]).toBeUndefined()
+  })
+
+  it('turns off locally but reports the credential the cloud kept when it refuses the revoke', async () => {
+    const { service, db } = makeService()
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.notThisServer())
+
+    await expect(service.disable('admin-jwt')).rejects.toMatchObject({
+      status: 403,
+      code: INSTANCE_MISMATCH,
+      message: credentialKeptMessage('Remote Access'),
+    })
+    expect(db.options[OPTIONS.CONNECT_ENABLED.name]).not.toBe('true')
+  })
+
+  it('forgets the credential when the cloud revokes it', async () => {
+    const { service, db } = makeService()
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.revoked())
+
+    await service.disable('admin-jwt')
+
+    expect(db.options[OPTIONS.CONNECT_SERVER_TOKEN.name]).toBe('')
   })
 
   it('leaves the setting off when the refusal is not something waiting can fix', async () => {

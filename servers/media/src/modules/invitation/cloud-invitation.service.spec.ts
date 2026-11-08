@@ -2,6 +2,7 @@ import { CloudInvitationError, CloudInvitationService } from './cloud-invitation
 import { InvitationsAuthError, InvitationsTokenRefresher } from './invitations-token-refresher'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
+import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE } from '../../utils/cloudRefusal'
 
 jest.mock('../../utils/cloud', () => ({
   ...jest.requireActual('../../utils/cloud'),
@@ -230,6 +231,16 @@ describe('CloudInvitationService ensureServerToken', () => {
     expect(err).toBeInstanceOf(CloudInvitationError)
     expect(err.status).toBe(403)
     expect(err.message).toContain('owner')
+  })
+
+  it('asks for a fresh sign-in, not the owner, when the cloud refuses a sign-in that is not this server\'s', async () => {
+    const service = makeService({ hasServerToken: jest.fn(async () => false) })
+    mockedFetchAuthAPI.mockResolvedValue(cloudSays(403, { code: INSTANCE_MISMATCH }))
+
+    const err = await service.ensureServerToken('an-old-owner-jwt').catch((e) => e)
+
+    expect(err).toBeInstanceOf(CloudInvitationError)
+    expect(err.message).toBe(SIGN_IN_AGAIN_MESSAGE)
   })
 
   it('reports an unreachable cloud as the cloud not answering', async () => {

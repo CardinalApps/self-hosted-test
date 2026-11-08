@@ -21,6 +21,7 @@ import { JobService } from '../job/job.service'
 import { JobStatus, JobType } from '../job/enums'
 import { OPTIONS } from '../../utils/options'
 import { isRowId } from '../../utils/identifiers'
+import { cloudRefusalMessage } from '../../utils/cloudRefusal'
 
 import { BackupConfig } from './entities/backup-config.entity'
 import { BackupsCloudError, BackupsCloudService } from './backups-cloud.service'
@@ -455,7 +456,7 @@ export class BackupService {
 
     if (response.status !== 201 || !body?.serverToken) {
       throw new BackupsCloudError(
-        body?.message || `Cloud IDP returned ${response.status} while issuing a backup credential`,
+        cloudRefusalMessage(body, `Cloud IDP returned ${response.status} while issuing a backup credential`),
         response.status,
         body?.code,
       )

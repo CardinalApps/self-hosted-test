@@ -62,6 +62,12 @@
   "ra.reload": {
     "en": "Reload Remote Access state"
   },
+  "ra.enable.error": {
+    "en": "Remote Access could not be turned on."
+  },
+  "ra.disable.warning.title": {
+    "en": "Remote Access is off on this server, but Cardinal Cloud may not know it yet."
+  },
   "ra.confirm-disable.title": {
     "en": "Disable Remote Access?"
   },
@@ -589,6 +595,9 @@
   },
   "cb.error.server_slots_exhausted": {
     "en": "This Cardinal account has no room for another media server during the beta."
+  },
+  "cb.error.instance_mismatch": {
+    "en": "Cardinal Cloud needs you to sign in to this server again. Sign out and sign back in with Cardinal to continue."
   },
   "cb.error.access_denied": {
     "en": "Cardinal refused this server's backup credential."

@@ -1,4 +1,5 @@
 import queryParams from '../../lib/net/queryParams'
+import { isServiceAccessRefusal } from '../../lib/auth/serviceAccess'
 
 import { baseMediaServerApi } from './baseMediaServerApi'
 
@@ -158,6 +159,19 @@ function certificateState(status: ConnectStatus): CertificateState {
  * through the relay and has no direct URL to offer. The certificate's own reason and retry time ride
  * along, because relay-only is the one state a user is owed an explanation for.
  */
+/* The Media Server passes Cardinal Cloud's refusals of an enable or disable through with a message
+   meant for the owner. A refusal for want of access is the queue entry, which is a wait and has
+   nothing to say. */
+export function connectRefusalMessage(error: unknown): string | null {
+  if (isServiceAccessRefusal(error)) {
+    return null
+  }
+
+  const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message
+
+  return typeof message === 'string' && message ? message : null
+}
+
 export function connectDisplay(status: ConnectStatus | undefined): ConnectDisplay {
   if (!status) {
     return { state: 'disconnected', certificate: 'none', reason: null, retryAt: null }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { connectDisplay, connectUrls, parseVanityError } from './remoteAccess'
+import { connectDisplay, connectRefusalMessage, connectUrls, parseVanityError } from './remoteAccess'
 import type { ConnectStatus } from './remoteAccess'
 
 const status = (overrides: Partial<ConnectStatus> = {}): ConnectStatus => ({
@@ -15,6 +15,25 @@ const status = (overrides: Partial<ConnectStatus> = {}): ConnectStatus => ({
   relayUrl: null,
   https: { state: 'running', port: 8443, certExpiresAt: null, lastError: null },
   ...overrides,
+})
+
+describe('connectRefusalMessage', () => {
+  it("reads the Media Server's message for a refused enable or disable", () => {
+    const message = 'Cardinal Cloud needs you to sign in to this server again.'
+    expect(connectRefusalMessage({ status: 403, data: { statusCode: 403, message, code: 'instance_mismatch' } })).toBe(message)
+    expect(connectRefusalMessage({ status: 409, data: { statusCode: 409, message: 'Every server slot is in use.' } })).toBe('Every server slot is in use.')
+  })
+
+  // That refusal is the queue entry, which the card shows as a wait rather than an error.
+  it('has nothing to say about a refusal for want of access', () => {
+    expect(connectRefusalMessage({ status: 403, data: { message: 'Not yet.', code: 'service_access_required' } })).toBeNull()
+  })
+
+  it('has nothing to say without a message', () => {
+    expect(connectRefusalMessage({ status: 500, data: {} })).toBeNull()
+    expect(connectRefusalMessage({ status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' })).toBeNull()
+    expect(connectRefusalMessage({ status: 500, data: { message: ['not', 'a', 'string'] } })).toBeNull()
+  })
 })
 
 describe('parseVanityError', () => {

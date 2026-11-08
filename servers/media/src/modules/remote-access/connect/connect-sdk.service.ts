@@ -33,6 +33,7 @@ import { CardinalApp } from '../../../utils/apps'
 import { OPTIONS, isOptionEnabled } from '../../../utils/options'
 import { envVar, getCurrentMode, Mode } from '../../../utils/env'
 import { outboundHeaders } from '../../../utils/cloud'
+import { INSTANCE_MISMATCH, cloudRefusalMessage, credentialKeptMessage } from '../../../utils/cloudRefusal'
 
 // The subset of the `ws` client the service uses; injectable so tests can
 // supply a fake socket
@@ -247,7 +248,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     }
 
     throw new CloudEnableError(
-      body?.message || `Cloud IDP returned ${response.status} while issuing a server token`,
+      cloudRefusalMessage(body, `Cloud IDP returned ${response.status} while issuing a server token`),
       response.status,
       body?.code,
     )
@@ -335,21 +336,32 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
    * Disables Remote Access and closes the control channel. When the admin's
    * cloud JWT is provided, also revokes the server token cloud-side
    * (best-effort) and forgets it locally.
+   *
+   * Throws a CloudEnableError, once Remote Access is off here, when the cloud refuses the revoke
+   * because the JWT is not a sign-in to this server: the credential is still live cloud-side.
    */
   async disable(cloudJwt?: string): Promise<void> {
     await this.disconnect()
+
+    let refusal: CloudEnableError | null = null
 
     if (cloudJwt) {
       try {
         const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
         // Purpose-scoped, so turning Remote Access off leaves the server's scheduled backups running
-        await fetchAuthAPI(`/user/server-tokens/${instanceId}?purpose=remote_access`, 'DELETE', getCurrentMode() as MixedAppEnv, {
+        const response = await fetchAuthAPI<Response>(`/user/server-tokens/${instanceId}?purpose=remote_access`, 'DELETE', getCurrentMode() as MixedAppEnv, {
           headers: {
             ...outboundHeaders(),
             Authorization: `Bearer ${cloudJwt}`,
           },
           returnRawResponse: true,
         })
+        const body = response.status === 403 ? await response.json().catch(() => null) : null
+
+        if (body?.code === INSTANCE_MISMATCH) {
+          refusal = new CloudEnableError(credentialKeptMessage('Remote Access'), 403, INSTANCE_MISMATCH)
+        }
+
         await this.databaseService.saveOption(OPTIONS.CONNECT_SERVER_TOKEN.name, '')
         this.tokenRefresher.clear()
       } catch (err) {
@@ -358,6 +370,10 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     }
 
     Logger.log('Remote Access disabled', 'ConnectSDK')
+
+    if (refusal) {
+      throw refusal
+    }
   }
 
   /**

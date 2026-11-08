@@ -19,6 +19,7 @@ import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import useServiceAccess from '@cardinalapps/ui/src/hooks/useServiceAccess'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import { formatDate, formatTimeUntil } from '@cardinalapps/ui/src/lib/formatting/time'
 
 import {
@@ -30,6 +31,7 @@ import type { ServiceAccessIndicator } from '@cardinalapps/ui/src/lib/auth/servi
 
 import {
   connectDisplay,
+  connectRefusalMessage,
   connectUrls,
   useEnableRemoteAccessMutation,
   useDisableRemoteAccessMutation,
@@ -226,6 +228,14 @@ function RemoteAccess() {
       ? i18n['cloud-service.criteria.subscribed'][lang]
       : i18n['cloud-service.criteria.free'][lang]
 
+  const toastRefusal = (type: 'danger' | 'warning', title: string, error: unknown) => {
+    const body = connectRefusalMessage(error)
+
+    if (body) {
+      dispatch(toastActions.addToQueue({ type, title, body, ttl: 10000, showClose: true }))
+    }
+  }
+
   /* Enabling mints a cloud credential, so it goes through the connect endpoint rather than a
      settings write. The Media Server owns the setting; pull it back once the call lands. */
   const setRemoteAccess = async (value: boolean) => {
@@ -239,9 +249,14 @@ function RemoteAccess() {
         setRefused(false)
       } catch (error) {
         setRefused(isServiceAccessRefusal(error))
+        toastRefusal('danger', i18n['ra.enable.error'][lang], error)
       }
     } else {
-      const disabled = await disableRemoteAccess().unwrap().then(() => true, () => false)
+      // The server turns Remote Access off whatever the cloud says, so a refusal here is a warning.
+      const disabled = await disableRemoteAccess().unwrap().then(() => true, (error) => {
+        toastRefusal('warning', i18n['ra.disable.warning.title'][lang], error)
+        return false
+      })
 
       if (disabled) {
         setRefused(false)

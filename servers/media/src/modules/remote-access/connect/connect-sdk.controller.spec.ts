@@ -1,9 +1,9 @@
-import { BadGatewayException, BadRequestException } from '@nestjs/common'
+import { BadGatewayException, BadRequestException, ForbiddenException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { Response } from 'express'
 
 import { ConnectSDKController } from './connect-sdk.controller'
-import { ConnectSDKService, VanityProxyResponse, VanityUnavailableError } from './connect-sdk.service'
+import { CloudEnableError, ConnectSDKService, VanityProxyResponse, VanityUnavailableError } from './connect-sdk.service'
 import { Capabilities } from '../../../decorators/Capabilities.decorator'
 import { CapabilitiesGuard } from '../../../guards/capabilities.guard'
 import { AuthGuard } from '../../../guards/auth.guard'
@@ -110,5 +110,22 @@ describe('ConnectSDKController vanity endpoints', () => {
     expect(Reflect.getMetadata('__guards__', handler)).toEqual(
       expect.arrayContaining([AuthGuard, CapabilitiesGuard]),
     )
+  })
+})
+
+describe('ConnectSDKController disable', () => {
+  /* Remote Access is already off on this server by then; the refusal is what tells the owner the
+     cloud still holds its credential. */
+  it('passes a refused revoke through with its code', async () => {
+    const service = {
+      disable: jest.fn(async () => { throw new CloudEnableError('kept', 403, 'instance_mismatch') }),
+      getStatus: jest.fn(),
+    }
+    const controller = new ConnectSDKController(service as unknown as ConnectSDKService)
+
+    const error = await controller.disable({ headers: { cardinaltolkien: 'Bearer admin-jwt' } }).catch((e) => e)
+
+    expect(error).toBeInstanceOf(ForbiddenException)
+    expect(error.getResponse()).toMatchObject({ message: 'kept', code: 'instance_mismatch' })
   })
 })

@@ -12,6 +12,7 @@ import { SettingName } from '../settings/types'
 
 import { CardinalApp } from '../../utils/apps'
 import { OPTIONS } from '../../utils/options'
+import { INSTANCE_MISMATCH, cloudRefusalMessage, credentialKeptMessage } from '../../utils/cloudRefusal'
 
 import { UptimeCloudError, UptimeCloudService, UptimePingPayload } from './uptime-cloud.service'
 import { UptimeTokenRefresher } from './uptime-token-refresher'
@@ -153,7 +154,7 @@ export class UptimeService implements OnApplicationBootstrap, OnApplicationShutd
     }
 
     throw new UptimeCloudError(
-      body?.message || `Cloud IDP returned ${response.status} while issuing an Uptime credential`,
+      cloudRefusalMessage(body, `Cloud IDP returned ${response.status} while issuing an Uptime credential`),
       response.status,
       body?.code,
     )
@@ -298,7 +299,10 @@ export class UptimeService implements OnApplicationBootstrap, OnApplicationShutd
           const response = await this.cloudService.revokeServerToken(cloudJwt)
 
           if (response.status >= 400 && response.status !== 404) {
-            warnings.push(`Cardinal Cloud returned ${response.status} while revoking the Uptime credential.`)
+            const body = await response.json().catch(() => null)
+            warnings.push(body?.code === INSTANCE_MISMATCH
+              ? credentialKeptMessage('Uptime')
+              : `Cardinal Cloud returned ${response.status} while revoking the Uptime credential.`)
           }
         } catch (err) {
           warnings.push(`Could not revoke the Uptime credential with Cardinal Cloud: ${errorMessage(err)}`)

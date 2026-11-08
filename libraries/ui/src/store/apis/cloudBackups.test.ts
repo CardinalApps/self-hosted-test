@@ -46,6 +46,11 @@ describe('parseBackupsError', () => {
       status: 403,
       data: { statusCode: 403, message: 'No slots.', code: 'server_slots_exhausted' },
     }).code).toBe('server_slots_exhausted')
+
+    expect(parseBackupsError({
+      status: 403,
+      data: { statusCode: 403, message: 'Sign in again.', code: 'instance_mismatch' },
+    }).code).toBe('instance_mismatch')
   })
 
   /* The snapshot list is proxied from the Backup Server untouched, so its refusals arrive in that
