@@ -1,0 +1,65 @@
+{
+  "title": {
+    "en": "Change artwork"
+  },
+  "error": {
+    "en": "The artwork could not be changed"
+  },
+  "kind.poster": {
+    "en": "Poster"
+  },
+  "kind.backdrop": {
+    "en": "Backdrop"
+  },
+  "kind.logo": {
+    "en": "Logo"
+  },
+  "kind.clearart": {
+    "en": "Clearart"
+  },
+  "current.picked": {
+    "en": "Showing artwork someone picked."
+  },
+  "current.provider": {
+    "en": "Showing online artwork, chosen automatically."
+  },
+  "current.local": {
+    "en": "Showing the artwork from your files."
+  },
+  "current.none": {
+    "en": "No artwork of this kind yet."
+  },
+  "automatic": {
+    "en": "Use automatic"
+  },
+  "textless": {
+    "en": "No text"
+  },
+  "loading": {
+    "en": "Loading…"
+  },
+  "empty.disabled": {
+    "en": "Online artwork is turned off. An administrator can turn it on in the Admin app, under Cloud Services."
+  },
+  "empty.no_id": {
+    "en": "This title has no TMDB, IMDb or TVDB id, so online artwork can't be looked up. Add one to the folder name, like {tmdb-603}."
+  },
+  "empty.unavailable": {
+    "en": "Cardinal Cloud can't be reached right now. Try again in a moment."
+  },
+  "empty.error": {
+    "en": "The options could not be loaded."
+  },
+  "empty.none": {
+    "en": "No online artwork of this kind exists for this title."
+  },
+  "contribute": {
+    "en": "Add artwork on {name}"
+  },
+  "button": {
+    "en": "Change artwork"
+  },
+  "credit": {
+    "en": "Artwork from {names}"
+  }
+}

@@ -28,5 +28,11 @@
   },
   "watched": {
     "en": "Watched"
+  },
+  "artwork.change": {
+    "en": "Change artwork"
+  },
+  "artwork.change-season": {
+    "en": "Change the {season} poster"
   }
 }

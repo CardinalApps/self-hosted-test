@@ -25,5 +25,8 @@
   },
   "extras": {
     "en": "Extras"
+  },
+  "artwork.change": {
+    "en": "Change artwork"
   }
 }

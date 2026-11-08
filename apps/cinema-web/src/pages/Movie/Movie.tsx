@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 
 import AppPage from '@cardinalapps/ui/src/components/features/AppBase/AppPage'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
@@ -14,11 +14,14 @@ import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import { CinemaRoutes } from '@cardinalapps/ui/src/lib/net/router'
-import { movieArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
+import { artworkVersion, movieArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import type { NetworkError } from '@cardinalapps/ui/src/components/layout/AccessError/AccessError'
 import type { CinemaVersion, CinemaVideoDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
+import ArtworkPicker from '../../components/ArtworkPicker'
+import ArtworkCredit from '../../components/ArtworkPicker/ArtworkCredit'
 import useCinemaPlayback from '../../hooks/useCinemaPlayback'
 import { codecStringOf, mimeTypeOf, versionToPlayables } from '../../lib/cinemaSources'
 import { formatDuration, formatTimecode } from '../../utils/duration'
@@ -35,12 +38,14 @@ function MoviePage() {
   const params = useParams()
   const movieId = params?.id as string
   const { data: movie, isLoading, error } = useGetMovieQuery({ id: movieId })
+  const canChangeArtwork = useHasCapability('CinemaArtwork.Update')
+  const [pickingArtwork, setPickingArtwork] = useState(false)
 
   const poster = movie?.artwork?.some((art) => art.kind === 'poster')
-    ? movieArtworkUrl(movieId, 'poster', 'medium_nocrop')
+    ? movieArtworkUrl(movieId, 'poster', { size: 'medium_nocrop', version: artworkVersion(movie.artwork, 'poster') })
     : undefined
   const backdrop = movie?.artwork?.some((art) => art.kind === 'backdrop')
-    ? movieArtworkUrl(movieId, 'backdrop', 'medium_nocrop')
+    ? movieArtworkUrl(movieId, 'backdrop', { size: 'large_nocrop', version: artworkVersion(movie.artwork, 'backdrop') })
     : undefined
 
   // Whether this browser can decode a version at all, asked of its first part
@@ -143,10 +148,27 @@ function MoviePage() {
                       }
                     </span>
                   </Button>
+
+                  {canChangeArtwork && (
+                    <Button outline onClick={() => setPickingArtwork(true)} data-testid="movie-change-artwork">
+                      <Icon fa="fas fa-image" hoverType={null} />
+                      <span>{t('artwork.change')}</span>
+                    </Button>
+                  )}
                 </div>
+
+                <ArtworkCredit artwork={movie.artwork} />
               </div>
             </div>
           </div>
+
+          {pickingArtwork && (
+            <ArtworkPicker
+              owner={{ ownerType: 'movie', id: movieId }}
+              title={movie.title}
+              onClose={() => setPickingArtwork(false)}
+            />
+          )}
 
           <Card className="movie-versions" padding="thin">
             <H5>{t('versions')}</H5>

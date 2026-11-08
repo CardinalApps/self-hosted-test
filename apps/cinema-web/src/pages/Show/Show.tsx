@@ -13,7 +13,9 @@ import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import { CinemaRoutes } from '@cardinalapps/ui/src/lib/net/router'
-import { tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
+import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
+import type { ArtworkOwnerRef } from '@cardinalapps/ui/src/store/apis/cinemaArtwork'
 import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { NetworkError } from '@cardinalapps/ui/src/components/layout/AccessError/AccessError'
 import type { TvEpisodeListItem } from '@cardinalapps/ui/src/store/types/cinema'
@@ -21,6 +23,8 @@ import type { TvEpisodeListItem } from '@cardinalapps/ui/src/store/types/cinema'
 import useEpisodeRunPlayback from '../../hooks/useEpisodeRunPlayback'
 import { formatDuration } from '../../utils/duration'
 
+import ArtworkPicker from '../../components/ArtworkPicker'
+import ArtworkCredit from '../../components/ArtworkPicker/ArtworkCredit'
 import i18n from './i18n.json'
 import './styles.css'
 
@@ -52,8 +56,11 @@ function ShowPage() {
   )
   const episodes: TvEpisodeListItem[] = Array.isArray(episodeData) ? episodeData[0] : []
 
+  const canChangeArtwork = useHasCapability('CinemaArtwork.Update')
+  const [artworkOwner, setArtworkOwner] = useState<{ owner: ArtworkOwnerRef, title: string } | null>(null)
+
   const poster = show?.artwork?.some((art) => art.kind === 'poster')
-    ? tvArtworkUrl('show', showId, 'poster', 'medium_nocrop')
+    ? tvArtworkUrl('show', showId, 'poster', { size: 'medium_nocrop', version: artworkVersion(show.artwork, 'poster') })
     : undefined
 
   const seasonLabel = (number: number, title?: string) => (
@@ -116,8 +123,40 @@ function ShowPage() {
               </p>
               {!!show.overview && <p className="show-overview">{show.overview}</p>}
               {!!show.genres?.length && <Tags tags={show.genres.map((genre) => ({ label: genre.name }))} />}
+
+              {canChangeArtwork && (
+                <div className="show-artwork-actions">
+                  <Button
+                    outline
+                    onClick={() => setArtworkOwner({ owner: { ownerType: 'show', id: showId }, title: show.title })}
+                    data-testid="show-change-artwork"
+                  >
+                    <Icon fa="fas fa-image" hoverType={null} />
+                    <span>{t('artwork.change')}</span>
+                  </Button>
+
+                  {!!season && (
+                    <Button
+                      textual
+                      onClick={() => setArtworkOwner({
+                        owner: { ownerType: 'season', id: season.tvSeasonId },
+                        title: `${show.title} · ${seasonLabel(season.number, season.title)}`,
+                      })}
+                      data-testid="season-change-artwork"
+                    >
+                      {t('artwork.change-season', { season: seasonLabel(season.number, season.title) })}
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              <ArtworkCredit artwork={show.artwork} />
             </div>
           </div>
+
+          {!!artworkOwner && (
+            <ArtworkPicker owner={artworkOwner.owner} title={artworkOwner.title} onClose={() => setArtworkOwner(null)} />
+          )}
 
           {seasons.length > 0 && (
             <Tabs

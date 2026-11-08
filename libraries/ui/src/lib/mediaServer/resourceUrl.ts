@@ -60,19 +60,50 @@ export const cinemaSubtitleUrl = (videoId: string, file: string): string => (
   mediaServerUrl(`/cinema/subtitles/${encodeURIComponent(videoId)}`, [`file=${encodeURIComponent(file)}`])
 )
 
+/*
+ * A size by name, or the width or height it will be drawn at, which the server rounds up to the next
+ * size. `version` is the artworkId of the kind's small_nocrop row (see artworkVersion); with it the
+ * server lets the browser cache the image for a year, and a changed image gets a new URL.
+ */
+export type CinemaArtworkRequest = {
+  size?: CinemaArtworkSize,
+  w?: number,
+  h?: number,
+  version?: string | null,
+}
+
+const artworkParams = (kind: string, request: CinemaArtworkSize | CinemaArtworkRequest): string[] => {
+  const { size, w, h, version } = typeof request === 'string' ? { size: request } as CinemaArtworkRequest : request
+  return [
+    `kind=${kind}`,
+    ...(w ? [`w=${Math.ceil(w)}`] : h ? [`h=${Math.ceil(h)}`] : [`size=${size ?? 'small_nocrop'}`]),
+    ...(version ? [`v=${encodeURIComponent(version)}`] : []),
+  ]
+}
+
+// The version token for one kind of one owner's artwork, read from the rows a list or detail endpoint embeds
+export const artworkVersion = (artwork: { kind: string, size: string, artworkId: string }[] | undefined, kind: string): string | null => (
+  artwork?.find((row) => row.kind === kind && row.size === 'small_nocrop')?.artworkId ?? null
+)
+
 export const movieArtworkUrl = (
   movieId: string,
-  kind: 'poster' | 'backdrop' = 'poster',
-  size: CinemaArtworkSize = 'small_nocrop',
+  kind: 'poster' | 'backdrop' | 'logo' | 'clearart' = 'poster',
+  request: CinemaArtworkSize | CinemaArtworkRequest = 'small_nocrop',
 ): string => (
-  mediaServerUrl(`/cinema/movie/${encodeURIComponent(movieId)}/artwork`, [`kind=${kind}`, `size=${size}`])
+  mediaServerUrl(`/cinema/movie/${encodeURIComponent(movieId)}/artwork`, artworkParams(kind, request))
 )
 
 export const tvArtworkUrl = (
   ownerType: 'show' | 'season' | 'episode',
   ownerId: string,
-  kind: 'poster' | 'backdrop' | 'still' = 'poster',
-  size: CinemaArtworkSize = 'small_nocrop',
+  kind: 'poster' | 'backdrop' | 'still' | 'logo' | 'clearart' = 'poster',
+  request: CinemaArtworkSize | CinemaArtworkRequest = 'small_nocrop',
 ): string => (
-  mediaServerUrl(`/cinema/tv/${ownerType}/${encodeURIComponent(ownerId)}/artwork`, [`kind=${kind}`, `size=${size}`])
+  mediaServerUrl(`/cinema/tv/${ownerType}/${encodeURIComponent(ownerId)}/artwork`, artworkParams(kind, request))
+)
+
+// A preview of an online artwork option, served through this Media Server
+export const artworkPreviewUrl = (previewPath: string): string => (
+  mediaServerUrl(previewPath.replace(/^\/api\/v1/, ''))
 )

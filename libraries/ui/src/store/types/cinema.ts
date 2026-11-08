@@ -8,10 +8,10 @@ export type CinemaVideoRole = 'feature' | 'extra' | 'unsorted'
 
 export type CinemaArtworkOwnerType = 'movie' | 'show' | 'season' | 'episode'
 
-export type CinemaArtworkKind = 'poster' | 'backdrop' | 'still' | 'banner' | 'logo'
+export type CinemaArtworkKind = 'poster' | 'backdrop' | 'still' | 'banner' | 'logo' | 'clearart'
 
-// Only backdrops come in large_nocrop
-export type CinemaArtworkSize = 'small_nocrop' | 'medium_nocrop' | 'large_nocrop'
+// Small and medium always exist; the others are rendered on first request, and a kind without one gets the nearest
+export type CinemaArtworkSize = 'xsmall_nocrop' | 'small_nocrop' | 'medium_nocrop' | 'large_nocrop' | 'xlarge_nocrop'
 
 export type CinemaVideoStreamKind = 'video' | 'audio' | 'subtitle'
 
@@ -25,6 +25,10 @@ export type CinemaArtwork = {
   width?: number,
   height?: number,
   format?: string,
+  source?: 'sidecar' | 'embedded' | 'extracted' | 'provider',
+  // For provider artwork, the provider to credit (an id from the artwork credits)
+  provider?: string | null,
+  catalogItemId?: string | null,
 }
 
 export type CinemaGenre = {

@@ -320,3 +320,14 @@
     }
   }
 }
+
+.online-artwork__provider {
+  margin-top: var(--spacing-m, 12px);
+}
+
+.online-artwork__key {
+  display: flex;
+  gap: var(--spacing-s, 8px);
+  align-items: center;
+  flex-wrap: wrap;
+}

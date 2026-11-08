@@ -742,5 +742,65 @@
   },
   "up.drawer.recovery.desc": {
     "en": "Send a second email once this media server starts checking in again."
+  },
+  "oa.title": {
+    "en": "Online artwork"
+  },
+  "oa.desc-1": {
+    "en": "Fill in the posters, backdrops and logos your movies and TV shows don't have, from online providers like fanart.tv. Artwork files in your folders always come first."
+  },
+  "oa.desc-2": {
+    "en": "While this is on, this server sends Cardinal Cloud the TMDB, IMDb and TVDB ids of titles that are missing artwork. Nothing else about your library is sent."
+  },
+  "oa.status": {
+    "en": "Status"
+  },
+  "oa.status.off": {
+    "en": "Off"
+  },
+  "oa.status.on": {
+    "en": "On"
+  },
+  "oa.status.disconnected": {
+    "en": "On, but this server has no Catalog credential. Turn it off and on again."
+  },
+  "oa.status.unreachable": {
+    "en": "On, but Cardinal Cloud can't be reached right now"
+  },
+  "oa.key.set": {
+    "en": "Your personal key ending in {last4} is in use, so new artwork appears sooner."
+  },
+  "oa.key.unset": {
+    "en": "Add your own personal API key and new artwork appears days sooner."
+  },
+  "oa.key.get": {
+    "en": "Get a free personal key"
+  },
+  "oa.key.placeholder": {
+    "en": "Personal API key"
+  },
+  "oa.key.save": {
+    "en": "Save key"
+  },
+  "oa.key.remove": {
+    "en": "Remove key"
+  },
+  "oa.key.error": {
+    "en": "The key could not be saved"
+  },
+  "oa.enable.error": {
+    "en": "Online artwork could not be turned on"
+  },
+  "oa.disable.error": {
+    "en": "Online artwork could not be turned off"
+  },
+  "oa.disable.warnings": {
+    "en": "Online artwork is off, but Cardinal Cloud could not be told"
+  },
+  "oa.confirm-disable.title": {
+    "en": "Turn off online artwork?"
+  },
+  "oa.confirm-disable.desc": {
+    "en": "Artwork already downloaded stays. Titles added later won't get online artwork, and artwork can't be picked in Cardinal Cinema until this is on again."
   }
 }

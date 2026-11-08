@@ -9,6 +9,7 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 
+import OnlineArtwork from './cards/OnlineArtwork'
 import PopularityDataPool from './cards/PopularityDataPool'
 import RemoteAccess from './cards/RemoteAccess'
 import SecureBackups from './cards/SecureBackups'
@@ -44,6 +45,7 @@ function CloudServices() {
       <CardGrid rowHeight='auto'>
         <Uptime />
         <PopularityDataPool />
+        <OnlineArtwork />
         <RemoteAccess />
         <SecureBackups />
       </CardGrid>
