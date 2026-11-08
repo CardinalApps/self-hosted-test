@@ -114,6 +114,14 @@ export const themeTokens: ThemeToken[] = [
   { varName: '--transition-speed-med', group: 'Timing', type: 'length', label: 'Transition speed (medium)', exposed: false, perTheme: false },
   { varName: '--transition-speed-slow', group: 'Timing', type: 'length', label: 'Transition speed (slow)', exposed: false, perTheme: false },
   { varName: '--easing-bounce', group: 'Timing', type: 'length', label: 'Bounce easing curve', exposed: false, perTheme: false },
+
+  // --- Brand (cross-theme) - the red and cream cards; never user-facing ---
+  { varName: '--brand-cream', group: 'Brand', type: 'color', label: 'Brand cream', exposed: false, perTheme: false },
+  { varName: '--brand-paper', group: 'Brand', type: 'color', label: 'Brand paper', exposed: false, perTheme: false },
+  { varName: '--brand-face', group: 'Brand', type: 'color', label: 'Brand face', exposed: false, perTheme: false },
+  { varName: '--brand-ink', group: 'Brand', type: 'color', label: 'Brand ink', exposed: false, perTheme: false },
+  { varName: '--brand-rule', group: 'Brand', type: 'color', label: 'Brand rule', alphaAllowed: true, exposed: false, perTheme: false },
+  { varName: '--solid-depth-color', group: 'Brand', type: 'color', label: 'Solid depth', exposed: false, perTheme: false },
 ]
 
 /**
