@@ -7,6 +7,8 @@ type FetchCatalogAPIOptions = {
   returnRawResponse?: boolean,
   // Attaches the logged-in cloud user's token, as supplied by the registered bearer token provider
   accessToken?: boolean,
+  // 'manual' hands back an image download's 302, so the caller can fetch the signed URL without its token
+  redirect?: RequestRedirect,
 }
 
 const defaultOptions: FetchCatalogAPIOptions = {
@@ -49,6 +51,7 @@ export async function fetchCatalogAPI<T>(
       method: method,
       headers: options.headers,
       body: options?.body && Object.keys(options.body).length ? JSON.stringify(options.body) : undefined,
+      ...(options.redirect ? { redirect: options.redirect } : {}),
     })
       .then((res) => {
         if (options.returnRawResponse) {

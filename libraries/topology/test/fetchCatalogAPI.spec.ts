@@ -78,6 +78,14 @@ describe('fetchCatalogAPI()', () => {
     expect(res.status).toBe(200)
   })
 
+  test('passes a redirect mode through, and sets none by default', async () => {
+    await fetchCatalogAPI('/metadata/v1/artwork/items/art_1/original', 'GET', 'dev', { returnRawResponse: true, redirect: 'manual' })
+    await fetchCatalogAPI('/metadata/v1/providers', 'GET', 'dev')
+
+    expect(requests[0].init.redirect).toBe('manual')
+    expect(requests[1].init.redirect).toBeUndefined()
+  })
+
   test('rejects with the parsed error body', async () => {
     stubFetch({ ok: false, statusText: 'Not Found', text: () => Promise.resolve('{"code":"not_found"}') })
 

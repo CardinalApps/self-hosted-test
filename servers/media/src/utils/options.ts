@@ -187,4 +187,19 @@ export const OPTIONS = {
     name: 'uptime_last_error',
     default: undefined,
   },
+  // Long-lived credential for the Catalog API, minted with the `catalog` purpose
+  CATALOG_SERVER_TOKEN: <Option>{
+    name: 'catalog_server_token',
+    default: undefined,
+  },
+  // Whether the owner turned online artwork on
+  CATALOG_ENABLED: <Option>{
+    name: 'catalog_enabled',
+    default: false,
+  },
+  // The owner's personal provider keys, as JSON: { [providerId]: key }. Never returned by any endpoint.
+  CATALOG_PROVIDER_KEYS: <Option>{
+    name: 'catalog_provider_keys',
+    default: undefined,
+  },
 }
