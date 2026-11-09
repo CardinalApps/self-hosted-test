@@ -4,7 +4,7 @@ export type CatalogSubject = 'movie' | 'show' | 'artist' | 'album'
 
 export type CatalogArtworkKind = 'poster' | 'backdrop' | 'logo' | 'clearart' | 'banner' | 'thumb' | 'disc' | 'cover' | 'character'
 
-export type CatalogProviderStatus = 'ok' | 'not_found' | 'unavailable' | 'not_configured'
+export type CatalogProviderStatus = 'ok' | 'not_found' | 'unavailable' | 'not_configured' | 'disabled'
 
 export type CatalogArtworkItem = {
   id: string,

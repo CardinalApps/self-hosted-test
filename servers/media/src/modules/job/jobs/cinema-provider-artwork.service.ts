@@ -203,7 +203,11 @@ export class CinemaProviderArtworkJobService implements JobProcessor {
       return await this.taskEnd(task, JobTaskStatus.ERRORED, { errorMessage: failures.join('; ') })
     }
 
-    await this.recordLookup(owner, filled.length)
+    /* A provider that didn't answer, because it was down or switched off, may have art for this title, so
+       the title is only marked as asked about once every provider has answered */
+    if (listing.providers.every((entry) => entry.status === 'ok' || entry.status === 'not_found')) {
+      await this.recordLookup(owner, filled.length)
+    }
     this.filled += filled.length
 
     return await this.taskEnd(task, JobTaskStatus.COMPLETED, {

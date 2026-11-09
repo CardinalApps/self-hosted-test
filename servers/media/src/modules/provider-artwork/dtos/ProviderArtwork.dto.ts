@@ -103,10 +103,10 @@ export class ArtworkOptionsResponse {
 
   @ApiProperty({
     nullable: true,
-    enum: ['disabled', 'no_id', 'unavailable'],
-    description: 'Why there are no options: online artwork is off, the title has no id the Catalog takes, or the Catalog could not be reached. Null when options were fetched.',
+    enum: ['disabled', 'no_id', 'unavailable', 'paused'],
+    description: 'Why there are no options: online artwork is off, the title has no id the Catalog takes, the Catalog could not be reached, or Cardinal has paused every provider for it. Null when options were fetched.',
   })
-  reason: 'disabled' | 'no_id' | 'unavailable' | null
+  reason: 'disabled' | 'no_id' | 'unavailable' | 'paused' | null
 
   @ApiProperty({ type: CurrentArtworkResponse })
   current: CurrentArtworkResponse

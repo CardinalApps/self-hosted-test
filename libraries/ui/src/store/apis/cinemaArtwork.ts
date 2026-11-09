@@ -24,7 +24,7 @@ export type ArtworkOptionView = {
 export type ArtworkOptionsView = {
   kind: PickableArtworkKind,
   // Why there are no options: online artwork is off, the title has no id, or the Catalog didn't answer
-  reason: 'disabled' | 'no_id' | 'unavailable' | null,
+  reason: 'disabled' | 'no_id' | 'unavailable' | 'paused' | null,
   current: {
     source: 'sidecar' | 'embedded' | 'extracted' | 'provider' | null,
     provider: string | null,
@@ -32,7 +32,7 @@ export type ArtworkOptionsView = {
     picked: boolean,
   },
   options: ArtworkOptionView[],
-  providers: { id: string, status: 'ok' | 'not_found' | 'unavailable' | 'not_configured' }[],
+  providers: { id: string, status: 'ok' | 'not_found' | 'unavailable' | 'not_configured' | 'disabled' }[],
 }
 
 export type ArtworkCredit = {

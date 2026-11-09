@@ -14219,9 +14219,10 @@
             "enum": [
               "disabled",
               "no_id",
-              "unavailable"
+              "unavailable",
+              "paused"
             ],
-            "description": "Why there are no options: online artwork is off, the title has no id the Catalog takes, or the Catalog could not be reached. Null when options were fetched."
+            "description": "Why there are no options: online artwork is off, the title has no id the Catalog takes, the Catalog could not be reached, or Cardinal has paused every provider for it. Null when options were fetched."
           },
           "current": {
             "$ref": "#/components/schemas/CurrentArtworkResponse"

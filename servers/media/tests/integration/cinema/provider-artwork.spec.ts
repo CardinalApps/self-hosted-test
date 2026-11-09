@@ -65,6 +65,9 @@ let untagged: Movie
 const renderedFiles: string[] = []
 const catalogCalls: string[] = []
 
+// What the stubbed Catalog says about fanart.tv; staff can switch a provider off
+let fanartSwitchedOff = false
+
 function makeJwt(expiresInMs: number): string {
   const b64 = (obj: Record<string, unknown>) => Buffer.from(JSON.stringify(obj)).toString('base64url')
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'cloud-user-1', exp: Math.floor((Date.now() + expiresInMs) / 1000) })}.fakesig`
@@ -123,6 +126,12 @@ function armCatalog(): void {
       const key = `${match[1]}/${decodeURIComponent(match[2])}`
       const kinds = url.searchParams.get('kinds')?.split(',')
       const season = url.searchParams.get('season')
+      if (fanartSwitchedOff) {
+        return response(200, {
+          subject: match[1], ref: decodeURIComponent(match[2]), title: null, items: [],
+          providers: [{ id: 'fanart', status: 'disabled' }], fetchedAt: new Date().toISOString(),
+        })
+      }
       const items = (LISTINGS[key] ?? [])
         .filter((entry) => !kinds || kinds.includes(entry.kind))
         .filter((entry) => (season === null ? entry.season === null : entry.season === Number(season)))
@@ -403,5 +412,32 @@ describe('after indexing', () => {
     expect(await count()).toBe(before + 1)
 
     await waitForBackgroundJobs(testApp)
+  })
+})
+
+describe('when Cardinal has switched a provider off', () => {
+  beforeEach(async () => {
+    fanartSwitchedOff = true
+    await setCatalog(true)
+  })
+
+  afterEach(() => {
+    fanartSwitchedOff = false
+  })
+
+  it('leaves titles to be asked about again rather than marking them done', async () => {
+    await artworkRepository.delete({ ownerType: CinemaArtworkOwnerType.MOVIE, ownerId: movie.movieId })
+    await lookupRepository.delete({ ownerType: CinemaArtworkOwnerType.MOVIE, ownerId: movie.movieId })
+
+    const tasks = await runProviderJob()
+
+    expect(tasks.find((task) => task.target === `movie:${movie.movieId}`)?.status).toBe(JobTaskStatus.COMPLETED)
+    expect(await lookupRepository.count({ where: { ownerType: CinemaArtworkOwnerType.MOVIE, ownerId: movie.movieId } })).toBe(0)
+    expect(await rowsOf(CinemaArtworkOwnerType.MOVIE, movie.movieId)).toEqual([])
+  })
+
+  it('tells the picker the provider is paused', async () => {
+    const res = await asAdmin(api().get(`/api/v1/cinema/movie/${movie.movieId}/artwork/options?kind=poster`)).expect(200)
+    expect(res.body).toMatchObject({ reason: 'paused', options: [], providers: [{ id: 'fanart', status: 'disabled' }] })
   })
 })

@@ -61,5 +61,8 @@
   },
   "credit": {
     "en": "Artwork from {names}"
+  },
+  "empty.paused": {
+    "en": "Cardinal has paused online artwork from this provider for now. Artwork already on your server stays."
   }
 }

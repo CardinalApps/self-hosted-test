@@ -194,7 +194,10 @@ export class ProviderArtworkController {
 
     return {
       kind,
-      reason: null,
+      // Cardinal has switched every provider for this title off, which is not the same as having no art
+      reason: !listing.items.length && listing.providers.length && listing.providers.every((entry) => entry.status === 'disabled')
+        ? 'paused'
+        : null,
       current,
       options: listing.items.map((item) => ({
         id: item.id,
