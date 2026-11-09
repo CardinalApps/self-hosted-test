@@ -10127,6 +10127,14 @@
       "LoginResponse": {
         "type": "object",
         "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "local",
+              "session",
+              "memory"
+            ]
+          },
           "JWT": {
             "type": "string"
           },
@@ -10141,9 +10149,6 @@
           },
           "refreshToken": {
             "type": "string"
-          },
-          "scope": {
-            "type": "object"
           }
         },
         "required": [

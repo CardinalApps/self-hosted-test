@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger'
 import { IsString, IsOptional } from 'class-validator'
 
 import { User } from '../../user/user.entity'
@@ -25,6 +26,8 @@ export class LoginResponse {
   @IsString()
   refreshToken?: string
 
+  // A union of literals is otherwise documented as an object.
+  @ApiPropertyOptional({ enum: ['local', 'session', 'memory'] })
   @IsOptional()
   scope?: 'local' | 'session' | 'memory'
 }
