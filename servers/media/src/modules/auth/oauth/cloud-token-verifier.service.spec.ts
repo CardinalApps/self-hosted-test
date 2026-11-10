@@ -157,6 +157,66 @@ describe('CloudTokenVerifier', () => {
       .resolves.toMatchObject({ sub: expect.any(String) })
   })
 
+  describe('with keys stored long ago and no internet', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000
+
+    function storedKeys(ageMs: number) {
+      const database = fakeDatabase()
+      database.options.set(OPTIONS.CLOUD_OAUTH_KEY_SET.name, JSON.stringify({
+        issuer: CLOUD_OAUTH_ISSUER,
+        jwksUri: JWKS_URL,
+        jwks: { keys: [publicJwk] },
+        fetchedAt: Date.now() - ageMs,
+      }))
+      return database
+    }
+
+    it('keeps verifying with keys fetched within the last 30 days', async () => {
+      cloudOnline = false
+      const verifier = new CloudTokenVerifier(storedKeys(29 * DAY_MS) as never)
+
+      await expect(verifier.verify(await mint(mediaServerResource(INSTANCE_ID))))
+        .resolves.toMatchObject({ sub: expect.any(String) })
+    })
+
+    it('reports the keys unavailable once they are more than 30 days old', async () => {
+      cloudOnline = false
+      const verifier = new CloudTokenVerifier(storedKeys(31 * DAY_MS) as never)
+
+      await expect(verifier.verify(await mint(mediaServerResource(INSTANCE_ID))))
+        .rejects.toMatchObject({ kind: 'unavailable' })
+    })
+
+    it('trusts them again after a fetch, and stores when that fetch happened', async () => {
+      const database = storedKeys(5 * 365 * DAY_MS)
+      const verifier = new CloudTokenVerifier(database as never)
+
+      await expect(verifier.verify(await mint(mediaServerResource(INSTANCE_ID))))
+        .resolves.toMatchObject({ sub: expect.any(String) })
+      await verifier.idle()
+
+      const stored = JSON.parse(database.options.get(OPTIONS.CLOUD_OAUTH_KEY_SET.name) as string)
+      expect(Date.now() - stored.fetchedAt).toBeLessThan(60_000)
+
+      cloudOnline = false
+      const restarted = new CloudTokenVerifier(database as never)
+      await expect(restarted.verify(await mint(mediaServerResource(INSTANCE_ID))))
+        .resolves.toMatchObject({ sub: expect.any(String) })
+    })
+
+    it('ignores a stored key set with no fetch time, as if none were stored', async () => {
+      cloudOnline = false
+      const database = storedKeys(0)
+      const legacy = JSON.parse(database.options.get(OPTIONS.CLOUD_OAUTH_KEY_SET.name) as string)
+      delete legacy.fetchedAt
+      database.options.set(OPTIONS.CLOUD_OAUTH_KEY_SET.name, JSON.stringify(legacy))
+      const verifier = new CloudTokenVerifier(database as never)
+
+      await expect(verifier.verify(await mint(mediaServerResource(INSTANCE_ID))))
+        .rejects.toMatchObject({ kind: 'unavailable' })
+    })
+  })
+
   // A factory reset issues a new instance ID without restarting the process
   it('follows the instance ID when it changes', async () => {
     const database = fakeDatabase()

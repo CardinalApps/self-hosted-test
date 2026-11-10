@@ -18,6 +18,13 @@ export const CLOUD_OAUTH_ISSUER = 'https://auth-api.cardinalapps.cloud'
 // The spec allows a self-hosted server up to this much clock skew, and home servers' clocks drift
 export const CLOCK_SKEW_SEC = 60
 
+/*
+ * How long a server that cannot reach the cloud keeps trusting the signing keys it last fetched.
+ * Past it, cloud sign-ins answer 503 until the cloud is reachable again; without it, a key the
+ * cloud withdrew after a leak would be trusted forever by a server that cannot fetch the JWKS.
+ */
+const KEYS_MAX_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
 /**
  * This server's resource URI in the cloud's OAuth system: its Remote Access
  * hostname, whether or not Remote Access is enabled.
@@ -33,7 +40,8 @@ export function mediaServerResource(instanceId: string): string {
  * The signing keys are found through the auth server of the current
  * environment rather than through the issuer URL, which is the production one
  * even in development. They are kept in the options table, so a server that
- * restarts without internet keeps verifying with the keys it last saw.
+ * restarts without internet keeps verifying with the keys it last saw, for up
+ * to 30 days after it last fetched them.
  */
 @Injectable()
 export class CloudTokenVerifier {
@@ -93,6 +101,7 @@ export class CloudTokenVerifier {
       resource,
       jwksUri,
       clockSkewSec: CLOCK_SKEW_SEC,
+      jwksMaxStaleMs: KEYS_MAX_STALE_MS,
       keySetStore: this.keySetStore,
       fetch: (input, init) => fetch(input, { ...init, headers: { ...init?.headers, ...outboundHeaders() } }),
       onWarning: (message, err) => Logger.warn(`${message}: ${err}`, 'Auth'),

@@ -54,7 +54,7 @@ export class TokenController {
     description: '<code>invalid_grant</code>: the cloud token failed verification (signature, issuer, audience, type, algorithm or expiry). The app should get a new one from the cloud.',
   })
   @ApiServiceUnavailableResponse({
-    description: '<code>temporarily_unavailable</code>: the cloud\'s signing keys could not be fetched and none are stored, or the cloud could not be reached to claim an invitation. Nothing was redeemed when the keys were unavailable.',
+    description: '<code>temporarily_unavailable</code>: the cloud\'s signing keys could not be fetched and none are stored (or the stored ones were last fetched more than 30 days ago), or the cloud could not be reached to claim an invitation. Nothing was redeemed when the keys were unavailable.',
   })
   async token(@Body() body: TokenRequest): Promise<TokenResponse> {
     const grantType = readField(body, 'grant_type')
