@@ -311,6 +311,118 @@ describe('the key set', () => {
   })
 })
 
+describe('the maximum staleness', () => {
+  const DAY_MS = 24 * 60 * 60_000
+  const MAX_STALE_MS = 30 * DAY_MS
+
+  function advanceDays(days: number) {
+    clockMs += days * DAY_MS
+    issuer.nowSec += days * 24 * 60 * 60
+  }
+
+  test('lets old keys verify while they are younger than it', async () => {
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS })
+    await verifier.verify(await issuer.mint())
+
+    issuer.offline = true
+    advanceDays(29)
+
+    await expect(verifier.verify(await issuer.mint())).resolves.toBeDefined()
+  })
+
+  test('reports keys older than it as unavailable once a refresh fails', async () => {
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS })
+    await verifier.verify(await issuer.mint())
+
+    issuer.offline = true
+    advanceDays(30)
+
+    const err = await refusal(verifier, await issuer.mint())
+    expect(err.kind).toBe('unavailable')
+  })
+
+  test('waits for the refresh instead of trusting the old keys meanwhile, so a withdrawn key is refused at once', async () => {
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS })
+    await verifier.verify(await issuer.mint())
+
+    await issuer.rotate()
+    issuer.withdraw()
+    advanceDays(31)
+
+    await expectInvalid(await issuer.mint({ firstKey: true }), 'unknown_key', verifier)
+    await expect(verifier.verify(await issuer.mint())).resolves.toBeDefined()
+    expect(issuer.fetches()).toBe(2)
+  })
+
+  test('is measured from the last successful fetch, so a fetch resets it', async () => {
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS, jwksCacheTtlMs: 60_000 })
+    await verifier.verify(await issuer.mint())
+
+    advanceDays(20)
+    await verifier.verify(await issuer.mint())
+    await verifier.idle()
+    expect(issuer.fetches()).toBe(2)
+
+    issuer.offline = true
+    advanceDays(20)
+
+    await expect(verifier.verify(await issuer.mint())).resolves.toBeDefined()
+  })
+
+  test('recovers as soon as the issuer answers again', async () => {
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS, refetchCooldownMs: 60_000 })
+    await verifier.verify(await issuer.mint())
+    issuer.offline = true
+    advanceDays(31)
+    expect((await refusal(verifier, await issuer.mint())).kind).toBe('unavailable')
+
+    issuer.offline = false
+    expect((await refusal(verifier, await issuer.mint())).kind).toBe('unavailable')
+
+    clockMs += 60_000
+    issuer.nowSec += 60
+    await expect(verifier.verify(await issuer.mint())).resolves.toBeDefined()
+  })
+
+  test('does not ask an unreachable issuer more often than the cooldown allows', async () => {
+    const warnings: string[] = []
+    const verifier = verifierFor({ jwksMaxStaleMs: MAX_STALE_MS, refetchCooldownMs: 60_000, onWarning: (msg) => warnings.push(msg) })
+    await verifier.verify(await issuer.mint())
+    issuer.offline = true
+    advanceDays(31)
+
+    for (let i = 0; i < 5; i += 1) {
+      expect((await refusal(verifier, await issuer.mint())).kind).toBe('unavailable')
+    }
+
+    expect(warnings).toHaveLength(1)
+  })
+
+  test('applies to a key set loaded from the store, and is off unless given', async () => {
+    const store = {
+      saved: null as unknown,
+      load: async () => store.saved as never,
+      save: async (value: unknown) => {
+        store.saved = JSON.parse(JSON.stringify(value))
+      },
+    }
+    await verifierFor({ keySetStore: store }).verify(await issuer.mint())
+
+    issuer.offline = true
+    advanceDays(5 * 365)
+
+    const restarted = verifierFor({ keySetStore: store, jwksMaxStaleMs: MAX_STALE_MS })
+    expect((await refusal(restarted, await issuer.mint())).kind).toBe('unavailable')
+    await expect(verifierFor({ keySetStore: store }).verify(await issuer.mint())).resolves.toBeDefined()
+  })
+
+  test('must be a positive duration when given', () => {
+    for (const jwksMaxStaleMs of [0, -1, Number.NaN]) {
+      expect(() => verifierFor({ jwksMaxStaleMs })).toThrow()
+    }
+  })
+})
+
 describe('the key set store', () => {
   function memoryStore() {
     const store = {

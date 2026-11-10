@@ -41,6 +41,8 @@ export interface MintOptions {
   unpublishedKey?: boolean
   // Sign with a key the JWKS has never published, under the kid of the published key.
   forgedWithPublishedKid?: boolean
+  // Sign with the issuer's first key, published or not, as someone holding a leaked key would.
+  firstKey?: boolean
 }
 
 export interface TestIssuer {
@@ -56,6 +58,8 @@ export interface TestIssuer {
   mint(opts?: MintOptions): Promise<string>
   // Publish a new key and sign with it from now on. The old key stays published, as in a real rotation.
   rotate(): Promise<void>
+  // Stop publishing every key but the one that signs, as after a key compromise.
+  withdraw(): void
   publishedJwks(): { keys: JWK[] }
 }
 
@@ -68,7 +72,8 @@ async function newKey(alg: 'RS256' | 'RS384' = 'RS256'): Promise<SigningKey> {
 
 export async function startTestIssuer(): Promise<TestIssuer> {
   const published: SigningKey[] = [await newKey()]
-  let current = published[0]
+  const first = published[0]
+  let current = first
   let unpublished: SigningKey | null = null
   const counts = new Map<string, number>()
 
@@ -121,7 +126,7 @@ export async function startTestIssuer(): Promise<TestIssuer> {
       const alg = opts.alg ?? 'RS256'
       if (alg === 'none') return new UnsecuredJWT(claims).encode()
 
-      let key = current
+      let key = opts.firstKey ? first : current
       if (opts.unpublishedKey || opts.forgedWithPublishedKid) {
         unpublished ??= await newKey()
         key = opts.forgedWithPublishedKid ? { ...unpublished, kid: current.kid } : unpublished
@@ -144,6 +149,10 @@ export async function startTestIssuer(): Promise<TestIssuer> {
     async rotate(): Promise<void> {
       current = await newKey()
       published.push(current)
+    },
+
+    withdraw(): void {
+      published.splice(0, published.length, current)
     },
   }
 

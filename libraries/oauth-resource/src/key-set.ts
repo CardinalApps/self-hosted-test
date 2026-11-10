@@ -25,6 +25,8 @@ export interface KeySetOptions {
   jwksUri?: string
   fetch: typeof fetch
   ttlMs: number
+  // Once the last successful fetch is this old, the keys are no longer trusted until a fetch succeeds. Unset: no limit.
+  maxStaleMs?: number
   cooldownMs: number
   timeoutMs: number
   store?: KeySetStore
@@ -37,9 +39,11 @@ const DISCOVERY_PATH = '/.well-known/oauth-authorization-server'
 /*
  * The issuer's RS256 keys, cached in memory. A cold cache blocks on a fetch; a stale one keeps
  * serving while a refresh runs in the background, which is what lets an offline server keep
- * working. Every fetch after the first, whether for staleness or an unknown `kid`, waits out the
- * cooldown since the previous attempt, so neither an unreachable issuer nor a flood of made-up
- * `kid`s turns into one request to the issuer per token.
+ * working. Past `maxStaleMs` the cache counts as cold again, so a key the issuer withdrew stops
+ * verifying even on a server that cannot reach the issuer. Every fetch after the first, whether
+ * for staleness or an unknown `kid`, waits out the cooldown since the previous attempt, so neither
+ * an unreachable issuer nor a flood of made-up `kid`s turns into one request to the issuer per
+ * token.
  */
 export class KeySet {
   private current: StoredKeySet | null = null
@@ -60,9 +64,10 @@ export class KeySet {
     this.loading ??= this.loadFromStore()
     await this.loading
 
-    if (!this.current) {
+    if (!this.isTrusted()) {
       if (this.refreshing || this.mayAttempt()) await this.refresh()
       if (!this.current) throw AccessTokenError.unavailable('the issuer signing keys could not be fetched')
+      if (!this.isTrusted()) throw AccessTokenError.unavailable('the issuer signing keys are past their maximum staleness and could not be refreshed')
     } else if (this.isStale() && this.mayAttempt()) {
       void this.refresh()
     }
@@ -113,6 +118,11 @@ export class KeySet {
 
   private mayAttempt(): boolean {
     return this.opts.now() - this.lastAttemptAt >= this.opts.cooldownMs
+  }
+
+  private isTrusted(): boolean {
+    if (this.current === null) return false
+    return this.opts.maxStaleMs === undefined || this.opts.now() - this.current.fetchedAt < this.opts.maxStaleMs
   }
 
   private isStale(): boolean {

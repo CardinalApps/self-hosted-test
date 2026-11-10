@@ -14,6 +14,11 @@ export interface VerifierOptions {
   fetch?: typeof fetch
   clockSkewSec?: number
   jwksCacheTtlMs?: number
+  /*
+   * How long after the last successful fetch the keys are still trusted while they cannot be
+   * refreshed. Past it, verification throws `unavailable` until a fetch succeeds. Unset: forever.
+   */
+  jwksMaxStaleMs?: number
   // Minimum time between two fetches of the key set, for staleness or an unknown kid alike.
   refetchCooldownMs?: number
   requestTimeoutMs?: number
@@ -73,6 +78,9 @@ const REQUIRED_STRING_CLAIMS = ['sub', 'client_id'] as const
 export function createVerifier(options: VerifierOptions): AccessTokenVerifier {
   if (!options.issuer) throw new Error('createVerifier needs an issuer')
   if (!options.resource) throw new Error('createVerifier needs a resource')
+  if (options.jwksMaxStaleMs !== undefined && !(options.jwksMaxStaleMs > 0)) {
+    throw new Error('createVerifier needs jwksMaxStaleMs to be a positive number of milliseconds')
+  }
 
   const now = options.now ?? Date.now
   const clockSkewSec = options.clockSkewSec ?? DEFAULT_CLOCK_SKEW_SEC
@@ -81,6 +89,7 @@ export function createVerifier(options: VerifierOptions): AccessTokenVerifier {
     jwksUri: options.jwksUri,
     fetch: options.fetch ?? globalThis.fetch,
     ttlMs: options.jwksCacheTtlMs ?? DEFAULT_JWKS_CACHE_TTL_MS,
+    maxStaleMs: options.jwksMaxStaleMs,
     cooldownMs: options.refetchCooldownMs ?? DEFAULT_REFETCH_COOLDOWN_MS,
     timeoutMs: options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
     store: options.keySetStore,

@@ -32,8 +32,9 @@ const principal = await verifier.verify(token) // throws AccessTokenError
 An `AccessTokenError` has a `kind`:
 
 - `invalid`: answer 401. The `code` says why (`expired`, `audience`, `algorithm`, ...).
-- `unavailable`: the signing keys could not be fetched and none are cached. Answer 503, never 401,
-  or every user is signed out whenever the issuer is unreachable.
+- `unavailable`: the signing keys could not be fetched and none are cached, or the cached ones are
+  past `jwksMaxStaleMs` (below). Answer 503, never 401, or every user is signed out whenever the
+  issuer is unreachable.
 
 `principal.sub` is pairwise for Cardinal-hosted resources: only `(clientId, sub)` names an account.
 For a self-hosted Media Server it is the cloud account ID, which the server stores as `cardinalId`.
@@ -49,8 +50,9 @@ whether the issuer is down or someone sends tokens with made-up `kid`s.
 ### Offline servers
 
 A self-hosted server can lose its internet connection, and restart while offline. Give the verifier
-a `keySetStore` and it saves every key set it fetches, and loads the stored one at startup. While the
-issuer is unreachable, it keeps verifying against the keys it last saw, however old they are.
+a `keySetStore` and it saves every key set it fetches, with the time of the fetch, and loads the
+stored one at startup. While the issuer is unreachable, it keeps verifying against the keys it last
+saw. By default that holds however old they are.
 
 ```ts
 const verifier = createVerifier({
@@ -64,7 +66,29 @@ const verifier = createVerifier({
 })
 ```
 
-A stored set is ignored when it was saved for another issuer or JWKS URI.
+A stored set is ignored when it was saved for another issuer or JWKS URI, or has no numeric
+`fetchedAt`.
+
+#### Maximum staleness
+
+Keeping old keys forever has a cost: when the issuer withdraws a key (after a leak, say), a server
+that cannot reach the JWKS never hears of it and keeps accepting tokens signed with it. Set
+`jwksMaxStaleMs` to bound that:
+
+```ts
+const verifier = createVerifier({
+  issuer,
+  resource,
+  keySetStore,
+  jwksMaxStaleMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+})
+```
+
+The clock starts at the last successful fetch (`fetchedAt`, also for a stored set) and every
+successful fetch restarts it. Once the keys are that old, a verification waits for a fetch instead
+of serving them while one runs in the background. If the fetch fails, it throws `unavailable` (503),
+as with no keys at all, until a fetch succeeds. Fetches still wait out the refetch cooldown, so an
+unreachable issuer is not asked on every request. Unset, there is no limit.
 
 ## Scopes
 
