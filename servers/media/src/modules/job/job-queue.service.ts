@@ -29,7 +29,7 @@ export class JobQueueService implements QueueService {
     private readonly eventService: EventService,
     private readonly jobService: JobService,
   ) {
-    this.eventService.subscribePrivate(this, JobEvents.START, this.start.bind(this))
+    this.eventService.subscribePrivate(this, JobEvents.START, () => void this.poll(() => this.start()))
 
     this.progressInterval = setInterval(this.updatePublicProgress.bind(this), 500)
 
@@ -44,6 +44,7 @@ export class JobQueueService implements QueueService {
   private progressInterval: NodeJS.Timeout
   private resumeTimeout: NodeJS.Timeout
   private progressPromise: Promise<void> = Promise.resolve()
+  private pollsAreFailing = false
 
   /**
    * When Nest shuts down.
@@ -59,14 +60,52 @@ export class JobQueueService implements QueueService {
    */
   async onModuleInit(): Promise<void> {
     // Let the rest of the modules finish starting before handing the queue any work
-    this.resumeTimeout = setTimeout(() => this.resumeRunningJobs(), ms('3 seconds'))
+    this.scheduleResume()
+  }
+
+  /**
+   * Resuming is attempted once per boot, so a failed attempt is retried: giving up would leave
+   * the interrupted jobs in the running state until the next restart.
+   */
+  private scheduleResume(): void {
+    this.resumeTimeout = setTimeout(async () => {
+      if (!await this.poll(() => this.resumeRunningJobs())) {
+        this.scheduleResume()
+      }
+    }, ms('3 seconds'))
+  }
+
+  /**
+   * Runs one of the queue's database reads that fire on a timer with nothing awaiting them.
+   * A rejection that escapes from there is unhandled, which ends the process, so a database
+   * that drops out for a moment has to cost a skipped poll and not the server.
+   *
+   * Polls fire several times a second, so an outage is logged when it starts and when it
+   * ends, not once per poll.
+   */
+  private async poll(read: () => Promise<void>): Promise<boolean> {
+    try {
+      await read()
+    } catch (error) {
+      if (!this.pollsAreFailing) {
+        Logger.error(`Could not read jobs from the database, will keep trying: ${error?.message ?? error}`, 'Jobs')
+      }
+      this.pollsAreFailing = true
+      return false
+    }
+
+    if (this.pollsAreFailing) {
+      log(LogModule.JOBS, LogLevel.INFO, 'Reading jobs from the database is working again')
+    }
+    this.pollsAreFailing = false
+    return true
   }
 
   /**
    * Broadcasts information about active job progress every x seconds.
    */
   updatePublicProgress(): void {
-    this.progressPromise = this._updatePublicProgress()
+    this.progressPromise = this.poll(() => this._updatePublicProgress()).then(() => undefined)
   }
 
   private async _updatePublicProgress(): Promise<void> {
