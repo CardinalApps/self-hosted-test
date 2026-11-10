@@ -166,9 +166,12 @@ const FIXTURES = path.join(__dirname, '..', '..', '..', '..', 'tests', 'fixtures
 const CERT_A = fs.readFileSync(path.join(FIXTURES, 'cert-a.pem'), 'utf8')
 const KEY_A = fs.readFileSync(path.join(FIXTURES, 'key-a.pem'), 'utf8')
 
+// Remote Access only registers a canonical UUID, which is what the server generates for itself.
+const INSTANCE_ID = '6f1c2a4e-8b3d-4c5a-9e7f-0a1b2c3d4e5f'
+
 const ENABLED_OPTIONS = {
   [OPTIONS.CONNECT_ENABLED.name]: 'true',
-  [OPTIONS.INSTANCE_ID.name]: 'instance-1234',
+  [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID,
   [OPTIONS.CONNECT_SERVER_TOKEN.name]: 'server-token',
 }
 
@@ -229,7 +232,7 @@ describe('ConnectSDKService', () => {
 
     const register = sockets[0].sentMessages().find((m) => m.type === 'register')
     expect(register).toBeTruthy()
-    expect(register!.instanceId).toBe('instance-1234')
+    expect(register!.instanceId).toBe(INSTANCE_ID)
     expect(typeof register!.publicPort).toBe('number')
     expect(Array.isArray(register!.localIps)).toBe(true)
     expect(typeof register!.version).toBe('string')
@@ -250,7 +253,7 @@ describe('ConnectSDKService', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       cert: { cert_pem: 'CERT', key_pem: 'KEY', not_after: new Date().toISOString() },
       config: {},
@@ -258,7 +261,7 @@ describe('ConnectSDKService', () => {
     await flush()
 
     expect(db.options[OPTIONS.CONNECT_SIGNING_KEY.name]).toBe(Buffer.alloc(32, 7).toString('base64'))
-    expect(db.options[OPTIONS.CONNECT_HOSTNAME.name]).toBe('instance-1234.connect.cardinalapps.host')
+    expect(db.options[OPTIONS.CONNECT_HOSTNAME.name]).toBe(`${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(db.options[OPTIONS.CONNECT_TLS_CERT_PEM.name]).toBe('CERT')
     expect(db.options[OPTIONS.CONNECT_TLS_KEY_PEM.name]).toBe('KEY')
     expect(registeredEvents).toHaveLength(1)
@@ -467,7 +470,7 @@ describe('ConnectSDKService', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: 'a2V5',
       config: { vanityHostname: 'brians-server.connect.cardinalapps.host' },
     })
@@ -763,7 +766,7 @@ describe('ConnectSDKService access gate', () => {
 })
 
 describe('ConnectSDKService enable', () => {
-  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: 'instance-1234' }
+  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID }
 
   beforeEach(() => {
     mockedFetchAuthAPI.mockReset()
@@ -921,7 +924,7 @@ describe('ConnectSDKService enable', () => {
  * of it is not an answer — only the cloud actually deciding something ends the wait.
  */
 describe('ConnectSDKService held-open enable', () => {
-  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: 'instance-1234' }
+  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID }
 
   beforeEach(() => {
     mockedFetchAuthAPI.mockReset()
@@ -1141,13 +1144,13 @@ describe('ConnectSDKService connection URLs', () => {
   it('builds the direct URL from the assigned hostname and the advertised port', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
     })
 
     const status = await service.getStatus()
 
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host:31000')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host:31000`)
     expect(status.publicPort).toBe(31000)
   })
 
@@ -1155,14 +1158,14 @@ describe('ConnectSDKService connection URLs', () => {
     process.env.CONNECT_HTTPS_PORT = '8443'
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
     })
 
     const status = await service.getStatus()
     delete process.env.CONNECT_HTTPS_PORT
 
     expect(status.publicPort).toBe(8443)
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host:8443')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host:8443`)
   })
 
   it('omits the port from the direct URL when it is 443', async () => {
@@ -1178,7 +1181,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('prefers the vanity hostname over the assigned one', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: 'brians-server.connect.cardinalapps.host',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
     })
@@ -1187,7 +1190,7 @@ describe('ConnectSDKService connection URLs', () => {
 
     expect(status.directUrl).toBe('https://brians-server.connect.cardinalapps.host:31000')
     // The assigned name stays reported — it is still on the certificate, and support asks for it
-    expect(status.hostname).toBe('instance-1234.connect.cardinalapps.host')
+    expect(status.hostname).toBe(`${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(status.vanityHostname).toBe('brians-server.connect.cardinalapps.host')
   })
 
@@ -1195,7 +1198,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('combines the vanity hostname with a verified port that drops', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: 'brians-server.connect.cardinalapps.host',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
       [OPTIONS.CONNECT_VERIFIED_EXTERNAL_PORT.name]: '443',
@@ -1207,14 +1210,14 @@ describe('ConnectSDKService connection URLs', () => {
   it('falls back to the assigned hostname once the vanity name is retracted', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: '',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '443',
     })
 
     const status = await service.getStatus()
 
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(status.vanityHostname).toBeNull()
   })
 
@@ -1222,7 +1225,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('builds the relay URL from the instance ID', async () => {
     const { service } = makeService()
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.cardinalapps.host/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.cardinalapps.host/relay/${INSTANCE_ID}`)
   })
 
   /* The built-in host is the production one, which is wrong on a self-contained stack. The
@@ -1243,13 +1246,13 @@ describe('ConnectSDKService connection URLs', () => {
     })
     await flush()
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.test.internal/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.test.internal/relay/${INSTANCE_ID}`)
   })
 
   it('keeps the advertised relay hostname across restarts', async () => {
     const { service } = makeService({ ...ENABLED_OPTIONS, [OPTIONS.CONNECT_RELAY_HOST.name]: 'relay.test.internal' })
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.test.internal/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.test.internal/relay/${INSTANCE_ID}`)
   })
 
   it('surfaces the HTTPS listener state that the listener published', async () => {
@@ -1390,16 +1393,16 @@ describe('ConnectSDKService vanity proxy', () => {
     mockedFetchRemoteAccessAPI.mockResolvedValue(cloudAnswer(200, { labels: ['brianflix'], primary: 'brianflix', state: 'live' }))
 
     await service.getVanity()
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity`)
     expect(lastCall().method).toBe('GET')
 
     await service.setVanity('brianflix')
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity`)
     expect(lastCall().method).toBe('PUT')
     expect(lastCall().options.body).toEqual({ name: 'brianflix' })
 
     await service.releaseVanity('brian flix')
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity?name=brian%20flix')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity?name=brian%20flix`)
     expect(lastCall().method).toBe('DELETE')
   })
 
@@ -1430,7 +1433,7 @@ describe('ConnectSDKService vanity proxy', () => {
   it('does not call the owner API when no server token is stored', async () => {
     const { service } = makeService({
       [OPTIONS.CONNECT_ENABLED.name]: 'true',
-      [OPTIONS.INSTANCE_ID.name]: 'instance-1234',
+      [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID,
     })
 
     await expect(service.setVanity('brianflix')).rejects.toBeInstanceOf(VanityUnavailableError)
@@ -1467,7 +1470,7 @@ describe('ConnectSDKService certificate state', () => {
     harness.sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       ...(cert ? { cert } : {}),
       config: {},
@@ -1514,7 +1517,7 @@ describe('ConnectSDKService certificate state', () => {
   it('flips to pending when the Remote Access Server announces an order', async () => {
     const { service, sockets } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' })
 
-    sockets[0].receive({ type: 'cert:pending', subject: '*.instance-1234.connect.cardinalapps.host', attempt: 1 })
+    sockets[0].receive({ type: 'cert:pending', subject: `*.${INSTANCE_ID}.connect.cardinalapps.host`, attempt: 1 })
     await flush()
 
     expect((await service.getStatus()).certificate.state).toBe('pending')
@@ -1574,7 +1577,7 @@ describe('ConnectSDKService certificate state', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       config: {},
     })
@@ -1592,7 +1595,7 @@ describe('ConnectSDKService certificate state', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       config: {},
     })
@@ -1614,7 +1617,7 @@ describe('ConnectSDKService certificate state', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       cert: { cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' },
       config: {},
