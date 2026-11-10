@@ -128,6 +128,18 @@ describe('handleCloudAuth401 endpoint matching', () => {
     expect(storedCloudToken()).toBe('cloud-token')
     expect(dispatch).not.toHaveBeenCalled()
   })
+
+  // No refresh can bring a revoked session back
+  it('ends the cloud session on a 405, without refreshing', async () => {
+    const refresh = succeeds()
+    const dispatch = vi.fn()
+
+    await handleCloudAuth401(new Response('', { status: 405 }), '/user', 'GET', undefined, dispatch)
+
+    expect(refresh.count).toBe(0)
+    expect(storedCloudToken()).toBeNull()
+    expect(dispatch).toHaveBeenCalledWith({ type: 'cloudUser/logout/fulfilled' })
+  })
 })
 
 describe('handleCloudAuth401 refresh outcomes', () => {

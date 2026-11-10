@@ -22,6 +22,12 @@ export default async function handleCloudAuth401(res: Response, endpoint: string
     return
   }
 
+  // A revoked session: signed out from another device, by a password change or reset, or deleted.
+  if (res.status === 405) {
+    cloudLogout(dispatch)
+    return
+  }
+
   if (res.status !== 401) return
 
   if (isSelfLogout(endpoint, method)) {
