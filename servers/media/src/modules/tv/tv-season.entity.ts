@@ -9,18 +9,19 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { TvShow } from './tv-show.entity'
 import { TvEpisode } from './tv-episode.entity'
 
 /**
  * One season of a show. Season 0 is the specials season.
  *
- * Uniqueness of [show, number] over live rows is a partial unique index created
- * at boot, so a de-indexed season keeps its ids when it comes back.
+ * Uniqueness of [show, number] covers live rows only (a partial unique index), so a
+ * de-indexed season keeps its ids when it comes back.
  */
 @Entity()
 @Index(['show'])
+@Index('idx_tv_season_active_show_number', ['show', 'number'], { unique: true, where: ACTIVE_ROWS })
 export class TvSeason extends BaseEntity {
   @Index({ unique: true })
   @UuidColumn()

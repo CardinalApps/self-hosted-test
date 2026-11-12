@@ -9,7 +9,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { TvSeason } from './tv-season.entity'
 import { CinemaVideo } from '../cinema/cinema-video.entity'
 
@@ -20,6 +20,7 @@ import { CinemaVideo } from '../cinema/cinema-video.entity'
 @Entity()
 @Index(['season'])
 @Index(['createdAt'])
+@Index('idx_tv_episode_active_season_number', ['season', 'number'], { unique: true, where: ACTIVE_ROWS })
 export class TvEpisode extends BaseEntity {
   @Index({ unique: true })
   @UuidColumn()

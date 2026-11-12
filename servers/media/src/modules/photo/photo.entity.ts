@@ -7,7 +7,7 @@ import {
   JoinColumn,
 } from 'typeorm'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { File } from  '../indexing/entities/file.entity'
 import { PhotoAlbumEntry } from '../photo-album/photo-album-entry.entity'
 import { PhotoMetadata } from  './photo-metadata.entity'
@@ -15,6 +15,8 @@ import { PhotoThumbnail } from  './photo-thumbnail.entity'
 import { PhotoVariation } from  './photo-variation.entity'
 
 @Entity()
+@Index('idx_photo_active_taken_at', ['takenAt'], { where: ACTIVE_ROWS })
+@Index('idx_photo_active_taken_on_day', ['takenOnDay'], { where: ACTIVE_ROWS })
 export class Photo extends BaseEntity {
   @Index({ unique: true })
   @Column()

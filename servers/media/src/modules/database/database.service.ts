@@ -32,9 +32,6 @@ export class DatabaseService {
     } else {
       Logger.error(`Invalid database configuration, got type ${this?.dataSource?.options?.type}. ${helpCode('0009')}`, 'Database')
     }
-
-    await this.createJunctionTableIndexes()
-    await this.createPartialIndexes()
   }
 
   /**
@@ -66,84 +63,6 @@ export class DatabaseService {
 
     for (const pragma of pragmas) {
       await this.dataSource.query(pragma)
-    }
-  }
-
-  /**
-   * Partial indexes that only cover rows where deleted_at IS NULL, matching
-   * the WHERE clause TypeORM appends to every soft-delete entity query. These
-   * stay smaller and faster than the full indexes as soft-deleted rows
-   * accumulate over time, and the query planner will prefer them for the
-   * common case where deleted rows are excluded.
-   */
-  private async createPartialIndexes(): Promise<void> {
-    const indexes = [
-      `CREATE INDEX IF NOT EXISTS idx_file_active_absolute_path
-         ON file (absolute_path) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_music_track_active_release_id
-         ON music_track (release_id) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_music_track_active_title
-         ON music_track (title) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_music_release_active_title
-         ON music_release (title) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_music_artist_active_name
-         ON music_artist (name) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_photo_active_taken_at
-         ON photo (taken_at) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_photo_active_taken_on_day
-         ON photo (taken_on_day) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_photo_album_entry_active_photo_album_id
-         ON photo_album_entry (photo_album_id) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_photo_album_entry_active_photo_id
-         ON photo_album_entry (photo_id) WHERE deleted_at IS NULL`,
-      /*
-        Cinema uniqueness lives here rather than in a @Unique decorator, because
-        a plain unique constraint counts soft-deleted rows and a de-indexed
-        movie, show, season or episode could then never come back.
-      */
-      `CREATE UNIQUE INDEX IF NOT EXISTS idx_movie_active_identity_key
-         ON movie (identity_key) WHERE deleted_at IS NULL`,
-      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_show_active_identity_key
-         ON tv_show (identity_key) WHERE deleted_at IS NULL`,
-      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_season_active_show_number
-         ON tv_season (show_id, "number") WHERE deleted_at IS NULL`,
-      `CREATE UNIQUE INDEX IF NOT EXISTS idx_tv_episode_active_season_number
-         ON tv_episode (season_id, "number") WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_movie_active_sort_title
-         ON movie (sort_title) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_movie_active_created_at
-         ON movie (created_at) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_tv_show_active_sort_title
-         ON tv_show (sort_title) WHERE deleted_at IS NULL`,
-      `CREATE INDEX IF NOT EXISTS idx_video_active_file_id
-         ON video (file_id) WHERE deleted_at IS NULL`,
-    ]
-
-    for (const sql of indexes) {
-      await this.dataSource.query(sql)
-    }
-  }
-
-  /**
-   * TypeORM's synchronize creates a composite PK on junction tables but only
-   * covers lookups from the owner side. These indexes cover the inverse
-   * direction, e.g. "get all tracks for an artist" or "get all artists for a
-   * release".
-   */
-  private async createJunctionTableIndexes(): Promise<void> {
-    const indexes = [
-      `CREATE INDEX IF NOT EXISTS idx_music_track_artists_music_artist_id
-         ON music_track_artists_music_artist (music_artist_id)`,
-      `CREATE INDEX IF NOT EXISTS idx_music_artist_releases_music_release_id
-         ON music_artist_releases_music_release (music_release_id)`,
-      `CREATE INDEX IF NOT EXISTS idx_movie_genres_cinema_genre_id
-         ON movie_genres_cinema_genre (cinema_genre_id)`,
-      `CREATE INDEX IF NOT EXISTS idx_tv_show_genres_cinema_genre_id
-         ON tv_show_genres_cinema_genre (cinema_genre_id)`,
-    ]
-
-    for (const sql of indexes) {
-      await this.dataSource.query(sql)
     }
   }
 

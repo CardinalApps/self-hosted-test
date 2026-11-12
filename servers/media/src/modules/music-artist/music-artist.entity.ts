@@ -10,7 +10,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { MusicTrack } from  '../music-track/music-track.entity'
 import { MusicRelease } from  '../music-release/music-release.entity'
 import { MusicArtistMetadata } from './music-artist-metadata.entity'
@@ -20,6 +20,7 @@ import { MusicArtistMetadata } from './music-artist-metadata.entity'
 @Index(['sortName'])
 @Index(['createdAt'])
 @Index(['updatedAt'])
+@Index('idx_music_artist_active_name', ['name'], { where: ACTIVE_ROWS })
 export class MusicArtist extends BaseEntity {
   @ManyToMany(() => MusicTrack, (musicTrack) => musicTrack.artists, { onDelete: 'CASCADE' })
   tracks?: MusicTrack[]

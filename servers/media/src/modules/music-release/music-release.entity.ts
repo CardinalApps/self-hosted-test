@@ -11,7 +11,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { MusicTrack } from  '../music-track/music-track.entity'
 import { MusicArtist } from  '../music-artist/music-artist.entity'
 import { MusicGenre } from  '../music-genres/music-genre.entity'
@@ -23,6 +23,7 @@ import { ReleaseType } from './enums'
 @Index(['title'])
 @Index(['createdAt'])
 @Index(['artist'])
+@Index('idx_music_release_active_title', ['title'], { where: ACTIVE_ROWS })
 export class MusicRelease extends BaseEntity {
   @OneToMany(() => MusicTrack, (musicTrack) => musicTrack.release, { onDelete: 'CASCADE' })
   @JoinColumn()

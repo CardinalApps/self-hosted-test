@@ -9,7 +9,7 @@ import {
 } from 'typeorm'
 import { IsOptional } from 'class-validator'
 
-import { BaseEntity } from '../../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../../entities/base.entity'
 import { User } from '../../user/user.entity'
 import { MusicTrack } from '../../music-track/music-track.entity'
 import { Photo } from '../../photo/photo.entity'
@@ -24,6 +24,7 @@ import { JobTask } from '../../job/job-task.entity'
  * directories or the Media Server have moved.
  */
 @Entity()
+@Index('idx_file_active_absolute_path', ['absolutePath'], { where: ACTIVE_ROWS })
 export class File extends BaseEntity {
   @ManyToOne(() => User)
   @JoinColumn()

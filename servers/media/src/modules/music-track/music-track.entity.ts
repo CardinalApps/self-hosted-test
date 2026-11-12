@@ -12,7 +12,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { File } from  '../indexing/entities/file.entity'
 import { MusicArtist } from  '../music-artist/music-artist.entity'
 import { MusicRelease } from  '../music-release/music-release.entity'
@@ -25,6 +25,8 @@ import { MusicHistory } from '../music-history/music-history.entity'
 @Index(['release'])
 @Index(['title'])
 @Index(['createdAt'])
+@Index('idx_music_track_active_release_id', ['release'], { where: ACTIVE_ROWS })
+@Index('idx_music_track_active_title', ['title'], { where: ACTIVE_ROWS })
 export class MusicTrack extends BaseEntity {
   @ManyToOne(() => File, (file) => file.musicTrack, { onDelete: 'CASCADE' })
   @JoinColumn()

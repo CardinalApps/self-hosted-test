@@ -9,7 +9,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { CinemaGenre } from '../cinema/cinema-genre.entity'
 import { CinemaVideo } from '../cinema/cinema-video.entity'
 
@@ -17,15 +17,18 @@ import { CinemaVideo } from '../cinema/cinema-video.entity'
  * One movie in the Cinema library. Identity comes from the folder and file
  * names, never from container tags; everything else is enrichment.
  *
- * `identityKey` is unique over live rows through a partial unique index created
- * at boot, because a plain unique constraint would count soft-deleted rows and
- * a de-indexed movie could then never come back.
+ * `identityKey` is unique over live rows through a partial unique index, because
+ * a plain unique constraint would count soft-deleted rows and a de-indexed movie
+ * could then never come back.
  */
 @Entity()
 @Index(['title'])
 @Index(['sortTitle'])
 @Index(['year'])
 @Index(['createdAt'])
+@Index('idx_movie_active_identity_key', ['identityKey'], { unique: true, where: ACTIVE_ROWS })
+@Index('idx_movie_active_sort_title', ['sortTitle'], { where: ACTIVE_ROWS })
+@Index('idx_movie_active_created_at', ['createdAt'], { where: ACTIVE_ROWS })
 export class Movie extends BaseEntity {
   @Index({ unique: true })
   @UuidColumn()

@@ -9,7 +9,7 @@ import {
 
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 
-import { BaseEntity } from '../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../entities/base.entity'
 import { File } from '../indexing/entities/file.entity'
 import { VideoStream } from './video-stream.entity'
 import { VideoChapter } from './video-chapter.entity'
@@ -28,6 +28,7 @@ export type VideoProbeProviderName = 'header' | 'ffprobe'
 @Entity()
 @Index(['file'])
 @Index(['createdAt'])
+@Index('idx_video_active_file_id', ['file'], { where: ACTIVE_ROWS })
 export class Video extends BaseEntity {
   @Index({ unique: true })
   @UuidColumn()
