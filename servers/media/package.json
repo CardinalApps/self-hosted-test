@@ -24,10 +24,12 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "PHOTOS_DIR=/home/brian/Pictures MUSIC_DIR=/home/brian/Music node dist/main",
     "start:bin:dev": "DEBUG_PKG=1 PHOTOS_DIR=/home/brian/Pictures ./bin/dev/@cardinalapps/media-server",
+    "db:migration": "ts-node -T scripts/db-migration.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test:unit": "NODE_ENV=development RELEASE_CHANNEL=development jest --verbose --detectOpenHandles --forceExit",
     "test:integration": "node scripts/ffmpeg.mjs fetch && NODE_ENV=development jest --config ./tests/jest.integration.json --runInBand",
+    "test:migrations:postgres": "CARDINAL_POSTGRES=true NODE_ENV=development node --env-file-if-exists=.env ../../node_modules/jest/bin/jest.js --config ./tests/jest.integration.json --runInBand tests/integration/database/migrations",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand"

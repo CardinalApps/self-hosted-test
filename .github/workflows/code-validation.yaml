@@ -191,6 +191,44 @@ jobs:
       - name: Integration tests
         run: pnpm exec turbo run test:integration --filter="${{ matrix.package.name }}"
 
+  # The integration suite runs the Media Server on SQLite only. This job runs its
+  # migration specs against Postgres too, since every migration ships once per database.
+  migrations-postgres:
+    name: "Migrations (media-server, Postgres)"
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    needs: [discover, unit]
+    if: ${{ !failure() && !cancelled() && contains(needs.discover.outputs.integration-packages, '"@cardinalapps/media-server"') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Init repo
+        uses: ./.github/actions/init-repo
+
+      # A plain container rather than a job service, so it runs the same on the
+      # self-hosted pool. The random host port keeps concurrent runs apart.
+      - name: Start Postgres
+        run: |
+          NAME="cardinal-migrations-pg-${{ github.run_id }}-${{ github.run_attempt }}"
+          echo "PG_CONTAINER=$NAME" >> "$GITHUB_ENV"
+          docker run -d --rm --name "$NAME" -e POSTGRES_USER=cardinal -e POSTGRES_PASSWORD=cardinal -p 127.0.0.1::5432 postgres:16.3
+          for i in $(seq 1 60); do
+            docker exec "$NAME" pg_isready -h 127.0.0.1 -U cardinal >/dev/null 2>&1 && break
+            sleep 1
+          done
+          echo "POSTGRES_PORT=$(docker port "$NAME" 5432/tcp | head -1 | sed 's/.*://')" >> "$GITHUB_ENV"
+
+      - name: Migration tests on Postgres
+        run: pnpm --filter @cardinalapps/media-server run test:migrations:postgres
+        env:
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_USER: cardinal
+          POSTGRES_PASSWORD: cardinal
+
+      - name: Stop Postgres
+        if: always()
+        run: docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
+
   openapi:
     name: OpenAPI spec
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
@@ -219,7 +257,7 @@ jobs:
   validate:
     name: Code Validation
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    needs: [discover, lint, typecheck, unit, integration, openapi]
+    needs: [discover, lint, typecheck, unit, integration, migrations-postgres, openapi]
     if: always()
     steps:
       # Skipped stages are fine (no affected packages); failures and
@@ -232,6 +270,7 @@ jobs:
              || ! ok "${{ needs.typecheck.result }}" \
              || ! ok "${{ needs.unit.result }}" \
              || ! ok "${{ needs.integration.result }}" \
+             || ! ok "${{ needs.migrations-postgres.result }}" \
              || ! ok "${{ needs.openapi.result }}"; then
             exit 1
           fi

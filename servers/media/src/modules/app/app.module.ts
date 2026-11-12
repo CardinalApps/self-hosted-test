@@ -1,12 +1,11 @@
 import { join } from 'path'
 
-import { Logger, MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 //import { APP_INTERCEPTOR } from '@nestjs/core'
 import { ConfigModule } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ScheduleModule } from '@nestjs/schedule'
 import { ServeStaticModule } from '@nestjs/serve-static'
-import { SnakeNamingStrategy } from 'typeorm-naming-strategies'
 
 import { AppController } from './app.controller'
 import { AppService } from './app.service'
@@ -15,6 +14,7 @@ import { DevController } from './dev.controller'
 import { AuthModule } from '../auth/auth.module'
 import { DatabaseModule } from '../database/database.module'
 import { createDataSource } from '../database/data-source-factory'
+import { buildDataSourceOptions } from '../database/data-source-options'
 import { EventModule } from '../event/event.module'
 import { SettingsModule } from '../settings/settings.module'
 import { UserModule } from '../user/user.module'
@@ -70,86 +70,15 @@ import { SendPopularityBatch } from '../../middleware/SendPopularityBatch.middle
 
 //import { ExampleInterceptor } from '../../interceptors/example.interceptor'
 
-import { ReleaseChannels } from '../../utils/releaseChannels'
-import { registerSQLiteFunctions } from '../../utils/search'
 //import { LogLevel } from '../../utils/logging'
 
-import {
-  Mode,
-  envVar,
-  getCurrentMode,
-  isContainerEnv,
-  getSQLiteDatabaseLocation,
-} from '../../utils/env'
-
-const resolveDatabaseLogLevel = () => {
-  const level = envVar('DATABASE_LOG_LEVEL', 0) as number
-  if (level > 0 && level <= 10) return ['query', 'schema', 'error']
-  if (level > 0 && level <= 20) return ['error']
-  return false
-}
-
-const resolvePostgresHost = () => {
-  const setByUser = envVar('POSTGRES_HOST', false)
-
-  if (setByUser) {
-    return setByUser
-  }
-  if (!isContainerEnv()) {
-    return '127.0.0.1'
-  }
-  if (getCurrentMode() === Mode.DEVELOPMENT) {
-    // matches docker compose service name
-    return 'cardinal-media-server-pg-dev'
-  }
-
-  const releaseChannel = envVar('RELEASE_CHANNEL', false)
-
-  if (!releaseChannel) {
-    return Logger.error('Cannot find PostgresSQL database server because RELEASE_CHANNEL is missing.', 'Database')
-  }
-  if (releaseChannel === ReleaseChannels.BETA) {
-    // matches docker compose service name
-    return 'cardinal-media-server-beta-postgres-db'
-  }
-  // matches docker compose service name
-  return 'cardinal-media-server-stable-postgres-db'
-}
+import { Mode, getCurrentMode } from '../../utils/env'
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
     TypeOrmModule.forRootAsync({
-      // @ts-expect-error FIXME didn't feel like typing this when converting from vanilla JS
-      useFactory: () => (envVar('CARDINAL_POSTGRES', false)
-        ? {
-            type: 'postgres',
-            host: resolvePostgresHost(),
-            port: envVar('POSTGRES_PORT', 5432),
-            username: envVar('POSTGRES_USER', 'cardinal'),
-            password: envVar('POSTGRES_PASSWORD', 'cardinal'),
-            ...(envVar('POSTGRES_DATABASE', false) ? { database: envVar('POSTGRES_DATABASE', undefined) } : {}),
-            ssl: envVar('POSTGRES_SSL', false),
-            autoLoadEntities: true,
-            retryAttempts: 3,
-            logging: resolveDatabaseLogLevel(),
-            namingStrategy: new SnakeNamingStrategy(),
-            // this stays on until v1.0.0
-            synchronize: true,
-          }
-        // SQLite
-        : {
-            type: 'better-sqlite3',
-            database: getSQLiteDatabaseLocation(),
-            prepareDatabase: registerSQLiteFunctions,
-            autoLoadEntities: true,
-            retryAttempts: 3,
-            logging: resolveDatabaseLogLevel(),
-            namingStrategy: new SnakeNamingStrategy(),
-            // this stays on until v1.0.0
-            synchronize: true,
-          }),
-      // runs the pre-synchronize schema fixups before TypeORM syncs the entities
+      useFactory: () => ({ ...buildDataSourceOptions(), retryAttempts: 3 }),
       dataSourceFactory: createDataSource,
     }),
     ScheduleModule.forRoot(),
