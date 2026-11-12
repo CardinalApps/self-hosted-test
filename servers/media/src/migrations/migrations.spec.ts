@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import { globSync } from 'glob'
 import { getMetadataArgsStorage } from 'typeorm'
 
 import { POSTGRES_MIGRATIONS, SQLITE_MIGRATIONS } from '.'
@@ -25,7 +26,7 @@ describe('migration trees', () => {
 
 describe('ENTITIES', () => {
   it('contains every entity in the codebase', () => {
-    const files = fs.globSync('**/*.entity.ts', { cwd: path.join(__dirname, '..') })
+    const files = globSync('**/*.entity.ts', { cwd: path.join(__dirname, '..') })
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     files.forEach((file) => require(path.join(__dirname, '..', file)))
 
