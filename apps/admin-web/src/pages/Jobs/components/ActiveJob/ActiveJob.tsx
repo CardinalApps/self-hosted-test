@@ -82,7 +82,7 @@ function ActiveJob({
         ttl: 10000,
         title: i18n['jobs.error.could-not-update'][lang],
         // @ts-expect-error
-        body: `<strong>${controlActiveJobResult?.error?.status}</strong> - ${controlActiveJobResult?.error?.data?.message}`,
+        body: `${controlActiveJobResult?.error?.status} - ${controlActiveJobResult?.error?.data?.message}`,
         showClose: true,
       }))
     }

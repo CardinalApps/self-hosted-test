@@ -64,7 +64,7 @@ function StartJob({
         ttl: 10000,
         title: i18n['jobs.error.could-not-create'][lang],
         // @ts-expect-error fixme
-        body: `<strong>${startJobResult?.error?.status}</strong> - ${startJobResult?.error?.data?.message}`,
+        body: `${startJobResult?.error?.status} - ${startJobResult?.error?.data?.message}`,
         showClose: true,
       }))
     }

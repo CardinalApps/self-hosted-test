@@ -2,6 +2,7 @@ import { createListenerMiddleware, isRejectedWithValue } from '@reduxjs/toolkit'
 import type { UnknownAction } from '@reduxjs/toolkit'
 import { toastActions } from '../slices/toast'
 import { isServiceAccessRefusal } from '../../lib/auth/serviceAccess'
+import { escapeHtml } from '../../lib/formatting/text'
 
 const logHTTPErrorMiddleware = createListenerMiddleware()
 
@@ -23,8 +24,11 @@ export const shouldToastHTTPError = (action: unknown): boolean => {
 
   /* The server can mark a refusal as a capability answer rather than a fault — `Cardinal-Toast:
      none` — and the feature's own UI renders it. Anything the server flags this way stays quiet. */
-  const meta = (action as { meta?: { baseQueryMeta?: { response?: { headers?: Headers } } } }).meta
+  const meta = (action as { meta?: { baseQueryMeta?: { quiet?: boolean, response?: { headers?: Headers } } } }).meta
   if (meta?.baseQueryMeta?.response?.headers?.get?.('Cardinal-Toast') === 'none') return false
+
+  // The client-side counterpart: an endpoint declared quiet, whose callers render their own failures
+  if (meta?.baseQueryMeta?.quiet) return false
 
   /* A cloud service access refusal is not a fault: the request has already been queued, and the
      card that made the call says so in place of an error. */
@@ -60,14 +64,14 @@ logHTTPErrorMiddleware.startListening({
       ? `${error?.data?.statusCode} - ${error?.data?.message}`
       : 'Network Error'
 
-    const body = queryMeta && path
-      ? `<code>${queryMeta?.request?.method} ${path}</code>`
+    const trustedHtmlBody = queryMeta && path
+      ? `<code>${escapeHtml(queryMeta?.request?.method)} ${escapeHtml(path)}</code>`
       : undefined
 
     store.dispatch(toastActions.addToQueue({
       type: 'danger',
       title: title,
-      body: body,
+      trustedHtmlBody,
       ttl: 8000,
     }))
   },

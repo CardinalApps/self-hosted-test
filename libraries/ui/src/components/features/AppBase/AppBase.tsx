@@ -55,6 +55,7 @@ import useTelemetry from '../../../hooks/useTelemetry'
 
 import { getJWT, isJwtExpired, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
+import { escapeHtml } from '../../../lib/formatting/text'
 
 import { routes } from './routes'
 
@@ -245,7 +246,8 @@ function AppBase({
       dispatch(toastActions.addToQueue({
         type: 'danger',
         title: i18n['health.network-error.title'][lang],
-        body: i18n['health.network-error.body'][lang].replace('{error}', latestHealthResponse?.response ? `<p>${latestHealthResponse?.response}</p>` : ''),
+        trustedHtmlBody: i18n['health.network-error.body'][lang]
+          .replace('{error}', () => latestHealthResponse?.response ? `<p>${escapeHtml(latestHealthResponse.response)}</p>` : ''),
         ttl: 5000,
       }))
     }

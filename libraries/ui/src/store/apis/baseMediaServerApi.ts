@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
-import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolkit/query"
+import type { BaseQueryFn, FetchArgs, FetchBaseQueryError, FetchBaseQueryMeta } from "@reduxjs/toolkit/query"
 import { mediaServerAPI } from "@cardinalapps/topology/src/media-server/edge/mediaServerAPI"
 import { MEDIA_SERVER_HOST } from "../../../env"
 import { prepareRTKQueryHeaders } from "../../lib/mediaServer/prepareRTKQueryHeaders"
@@ -42,7 +42,19 @@ const rawBaseQuery: ReturnType<typeof fetchBaseQuery> = (args, api, extraOptions
  * A 410 (the token's user no longer exists, e.g. after a factory reset) resets the app the same
  * way the mediaServerAPI middleware does.
  */
-export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
+/* An endpoint whose callers render their own failures declares `extraOptions: { quiet: true }`.
+   Its failures carry `quiet` in their meta, which the toast middleware reads. */
+export type QuietExtraOptions = { quiet?: boolean }
+
+export type BaseQueryMeta = FetchBaseQueryMeta & { quiet?: boolean }
+
+export const baseQueryWithReauth: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError,
+  QuietExtraOptions,
+  BaseQueryMeta
+> = async (args, api, extraOptions) => {
   const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
 
   if (token && isJwtExpiringSoon(token, 10)) {
@@ -77,6 +89,10 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
   if (result.error?.status === 410) {
     const { lang } = settingsSelectors.current(api.getState() as RootState) as { lang?: string }
     resetForGoneUser(api.dispatch, lang)
+  }
+
+  if (result.error && extraOptions?.quiet) {
+    return { ...result, meta: { ...result.meta, quiet: true } as BaseQueryMeta }
   }
 
   return result

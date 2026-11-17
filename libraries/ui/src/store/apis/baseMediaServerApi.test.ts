@@ -209,6 +209,33 @@ describe('baseQueryWithReauth', () => {
     expect(localStorage.getItem('@cardinal/media_server_user_tolkien')).toBeNull()
   })
 
+  it('marks the failure of an endpoint declared quiet, so the toast middleware leaves it alone', async () => {
+    const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
+
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(503, { message: 'Down', statusCode: 503 })))
+
+    const quiet = await baseQueryWithReauth('/invitations', makeApi(), { quiet: true })
+    const loud = await baseQueryWithReauth('/invitations', makeApi(), {})
+
+    expect(quiet.error).toMatchObject({ status: 503 })
+    expect(quiet.meta).toMatchObject({ quiet: true })
+    expect(quiet.meta).toHaveProperty('response')
+    expect(loud.meta).not.toHaveProperty('quiet')
+  })
+
+  it('does not mark a success from a quiet endpoint', async () => {
+    const { baseQueryWithReauth, setJWT, JWT_TYPE } = await loadModules()
+    setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)
+
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { ok: true })))
+
+    const result = await baseQueryWithReauth('/invitations', makeApi(), { quiet: true })
+
+    expect(result.data).toEqual({ ok: true })
+    expect(result.meta).not.toHaveProperty('quiet')
+  })
+
   it('shares one refresh between concurrent 401s', async () => {
     const { baseQueryWithReauth, registerTokenRefreshProvider, setJWT, JWT_TYPE } = await loadModules()
     setJWT(makeJwt(900), JWT_TYPE.MEDIA_SERVER_USER)

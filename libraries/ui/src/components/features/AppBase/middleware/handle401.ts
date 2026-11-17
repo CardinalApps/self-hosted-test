@@ -7,6 +7,7 @@ import { globalActions } from '../../../../store/constants/actions'
 import { deleteJwt, getJWT, JWT_TYPE } from '../../../../lib/auth/jwt'
 import { runTokenRefresh } from '../../../../lib/mediaServer/mediaServerAPI'
 import { cloudLogout, isCloudTokenRequired } from '../../../../lib/auth/cloudSession'
+import { clearPendingInvitationCode } from '../../../../lib/auth/invitationPickup'
 
 import i18n from '../i18n'
 
@@ -26,11 +27,14 @@ export function fullLogout(dispatch, lang, serverErrorMessage) {
   deleteJwt(JWT_TYPE.MEDIA_SERVER_USER)
   dispatch({ type: globalActions.RESET })
 
+  /* A held invitation code goes with a session that ended, but not with the logged-out bootstrap:
+     that is the visitor who just arrived with an invitation link, and the code is theirs. */
   if (hadSession) {
+    clearPendingInvitationCode()
     dispatch(toastActions.addToQueue({
       type: 'danger',
       title: i18n['login.error.401.title'][lang],
-      body: serverErrorMessage ? `<p>${serverErrorMessage}</p>` : i18n['login.error.401.body'][lang],
+      body: serverErrorMessage || i18n['login.error.401.body'][lang],
     }))
   }
 

@@ -80,6 +80,51 @@
     text-align: center;
   }
 
+  .invitation-seats {
+
+    p {
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+  }
+
+  .invitation-role-hint {
+    padding-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    opacity: 0.8;
+
+    .invitation-role-warning {
+      color: var(--warning-bg);
+    }
+  }
+
+  .invitation-refusal {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .invitation-server-address {
+    margin-top: 15px;
+
+    > p {
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+  }
+
+  .past-invitations-toggle {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .item-list + .item-list {
+    margin-top: 10px;
+  }
+
   .invite-cardinal-user {
 
     > p {

@@ -6,7 +6,11 @@ import { STORE_KEY } from './constants'
 export type Toast = {
   toastId: string,
   title: string,
+  // Rendered as text
   body?: string,
+  /* Rendered as markup, so only ever the app's own copy with every interpolated value escaped
+     (escapeHtml). Ignored when `body` is set. */
+  trustedHtmlBody?: string,
   ttl?: number,
   type?: 'danger' | 'warning' | 'success',
   showClose?: boolean,

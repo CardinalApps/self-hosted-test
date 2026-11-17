@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { configureStore } from '@reduxjs/toolkit'
 
 import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
+import { pendingInvitationCode } from '../../../../lib/auth/invitationPickup'
 import mediaServerLogin from './login'
 
 vi.mock('../../../../lib/mediaServer/mediaServerAPI', () => ({
@@ -18,9 +19,33 @@ const testStore = () => configureStore({
   },
 })
 
+const PENDING_INVITATION_KEY = 'cardinal.pending-invitation-code'
+
 describe('mediaServerLogin', () => {
   beforeEach(() => {
     vi.mocked(mediaServerAPI).mockReset()
+    sessionStorage.clear()
+  })
+
+  /* Whoever signed in has either spent the code or chose not to: either way it must not wait in
+     this tab for the next person to sign in. */
+  it('forgets a held invitation code once a sign-in completes', async () => {
+    sessionStorage.setItem(PENDING_INVITATION_KEY, 'buaflq')
+    vi.mocked(mediaServerAPI).mockResolvedValue({ user: { userId: 'u-1' }, JWT: 'a.b.c', scope: 'session' })
+
+    const result = await testStore().dispatch(mediaServerLogin({ username: 'a', password: 'b' }))
+
+    expect(mediaServerLogin.fulfilled.match(result)).toBe(true)
+    expect(pendingInvitationCode()).toBeUndefined()
+  })
+
+  it('keeps a held invitation code when the sign-in fails', async () => {
+    sessionStorage.setItem(PENDING_INVITATION_KEY, 'buaflq')
+    vi.mocked(mediaServerAPI).mockRejectedValue({ status: 403, message: 'No.' })
+
+    await testStore().dispatch(mediaServerLogin({ cardinalSSOToken: 'jwt' }))
+
+    expect(pendingInvitationCode()).toBe('buaflq')
   })
 
   it('preserves the HTTP status and code for an object failure body', async () => {

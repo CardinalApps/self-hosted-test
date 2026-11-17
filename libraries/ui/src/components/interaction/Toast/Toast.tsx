@@ -9,6 +9,7 @@ type ToastProps = {
   type?: 'success' | 'warning' | 'danger',
   title?: string,
   body?: string,
+  trustedHtmlBody?: string,
   controls?: ReactNode,
   animationDirection?: 'left' | 'right',
   showClose?: boolean,
@@ -30,6 +31,7 @@ const Toast = ({
   type = 'success',
   title,
   body,
+  trustedHtmlBody,
   controls,
   animationDirection = 'right',
   showClose = true,
@@ -38,6 +40,7 @@ const Toast = ({
   className,
 }: PropsWithChildren<ToastProps>) => {
   const [fadeOut, setFadeOut] = useState(false)
+  const hasBody = !!body || !!trustedHtmlBody
 
   const handleOnClose = () => {
     if (typeof onClose === 'function') {
@@ -64,7 +67,7 @@ const Toast = ({
     <motion.div
       initial={{ x: animationDirection === 'left' ? 20 : -20 }}
       animate={{ x: 0 }}
-      className={`toast ${body ? 'has-body' : ''} ${fadeOut ? 'fade-out' : ''} ${className ? className : ''}`}
+      className={`toast ${hasBody ? 'has-body' : ''} ${fadeOut ? 'fade-out' : ''} ${className ? className : ''}`}
       data-type={type}
     >
       <div className="toast-status-icon">
@@ -74,11 +77,15 @@ const Toast = ({
       </div>
       <div className="toast-content">
         {title && typeof title === 'string' && <p className="toast-title">{title}</p>}
-        {body && typeof body === 'string' && <div className="toast-body" dangerouslySetInnerHTML={{ __html: body }} />}
+        {body && typeof body === 'string' && <div className="toast-body">{body}</div>}
+        {/* Only ever this app's own copy, with anything interpolated into it escaped first */}
+        {!body && trustedHtmlBody && typeof trustedHtmlBody === 'string' && (
+          <div className="toast-body" dangerouslySetInnerHTML={{ __html: trustedHtmlBody }} />
+        )}
         {controls && <div className="toast-controls">{controls}</div>}
       </div>
       {showClose && (
-        <div className={`toast-close-col ${!!controls || !!body ? 'top-close' : ''}`}>
+        <div className={`toast-close-col ${!!controls || hasBody ? 'top-close' : ''}`}>
           <Icon className="toast-close" onClick={handleOnClose} fa="fas fa-times" />
         </div>
       )}

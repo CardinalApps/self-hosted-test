@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
-import ms from 'ms'
-import { ACi18n, MediaServerRoles } from '@cardinalapps/access-control/src'
+import { ACi18n } from '@cardinalapps/access-control/src'
 
 import Card from '@cardinalapps/ui/src/components/layout/Card'
 import Alert from '@cardinalapps/ui/src/components/interaction/Alert'
@@ -15,9 +14,6 @@ import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import Span from '@cardinalapps/ui/src/components/typography/Span'
 import P from '@cardinalapps/ui/src/components/typography/P'
 import Form from '@cardinalapps/ui/src/components/forms/Form'
-import FormField from '@cardinalapps/ui/src/components/forms/FormField'
-import Select from '@cardinalapps/ui/src/components/forms/Select'
-import DatePicker from '@cardinalapps/ui/src/components/forms/DatePicker'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
@@ -33,13 +29,25 @@ import type { PublicProfile, PublicProfileSearchFailure } from '@cardinalapps/ui
 
 import {
   InvitationType,
+  invitationRefusal,
+  isActiveInvitation,
   isDirectInvitation,
   useCreateInvitationMutation,
   useDeleteInvitationMutation,
   useGetInvitationsQuery,
 } from '@cardinalapps/ui/src/store/apis/invitations'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
+import { useGetLicensingSeatsQuery } from '@cardinalapps/ui/src/store/apis/licensing'
 import { DrawIntitationTabType } from './ManageInvitationsDrawer'
+import {
+  DEFAULT_INVITATION_ROLE,
+  InvitationExpiryField,
+  InvitationRefusalAlert,
+  InvitationRoleField,
+  InvitationsLoadError,
+  PastInvitationsToggle,
+  ServerAddress,
+} from './InvitationParts'
 
 import i18n from './i18n.json'
 
@@ -48,6 +56,12 @@ import './styles.css'
 /* Long enough that a typed name is one search rather than one per letter — the cloud allows an
    account fifteen searches in five minutes, and a search box is the easiest way to spend them. */
 const SEARCH_DEBOUNCE = 350
+
+type Sent = {
+  profile: PublicProfile,
+  // The cloud revokes an account's earlier direct invitation when it is sent a new one
+  replaced: boolean,
+}
 
 function UserInvitations({ getExpiration }: DrawIntitationTabType) {
   const { lang } = useSelector(settingsSelectors.current)
@@ -58,8 +72,11 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
   const [searchFailure, setSearchFailure] = useState<PublicProfileSearchFailure | null>(null)
   const [searched, setSearched] = useState<boolean>(false)
   const [target, setTarget] = useState<PublicProfile>()
-  const [sentTo, setSentTo] = useState<PublicProfile>()
-  const [confirmingDelete, setConfirmingDelete] = useState<InvitationType>()
+  const [role, setRole] = useState<string>(DEFAULT_INVITATION_ROLE)
+  const [sent, setSent] = useState<Sent>()
+  const [refusal, setRefusal] = useState<unknown>(null)
+  const [confirmingRevoke, setConfirmingRevoke] = useState<InvitationType>()
+  const [showPast, setShowPast] = useState<boolean>(false)
   const [ownPublicUserId, setOwnPublicUserId] = useState<string | null>(null)
 
   const { data: instance } = useGetInstanceQuery()
@@ -67,9 +84,15 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
 
   const [createInvitation, createInvitationResult] = useCreateInvitationMutation({})
   const [deleteInvitation, deleteInvitationResult] = useDeleteInvitationMutation()
+  const { refetch: refetchSeats } = useGetLicensingSeatsQuery()
 
   const res = useGetInvitationsQuery({})
   const data = (res?.data?.[0] || []).filter(isDirectInvitation)
+  const live = data.filter(isActiveInvitation)
+  const past = data.filter((invitation) => !isActiveInvitation(invitation))
+
+  const hasLiveInvitation = (profile?: PublicProfile) => !!profile
+    && live.some((invitation) => invitation.targetPublicUserId === profile.publicUserId)
 
   /* Searching runs on the admin's own Cardinal account, so an admin signed in only to this server
      has nothing to search with and the box is theirs to read, not to type in. */
@@ -125,34 +148,54 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
 
   const handleSelect = (profile: PublicProfile) => {
     setTarget(profile)
-    setSentTo(undefined)
+    setSent(undefined)
+    setRefusal(null)
     setQuery('')
     setResults([])
     setSearched(false)
   }
 
-  /* A refusal is toasted by the store's error middleware and leaves the chosen account and the form
-     exactly as they were, so only a success clears them. The outcome is read off this one call
-     rather than off the mutation's `isSuccess`, which stays true and would not report a second
-     invitation sent from the same drawer. */
+  const handleClear = () => {
+    setTarget(undefined)
+    setRefusal(null)
+  }
+
+  /* A refusal leaves the chosen account and the form exactly as they were, so only a success clears
+     them. The outcome is read off this one call rather than off the mutation's `isSuccess`, which
+     stays true and would not report a second invitation sent from the same drawer. */
   const handleSend = async (e, values) => {
-    const sent = target
+    const profile = target
+
+    if (!profile || !role) {
+      return
+    }
+
+    const replaced = hasLiveInvitation(profile)
+
+    setRefusal(null)
 
     const result = await createInvitation({
-      role: values?.role,
+      role,
       expiresAt: new Date(values?.expiration).toISOString(),
-      targetPublicUserId: sent?.publicUserId,
+      targetPublicUserId: profile.publicUserId,
     })
 
     if ('data' in result) {
-      setSentTo(sent)
+      setSent({ profile, replaced })
       setTarget(undefined)
+      return
+    }
+
+    setRefusal(result.error)
+
+    if (invitationRefusal(result.error).reason === 'no_seats_available') {
+      refetchSeats()
     }
   }
 
   useEffect(() => {
     if (deleteInvitationResult.isSuccess || deleteInvitationResult.isError) {
-      setConfirmingDelete(null)
+      setConfirmingRevoke(null)
     }
   }, [deleteInvitationResult.isSuccess, deleteInvitationResult.isError])
 
@@ -174,6 +217,63 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
   /* An empty answer shows inside the popout rather than as a notice below the bar, so a search
      that finds nobody shifts nothing around it. */
   const showEmptyResults = searched && !searching && !searchFailure && !visibleResults.length
+
+  /* The list carries the target's public ID and no name — the cloud tells a server who an
+     invitation is for, never who that account is. */
+  const row = (invitation: InvitationType) => {
+    const revocable = isActiveInvitation(invitation)
+
+    return {
+      label: (
+        <div
+          className="invite-link-info"
+          data-testid="invitation-row"
+          data-invitation-id={invitation?.invitationId}
+          data-status={invitation?.status}
+          data-public-user-id={invitation?.targetPublicUserId}
+        >
+          <P truncate={true}>
+            <Span>
+              <strong>{i18n['users.invite.user.public-id'][lang]}</strong>
+              {formatPublicUserId(invitation?.targetPublicUserId)}
+            </Span>
+          </P>
+          <div>
+            <P truncate={true}>
+              <Span>
+                <strong>{i18n['users.invite.link.role'][lang]}</strong>
+                {ACi18n[`role.${invitation?.role}.name`]?.[lang] || invitation?.role}
+              </Span>
+            </P>
+            <P truncate={true}>
+              <Span>
+                <strong>{i18n['users.invite.link.status'][lang]}</strong>
+                {i18n[`users.invite.status.${invitation?.status}`]?.[lang] || invitation?.status}
+              </Span>
+            </P>
+            {/* A bound invitation can still run out before its invitee joins; a spent one cannot */}
+            {revocable && (
+              <P truncate={true} className="invitation-expiry">
+                <Span>{getExpiration(invitation?.expiresAt)}</Span>
+              </P>
+            )}
+            <P truncate={true}>
+              <Span>
+                {
+                  i18n['users.invite.link.created-at-by'][lang]
+                    .replace('{ago}', () => formatTimeAgo(invitation?.createdAt, lang, 'exact'))
+                }
+              </Span>
+            </P>
+          </div>
+        </div>
+      ),
+      controls: revocable ? ['revoke' as const] : [],
+      onRevoke: () => {
+        setConfirmingRevoke(invitation)
+      },
+    }
+  }
 
   return (
     <>
@@ -253,7 +353,7 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
                     <Button
                       data-testid="invite-user-clear"
                       type="button"
-                      onClick={() => setTarget(undefined)}
+                      onClick={handleClear}
                     >
                       {i18n['users.invite.user.cancel'][lang]}
                     </Button>
@@ -271,130 +371,66 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
                 <span className="public-profile-name">{target.publicName}</span>
                 <span className="public-profile-id">{formatPublicUserId(target.publicUserId)}</span>
               </div>
+              {hasLiveInvitation(target) && (
+                <p className="invite-user-notice" data-testid="invite-user-replaces">
+                  {i18n['users.invite.user.replaces'][lang]}
+                </p>
+              )}
               <div className="invite-user-form">
-                <FormField className="invitation-role-field" label={i18n['users.invite.link.create.role'][lang]} labelAsSpan={true}>
-                  <Select
-                    name="role"
-                    multi={false}
-                    selectPlaceholder={i18n['users.invite.link.create.role'][lang]}
-                    options={
-                      Object.values(MediaServerRoles)
-                        .map((role) => {
-                          if (!role.assignable) {
-                            return null
-                          }
-                          return {
-                            label: ACi18n[`role.${role.name}.name`]?.[lang],
-                            value: role.name,
-                          }
-                        })
-                        .filter((role) => !!role)
-                    }
-                  />
-                </FormField>
-                <FormField label={i18n['users.invite.link.create.expiration'][lang]} labelFor="invitation-user-expiration">
-                  {/* The cloud accepts an expiry between 1 hour and 90 days out */}
-                  <DatePicker
-                    id="invitation-user-expiration"
-                    name="expiration"
-                    min={new Date(Date.now() + ms('1 hour')).toString()}
-                    max={new Date(Date.now() + ms('90 days')).toString()}
-                    required={true}
-                    type="datetime-local"
-                  />
-                </FormField>
+                <InvitationRoleField value={role} onChange={setRole} />
+                <InvitationExpiryField id="invitation-user-expiration" />
               </div>
+              {!!refusal && <InvitationRefusalAlert error={refusal} />}
               </Card>
             </Form>
           </div>
         )}
 
-        {!!sentTo && (
-          <div className="invite-user-sent" data-testid="invite-user-sent">
-            <Alert type="success" message={i18n['users.invite.user.sent'][lang].replace('{name}', sentTo.publicName)} />
+        {!!sent && (
+          <div className="invite-user-sent" data-testid="invite-user-sent" data-replaced={sent.replaced}>
+            <Alert
+              type="success"
+              message={i18n['users.invite.user.sent'][lang].replace('{name}', () => sent.profile.publicName)}
+            />
+            {sent.replaced && <p>{i18n['users.invite.user.sent.replaced'][lang]}</p>}
+            <ServerAddress />
           </div>
         )}
       </Drawer.Section>
 
       <Drawer.Section title={i18n['users.invite-links.history.title'][lang]}>
-        {!data?.length && <p className="no-invitations">{i18n['users.invite.user.none'][lang]}</p>}
-        {!!data?.length && (
+        {res.isError && <InvitationsLoadError error={res.error} />}
+        {!res.isError && !data?.length && <p className="no-invitations">{i18n['users.invite.user.none'][lang]}</p>}
+        {!!live.length && (
           <List
             name="user-invitations"
-            items={data.map((invitation) => {
-              /* The list carries the target's public ID and no name — the cloud tells a server who
-                 an invitation is for, never who that account is. */
-              const publicUserId = formatPublicUserId(invitation?.targetPublicUserId)
-
-              return {
-                label: (
-                  <div
-                    className="invite-link-info"
-                    data-testid="invitation-row"
-                    data-invitation-id={invitation?.invitationId}
-                    data-status={invitation?.status}
-                    data-public-user-id={invitation?.targetPublicUserId}
-                  >
-                    <P truncate={true}>
-                      <Span>
-                        <strong>{i18n['users.invite.user.public-id'][lang]}</strong>
-                        {publicUserId}
-                      </Span>
-                    </P>
-                    <div>
-                      <P truncate={true}>
-                        <Span>
-                          <strong>{i18n['users.invite.link.role'][lang]}</strong>
-                          {ACi18n[`role.${invitation?.role}.name`]?.[lang] || invitation?.role}
-                        </Span>
-                      </P>
-                      <P truncate={true}>
-                        <Span>
-                          <strong>{i18n['users.invite.link.status'][lang]}</strong>
-                          {i18n[`users.invite.status.${invitation?.status}`]?.[lang] || invitation?.status}
-                        </Span>
-                      </P>
-                      {/* Beside a Status of claimed or revoked, "Active until" would contradict it */}
-                      {invitation?.status === 'active' && (
-                        <P truncate={true}>
-                          <Span>{getExpiration(invitation?.expiresAt)}</Span>
-                        </P>
-                      )}
-                      <P truncate={true}>
-                        <Span>
-                          {
-                            i18n['users.invite.link.created-at-by'][lang]
-                              .replace('{ago}', formatTimeAgo(invitation?.createdAt, lang, 'exact'))
-                          }
-                        </Span>
-                      </P>
-                    </div>
-                  </div>
-                ),
-                controls: ['delete'],
-                onDelete: () => {
-                  setConfirmingDelete(invitation)
-                },
-              }
-            })}
+            items={live.map(row)}
+          />
+        )}
+        <PastInvitationsToggle count={past.length} expanded={showPast} onToggle={() => setShowPast(!showPast)} />
+        {showPast && !!past.length && (
+          <List
+            name="user-invitations-past"
+            items={past.map(row)}
           />
         )}
       </Drawer.Section>
 
-      {!!confirmingDelete && (
+      {!!confirmingRevoke && (
         <Confirm
-          title={i18n['users.invite.confirm-delete.title'][lang]}
+          title={i18n['users.invite.confirm-revoke.title'][lang]}
           message={
-            i18n['users.invite.confirm-delete-for-user.desc'][lang]
-              .replace('{username}', formatPublicUserId(confirmingDelete?.targetPublicUserId))
+            i18n['users.invite.confirm-revoke-for-user.desc'][lang]
+              .replace('{username}', () => formatPublicUserId(confirmingRevoke?.targetPublicUserId))
           }
+          confirmButtonText={i18n['users.invite.confirm-revoke.button'][lang]}
           loading={deleteInvitationResult.isLoading}
           confirmButtonIsDangerous={true}
           onClose={(confirmed) => {
             if (confirmed) {
-              deleteInvitation(confirmingDelete?.invitationId)
+              deleteInvitation(confirmingRevoke?.invitationId)
             } else {
-              setConfirmingDelete(null)
+              setConfirmingRevoke(null)
             }
           }}
         />

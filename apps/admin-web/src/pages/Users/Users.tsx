@@ -39,6 +39,7 @@ function Users() {
   const { lang } = useSelector(settingsSelectors.current)
   const currentUser = useSelector(mediaServerUserSelectors.current)
   const canUserCreateInvitiations = useHasCapability('Invitations.Create')
+  const canUserReadInvitations = useHasCapability('Invitations.Read')
   const canUserCreateUsers = useHasCapability('Users.Create')
   const [configuringUser, setConfiguringUser] = useState<UserType>()
   const [showManageInvitationsDrawer, setShowManageInvitationsDrawer] = useState<boolean>(false)
@@ -51,12 +52,14 @@ function Users() {
   const users = usersRes?.data ? usersRes.data?.[0] : []
   const serverIsClaimed = !!serverOwner
 
-  const licensingSeatsRes = useGetLicensingSeatsQuery({})
+  const licensingSeatsRes = useGetLicensingSeatsQuery()
   const licensingSeats = licensingSeatsRes?.data
+  const seatCount = (count?: number) => typeof count === 'number' ? count.toString() : i18n['users.server.capacity.unknown'][lang]
 
   /* The full history, not a status-filtered slice: the card's count covers both of the statuses an
-     outstanding invitation can hold, and the drawer's history list reads the same cache entry. */
-  const invitationsRes = useGetInvitationsQuery({})
+     outstanding invitation can hold, and the drawer's history list reads the same cache entry. The
+     endpoint is quiet, so a cloud outage does not toast on every visit to this page. */
+  const invitationsRes = useGetInvitationsQuery({}, { skip: !canUserReadInvitations })
   const totalActiveInvitations = activeInvitationCount(invitationsRes?.data?.[0])
 
   const totalLocalUsers = users.filter((user) => !user.cardinalId).length
@@ -242,8 +245,8 @@ function Users() {
         >
           {
             i18n['users.server.capacity.cloud'][lang]
-              .replace('{used}', !isNaN(licensingSeats?.used) ? licensingSeats.used : 'Unknown')
-              .replace('{total}', licensingSeats?.total || 'Unknown')
+              .replace('{used}', () => seatCount(licensingSeats?.used))
+              .replace('{total}', () => seatCount(licensingSeats?.total))
           }
         </CardGrid.Card>
         {
@@ -290,6 +293,7 @@ function Users() {
                 onClick={() => setShowManageInvitationsDrawer(true)}
                 type="button"
                 disabled={!canUserCreateInvitiations}
+                title={canUserCreateInvitiations ? undefined : i18n['users.invite-links.manage-button.owner-only'][lang]}
               >
                 {i18n['users.invite-links.manage-button'][lang]}
               </Button>

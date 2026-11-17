@@ -216,7 +216,7 @@ const PhotoViewer = ({
   const handleImageError = (...args) => {
     dispatch(toastActions.addToQueue({
       title: i18n['photo-load-error.title'][lang],
-      body: i18n['photo-load-error.body'][lang],
+      trustedHtmlBody: i18n['photo-load-error.body'][lang],
       type: 'danger',
       ttl: 8000,
     }))

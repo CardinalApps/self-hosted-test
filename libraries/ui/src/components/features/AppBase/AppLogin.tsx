@@ -64,7 +64,7 @@ function AppLogin({
           dispatch(toastActions.addToQueue({
             type: 'danger',
             title: i18n['login.error.cannot-load-users.title'][lang],
-            body: i18n['login.error.cannot-load-users.body'][lang],
+            trustedHtmlBody: i18n['login.error.cannot-load-users.body'][lang],
             ttl: 8000,
           }))
           resolve([])
@@ -96,7 +96,7 @@ function AppLogin({
       return dispatch(toastActions.addToQueue({
         type: 'danger',
         title: i18n['login.error.guest-user-not-found.title'][lang],
-        body: i18n['login.error.guest-user-not-found.body'][lang],
+        trustedHtmlBody: i18n['login.error.guest-user-not-found.body'][lang],
       }))
     }
 

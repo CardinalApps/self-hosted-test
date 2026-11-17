@@ -1,6 +1,8 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { setJWT, JWT_TYPE } from '../../../../lib/auth/jwt'
+import { clearPendingInvitationCode } from '../../../../lib/auth/invitationPickup'
+import { escapeHtml } from '../../../../lib/formatting/text'
 import { cloudUserActions } from '../../cloudUser'
 import { toastActions } from '../../toast'
 import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
@@ -83,7 +85,7 @@ const mediaServerLogin = createAsyncThunk<
     thunkAPI.dispatch(toastActions.addToQueue({
       type: 'danger',
       title: i18n['login.error.title'][lang],
-      body: i18n['login.error.body'][lang].replace('{error}', error?.message),
+      trustedHtmlBody: i18n['login.error.body'][lang].replace('{error}', () => escapeHtml(error?.message)),
     }))
 
     // An object body is the parsed JSON error response, which carries the real HTTP status;
@@ -105,6 +107,9 @@ const mediaServerLogin = createAsyncThunk<
   }
 
   setJWT(mediaServerJWT, JWT_TYPE.MEDIA_SERVER_USER, scope)
+
+  // Spent, or passed over by whoever signed in instead; either way the next sign-in in this tab is not its owner's
+  clearPendingInvitationCode()
 
   if (cloudUser) {
     thunkAPI.dispatch(cloudUserActions.setUserData(cloudUser))

@@ -37,6 +37,13 @@ describe('shouldToastHTTPError', () => {
     expect(shouldToastHTTPError(action)).toBe(false)
   })
 
+  // An endpoint whose callers render their own failures opts out of the toast
+  it('stays quiet when the base query marks the failure quiet', () => {
+    const action = rejection({ status: 503, data: { statusCode: 503, message: 'down' } }) as Record<string, unknown>
+    action.meta = { ...(action.meta as Record<string, unknown>), baseQueryMeta: { quiet: true } }
+    expect(shouldToastHTTPError(action)).toBe(false)
+  })
+
   it('leaves 401s to the reauth base query', () => {
     expect(shouldToastHTTPError(rejection({ status: 401, data: { statusCode: 401, message: 'nope' } }))).toBe(false)
   })

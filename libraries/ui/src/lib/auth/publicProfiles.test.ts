@@ -10,6 +10,15 @@ const jsonResponse = (status: number, body: unknown) =>
 
 const signIn = () => localStorage.setItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY, 'a.cloud.jwt')
 
+// A structurally real cloud token for one account; `issued` tells two tokens for it apart
+const signInAs = (sub: string, issued = 0) => {
+  const encode = (obj: Record<string, unknown>) => btoa(JSON.stringify(obj)).replace(/=+$/, '')
+  localStorage.setItem(
+    CLOUD_USER_JWT_LOCALSTORAGE_KEY,
+    `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub, iat: issued })}.signature`,
+  )
+}
+
 // The query string the one fetch was made with
 const searchedWith = (fetchMock: ReturnType<typeof vi.fn>): URLSearchParams => {
   return new URL(fetchMock.mock.calls[0][0] as string).searchParams
@@ -175,5 +184,41 @@ describe('fetchOwnPublicUserId', () => {
     await expect(fetchOwnPublicUserId()).resolves.toBe('kcmrvfeahwtz')
     await expect(fetchOwnPublicUserId()).resolves.toBe('kcmrvfeahwtz')
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  // A refreshed token is the same account, and the id it already fetched still holds
+  it('keeps the cached id across a refresh of the same account\'s token', async () => {
+    signInAs('account-a', 1)
+    const fetchMock = vi.fn(async () => jsonResponse(200, { publicUserId: 'aaaaaaaaaaaa' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchOwnPublicUserId()).resolves.toBe('aaaaaaaaaaaa')
+
+    signInAs('account-a', 2)
+
+    await expect(fetchOwnPublicUserId()).resolves.toBe('aaaaaaaaaaaa')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  /* Switching Cardinal accounts in the same tab must not leave the first account's id behind:
+     the second account's own row would then be offered as an invitation target. */
+  it('fetches the id again for a different account', async () => {
+    signInAs('account-a')
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { publicUserId: 'aaaaaaaaaaaa' })))
+    await expect(fetchOwnPublicUserId()).resolves.toBe('aaaaaaaaaaaa')
+
+    signInAs('account-b')
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { publicUserId: 'bbbbbbbbbbbb' })))
+    await expect(fetchOwnPublicUserId()).resolves.toBe('bbbbbbbbbbbb')
+  })
+
+  it('forgets the id on sign-out', async () => {
+    signInAs('account-c')
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { publicUserId: 'cccccccccccc' })))
+    await expect(fetchOwnPublicUserId()).resolves.toBe('cccccccccccc')
+
+    localStorage.clear()
+
+    await expect(fetchOwnPublicUserId()).resolves.toBeNull()
   })
 })

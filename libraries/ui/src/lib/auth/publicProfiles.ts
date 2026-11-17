@@ -1,5 +1,5 @@
 import authAPI from './authAPI'
-import { JWT_TYPE, getJWT } from './jwt'
+import { JWT_TYPE, getJWT, readJWT } from './jwt'
 
 export type PublicProfileAvatar = {
   type?: 'color' | 'image',
@@ -31,33 +31,48 @@ export const MIN_SEARCH_LENGTH = 2
 
 const EMPTY: PublicProfileSearchResult = { profiles: [], failure: null }
 
-let ownPublicUserId: string | null | undefined
+// Keyed by the account it was fetched for, since the same tab can sign in to another Cardinal account
+let ownPublicUserId: { account: string, publicUserId: string | null } | null = null
+
+// The cloud user ID a token is for, or the token itself when it cannot be read
+const accountOf = (token: string): string => {
+  try {
+    const sub = readJWT(token)?.sub
+    return typeof sub === 'string' && sub ? sub : token
+  } catch {
+    return token
+  }
+}
 
 /**
  * The signed-in account's own public identifier, or null when it has none (or it cannot be
- * fetched). Cached for the session — the id is minted once and never changes.
+ * fetched). Cached per account — an account's id is minted once and never changes.
  *
  * A search box that offers the searcher their own row is offering a target the invitations
  * backend is guaranteed to refuse, so callers filter it out with this.
  */
 export const fetchOwnPublicUserId = async (): Promise<string | null> => {
-  if (ownPublicUserId !== undefined) {
-    return ownPublicUserId
+  const token = getJWT(JWT_TYPE.CLOUD_USER)
+
+  if (!token) {
+    return null
   }
 
-  if (!hasCloudSession()) {
-    return null
+  const account = accountOf(token)
+
+  if (ownPublicUserId?.account === account) {
+    return ownPublicUserId.publicUserId
   }
 
   try {
     const user = await authAPI<{ publicUserId?: string | null }>('/user', 'GET')
-    ownPublicUserId = user?.publicUserId || null
+    ownPublicUserId = { account, publicUserId: user?.publicUserId || null }
   } catch {
     // Left uncached so a later call can try again
     return null
   }
 
-  return ownPublicUserId
+  return ownPublicUserId.publicUserId
 }
 
 /**
