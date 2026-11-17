@@ -271,6 +271,7 @@ describe('POST /api/v1/auth/login', () => {
     const cloudUserId = 'test-cloud-user-abc123'
 
     const fakeCloudJWT = buildFakeCloudJWT({
+      sub: cloudUserId,
       userId: cloudUserId,
       role: 'active',
       sso: true,
@@ -299,6 +300,8 @@ describe('POST /api/v1/auth/login', () => {
       expect(response.body).toHaveProperty('JWT')
       expect(response.body).toHaveProperty('user')
       expect(response.body).toHaveProperty('cloudJWT', fakeCloudJWT)
+      expect(response.body.user.cardinalId).toBe(cloudUserId)
+      expect((await moduleRef.get(UserService).getServerOwner())?.cardinalId).toBe(cloudUserId)
     })
 
     it('returns 201 when the SSO user already has a local account', async () => {

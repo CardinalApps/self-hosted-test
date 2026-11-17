@@ -4,6 +4,7 @@ import { UserService } from '../user/user.service'
 
 import { CardinalSSOStrategy } from './strategies/cardinal-sso.service'
 import { LocalAuthStrategy } from './strategies/local.service'
+import { LoginRefusal } from './login-refusal'
 import { LoginResponse } from './dtos/LoginResponse.dto'
 import { CardinalApp } from '../../utils/apps'
 
@@ -41,7 +42,7 @@ export class AuthService {
     } = options
 
     if (!localUserId && !ssoJWT && !localUsername) {
-      throw new Error('One of the following login methods is required: SSO token, local username and password, or the Guest Account ID')
+      throw new LoginRefusal('One of the following login methods is required: SSO token, local username and password, or the Guest Account ID')
     }
 
     // Logging in with a cloud account

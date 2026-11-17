@@ -2,6 +2,8 @@ import * as request from 'supertest'
 
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
 import { UserService } from '../../../src/modules/user/user.service'
+import { User } from '../../../src/modules/user/user.entity'
+import { RBACService } from '../../../src/modules/rbac/rbac.service'
 
 let testApp: TestApp
 let authToken: string
@@ -73,5 +75,39 @@ describe('POST /api/v1/roles/:role/assignments', () => {
       .post('/api/v1/roles/administrator/assignments')
       .send({ userIds: [regularUserId] })
       .expect(401)
+  })
+})
+
+// -------------------------------------------------------------------------
+// RBACService.assignRole
+// -------------------------------------------------------------------------
+
+describe('RBACService.assignRole', () => {
+  it('refuses a role that is not assignable', async () => {
+    const userService = testApp.moduleRef.get(UserService)
+    const user = await userService.getUserByLocalId(regularUserId)
+
+    await expect(testApp.moduleRef.get(RBACService).assignRole('owner', [user])).rejects.toThrow()
+
+    expect((await userService.getUserByLocalId(regularUserId)).roles.map((r) => r.role)).not.toContain('owner')
+  })
+
+  it('answers for every user, including one that already holds the role', async () => {
+    const userService = testApp.moduleRef.get(UserService)
+    const holder = await userService.getUserByLocalId(regularUserId)
+    const newcomer = await userService.createUser({
+      dto: { username: 'role-test-second-user', password: 'password123', role: 'newcomer' },
+    })
+
+    const assignments = await testApp.moduleRef.get(RBACService).assignRole('media_apps_user', [holder, newcomer])
+
+    expect(assignments).toHaveLength(2)
+    expect(assignments.map((assignment) => assignment.role)).toEqual(['media_apps_user', 'media_apps_user'])
+  })
+
+  it('throws when the assignment cannot be written', async () => {
+    const unsaved = { id: 987654, userId: 'never-saved' } as User
+
+    await expect(testApp.moduleRef.get(RBACService).assignRole('newcomer', [unsaved])).rejects.toThrow()
   })
 })

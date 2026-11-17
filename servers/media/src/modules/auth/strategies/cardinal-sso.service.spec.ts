@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common'
+import { Logger, ServiceUnavailableException } from '@nestjs/common'
 
 import { CardinalSSOStrategy } from './cardinal-sso.service'
 import { CloudUserLookupError } from '../../user/cloud-user.service'
@@ -58,7 +58,7 @@ describe('CardinalSSOStrategy login', () => {
  */
 function strategyForPath4(options: {
   claim?: jest.Mock,
-  canJoin?: boolean,
+  canJoin?: boolean | jest.Mock,
   createdUser?: unknown,
 }): CardinalSSOStrategy {
   return new CardinalSSOStrategy(
@@ -70,16 +70,21 @@ function strategyForPath4(options: {
     {
       countSeatedUsers: jest.fn().mockResolvedValue(2),
       hasAvailableSeats: jest.fn().mockResolvedValue(true),
+      whileHoldingSeats: jest.fn((work) => work()),
     } as never,
     {
       getCardinalCloudUser: jest.fn().mockResolvedValue({ userId: 'cloud-joiner' }),
+      throwIfInvalidCardinalAccount: jest.fn(),
+      cacheCloudUser: jest.fn(async (user, cloudUser) => ({ ...user, cachedCloudUser: cloudUser })),
     } as never,
     {
       createAccessToken: jest.fn().mockResolvedValue('access'),
       createRefreshToken: jest.fn().mockResolvedValue('refresh'),
     } as never,
     {
-      get: jest.fn().mockResolvedValue(options.canJoin === false ? false : true),
+      getStrict: typeof options.canJoin === 'function'
+        ? options.canJoin
+        : jest.fn().mockResolvedValue(options.canJoin !== false),
     } as never,
     {
       claim: options.claim || jest.fn(),
@@ -93,7 +98,17 @@ describe('CardinalSSOStrategy path 4', () => {
     const strategy = strategyForPath4({ claim, canJoin: false })
 
     await expect(strategy.login(undefined, 'a-token', CardinalApp.MUSIC))
-      .rejects.toThrow('not accepting new Cardinal accounts')
+      .rejects.toThrow('This server isn\'t accepting new Cardinal accounts right now.')
+
+    expect(claim).not.toHaveBeenCalled()
+  })
+
+  it('refuses the join when it cannot read whether the server accepts new Cardinal accounts', async () => {
+    const claim = jest.fn()
+    const strategy = strategyForPath4({ claim, canJoin: jest.fn().mockRejectedValue(new Error('SQLITE_BUSY')) })
+
+    await expect(strategy.login(undefined, 'a-token', CardinalApp.MUSIC))
+      .rejects.toThrow('This server isn\'t accepting new Cardinal accounts right now.')
 
     expect(claim).not.toHaveBeenCalled()
   })
@@ -127,7 +142,7 @@ describe('CardinalSSOStrategy path 4', () => {
     })
 
     await expect(strategy.login(undefined, 'a-token', CardinalApp.MUSIC))
-      .rejects.toThrow('An invitation is required to join this server.')
+      .rejects.toThrow('You need an invitation from this server\'s owner to join it.')
   })
 
   it('fails closed when the cloud refuses the claim with a code it does not recognize', async () => {
@@ -138,7 +153,7 @@ describe('CardinalSSOStrategy path 4', () => {
     })
 
     await expect(strategy.login(undefined, 'a-token', CardinalApp.MUSIC))
-      .rejects.toThrow('User login denied, the invitation could not be claimed.')
+      .rejects.toThrow('Your invitation couldn\'t be used. Try again, or ask the owner for a new one.')
   })
 
   it.each([
@@ -151,7 +166,7 @@ describe('CardinalSSOStrategy path 4', () => {
     })
 
     await expect(strategy.login(undefined, 'a-token', CardinalApp.MUSIC))
-      .rejects.toThrow('a role this server does not offer')
+      .rejects.toThrow('Your invitation grants a role this server doesn\'t offer. Ask the owner for a new invitation.')
   })
 })
 
@@ -179,10 +194,11 @@ function strategyForCloudAccount(options: {
     {
       countSeatedUsers: jest.fn().mockResolvedValue(options.seated ?? 2),
       hasAvailableSeats: jest.fn().mockResolvedValue(true),
+      whileHoldingSeats: jest.fn((work) => work()),
     } as never,
     cloudUserService as never,
     {} as never,
-    { get: jest.fn().mockResolvedValue(true) } as never,
+    { getStrict: jest.fn().mockResolvedValue(true) } as never,
     { claim } as never,
   )
 
@@ -204,9 +220,17 @@ describe('CardinalSSOStrategy admitting a cloud account by its ID', () => {
   it('refuses a linked account whose role cannot use the app', async () => {
     const linked = { userId: 'local-1', cardinalId: CLOUD_ID, roles: [{ role: 'music_user' }] }
     const { strategy } = strategyForCloudAccount({ existingUser: linked })
+    const warn = jest.spyOn(Logger, 'warn').mockImplementation(() => undefined)
 
-    await expect(strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA))
-      .rejects.toThrow('CinemaApp.Login')
+    try {
+      const refusal = strategy.admitCloudAccount(CLOUD_ID, CardinalApp.CINEMA)
+
+      await expect(refusal).rejects.toThrow('Your account on this server isn\'t allowed to use this app. Ask the server\'s owner to change your role.')
+      await expect(refusal).rejects.not.toThrow('CinemaApp.Login')
+      expect(warn.mock.calls.some(([message]) => String(message).includes('CinemaApp.Login'))).toBe(true)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   // Claiming needs the account's Cardinal sign-in token: the cloud claim and the owner's plan come from it

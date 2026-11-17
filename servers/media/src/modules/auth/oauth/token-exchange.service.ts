@@ -9,6 +9,7 @@ import { TokenResponse } from './dtos/TokenResponse.dto'
 import { CardinalSSOStrategy } from '../strategies/cardinal-sso.service'
 import { ACCESS_TOKEN_LIFETIME_SEC, TokenService } from '../token.service'
 import { SESSION_ORIGIN } from '../types'
+import { LoginRefusal } from '../login-refusal'
 import { UserService } from '../../user/user.service'
 import { User } from '../../user/user.entity'
 import { CardinalApp } from '../../../utils/apps'
@@ -144,8 +145,13 @@ export class TokenExchangeService {
         throw unavailable('The Cardinal cloud could not be reached.')
       }
 
-      Logger.warn(`A cloud token exchange was refused: ${error?.message}`, 'Auth')
-      throw invalidGrant(error?.message || 'This account cannot sign in to this server.')
+      if (error instanceof LoginRefusal) {
+        Logger.warn(`A cloud token exchange was refused: ${error.message}`, 'Auth')
+        throw invalidGrant(error.message)
+      }
+
+      Logger.error(`A cloud token exchange failed: ${error?.stack ?? error}`, 'Auth')
+      throw invalidGrant('This account cannot sign in to this server.')
     }
 
     if (!user || user.enabled === false) {

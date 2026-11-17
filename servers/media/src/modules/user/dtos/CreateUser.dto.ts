@@ -1,5 +1,9 @@
-import { MediaServerRoleNames } from '@cardinalapps/access-control/dist/cjs'
-import { IsOptional, IsString, IsNotEmpty } from 'class-validator'
+import { MediaServerRoleNames, MediaServerRoles } from '@cardinalapps/access-control/dist/cjs'
+import { IsOptional, IsString, IsNotEmpty, IsIn } from 'class-validator'
+
+const ASSIGNABLE_ROLES = Object.values(MediaServerRoles)
+  .filter((role) => role.assignable)
+  .map((role) => role.name)
 
 export class CreateUser {
   @IsOptional()
@@ -16,5 +20,6 @@ export class CreateUser {
 
   @IsString()
   @IsNotEmpty()
+  @IsIn(ASSIGNABLE_ROLES)
   role: MediaServerRoleNames
 }

@@ -157,6 +157,17 @@ export class SettingsService {
   }
 
   /**
+   * Get a server-wide setting for a decision that must not rest on a guess. A
+   * read that fails throws instead of looking like an unset setting, and only
+   * a setting that was never stored falls back to its default.
+   */
+  async getStrict(app: CardinalApp, name: SettingName): Promise<SettingValue> {
+    const found = await this.settingRepository.findOneBy({ app, name, userId: SERVER_USER_ID })
+
+    return found ? found.value : this.defaultSettings[app]?.[name] as SettingValue
+  }
+
+  /**
    * Get all of the saved settings for an app, resolved for the given user.
    *
    * Least to most specific: server-wide globals, then server-wide app settings,

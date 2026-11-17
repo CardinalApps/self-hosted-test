@@ -25,6 +25,7 @@ import { UserService } from '../user/user.service'
 import { CloudUserService, CloudUserLookupError } from '../user/cloud-user.service'
 import { CorsService } from '../cors/cors.service'
 import { AUTH_ERROR_CODE } from './types'
+import { LoginRefusal } from './login-refusal'
 
 import { LoginResponse } from './dtos/LoginResponse.dto'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
@@ -128,14 +129,15 @@ export class LoginController {
       loginResult.scope = await this.getSessionScope()
       return loginResult
     } catch (error) {
-      Logger.error(`Login error: ${error}`, 'Auth')
+      const refused = error instanceof HttpException || error instanceof LoginRefusal
+      Logger.error(`Login error: ${refused ? error : error?.stack ?? error}`, 'Auth')
 
       // A refusal that already carries a status and a code knows more than a blanket 403 does
       if (error instanceof HttpException) {
         throw error
       }
 
-      throw new ForbiddenException(error.toString())
+      throw new ForbiddenException(error instanceof LoginRefusal ? error.message : 'Login was not successful.')
     }
   }
 

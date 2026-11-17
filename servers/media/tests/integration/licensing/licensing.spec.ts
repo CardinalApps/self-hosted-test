@@ -135,7 +135,7 @@ describe('seat and subscription changes after a cloud owner is added', () => {
     const savedOwner = await userRepository.save(ownerData as User)
     ownerUserId = savedOwner.userId
 
-    await rbacService.assignRole('owner', [savedOwner])
+    await rbacService.assignServerOwner(savedOwner)
 
     // Mark the server as claimed to prevent MaybeTriggerClaim middleware from
     // firing outbound HTTP requests during subsequent requests.

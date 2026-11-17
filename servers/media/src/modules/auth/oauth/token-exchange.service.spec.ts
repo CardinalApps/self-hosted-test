@@ -5,6 +5,7 @@ import { TokenExchangeService } from './token-exchange.service'
 import { OAuthTokenError } from './types'
 import { CLOCK_SKEW_SEC } from './cloud-token-verifier.service'
 import { SESSION_ORIGIN } from '../types'
+import { LoginRefusal } from '../login-refusal'
 import { CardinalApp } from '../../../utils/apps'
 
 const CLOUD_ID = '5a3f6c1e-0d2b-4c8e-9f7a-1b2c3d4e5f60'
@@ -158,14 +159,25 @@ describe('TokenExchangeService.exchange', () => {
 
   it('reports an account the server will not admit as invalid_grant', async () => {
     const { service, refreshTokens } = makeService({
-      admit: jest.fn().mockRejectedValue(new Error('An invitation is required to join this server.')),
+      admit: jest.fn().mockRejectedValue(new LoginRefusal('You need an invitation from this server\'s owner to join it.')),
     })
 
     const { status, body } = await refusal(service.exchange('cloud.access.token'))
 
     expect(status).toBe(400)
-    expect(body).toEqual({ error: 'invalid_grant', error_description: 'An invitation is required to join this server.' })
+    expect(body).toEqual({ error: 'invalid_grant', error_description: 'You need an invitation from this server\'s owner to join it.' })
     expect(refreshTokens.issue).not.toHaveBeenCalled()
+  })
+
+  it('does not repeat an error that is not a refusal', async () => {
+    const { service } = makeService({
+      admit: jest.fn().mockRejectedValue(new Error('SQLITE_ERROR: no such table: user')),
+    })
+
+    const { status, body } = await refusal(service.exchange('cloud.access.token'))
+
+    expect(status).toBe(400)
+    expect(body).toEqual({ error: 'invalid_grant', error_description: 'This account cannot sign in to this server.' })
   })
 
   it('reports an unreachable cloud during admission as temporarily unavailable', async () => {

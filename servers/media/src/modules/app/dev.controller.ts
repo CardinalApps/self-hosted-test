@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Param, NotFoundException, BadRequestException, Logger } from '@nestjs/common'
+import { Controller, Get, Post, Delete, Body, Param, NotFoundException, BadRequestException, ConflictException, Logger } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import { MediaServerRoleNames } from '@cardinalapps/access-control/dist/cjs'
 
@@ -176,9 +176,14 @@ export class DevController {
     if (!username || !password || !role) {
       throw new BadRequestException('username, password, and role are all required')
     }
+    // A second owner leaves the server with no determinable owner, which every owner check refuses
+    if (role === 'owner' && await this.userService.getServerOwner()) {
+      throw new ConflictException('This server already has an owner')
+    }
     try {
       const user = await this.userService.createUser({
         dto: { username, password, role },
+        ...(role === 'owner' && { secure: { serverOwner: true } }),
       })
       if (!user) {
         throw new Error('createUser returned null')

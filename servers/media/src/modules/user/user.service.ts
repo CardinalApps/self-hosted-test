@@ -18,8 +18,9 @@ import { User } from './user.entity'
 import { Designations } from './types'
 import { CreateUser } from './dtos/CreateUser.dto'
 import { GetUsersDto } from './dtos/GetUsers.dto'
-import { SeatsService } from './seats.service'
+import { NoSeatsAvailableError, SeatsService } from './seats.service'
 import { RBACService } from '../rbac/rbac.service'
+import { RoleAssignment } from '../rbac/role-assignment.entity'
 import { EventService } from '../event/event.service'
 import { CreateOwnerEventPayload, UserEvents } from './events'
 
@@ -30,7 +31,22 @@ type CreateUserArgs = {
     designation?: Designations,
     // A cloud account ID the caller has already verified, for a link with no cloud profile to cache
     cardinalId?: string,
+    // A cloud profile the caller already fetched with the account's own token, cached instead of fetching it again
+    cloudUser?: Record<string, unknown>,
+    // Only createServerOwner sets this. The owner role is not assignable, and the owner never needs a free seat.
+    serverOwner?: boolean,
   },
+}
+
+/*
+ * More than one owner, or an owner assignment without a user, can only come from tampering or a
+ * bug. Reading either as "no owner" would unlock every path that exists for an unclaimed server.
+ */
+export class OwnerConflictError extends Error {
+  constructor() {
+    super('The owner of this server cannot be determined.')
+    this.name = 'OwnerConflictError'
+  }
 }
 
 /**
@@ -98,55 +114,74 @@ export class UserService {
   }
 
   /**
-   * Creates a new local user. If a Cardinal JWT is given, the cloud account
-   * will be validated.
+   * Creates a new local user holding exactly one role, or throws and leaves
+   * nothing behind. If a Cardinal JWT is given, the cloud account will be
+   * validated. A user linked to a Cardinal account takes a seat, which is
+   * counted again inside the transaction that creates them.
    */
-  async createUser(args: CreateUserArgs): Promise<User | null> {
+  async createUser(args: CreateUserArgs): Promise<User> {
     const {
       dto,
       secure,
     } = args
-    let cardinalCloudUser
 
-    // Fetch the user from the auth servers for this JWT and validate it
-    if (dto?.cardinalJWT) {
-      cardinalCloudUser = await this.cloudUserService.getCardinalCloudUser(dto.cardinalJWT)
+    const cardinalCloudUser = secure?.cloudUser
+      ?? (dto?.cardinalJWT ? await this.cloudUserService.getCardinalCloudUser(dto.cardinalJWT) : null)
+
+    if (dto?.cardinalJWT || secure?.cloudUser) {
       this.cloudUserService.throwIfInvalidCardinalAccount(cardinalCloudUser)
     }
+
+    const cardinalId = (cardinalCloudUser?.userId as string) ?? secure?.cardinalId ?? null
+    const seatLimit = cardinalId && !secure?.serverOwner ? await this.seatsService.getSeatLimit() : null
 
     const queryRunner = this.dataSource.createQueryRunner()
     await queryRunner.connect()
     await queryRunner.startTransaction()
 
+    let createdUser: User
+
     try {
-      const newUserInstance = this.userRepository.create({
+      if (seatLimit !== null && await this.seatsService.countSeatedUsers(queryRunner.manager) >= seatLimit) {
+        throw new NoSeatsAvailableError()
+      }
+
+      createdUser = await queryRunner.manager.save(this.userRepository.create({
         userId: uuid(),
-        cardinalId: cardinalCloudUser ? cardinalCloudUser.userId : (secure?.cardinalId ?? null),
-        cachedCloudUser: cardinalCloudUser ? cardinalCloudUser : null,
+        cardinalId,
+        cachedCloudUser: cardinalCloudUser,
         cachedCloudUserAt: cardinalCloudUser ? new Date() : null,
         designation: secure?.designation || null,
-        username: dto.username || null,
-        password: dto.password,
-      })
-      const createdUser = await queryRunner.manager.save(newUserInstance)
+        username: dto?.username || null,
+        password: dto?.password,
+      }))
 
-      const roleAssignments = dto?.role
-        ? await this.rbacService.assignRole(dto.role, [createdUser], queryRunner)
-        : undefined
+      if (secure?.serverOwner) {
+        await this.rbacService.assignServerOwner(createdUser, queryRunner)
+      } else {
+        await this.rbacService.assignRole(dto?.role, [createdUser], queryRunner)
+      }
+
+      const roleAssignments = await queryRunner.manager.find(RoleAssignment, {
+        where: { user: { id: createdUser.id } },
+      })
+
+      if (roleAssignments.length !== 1) {
+        throw new Error(`A new user must hold exactly one role, but this one would hold ${roleAssignments.length}.`)
+      }
 
       await queryRunner.commitTransaction()
 
       Logger.log(`Created new local user [userId=${createdUser.userId}] [role=${roleAssignments[0].role}]`, 'User')
-
-      // Return with roles
-      return await this.getUserByLocalId(createdUser.userId)
     } catch (error) {
       await queryRunner.rollbackTransaction()
-      Logger.error(`Could not create local user`, 'User')
-      Logger.error(error)
+      throw error
     } finally {
       await queryRunner.release()
     }
+
+    // Return with roles
+    return await this.getUserByLocalId(createdUser.userId)
   }
 
   /**
@@ -212,42 +247,39 @@ export class UserService {
   /**
    * Creates the server owner account.
    */
-  async createServerOwner(cardinalSSOJWT, serverName?): Promise<User | null> {
+  async createServerOwner(cardinalSSOJWT, serverName?): Promise<User> {
     if (await this.getServerOwner()) {
       throw new Error('Cannot create multiple server owners')
     }
 
-    try {
-      const ownerAccount = await this.createUser({
-        dto: { cardinalJWT: cardinalSSOJWT, role: 'owner' },
-      })
+    const ownerAccount = await this.createUser({
+      dto: { cardinalJWT: cardinalSSOJWT, role: 'owner' },
+      secure: { serverOwner: true },
+    })
 
-      this.eventService.emitPrivate(
-        UserEvents.CREATE_OWNER,
-        {
-          // If the user is claiming during First Time Setup, the server name
-          // will not yet be in the database when the claim gets triggered by
-          // this event. So, passing the name here is a convenient way to get
-          // around the race condition.
-          // 
-          // You might be tempted to move this to the First Time Setup code, but
-          // the claim can happen any time later if the user finishes the First
-          // Time Setup as a guest.
-          serverName,
-          jwt: cardinalSSOJWT,
-        } as CreateOwnerEventPayload,
-      )
+    this.eventService.emitPrivate(
+      UserEvents.CREATE_OWNER,
+      {
+        // If the user is claiming during First Time Setup, the server name
+        // will not yet be in the database when the claim gets triggered by
+        // this event. So, passing the name here is a convenient way to get
+        // around the race condition.
+        //
+        // You might be tempted to move this to the First Time Setup code, but
+        // the claim can happen any time later if the user finishes the First
+        // Time Setup as a guest.
+        serverName,
+        jwt: cardinalSSOJWT,
+      } as CreateOwnerEventPayload,
+    )
 
-      return ownerAccount
-    } catch (error) {
-      Logger.error(error)
-      return null
-    }
+    return ownerAccount
   }
 
   /**
    * Returns the local user account associated with the Cardinal account that
-   * has claimed this Media Server.
+   * has claimed this Media Server, or null if it has not been claimed. Throws
+   * an OwnerConflictError if the owner cannot be determined.
    */
   async getServerOwner(): Promise<User | null> {
     const ownerAssignment = await this.rbacService.getRoleAssignments('owner')
@@ -256,14 +288,9 @@ export class UserService {
       return null
     }
 
-    if (ownerAssignment.length > 1) {
-      Logger.error('More than 1 server owner detected.')
-      return null
-    }
-
-    if (!ownerAssignment[0]?.user) {
-      Logger.error('Invalid owner role assignment detected.')
-      return null
+    if (ownerAssignment.length > 1 || !ownerAssignment[0]?.user) {
+      Logger.error(`This server has ${ownerAssignment.length} owner role assignments, and it needs exactly one valid one.`, 'User')
+      throw new OwnerConflictError()
     }
 
     return ownerAssignment[0].user
@@ -352,13 +379,27 @@ export class UserService {
   }
 
   /**
-   * Returns the local user that is associated with the given Cardinal JWT.
+   * Returns the local user that is associated with the given Cardinal JWT, or
+   * null when the token does not decode or names no cloud account. The token
+   * is not verified here.
    */
   async getUserByCardinalJWT(cardinalJWT: string): Promise<User | null> {
-    const payload = getJWTPayload(cardinalJWT) as CloudUserJWTPayload
+    let payload: CloudUserJWTPayload
+
+    try {
+      payload = getJWTPayload(cardinalJWT) as CloudUserJWTPayload
+    } catch {
+      return null
+    }
+
+    // TypeORM drops an undefined condition, which would match whichever user comes first
+    if (typeof payload?.sub !== 'string' || !payload.sub) {
+      return null
+    }
+
     return await this.userRepository.findOne({
       where: {
-        cardinalId: payload?.sub,
+        cardinalId: payload.sub,
       },
       relations: {
         roles: true,
@@ -463,7 +504,13 @@ export class UserService {
       })
     }
 
-    const owner = await this.getServerOwner()
+    // The sign-in screen reads this list, and a conflicted owner is no reason to lock everyone out of it
+    const owner = await this.getServerOwner().catch((error) => {
+      if (error instanceof OwnerConflictError) {
+        return null
+      }
+      throw error
+    })
 
     return users.map((user) => ({ ...this.cleanseUserObject(user), isOwner: user.id === owner?.id }))
   }

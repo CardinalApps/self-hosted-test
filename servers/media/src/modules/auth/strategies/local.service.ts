@@ -10,6 +10,7 @@ import { TokenService } from '../token.service'
 import { User } from '../../user/user.entity'
 
 import { APP_LOGIN_CAPABILITY } from '../types'
+import { LoginRefusal } from '../login-refusal'
 
 /**
  * Log into a local account. A local acocunt is one whose identity provider is
@@ -47,15 +48,15 @@ export class LocalAuthStrategy {
     this.throwIfFailedLoginRBAC(user, app)
 
     if (user.cardinalId) {
-      throw new Error('Cannot log into a cloud account without a SSO JWT')
+      throw new LoginRefusal('Cannot log into a cloud account without a SSO JWT')
     }
 
     if (user.designation !== Designations.GUEST_ACCOUNT) {
-      throw new Error('The only local account supported is the Guest Account')
+      throw new LoginRefusal('The only local account supported is the Guest Account')
     }
 
     if (user.designation === Designations.GUEST_ACCOUNT && !await this.userService.guestAccountIsEnabled()) {
-      throw new Error('Cannot log into Guest Account because it is disabled')
+      throw new LoginRefusal('Cannot log into Guest Account because it is disabled')
     }
 
     const accessToken = await this.tokenService.createAccessToken(localUserId)
@@ -77,13 +78,13 @@ export class LocalAuthStrategy {
     const user = await this.userService.getUserByLocalUsername(username)
 
     if (!user) {
-      throw new Error('Invalid username')
+      throw new LoginRefusal('Invalid username')
     }
 
     const passwordIsValid = await this.userService.verifyPassword(username, password)
 
     if (!passwordIsValid) {
-      throw new Error('Invalid password')
+      throw new LoginRefusal('Invalid password')
     }
 
     this.throwIfFailedLoginRBAC(user, app)
@@ -105,7 +106,7 @@ export class LocalAuthStrategy {
    */
   private throwIfFailedLoginRBAC(user: User, app: CardinalApp): boolean {
     if (!user || !app) {
-      throw new Error(`Login failed, could not determine which app the user is trying to log into, got: ${app}`)
+      throw new LoginRefusal(`Login failed, could not determine which app the user is trying to log into, got: ${app}`)
     }
     if (hasCapability<MediaServerCapability>(
       APP_LOGIN_CAPABILITY?.[app],
@@ -113,7 +114,7 @@ export class LocalAuthStrategy {
     )) {
       return true
     } else {
-      throw new Error(`Login failed, user does not have the ${APP_LOGIN_CAPABILITY?.[app]} capability`)
+      throw new LoginRefusal(`Login failed, user does not have the ${APP_LOGIN_CAPABILITY?.[app]} capability`)
     }
   }
 }

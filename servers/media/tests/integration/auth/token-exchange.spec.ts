@@ -1,4 +1,5 @@
 import * as request from 'supertest'
+import { Logger } from '@nestjs/common'
 import { getRepositoryToken } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
 
@@ -6,7 +7,10 @@ import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app
 import { CloudStub, installCloudStub } from '../../helpers/cloud-stub'
 import { claimServerAsOwner, buildOwnerCloudJWT, OWNER_CLOUD_ID } from '../../helpers/server-owner'
 import { CloudOAuthIssuer, mediaServerResourceFor, startCloudOAuthIssuer } from '../../helpers/cloud-oauth-issuer'
-import { CloudInvitationService } from '../../../src/modules/invitation/cloud-invitation.service'
+import { CloudInvitationError, CloudInvitationService } from '../../../src/modules/invitation/cloud-invitation.service'
+import { CloudUserService } from '../../../src/modules/user/cloud-user.service'
+import { SeatsService } from '../../../src/modules/user/seats.service'
+import { RBACService } from '../../../src/modules/rbac/rbac.service'
 import { DatabaseService } from '../../../src/modules/database/database.service'
 import { SettingsService } from '../../../src/modules/settings/settings.service'
 import { UserService } from '../../../src/modules/user/user.service'
@@ -207,7 +211,7 @@ describe('a Cardinal account the server has never seen', () => {
 
     const res = await exchange(await tokenFor(joinerId)).expect(400)
 
-    expect(res.body.error).toBe('invalid_grant')
+    expect(res.body).toEqual({ error: 'invalid_grant', error_description: 'This server isn\'t accepting new Cardinal accounts right now.' })
     expect(claimSpy).not.toHaveBeenCalled()
     expect(await userRepository.findOneBy({ cardinalId: joinerId })).toBeNull()
   })
@@ -216,7 +220,9 @@ describe('a Cardinal account the server has never seen', () => {
     const joinerId = '2d9f3f74-77e6-4c0a-8c7d-8e3a4f5b6c7d'
     claimSpy.mockResolvedValue({ role: 'music_user' })
 
-    await exchange(await tokenFor(joinerId)).expect(400)
+    const res = await exchange(await tokenFor(joinerId)).expect(400)
+
+    expect(res.body).toEqual({ error: 'invalid_grant', error_description: 'Your account on this server isn\'t allowed to use this app. Ask the server\'s owner to change your role.' })
   })
 
   it('joins with a music token when its role can use Music', async () => {
@@ -233,6 +239,109 @@ describe('a Cardinal account the server has never seen', () => {
     claimSpy.mockResolvedValue({ role: 'cinema_user' })
 
     await exchange(await tokenFor(joinerId, { scope: 'music' })).expect(400)
+  })
+
+  it('is refused, without spending an invitation, when no seat is free', async () => {
+    const joinerId = '8c4e93da-2a5f-4b7c-9d3e-4f5a6b7c8d9e'
+    const userService = testApp.moduleRef.get(UserService)
+    const seated = await testApp.moduleRef.get(SeatsService).countSeatedUsers()
+    const subscription = await userService.getServerOwnerSubscription()
+    const subscriptionSpy = jest.spyOn(userService, 'getServerOwnerSubscription')
+      .mockResolvedValue({ ...subscription, provides: { ...subscription.provides, seats: seated } })
+
+    try {
+      const res = await exchange(await tokenFor(joinerId)).expect(400)
+
+      expect(res.body).toEqual({ error: 'invalid_grant', error_description: 'This server has no free seats for another Cardinal account. Ask its owner to free one up.' })
+      expect(claimSpy).not.toHaveBeenCalled()
+      expect(await userRepository.findOneBy({ cardinalId: joinerId })).toBeNull()
+    } finally {
+      subscriptionSpy.mockRestore()
+    }
+  })
+
+  it('is refused when the account holds no invitation', async () => {
+    const joinerId = '9d5fa4eb-3b6a-4c8d-8e4f-5a6b7c8d9e0f'
+    claimSpy.mockRejectedValue(new CloudInvitationError('none', true, 404, 'no_valid_invitation'))
+
+    const res = await exchange(await tokenFor(joinerId)).expect(400)
+
+    expect(res.body).toEqual({ error: 'invalid_grant', error_description: 'You need an invitation from this server\'s owner to join it.' })
+    expect(await userRepository.findOneBy({ cardinalId: joinerId })).toBeNull()
+  })
+
+  it('answers 503 when the cloud cannot be reached to claim the invitation', async () => {
+    const joinerId = 'ae60b5fc-4c7b-4d9e-9f50-6b7c8d9e0f1a'
+    claimSpy.mockRejectedValue(new CloudInvitationError('The Cardinal cloud could not be reached.', false))
+
+    const res = await exchange(await tokenFor(joinerId)).expect(503)
+
+    expect(res.body.error).toBe('temporarily_unavailable')
+    expect(await userRepository.findOneBy({ cardinalId: joinerId })).toBeNull()
+  })
+
+  it('rolls the account back, and says so in the log, when it cannot be written after the claim', async () => {
+    const joinerId = 'bf71c60d-5d8c-4eaf-8a61-7c8d9e0f1a2b'
+    claimSpy.mockResolvedValue({ role: 'cinema_user' })
+    const assignSpy = jest.spyOn(testApp.moduleRef.get(RBACService), 'assignRole')
+      .mockRejectedValueOnce(new Error('SQLITE_CONSTRAINT: role_assignment'))
+    const errorSpy = jest.spyOn(Logger, 'error')
+
+    try {
+      const res = await exchange(await tokenFor(joinerId)).expect(400)
+
+      expect(res.body).toEqual({ error: 'invalid_grant', error_description: 'Your invitation was used, but your account couldn\'t be created. Ask the owner for a new invitation.' })
+      expect(await userRepository.findOneBy({ cardinalId: joinerId })).toBeNull()
+      expect(errorSpy.mock.calls.some(([message]) => String(message).includes(joinerId))).toBe(true)
+    } finally {
+      assignSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
+  })
+
+  it('does not echo an error that is not a refusal', async () => {
+    const joinerId = 'c082d71e-6e9d-4fb0-9b72-8d9e0f1a2b3c'
+    const countSpy = jest.spyOn(testApp.moduleRef.get(SeatsService), 'countSeatedUsers')
+      .mockRejectedValue(new Error('SQLITE_ERROR: no such table: user'))
+
+    try {
+      const res = await exchange(await tokenFor(joinerId)).expect(400)
+
+      expect(res.body.error).toBe('invalid_grant')
+      expect(JSON.stringify(res.body)).not.toContain('SQLITE')
+    } finally {
+      countSpy.mockRestore()
+    }
+  })
+
+  it('caches the cloud profile when the account later signs in to a web app', async () => {
+    const joinerId = 'd193e82f-7fa0-4ac1-8c83-9e0f1a2b3c4d'
+    claimSpy.mockResolvedValue({ role: 'cinema_user' })
+    await exchange(await tokenFor(joinerId)).expect(200)
+
+    const lookup = jest.spyOn(testApp.moduleRef.get(CloudUserService), 'getCardinalCloudUser')
+      .mockResolvedValue({ userId: joinerId, role: 'active', confirmedEmail: true, subscription: 'free' })
+    const cloudJWT = buildOwnerCloudJWT(joinerId)
+
+    try {
+      const login = await request(testApp.app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('cardinal-app', 'cinema')
+        .send({ cardinalJWT: cloudJWT })
+        .expect(201)
+
+      expect(login.body.cloudUser).toMatchObject({ userId: joinerId })
+
+      await request(testApp.app.getHttpServer())
+        .get('/api/v1/users/current')
+        .set('Authorization', `Bearer ${login.body.JWT}`)
+        .set('CardinalTolkien', cloudJWT)
+        .expect(200)
+    } finally {
+      lookup.mockResolvedValue({ userId: OWNER_CLOUD_ID, role: 'active', confirmedEmail: true, subscription: 'pro' })
+      // Frees the seat, which the suites below still need
+      await userRepository.delete({ cardinalId: joinerId })
+    }
   })
 })
 
