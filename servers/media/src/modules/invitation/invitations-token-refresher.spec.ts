@@ -1,4 +1,4 @@
-import { InvitationsTokenRefresher, InvitationsAuthError } from './invitations-token-refresher'
+import { InvitationsTokenRefresher, InvitationsAuthError, INVITATIONS_CREDENTIAL_REFUSED } from './invitations-token-refresher'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
 
@@ -52,7 +52,62 @@ describe('InvitationsTokenRefresher', () => {
     const err = await refresher.getCurrentToken().catch((e) => e)
 
     expect(err).toBeInstanceOf(InvitationsAuthError)
-    expect(err.message).toContain('Admin app')
+    expect(err.code).toBe(INVITATIONS_CREDENTIAL_REFUSED)
+    expect(err.message).toContain('creating an invitation while signed in with')
+    expect(err.message).not.toContain('Re-connect')
+  })
+
+  it('does not mark a missing credential as a refused one', async () => {
+    const refresher = new InvitationsTokenRefresher(makeDb() as unknown as DatabaseService)
+    const err = await refresher.getCurrentToken().catch((e) => e)
+
+    expect(err.code).toBeUndefined()
+  })
+
+  it('discards the stored credential once the cloud has refused it', async () => {
+    const db = makeDb({ [OPTIONS.INVITATIONS_SERVER_TOKEN.name]: makeJwt(1000000000) })
+    mockedFetchAuthAPI.mockResolvedValue({ status: 401, json: async () => ({}) })
+
+    const refresher = new InvitationsTokenRefresher(db as unknown as DatabaseService)
+    await refresher.getCurrentToken().catch(() => null)
+    await refresher.discardRejectedServerToken()
+
+    await expect(refresher.hasServerToken()).resolves.toBe(false)
+  })
+
+  it('keeps a credential stored after the refused one was replaced', async () => {
+    const options = { [OPTIONS.INVITATIONS_SERVER_TOKEN.name]: makeJwt(1000000000) }
+    const db = makeDb(options)
+    mockedFetchAuthAPI.mockResolvedValue({ status: 401, json: async () => ({}) })
+
+    const refresher = new InvitationsTokenRefresher(db as unknown as DatabaseService)
+    await refresher.getCurrentToken().catch(() => null)
+    const replacement = makeJwt(2000000000)
+    await refresher.storeServerToken(replacement)
+    await refresher.discardRejectedServerToken()
+
+    expect(options[OPTIONS.INVITATIONS_SERVER_TOKEN.name]).toBe(replacement)
+  })
+
+  it('keeps a credential the cloud has not refused', async () => {
+    const db = makeDb({ [OPTIONS.INVITATIONS_SERVER_TOKEN.name]: makeJwt(1000000000) })
+
+    const refresher = new InvitationsTokenRefresher(db as unknown as DatabaseService)
+    await refresher.discardRejectedServerToken()
+
+    await expect(refresher.hasServerToken()).resolves.toBe(true)
+  })
+
+  it('deletes the stored credential and the access token it produced', async () => {
+    const db = makeDb({ [OPTIONS.INVITATIONS_SERVER_TOKEN.name]: makeJwt(1000000000) })
+    mockedFetchAuthAPI.mockResolvedValue(okResponse(makeJwt(1000 * 60 * 20)))
+
+    const refresher = new InvitationsTokenRefresher(db as unknown as DatabaseService)
+    await refresher.getCurrentToken()
+    await refresher.deleteServerToken()
+
+    await expect(refresher.hasServerToken()).resolves.toBe(false)
+    await expect(refresher.getCurrentToken()).rejects.toBeInstanceOf(InvitationsAuthError)
   })
 
   it('exchanges the stored server token for an access token', async () => {

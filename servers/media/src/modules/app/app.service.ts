@@ -20,6 +20,7 @@ import { EventService } from '../event/event.service'
 import { RBACService } from '../rbac/rbac.service'
 import { NotificationService } from '../notification/notification.service'
 import { NotificationType } from '../notification/types'
+import { CloudInvitationService } from '../invitation/cloud-invitation.service'
 
 import { User } from '../user/user.entity'
 import { RoleAssignment } from '../rbac/role-assignment.entity'
@@ -69,6 +70,7 @@ export class AppService {
     private eventService: EventService,
     private rbacService: RBACService,
     private notificationService: NotificationService,
+    private cloudInvitationService: CloudInvitationService,
   ) {}
 
   /**
@@ -384,9 +386,12 @@ export class AppService {
    * first time setup waiting to run again.
    *
    * The steps run in order because each one clears rows the next one needs
-   * gone before it can delete its own.
+   * gone before it can delete its own. The invitations credential is revoked
+   * before the options step, because the cloud addresses it by the instance ID
+   * that step replaces. `cloudJwt` is the cloud token of whoever asked for the
+   * reset, which the cloud accepts for the revoke only from the server owner.
    */
-  async factoryReset(): Promise<boolean> {
+  async factoryReset(cloudJwt?: string): Promise<boolean> {
     const steps: Record<string, () => Promise<boolean>> = {
       'media data': () => this.resetMediaData(),
       'accounts and their data': () => this.deleteAllAccountData(),
@@ -394,6 +399,15 @@ export class AppService {
       'default settings': async () => {
         await this.settingsService.ensureDefaultAppSettings()
         return true
+      },
+      'invitations credential': async () => {
+        try {
+          await this.cloudInvitationService.forgetServerToken(cloudJwt)
+          return true
+        } catch (error) {
+          Logger.error(error, 'App')
+          return false
+        }
       },
       'options': () => this.resetInstallationOptions(),
     }

@@ -2,19 +2,22 @@ import * as request from 'supertest'
 
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
 import { CloudCall, CloudReply, CloudStub, buildFakeCloudJWT, freshAccessToken, installCloudStub } from '../../helpers/cloud-stub'
-import { UserService } from '../../../src/modules/user/user.service'
+import { claimServerAsOwner, loginAsGuest } from '../../helpers/server-owner'
 import { DatabaseService } from '../../../src/modules/database/database.service'
 import { InvitationsTokenRefresher } from '../../../src/modules/invitation/invitations-token-refresher'
 import { OPTIONS } from '../../../src/utils/options'
 
 let testApp: TestApp
 let authToken: string
+let ownerToken: string
+let ownerCloudJWT: string
 let stub: CloudStub
 
 const invitations = [
   {
     invitationId: '2f0e6a0a-1f3f-4a3a-9a52-4d2f4a3b1c11',
     shortcode: 'buaflq',
+    url: 'https://account.cardinalapps.cloud/join/bua-flq',
     instanceId: 'instance-1',
     role: 'newcomer',
     expiresAt: new Date(Date.now() + 86400000).toISOString(),
@@ -24,6 +27,7 @@ const invitations = [
   {
     invitationId: '9c1a5b22-8e77-4d1a-9d20-b31c0f0e6a55',
     shortcode: 'zxrmvk',
+    url: 'https://account.cardinalapps.cloud/join/zxr-mvk',
     instanceId: 'instance-1',
     role: 'music_user',
     expiresAt: new Date(Date.now() - 86400000).toISOString(),
@@ -33,10 +37,15 @@ const invitations = [
 ]
 
 let listReply: CloudReply = { status: 200, body: invitations }
+let refreshReply: CloudReply | null = null
 
 function answer(call: CloudCall): CloudReply | undefined {
   if (call.method === 'POST' && call.path.startsWith('/auth/server-refresh')) {
-    return { status: 200, body: { JWT: freshAccessToken() } }
+    return refreshReply || { status: 200, body: { JWT: freshAccessToken() } }
+  }
+  // The claim retry middleware fires on any request carrying a cloud token
+  if (call.path.startsWith('/user/claims')) {
+    return { status: 201, body: { claimId: 'claim-1' } }
   }
   if (call.method === 'GET' && call.path.startsWith('/invitations')) {
     return listReply
@@ -51,16 +60,12 @@ beforeAll(async () => {
     .post('/api/v1/setup')
     .send({ serverName: 'Invitations List Server', theme: 'dark', sendAnonymousUsageData: false })
 
-  const userService = testApp.moduleRef.get(UserService)
-  const guestAccount = await userService.getGuestAccount()
+  const owner = await claimServerAsOwner(testApp)
+  ownerToken = owner.authToken
+  ownerCloudJWT = owner.cloudJWT
 
-  const loginRes = await request(testApp.app.getHttpServer())
-    .post('/api/v1/auth/login')
-    .set('cardinal-app', 'admin')
-    .send({ userId: guestAccount.userId })
-    .expect(201)
-
-  authToken = loginRes.body.JWT
+  // The Guest Account holds the administrator role, which may read invitations but not make them
+  authToken = await loginAsGuest(testApp)
 
   await testApp.moduleRef.get(DatabaseService).saveOption(
     OPTIONS.INVITATIONS_SERVER_TOKEN.name,
@@ -71,6 +76,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   listReply = { status: 200, body: invitations }
+  refreshReply = null
   stub = installCloudStub(answer)
 })
 
@@ -97,8 +103,45 @@ describe('GET /api/v1/invitations', () => {
     expect(res.body[1]).toBe(2)
     expect(res.body[0]).toHaveLength(2)
     expect(res.body[0][0].invitationId).toBe(invitations[0].invitationId)
-    expect(res.body[0][0].shortcode).toBe('buaflq')
+    expect(res.body[0][0].role).toBe('newcomer')
     expect(res.body[0][1].status).toBe('claimed')
+  })
+
+  it('withholds each live code and link from an administrator, who cannot create invitations', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get('/api/v1/invitations')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    for (const invitation of res.body[0]) {
+      expect(invitation).not.toHaveProperty('shortcode')
+      expect(invitation).not.toHaveProperty('url')
+    }
+  })
+
+  it('gives the owner each code and link', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get('/api/v1/invitations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .expect(200)
+
+    expect(res.body[0][0].shortcode).toBe('buaflq')
+    expect(res.body[0][0].url).toBe(invitations[0].url)
+  })
+
+  it('says how to restore invitations when the cloud has stopped honouring the credential', async () => {
+    refreshReply = { status: 401, body: { message: 'Invalid or expired server token.' } }
+    testApp.moduleRef.get(InvitationsTokenRefresher).clear()
+
+    const res = await request(testApp.app.getHttpServer())
+      .get('/api/v1/invitations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .expect(400)
+
+    expect(res.body.code).toBe('invitations_credential_refused')
+    expect(res.body.message).toContain('creating an invitation while signed in with')
   })
 
   it('passes a status filter to the cloud', async () => {
@@ -165,5 +208,33 @@ describe('GET /api/v1/invitations', () => {
     return request(testApp.app.getHttpServer())
       .get('/api/v1/invitations')
       .expect(401)
+  })
+})
+
+// -------------------------------------------------------------------------
+// GET /api/v1/invitations/:id
+// -------------------------------------------------------------------------
+
+describe('GET /api/v1/invitations/:id', () => {
+  it('withholds the live code and link from an administrator', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get(`/api/v1/invitations/${invitations[0].invitationId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+
+    expect(res.body.invitationId).toBe(invitations[0].invitationId)
+    expect(res.body).not.toHaveProperty('shortcode')
+    expect(res.body).not.toHaveProperty('url')
+  })
+
+  it('gives the owner the code and link', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .get(`/api/v1/invitations/${invitations[0].invitationId}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .expect(200)
+
+    expect(res.body.shortcode).toBe('buaflq')
+    expect(res.body.url).toBe(invitations[0].url)
   })
 })

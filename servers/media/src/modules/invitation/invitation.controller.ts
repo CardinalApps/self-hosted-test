@@ -15,12 +15,16 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 import { ApiConflictResponse, ApiNotFoundResponse, ApiTags } from '@nestjs/swagger'
+import { getMediaServerRole, hasCapabilities, MediaServerCapability, MediaServerRoleName } from '@cardinalapps/access-control/dist/cjs'
 
 import { InvitationService } from './invitation.service'
 import { CloudInvitation, CloudInvitationError } from './cloud-invitation.service'
 import { InvitationsAuthError } from './invitations-token-refresher'
+import { UserService } from '../user/user.service'
+import { User } from '../user/user.entity'
 
-import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
+import { CloudUserJWTPayload, getCardinalTolkienFromHeaders, getJWTPayload } from '../../utils/jwt'
+import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { GetInvitationDto } from './dtos/GetInvitation.dto'
 import { QueryInvitationDto } from './dtos/QueryInvitation.dto'
 import { CreateInvitationDto } from './dtos/CreateInvitation.dto'
@@ -32,6 +36,7 @@ import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 export class InvitationController {
   constructor(
     private readonly invitationService: InvitationService,
+    private readonly userService: UserService,
   ) {}
 
   /**
@@ -40,9 +45,10 @@ export class InvitationController {
   @Get(':id')
   @StandardEndpoint({
     summary: 'Get data about an invitation.',
+    description: 'The <code>shortcode</code> and <code>url</code> of a live invitation let whoever holds them join this server, so they are only returned to callers who may create invitations.',
     capabilities: ['Invitations.Read'],
   })
-  async getInvitation(@Param() { id }: GetInvitationDto): Promise<CloudInvitation> {
+  async getInvitation(@Param() { id }: GetInvitationDto, @CurrentUser() user: User): Promise<CloudInvitation> {
     let invitation: CloudInvitation | null
 
     try {
@@ -55,7 +61,7 @@ export class InvitationController {
       throw new NotFoundException()
     }
 
-    return invitation
+    return mayCreateInvitations(user) ? invitation : withoutCode(invitation)
   }
 
   /**
@@ -64,15 +70,20 @@ export class InvitationController {
   @Get('/')
   @StandardEndpoint({
     summary: 'Query invitations.',
-    description: 'Returns every invitation this server has, newest first, including the spent and expired ones. Filter with <code>status</code>.',
+    description: 'Returns every invitation this server has, newest first, including the spent and expired ones. Filter with <code>status</code>.<br /><br />The <code>shortcode</code> and <code>url</code> of a live invitation let whoever holds them join this server, so they are only returned to callers who may create invitations.',
     capabilities: ['Invitations.Read'],
   })
-  async queryInvitations(@Query() query: QueryInvitationDto): Promise<[CloudInvitation[], number]> {
+  async queryInvitations(@Query() query: QueryInvitationDto, @CurrentUser() user: User): Promise<[CloudInvitation[], number]> {
+    let invitations: CloudInvitation[]
+    let count: number
+
     try {
-      return await this.invitationService.query(query)
+      [invitations, count] = await this.invitationService.query(query)
     } catch (error) {
       throw asHttpError(error)
     }
+
+    return [mayCreateInvitations(user) ? invitations : invitations.map(withoutCode), count]
   }
 
   /**
@@ -81,19 +92,25 @@ export class InvitationController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new invitation.',
-    description: 'Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account an approval link, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.',
+    description: 'Creates a single-use invitation granting the given role. Requires the cloud account JWT header of the Cardinal account that owns this server: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do, and a create is also what issues a new credential when Cardinal Cloud has stopped honouring the stored one.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account a code to enter when signing in to this server, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.',
     capabilities: ['Invitations.Create'],
     cloudUserHeader: true,
     errors: {
-      400: ['The cloud account JWT header is missing'],
-      403: ['This server holds no invitations credential yet and the caller is not its owner'],
+      400: [
+        'The cloud account JWT header is missing',
+        'Cardinal Cloud no longer accepts this server\'s invitations credential and refused the one issued to replace it; the body carries the code <code>invitations_credential_refused</code>',
+      ],
+      403: [
+        'The cloud account JWT header is not the server owner\'s Cardinal account',
+        'This server holds no invitations credential yet and the caller is not its owner',
+      ],
     },
   })
   @ApiNotFoundResponse({
     description: 'No Cardinal account can be invited under the given <code>targetPublicUserId</code>. The body carries the code <code>target_unavailable</code> and deliberately says no more.',
   })
   @ApiConflictResponse({
-    description: 'Cardinal Cloud refused the creation. The body carries the cloud\'s code: <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours.',
+    description: 'The creation was refused. The body carries a code: <code>no_seats_available</code> when every seat on this server is taken, so the invitee could not join; or the cloud\'s own, such as <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours.',
   })
   async createInvitation(
     @Body() createInvitationsDto: CreateInvitationDto,
@@ -103,6 +120,10 @@ export class InvitationController {
 
     if (!cloudJwt) {
       throw new BadRequestException('A Cardinal Cloud account token is required to create an invitation.')
+    }
+
+    if (!req.cardinalUser || !await this.isServerOwnersCloudAccount(cloudJwt)) {
+      throw new ForbiddenException('Invitations can only be created while signed in with the Cardinal account that owns this server.')
     }
 
     try {
@@ -135,6 +156,38 @@ export class InvitationController {
 
     return revoked
   }
+
+  /*
+   * The cloud account on the request only resolves when it is linked to an account here, which on
+   * its own says nothing about whose it is.
+   */
+  private async isServerOwnersCloudAccount(cloudJwt: string): Promise<boolean> {
+    let cloudUserId: string | undefined
+
+    try {
+      cloudUserId = (getJWTPayload(cloudJwt) as CloudUserJWTPayload).sub
+    } catch {
+      return false
+    }
+
+    const owner = await this.userService.getServerOwner()
+
+    return !!owner?.cardinalId && owner.cardinalId === cloudUserId
+  }
+}
+
+// The code and link of a live invitation are as good as the invitation itself to whoever reads them
+function mayCreateInvitations(user: User): boolean {
+  const granted = (user?.roles || []).flatMap((assignment) => getMediaServerRole(assignment.role as MediaServerRoleName)?.capabilities || [])
+
+  return hasCapabilities<MediaServerCapability>(['Invitations.Create'], granted)
+}
+
+function withoutCode(invitation: CloudInvitation): CloudInvitation {
+  const redacted = { ...invitation }
+  delete redacted.shortcode
+  delete redacted.url
+  return redacted
 }
 
 /*

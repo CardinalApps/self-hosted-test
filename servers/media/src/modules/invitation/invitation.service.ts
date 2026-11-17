@@ -1,11 +1,15 @@
 import * as ms from 'ms'
-import { Injectable } from '@nestjs/common'
+import { ConflictException, Injectable } from '@nestjs/common'
 
-import { CloudInvitation, CloudInvitationService } from './cloud-invitation.service'
+import { CloudInvitation, CloudInvitationError, CloudInvitationService } from './cloud-invitation.service'
+import { INVITATIONS_CREDENTIAL_REFUSED } from './invitations-token-refresher'
 import { CreateInvitationDto } from './dtos/CreateInvitation.dto'
 import { QueryInvitationDto } from './dtos/QueryInvitation.dto'
+import { SeatsService } from '../user/seats.service'
 
 const DEFAULT_LIFETIME = ms('3 days')
+
+export const NO_SEATS_AVAILABLE = 'no_seats_available'
 
 /**
  * Invitations to this server are held by Cardinal's cloud, which is where a
@@ -16,6 +20,7 @@ const DEFAULT_LIFETIME = ms('3 days')
 export class InvitationService {
   constructor(
     private readonly cloudInvitationService: CloudInvitationService,
+    private readonly seatsService: SeatsService,
   ) {}
 
   /**
@@ -59,15 +64,39 @@ export class InvitationService {
    *
    * The credential this server signs its invitation calls with is minted here,
    * the first time anyone creates one, because the cloud will only issue it to
-   * the account that claimed this server.
+   * the account that claimed this server. A create is also what replaces a
+   * credential the cloud has stopped honouring, for the same reason.
+   *
+   * A full server is refused up front: otherwise the invitee does all the work
+   * of joining only to be turned away at sign-in.
    */
   async create(createInvitationsDto: CreateInvitationDto, cloudJwt: string): Promise<CloudInvitation> {
-    await this.cloudInvitationService.ensureServerToken(cloudJwt)
+    if (!await this.seatsService.hasAvailableSeats()) {
+      throw new ConflictException({
+        statusCode: 409,
+        message: 'Every seat on this server is taken, so nobody else can join it. Free a seat before inviting someone.',
+        code: NO_SEATS_AVAILABLE,
+      })
+    }
 
-    return await this.cloudInvitationService.create({
+    const invitation = {
       role: createInvitationsDto.role,
       expiresAt: createInvitationsDto.expiresAt || new Date(Date.now() + DEFAULT_LIFETIME).toISOString(),
       ...(createInvitationsDto.targetPublicUserId && { targetPublicUserId: createInvitationsDto.targetPublicUserId }),
-    })
+    }
+
+    await this.cloudInvitationService.ensureServerToken(cloudJwt)
+
+    try {
+      return await this.cloudInvitationService.create(invitation)
+    } catch (error) {
+      if (!(error instanceof CloudInvitationError && error.code === INVITATIONS_CREDENTIAL_REFUSED)) {
+        throw error
+      }
+    }
+
+    await this.cloudInvitationService.replaceRefusedServerToken(cloudJwt)
+
+    return await this.cloudInvitationService.create(invitation)
   }
 }

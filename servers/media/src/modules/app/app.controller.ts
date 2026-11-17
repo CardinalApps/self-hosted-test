@@ -11,6 +11,7 @@ import {
   InternalServerErrorException,
   ServiceUnavailableException,
   BadRequestException,
+  Req,
 } from '@nestjs/common'
 import {
   ApiTags,
@@ -54,6 +55,7 @@ import {
 } from './types'
 import { envVar, getMediaDirs } from '../../utils/env'
 import { OPTIONS } from '../../utils/options'
+import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
 
 @Controller()
 @ApiTags('General')
@@ -318,9 +320,10 @@ export class AppController {
   @Post('/reset')
   @StandardEndpoint({
     summary: 'Reset server state.',
-    description: 'Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.',
+    description: 'Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.<br /><br />A factory reset forgets this server\'s invitations credential. Send the server owner\'s cloud account JWT header with it so the credential is also revoked in Cardinal Cloud.',
     manualCapabilities: ['Indexing.Deindex', 'MediaServer.FactoryReset'],
     manualCapabilitiesAreAllRequired: false,
+    cloudUserHeader: true,
     errors: {
       400: ['The validation phrase does not match the reset type'],
       403: ['The user lacks the capability for the requested reset type'],
@@ -329,6 +332,7 @@ export class AppController {
   async reset(
     @CurrentUser() user,
     @Body() { type, validationString }: ServerResetDto,
+    @Req() req,
   ): Promise<boolean> {
     const factoryReset = type === ResetType.FACTORY
     const required: MediaServerCapability = factoryReset ? 'MediaServer.FactoryReset' : 'Indexing.Deindex'
@@ -343,7 +347,7 @@ export class AppController {
     }
 
     const success = factoryReset
-      ? await this.appService.factoryReset()
+      ? await this.appService.factoryReset(getCardinalTolkienFromHeaders(req.headers) || undefined)
       : await this.appService.resetMediaData()
 
     // A half-finished reset leaves the server in a state the user can't see, so it must not

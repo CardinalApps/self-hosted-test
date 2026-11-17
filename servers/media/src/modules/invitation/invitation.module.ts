@@ -9,6 +9,7 @@ import { InvitationsTokenRefresher } from './invitations-token-refresher'
 import { Invitation } from './invitation.entity'
 
 import { DatabaseModule } from '../database/database.module'
+import { UserModule } from '../user/user.module'
 
 /*
  * The Invitation entity is registered but no longer read or written: invitations
@@ -19,6 +20,7 @@ import { DatabaseModule } from '../database/database.module'
   imports: [
     TypeOrmModule.forFeature([Invitation]),
     DatabaseModule,
+    UserModule,
   ],
   exports: [
     TypeOrmModule,

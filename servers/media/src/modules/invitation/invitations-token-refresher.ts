@@ -16,14 +16,17 @@ const REFRESH_THRESHOLD_MS = 10 * 60 * 1000
  * stop. Transient failures (cloud unreachable, 5xx) throw plain Errors instead.
  */
 export class InvitationsAuthError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly code?: string) {
     super(message)
     this.name = 'InvitationsAuthError'
   }
 }
 
-// What the owner has to do about a credential the cloud will not honour any more
-export const RECONNECT_MESSAGE = 'Re-connect your Cardinal account in the Admin app to invite people again.'
+// The cloud refused the stored credential itself, as opposed to there being none
+export const INVITATIONS_CREDENTIAL_REFUSED = 'invitations_credential_refused'
+
+// What re-establishes the credential: a create is the only path that mints one
+export const RESTORE_MESSAGE = 'The server owner restores it by creating an invitation while signed in with their Cardinal account.'
 
 /**
  * Holds the short-lived cloud access token that authenticates this server to the
@@ -33,6 +36,7 @@ export const RECONNECT_MESSAGE = 'Re-connect your Cardinal account in the Admin 
 @Injectable()
 export class InvitationsTokenRefresher {
   private accessToken: string | null = null
+  private rejectedServerToken: string | null = null
 
   constructor(
     private readonly databaseService: DatabaseService,
@@ -66,6 +70,27 @@ export class InvitationsTokenRefresher {
     this.clear()
   }
 
+  /**
+   * Deletes the stored credential and the access token it produced.
+   */
+  async deleteServerToken(): Promise<void> {
+    await this.databaseService.saveOption(OPTIONS.INVITATIONS_SERVER_TOKEN.name, '')
+    this.clear()
+  }
+
+  /**
+   * Deletes the stored credential if it is the one the cloud last refused. One that was stored
+   * since then is left alone, so a caller late to the refusal cannot delete its replacement.
+   */
+  async discardRejectedServerToken(): Promise<void> {
+    const rejected = this.rejectedServerToken
+    this.rejectedServerToken = null
+
+    if (rejected && rejected === await this.databaseService.getOption(OPTIONS.INVITATIONS_SERVER_TOKEN.name)) {
+      await this.deleteServerToken()
+    }
+  }
+
   clear(): void {
     this.accessToken = null
   }
@@ -74,7 +99,7 @@ export class InvitationsTokenRefresher {
     const serverToken = await this.databaseService.getOption(OPTIONS.INVITATIONS_SERVER_TOKEN.name)
 
     if (!serverToken) {
-      throw new InvitationsAuthError(`No invitations credential is stored on this server. ${RECONNECT_MESSAGE}`)
+      throw new InvitationsAuthError(`No invitations credential is stored on this server. ${RESTORE_MESSAGE}`)
     }
 
     let response
@@ -89,7 +114,11 @@ export class InvitationsTokenRefresher {
     }
 
     if (response.status === 401) {
-      throw new InvitationsAuthError(`The invitations credential was rejected by the cloud IDP (revoked or expired). ${RECONNECT_MESSAGE}`)
+      this.rejectedServerToken = serverToken as string
+      throw new InvitationsAuthError(
+        `Cardinal's cloud no longer accepts this server's invitations credential. ${RESTORE_MESSAGE}`,
+        INVITATIONS_CREDENTIAL_REFUSED,
+      )
     }
 
     if (response.status !== 200) {

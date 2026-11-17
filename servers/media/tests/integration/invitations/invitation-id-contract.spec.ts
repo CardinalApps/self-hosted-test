@@ -98,28 +98,28 @@ describe('GET /api/v1/invitations/:id', () => {
       .expect(404)
   })
 
-  it('returns 404 rather than 500 for a param that is not an invitation ID', () => {
+  it('returns 400 rather than 500 for a param that is not an invitation ID', () => {
     return request(testApp.app.getHttpServer())
       .get('/api/v1/invitations/not-an-identifier')
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
   })
 
-  it('returns 404 rather than 500 for an all-digits param', () => {
+  it('returns 400 rather than 500 for an all-digits param', () => {
     return request(testApp.app.getHttpServer())
       .get('/api/v1/invitations/1')
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
   })
 
-  it('returns 404 rather than 500 for a numeric param too large to be a row ID', () => {
+  it('returns 400 rather than 500 for a numeric param too large to be a row ID', () => {
     return request(testApp.app.getHttpServer())
       .get(`/api/v1/invitations/${OVERFLOWING_ROW_ID}`)
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
   })
 })
 
@@ -144,27 +144,38 @@ describe('DELETE /api/v1/invitations/:id', () => {
       .expect(404)
   })
 
-  it('returns 404 rather than 500 for a param that is not an invitation ID', () => {
+  it('returns 400 rather than 500 for a param that is not an invitation ID', () => {
     return request(testApp.app.getHttpServer())
       .delete('/api/v1/invitations/not-an-identifier')
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
   })
 
-  it('returns 404 rather than 500 for an all-digits param', () => {
+  it('returns 400 rather than 500 for an all-digits param', () => {
     return request(testApp.app.getHttpServer())
       .delete('/api/v1/invitations/1')
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
   })
 
-  it('returns 404 rather than 500 for a numeric param too large to be a row ID', () => {
+  it('returns 400 rather than 500 for a numeric param too large to be a row ID', () => {
     return request(testApp.app.getHttpServer())
       .delete(`/api/v1/invitations/${OVERFLOWING_ROW_ID}`)
       .set('Authorization', `Bearer ${authToken}`)
       .set('CardinalTolkien', ownerCloudJWT)
-      .expect(404)
+      .expect(400)
+  })
+
+  // Unvalidated, `..` reached the cloud as DELETE /invitations/.., which fetch resolves to DELETE /
+  it('never sends a dot segment to the cloud', async () => {
+    await request(testApp.app.getHttpServer())
+      .delete('/api/v1/invitations/%2E%2E')
+      .set('Authorization', `Bearer ${authToken}`)
+      .set('CardinalTolkien', ownerCloudJWT)
+      .expect(400)
+
+    expect(stub.calls.filter((call) => call.method === 'DELETE')).toHaveLength(0)
   })
 })

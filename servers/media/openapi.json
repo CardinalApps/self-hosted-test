@@ -214,8 +214,16 @@
       "post": {
         "operationId": "AppController_reset",
         "summary": "🛡️ Reset server state.",
-        "description": "Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>Indexing.Deindex</code> <code>MediaServer.FactoryReset</code></h3>",
-        "parameters": [],
+        "description": "Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.<br /><br />A factory reset forgets this server's invitations credential. Send the server owner's cloud account JWT header with it so the credential is also revoked in Cardinal Cloud.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>Indexing.Deindex</code> <code>MediaServer.FactoryReset</code></h3>",
+        "parameters": [
+          {
+            "name": "CardinalTolkien",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -859,7 +867,7 @@
       "get": {
         "operationId": "InvitationController_getInvitation",
         "summary": "🛡️ Get data about an invitation.",
-        "description": "<h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
+        "description": "The <code>shortcode</code> and <code>url</code> of a live invitation let whoever holds them join this server, so they are only returned to callers who may create invitations.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
         "parameters": [
           {
             "name": "id",
@@ -940,7 +948,7 @@
       "get": {
         "operationId": "InvitationController_queryInvitations",
         "summary": "🛡️ Query invitations.",
-        "description": "Returns every invitation this server has, newest first, including the spent and expired ones. Filter with <code>status</code>.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
+        "description": "Returns every invitation this server has, newest first, including the spent and expired ones. Filter with <code>status</code>.<br /><br />The <code>shortcode</code> and <code>url</code> of a live invitation let whoever holds them join this server, so they are only returned to callers who may create invitations.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Read</code></h3>",
         "parameters": [
           {
             "name": "status",
@@ -984,7 +992,7 @@
       "post": {
         "operationId": "InvitationController_createInvitation",
         "summary": "🛡️ Create a new invitation.",
-        "description": "Creates a single-use invitation granting the given role. Requires the cloud account JWT header: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account an approval link, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
+        "description": "Creates a single-use invitation granting the given role. Requires the cloud account JWT header of the Cardinal account that owns this server: the first invitation this server ever creates issues its invitations credential from Cardinal Cloud, which only the server owner can do, and a create is also what issues a new credential when Cardinal Cloud has stopped honouring the stored one.<br /><br />With <code>targetPublicUserId</code> the invitation is addressed to that one Cardinal account instead of being a shareable link: Cardinal Cloud emails the account a code to enter when signing in to this server, and the response carries no <code>shortcode</code> and no <code>url</code> because a direct invitation has neither.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Invitations.Create</code></h3>",
         "parameters": [
           {
             "name": "CardinalTolkien",
@@ -1016,156 +1024,23 @@
             }
           },
           "400": {
-            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing."
+            "description": "Possible reasons: Request validation failed, see response for details; The cloud account JWT header is missing; Cardinal Cloud no longer accepts this server's invitations credential and refused the one issued to replace it; the body carries the code <code>invitations_credential_refused</code>."
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities; This server holds no invitations credential yet and the caller is not its owner."
+            "description": "Possible reasons: The user does not have sufficent capabilities; The cloud account JWT header is not the server owner's Cardinal account; This server holds no invitations credential yet and the caller is not its owner."
           },
           "404": {
             "description": "No Cardinal account can be invited under the given <code>targetPublicUserId</code>. The body carries the code <code>target_unavailable</code> and deliberately says no more."
           },
           "409": {
-            "description": "Cardinal Cloud refused the creation. The body carries the cloud's code: <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours."
+            "description": "The creation was refused. The body carries a code: <code>no_seats_available</code> when every seat on this server is taken, so the invitee could not join; or the cloud's own, such as <code>daily_invitation_limit</code> when the account has created 20 invitations in the trailing 24 hours."
           }
         },
         "tags": [
           "Invitations"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/settings/{app}": {
-      "get": {
-        "operationId": "SettingsController_getAppSettings",
-        "summary": "Get app settings.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
-        "parameters": [
-          {
-            "name": "app",
-            "required": true,
-            "in": "path",
-            "description": "The Cardinal app to get settings for.",
-            "schema": {
-              "enum": [
-                "admin",
-                "music",
-                "photos",
-                "cinema"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetAppSettingsResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          }
-        },
-        "tags": [
-          "Settings"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/settings": {
-      "patch": {
-        "operationId": "SettingsController_upsertSettings",
-        "summary": "🛡️ Save app settings.",
-        "description": "When saving app settings, set the `app` for which this update applies. Explicitly set the app to `null` to apply the update to all apps. Account-scoped settings ignore `app` entirely and are always saved against the caller; settings that belong to the whole install require the `ServerSettings.Update` capability.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>ServerSettings.Update</code></h3>",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertSettings"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpsertSettingsResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          },
-          "403": {
-            "description": "Possible reasons: The payload changes a setting that belongs to the whole server and the user lacks ServerSettings.Update."
-          }
-        },
-        "tags": [
-          "Settings"
-        ],
-        "security": [
-          {
-            "Local User JWT": []
-          },
-          {
-            "Personal Access Token": []
-          }
-        ]
-      }
-    },
-    "/api/v1/events/subscribe": {
-      "get": {
-        "operationId": "EventController_sse",
-        "summary": "Subscribe to real time events.",
-        "description": "Subscribe to events. An `EventSource` can be used to listen to events (the\nSwagger test page won't work).\n\nEach client connection is unique to that client app, and clients will only\nreceive the events that are meant for them.\n\nAuthenticate with the standard `Authorization` header. Clients built on the\nnative browser `EventSource` cannot send headers; those can send the JWT in\nthe deprecated `authorization` query param instead.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
-        "parameters": [
-          {
-            "name": "authorization",
-            "required": false,
-            "in": "query",
-            "deprecated": true,
-            "description": "The JWT, for EventSource implementations that cannot send an Authorization header.",
-            "schema": {}
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Possible reasons: The authorization token is invalid."
-          }
-        },
-        "tags": [
-          "Events"
         ],
         "security": [
           {
@@ -1476,11 +1351,14 @@
               }
             }
           },
+          "400": {
+            "description": "Possible reasons: Request validation failed, see response for details; The role is not one that can be assigned; The Cardinal account cannot be verified or cannot use a server."
+          },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
           },
           "403": {
-            "description": "Possible reasons: The user does not have sufficent capabilities."
+            "description": "Possible reasons: The user does not have sufficent capabilities; A user linked to a Cardinal account needs a free seat, and none is left."
           }
         },
         "tags": [
@@ -1643,6 +1521,139 @@
         },
         "tags": [
           "Licensing"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/settings/{app}": {
+      "get": {
+        "operationId": "SettingsController_getAppSettings",
+        "summary": "Get app settings.",
+        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [
+          {
+            "name": "app",
+            "required": true,
+            "in": "path",
+            "description": "The Cardinal app to get settings for.",
+            "schema": {
+              "enum": [
+                "admin",
+                "music",
+                "photos",
+                "cinema"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAppSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          }
+        },
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/settings": {
+      "patch": {
+        "operationId": "SettingsController_upsertSettings",
+        "summary": "🛡️ Save app settings.",
+        "description": "When saving app settings, set the `app` for which this update applies. Explicitly set the app to `null` to apply the update to all apps. Account-scoped settings ignore `app` entirely and are always saved against the caller; settings that belong to the whole install require the `ServerSettings.Update` capability.<br /><hr /><h3>🛡️ Requires one of these Capabilities: <code>ServerSettings.Update</code></h3>",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpsertSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The payload changes a setting that belongs to the whole server and the user lacks ServerSettings.Update."
+          }
+        },
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/subscribe": {
+      "get": {
+        "operationId": "EventController_sse",
+        "summary": "Subscribe to real time events.",
+        "description": "Subscribe to events. An `EventSource` can be used to listen to events (the\nSwagger test page won't work).\n\nEach client connection is unique to that client app, and clients will only\nreceive the events that are meant for them.\n\nAuthenticate with the standard `Authorization` header. Clients built on the\nnative browser `EventSource` cannot send headers; those can send the JWT in\nthe deprecated `authorization` query param instead.<br /><hr /><h3>🛡️ Requires Capabilities: None</h3>",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": false,
+            "in": "query",
+            "deprecated": true,
+            "description": "The JWT, for EventSource implementations that cannot send an Authorization header.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          }
+        },
+        "tags": [
+          "Events"
         ],
         "security": [
           {
@@ -10322,48 +10333,6 @@
           "role"
         ]
       },
-      "GetAppSettingsResponse": {
-        "type": "object",
-        "properties": {
-          "settings": {
-            "type": "object",
-            "default": {}
-          }
-        },
-        "required": [
-          "settings"
-        ]
-      },
-      "UpsertSettings": {
-        "type": "object",
-        "properties": {
-          "app": {
-            "type": "string",
-            "enum": [
-              "admin",
-              "music",
-              "photos",
-              "cinema"
-            ]
-          },
-          "settings": {
-            "type": "object",
-            "default": {}
-          }
-        },
-        "required": [
-          "settings"
-        ]
-      },
-      "UpsertSettingsResponse": {
-        "type": "object",
-        "properties": {
-          "updated": {
-            "type": "object",
-            "default": {}
-          }
-        }
-      },
       "GetUserResponse": {
         "type": "object",
         "properties": {
@@ -10520,12 +10489,62 @@
             "type": "string"
           },
           "role": {
-            "type": "object"
+            "type": "string",
+            "enum": [
+              "administrator",
+              "media_apps_user",
+              "music_user",
+              "photos_user",
+              "cinema_user",
+              "newcomer"
+            ]
           }
         },
         "required": [
           "role"
         ]
+      },
+      "GetAppSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "default": {}
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "UpsertSettings": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "music",
+              "photos",
+              "cinema"
+            ]
+          },
+          "settings": {
+            "type": "object",
+            "default": {}
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "UpsertSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "object",
+            "default": {}
+          }
+        }
       },
       "AssignRolesDto": {
         "type": "object",

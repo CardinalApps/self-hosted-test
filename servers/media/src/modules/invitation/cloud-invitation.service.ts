@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { Endpoint, HTTPMethod, MixedAppEnv, fetchAuthAPI } from '@cardinalapps/topology/dist/cjs'
 
 import { DatabaseService } from '../database/database.service'
@@ -7,7 +7,7 @@ import { getCurrentMode } from '../../utils/env'
 import { authAPI, outboundHeaders } from '../../utils/cloud'
 import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE } from '../../utils/cloudRefusal'
 
-import { InvitationsAuthError, InvitationsTokenRefresher, RECONNECT_MESSAGE } from './invitations-token-refresher'
+import { InvitationsAuthError, InvitationsTokenRefresher } from './invitations-token-refresher'
 
 /**
  * A cloud invitation, as the cloud describes it. `status` is derived there and
@@ -78,6 +78,13 @@ type CloudResponse = {
  */
 @Injectable()
 export class CloudInvitationService {
+  /*
+   * Minting, replacing and forgetting the credential run one at a time. The cloud keeps one
+   * credential per purpose and every mint revokes the one before it, so two that overlap leave the
+   * loser's revoked token free to be the one stored.
+   */
+  private credentialChanges: Promise<unknown> = Promise.resolve()
+
   constructor(
     private readonly databaseService: DatabaseService,
     private readonly tokenRefresher: InvitationsTokenRefresher,
@@ -96,6 +103,62 @@ export class CloudInvitationService {
    * claimed this server.
    */
   async ensureServerToken(cloudJwt: string): Promise<void> {
+    await this.oneAtATime(() => this.mintIfMissing(cloudJwt))
+  }
+
+  /**
+   * Replaces a credential the cloud has refused with a new one minted with the
+   * caller's cloud JWT. A caller whose refusal was already dealt with by
+   * another finds the replacement stored and mints nothing.
+   */
+  async replaceRefusedServerToken(cloudJwt: string): Promise<void> {
+    await this.oneAtATime(async () => {
+      await this.tokenRefresher.discardRejectedServerToken()
+      await this.mintIfMissing(cloudJwt)
+    })
+  }
+
+  /**
+   * Forgets the invitations credential, first revoking it in the cloud when a
+   * cloud JWT that may do so is given. The revoke is best-effort: the
+   * credential is forgotten here whatever the cloud answers.
+   */
+  async forgetServerToken(cloudJwt?: string): Promise<void> {
+    await this.oneAtATime(async () => {
+      if (cloudJwt && await this.tokenRefresher.hasServerToken()) {
+        await this.revokeServerToken(cloudJwt)
+      }
+
+      await this.tokenRefresher.deleteServerToken()
+    })
+  }
+
+  private async revokeServerToken(cloudJwt: string): Promise<void> {
+    try {
+      const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
+      const response = await fetchAuthAPI<Response>(`/user/server-tokens/${instanceId}?purpose=invitations`, 'DELETE', getCurrentMode() as MixedAppEnv, {
+        headers: {
+          ...outboundHeaders(),
+          Authorization: `Bearer ${cloudJwt}`,
+        },
+        returnRawResponse: true,
+      })
+
+      if (response.status !== 204) {
+        Logger.warn(`The cloud IDP returned ${response.status} when asked to revoke the invitations credential`, 'Invitations')
+      }
+    } catch (err) {
+      Logger.warn(`Could not revoke the invitations credential with the cloud IDP: ${err}`, 'Invitations')
+    }
+  }
+
+  private oneAtATime<T>(change: () => Promise<T>): Promise<T> {
+    const result = this.credentialChanges.then(change, change)
+    this.credentialChanges = result.catch(() => undefined)
+    return result
+  }
+
+  private async mintIfMissing(cloudJwt: string): Promise<void> {
     if (await this.tokenRefresher.hasServerToken()) {
       return
     }
@@ -218,10 +281,10 @@ export class CloudInvitationService {
       token = await this.tokenRefresher.getCurrentToken()
     } catch (error) {
       if (error instanceof InvitationsAuthError) {
-        throw new CloudInvitationError(error.message, true, 401)
+        throw new CloudInvitationError(error.message, true, 401, error.code)
       }
 
-      throw new CloudInvitationError(`The Cardinal cloud could not be reached. ${RECONNECT_MESSAGE}`, false)
+      throw new CloudInvitationError('The Cardinal cloud could not be reached.', false)
     }
 
     let response: Response
