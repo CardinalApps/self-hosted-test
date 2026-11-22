@@ -17,6 +17,7 @@
     "serve": "serve dist",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "test:e2e:ui": "playwright test --config e2e/playwright.config.ts --ui",
+    "test:e2e:cloud": "playwright test --config e2e/playwright.cloud.config.ts",
     "test:e2e:install": "playwright install chromium --with-deps"
   },
   "dependencies": {
