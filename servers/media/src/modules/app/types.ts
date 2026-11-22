@@ -1,5 +1,6 @@
 import { ReleaseChannels } from '../../utils/releaseChannels'
 import { HealthStates } from './enums'
+import { MediaType } from '../../utils/media'
 
 export type ServerAPIVersionsAndEndpointsType = {
   versions: {
@@ -37,24 +38,17 @@ export type MediaServerReleaseChannels = {
   current: ReleaseChannels,
 }
 
-export type LsWorkerInput = {
-  // The directory to read
-  dir: string,
-
-  // How deep to read; defaults to 1
-  depth?: number,
-
-  // Optionally remove all file nodes from the list; useful for listing only
-  // directories
-  removeFileNodes?: boolean,
-
-  // Optionally add an "empty node" when a directory is empty instead of
-  // returning an empty array of children
-  addEmptyNodes?: boolean,
+export type LsNode = {
+  name: string,
+  path: string,
+  type: 'directory' | 'file',
+  children?: Array<LsNode | LsEmptyNode>,
 }
 
-export type LsWorkerOutput = {
-  [key: string]: Record<string, unknown>,
+export type MediaRoot = {
+  rootDir: MediaType,
+  name: string,
+  path: string,
 }
 
 export type LsEmptyNode = {

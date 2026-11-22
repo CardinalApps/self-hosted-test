@@ -17,6 +17,7 @@ export const MediaServerAspects = [
   'Indexing',
   'Jobs',
   'Libraries',
+  'Files',
   'Backups',
   'MusicApp',
   'MusicArtists',
@@ -89,6 +90,8 @@ export const MediaServerCapabilities = [
   'Libraries.Read',
   'Libraries.Update',
   'Libraries.Delete',
+
+  'Files.List',
 
   'Backups.Create',
   'Backups.Read',

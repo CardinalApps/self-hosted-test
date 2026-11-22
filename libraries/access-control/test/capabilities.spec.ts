@@ -233,3 +233,19 @@ describe('Cinema artwork capabilities', () => {
     expect(hasCapability('CinemaArtwork.Update', MediaServerRoles[role].capabilities)).toEqual(false)
   })
 })
+
+// Browsing the server's folders reveals its filesystem layout, so only the administrative roles may
+describe('Files capabilities', () => {
+  test('Registered in the master lists', () => {
+    expect(MediaServerAspects).toContain('Files')
+    expect(MediaServerCapabilities).toContain('Files.List')
+  })
+
+  test.each(['owner', 'administrator'])('Granted to the %s role', (role) => {
+    expect(hasCapability('Files.List', MediaServerRoles[role].capabilities)).toEqual(true)
+  })
+
+  test.each(['media_apps_user', 'cinema_user', 'music_user', 'photos_user', 'newcomer'])('Withheld from the %s role', (role) => {
+    expect(hasCapability('Files.List', MediaServerRoles[role].capabilities)).toEqual(false)
+  })
+})

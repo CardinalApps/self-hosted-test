@@ -268,11 +268,51 @@
         ]
       }
     },
+    "/api/v1/ls/roots": {
+      "get": {
+        "operationId": "AppController_lsRoots",
+        "summary": "🛡️ List the media folders that can be browsed.",
+        "description": "Returns the movies, tv, music and photos folders that are mounted or configured on this server, in that order. Unmounted folders are left out.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Files.List</code></h3>",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaRootDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities."
+          }
+        },
+        "tags": [
+          "General"
+        ],
+        "security": [
+          {
+            "Local User JWT": []
+          },
+          {
+            "Personal Access Token": []
+          }
+        ]
+      }
+    },
     "/api/v1/ls": {
       "get": {
         "operationId": "AppController_ls",
-        "summary": "List the contents of a directory.",
-        "description": "<h3>🛡️ Requires Capabilities: None</h3>",
+        "summary": "🛡️ List the contents of a media folder.",
+        "description": "Lists one level of a folder inside a media root. The path may be relative to the root, or absolute as returned by a previous listing, and must stay inside the root.<br /><hr /><h3>🛡️ Requires Capabilities: <code>Files.List</code></h3>",
         "parameters": [
           {
             "name": "rootDir",
@@ -321,16 +361,25 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DirectoryListingDto"
                 }
               }
             }
           },
           "400": {
-            "description": "Possible reasons: Request validation failed, see response for details; Missing root directory."
+            "description": "Possible reasons: Request validation failed, see response for details; The rootDir is not a media folder; The path is not a folder."
           },
           "401": {
             "description": "Possible reasons: The authorization token is invalid."
+          },
+          "403": {
+            "description": "Possible reasons: The user does not have sufficent capabilities; The path leads outside of the media folder; The Media Server cannot read the folder."
+          },
+          "404": {
+            "description": "Possible reasons: The media folder is not mounted on this server; The folder does not exist."
+          },
+          "504": {
+            "description": "The storage behind the folder did not answer in time."
           }
         },
         "tags": [
@@ -10116,6 +10165,117 @@
         "required": [
           "type",
           "validationString"
+        ]
+      },
+      "MediaRootDto": {
+        "type": "object",
+        "properties": {
+          "rootDir": {
+            "enum": [
+              "music",
+              "photos",
+              "movies",
+              "tv"
+            ],
+            "type": "string",
+            "example": "movies"
+          },
+          "name": {
+            "type": "string",
+            "example": "movies"
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path of the root on the Media Server.",
+            "example": "/movies"
+          }
+        },
+        "required": [
+          "rootDir",
+          "name",
+          "path"
+        ]
+      },
+      "DirectoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "open"
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path on the Media Server. Send it back as `path` to list this folder.",
+            "example": "/movies/open"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "directory",
+              "file"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "type"
+        ]
+      },
+      "EmptyDirectoryNodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "emptyNode"
+            ],
+            "description": "Stands in for the children of an empty folder."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "DirectoryListingDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "open"
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path on the Media Server. Send it back as `path` to list this folder.",
+            "example": "/movies/open"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "directory",
+              "file"
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DirectoryEntryDto"
+                },
+                {
+                  "$ref": "#/components/schemas/EmptyDirectoryNodeDto"
+                }
+              ]
+            },
+            "description": "The immediate children, folders first. Children are not listed into."
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "type",
+          "children"
         ]
       },
       "LoginDetails": {

@@ -1,6 +1,5 @@
 import * as fs from 'fs'
 import * as path from 'path'
-import * as worker_threads from 'worker_threads'
 import { Injectable, Logger } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
@@ -39,8 +38,6 @@ import {
   ServerInitType,
   ServerInitResultType,
   MediaServerAge,
-  LsWorkerInput,
-  LsWorkerOutput,
 } from './types'
 import { AppEvents } from './events'
 
@@ -572,21 +569,5 @@ export class AppService {
     }
 
     return latest
-  }
-
-  /**
-   * Returns the child folders in a directory.
-   */
-  ls(options: LsWorkerInput): Promise<LsWorkerOutput> {
-    return new Promise((resolve) => {
-      const worker = new worker_threads.Worker(path.join(__dirname, 'workers', 'ls'), { workerData: options })
-      worker.on('message', (data) => {
-        resolve(data)
-      })
-      worker.on('error', (error) => {
-        Logger.error(error)
-        resolve(null)
-      })
-    })
   }
 }
