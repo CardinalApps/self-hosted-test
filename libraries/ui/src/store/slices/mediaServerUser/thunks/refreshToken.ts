@@ -2,7 +2,8 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { setJWT, getJWT, JWT_TYPE, isJwtExpiringSoon } from '../../../../lib/auth/jwt'
 import { runCloudTokenRefresh } from '../../../../lib/auth/authAPI'
-import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
+import { heldSessionCredentials } from '../../../../lib/mediaServer/sessionCredentials'
 import refreshCloudToken from '../../cloudUser/thunks/refreshToken'
 
 import { STORE_KEY } from '../constants'
@@ -16,7 +17,25 @@ const refreshToken = createAsyncThunk<
     state: RootState
     rejectValue: { error: string }
   }
->(`${STORE_KEY}/refreshToken`, async (_, { dispatch }): Promise<string> => {
+>(`${STORE_KEY}/refreshToken`, async (_, { dispatch, getState }): Promise<string> => {
+  const credentials = heldSessionCredentials()
+
+  if (credentials) {
+    const { JWT: jwt, scope = 'local' } = await mediaServerAPI<{ JWT: string, scope?: 'local' | 'session' | 'memory' }>('/auth/login', 'POST', {
+      sendJWT: false,
+      sendCloudUserJWT: false,
+      headers: { [CARDINAL_APP_HEADER]: getState()?.app?.app },
+      body: { ...credentials },
+    })
+
+    if (!jwt) {
+      throw new Error('Login response missing JWT')
+    }
+
+    setJWT(jwt, JWT_TYPE.MEDIA_SERVER_USER, scope)
+    return jwt
+  }
+
   // Cloud-linked accounts: the Media Server re-validates the cloud access token
   // on every refresh, so make sure it's fresh before we ask. Local accounts
   // have no cloud token and skip this.
