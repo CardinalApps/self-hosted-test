@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 
+import { DEMO_MEDIA_SERVER, demoServesApp } from '@cardinalapps/topology/src/media-server/demo'
+
 import SSOLogin from '../../interaction/SSOLogin'
 import RemoteAccessStatusIndicator from '../RemoteAccessStatusIndicator'
 import GateWizard from './GateWizard'
@@ -12,6 +14,8 @@ import { appActions } from '../../../store/slices/app'
 import { settingsSelectors } from '../../../store/slices/settings'
 import { cloudUserSelectors } from '../../../store/slices/cloudUser'
 import mediaServerLogin from '../../../store/slices/mediaServerUser/thunks/login'
+import { mediaServerUserActions } from '../../../store/slices/mediaServerUser'
+import { baseMediaServerApi } from '../../../store/apis/baseMediaServerApi'
 import fetchCloudUser from '../../../store/slices/cloudUser/thunks/fetch'
 import redeemExchangeToken from '../../../store/slices/cloudUser/thunks/redeemExchangeToken'
 import cloudRefreshToken from '../../../store/slices/cloudUser/thunks/refreshToken'
@@ -19,6 +23,7 @@ import { registerCloudTokenRefreshProvider } from '../../../lib/auth/authAPI'
 import { attemptCookieBootstrap } from '../../../lib/auth/cookieBootstrap'
 import { getJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { isCredentialRejection } from '../../../lib/auth/cloudSession'
+import { holdSessionCredentials } from '../../../lib/mediaServer/sessionCredentials'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import type { Languages } from '../../../types/i18n'
 
@@ -31,6 +36,8 @@ import { probeMediaServerOrigin } from './probe'
 import { classifyLoginFailure } from './loginFailure'
 import { planResume, probeAnswersFor, RESUME_PROBE_TIMEOUT_MS } from './resume'
 import type { GateResume } from './resume'
+import { demoConnection, demoServerOption, withDemo } from './demo'
+import { CloudGateContext } from './context'
 import {
   discardSession,
   forgetConnection,
@@ -57,6 +64,8 @@ export type CloudGateConnection = {
   serverName: string,
   origin: string,
   kind: 'direct' | 'relay',
+  // The public demo, reached without a Cardinal account.
+  demo?: boolean,
 }
 
 export type CloudGateProps = {
@@ -92,11 +101,13 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current) as unknown as { lang: Languages }
   const { publicName } = useSelector(cloudUserSelectors.current)
+  const demoAvailable = demoServesApp(app)
 
   const [resume, setResume] = useState<GateResume | undefined>(() => {
     const plan = planResume(recallConnection(), {
       cloudTokenPresent: Boolean(getJWT(JWT_TYPE.CLOUD_USER)),
       sessionLivesOn: hasResumableSession,
+      demoAvailable,
     })
 
     /* The app below mounts on this same render and starts making requests before any effect here
@@ -105,6 +116,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     if (plan) {
       registerCloudTokenRefreshProvider(() => dispatch(cloudRefreshToken()).unwrap())
       setMediaServerHost(plan.origin, plan.kind)
+      holdSessionCredentials(plan.demo ? DEMO_MEDIA_SERVER.credentials : null)
     }
 
     return plan
@@ -114,14 +126,17 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   const [serversState, setServersState] = useState<ServersState>('idle')
   const [servers, setServers] = useState<CloudServerOption[]>([])
   const [selected, setSelected] = useState<CloudServerOption | undefined>(
-    resume ? { instanceId: resume.instanceId, name: resume.name, connectable: true } : undefined,
+    resume ? { instanceId: resume.instanceId, name: resume.name, connectable: true, demo: resume.demo } : undefined,
   )
   const [autoSelected, setAutoSelected] = useState(Boolean(resume))
+  // Off once the user has asked for the picker, so the server they just left is not chosen for them again.
+  const [autoPick, setAutoPick] = useState(true)
   const [failure, setFailure] = useState<GateFailure>()
   const [connection, setConnection] = useState<ConnectionState>('idle')
   const [stage, setStage] = useState<GateConnectionStage>('dialing')
 
-  const { resolved, status } = useResolvedConnection(selected?.instanceId ?? '', { matchmakerUrl })
+  // The demo is dialed by its address, so the matchmaker is never asked about it.
+  const { resolved, status } = useResolvedConnection(selected && !selected.demo ? selected.instanceId : '', { matchmakerUrl })
 
   // The origin the app is currently pointed at, and whether a Media Server session was opened on it.
   const liveOrigin = useRef<string | null>(null)
@@ -138,6 +153,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     connection,
     failure,
     resume: resume?.mode,
+    demo: Boolean(selected?.demo),
   })
 
   /* The shortcut is off, and the walk that has been running behind it all along is the gate again.
@@ -198,13 +214,13 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   /* The server from last time wins when it is still on the list and dialable; otherwise the one
      server there is nothing to choose between. Anything else is the user's pick. */
   useEffect(() => {
-    if (serversState !== 'loaded' || selected) {
+    if (serversState !== 'loaded' || selected || !autoPick) {
       return
     }
 
     const remembered = recallServer()
     const last = remembered
-      ? servers.find((server) => server.instanceId === remembered && server.connectable)
+      ? withDemo(servers, app, lang).find((server) => server.instanceId === remembered && server.connectable)
       : undefined
     const pick = last ?? autoSelectableServer(servers)
 
@@ -212,7 +228,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       setSelected(pick)
       setAutoSelected(true)
     }
-  }, [serversState, servers, selected])
+  }, [serversState, servers, selected, autoPick, app, lang])
 
   /*
    * Everything that happens once an origin is named: prove it carries traffic and belongs to the
@@ -237,8 +253,9 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       return
     }
 
-    const fromMemory = !resolved
-    const origin = resolved?.origin ?? resume?.origin
+    const demo = Boolean(selected.demo)
+    const fromMemory = !demo && !resolved
+    const origin = demo ? DEMO_MEDIA_SERVER.origin : resolved?.origin ?? resume?.origin
 
     /* A rerun for the origin already being dialled is not a takeover: the walk answering with the
        address the resume already dialled changes nothing, and the sign-in in flight is the one that
@@ -253,7 +270,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       return
     }
 
-    const kind = resolved ? (resolved.kind === 'relay' ? 'relay' : 'direct') : resume!.kind
+    const kind = demo ? 'direct' : resolved ? (resolved.kind === 'relay' ? 'relay' : 'direct') : resume!.kind
 
     const dial: Dial = { origin, cancelled: false }
     dialing.current = dial
@@ -262,7 +279,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     const connect = async () => {
       setConnection((current) => current === 'ready' ? current : 'connecting')
 
-      const probe = await probeMediaServerOrigin(origin, undefined, fromMemory ? RESUME_PROBE_TIMEOUT_MS : undefined)
+      const probe = await probeMediaServerOrigin(origin, undefined, fromMemory || demo ? RESUME_PROBE_TIMEOUT_MS : undefined)
 
       if (superseded()) {
         return
@@ -286,13 +303,21 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
           return
         }
 
+        // The demo has no walk behind it to fall back on, so a resume onto it ends here too.
+        if (demo) {
+          dropResume()
+        }
+
         setFailure(probe.reason === 'unreachable' ? 'server-offline' : probe.reason)
         return
       }
 
       liveOrigin.current = origin
       setMediaServerHost(origin, kind)
-      rememberConnection({ instanceId: selected.instanceId, name: selected.name, origin, kind })
+      rememberConnection(demo
+        ? demoConnection(selected.name)
+        : { instanceId: selected.instanceId, name: selected.name, origin, kind })
+      holdSessionCredentials(demo ? DEMO_MEDIA_SERVER.credentials : null)
 
       if (loggedIn.current) {
         return
@@ -313,10 +338,12 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       setStage('signing-in')
 
       try {
-        await dispatch(mediaServerLogin({
-          cardinalSSOToken: getJWT(JWT_TYPE.CLOUD_USER),
-          redirectOutOfNextLoginPageVisit: false,
-        })).unwrap()
+        /* The demo's account is a local one whose password is public. The cloud token never goes
+           to it, here or on any later request: topology's fetcher drops it for that origin. */
+        await dispatch(mediaServerLogin(demo
+          ? { ...DEMO_MEDIA_SERVER.credentials, redirectOutOfNextLoginPageVisit: false }
+          : { cardinalSSOToken: getJWT(JWT_TYPE.CLOUD_USER), redirectOutOfNextLoginPageVisit: false },
+        )).unwrap()
 
         if (superseded()) {
           return
@@ -329,7 +356,8 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
         // The origin is proven by now, so it stays remembered; what failed is the account's side of it.
         if (!superseded()) {
           dropResume()
-          setFailure(classifyLoginFailure(error))
+          // A refused demo sign-in is not an account link the visitor could go and fix.
+          setFailure(demo ? 'connect-error' : classifyLoginFailure(error))
         }
       }
     }
@@ -356,8 +384,10 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   }
 
   /* Everything the chosen server put in place, undone. The connect effect's own cleanup cancels
-     whatever it had in flight, so what is left here is the state that outlives it. */
-  const backToPicker = () => {
+     whatever it had in flight, so what is left here is the state that outlives it. A retry keeps
+     the auto-pick on, since picking the one server again is the retry; anything else is the user
+     asking for the picker, and gets it. */
+  const backToPicker = ({ retry = false } = {}) => {
     forgetConnection()
     dropResume()
     liveOrigin.current = null
@@ -368,7 +398,18 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     setStage('dialing')
     setSelected(undefined)
     setAutoSelected(false)
+    setAutoPick(retry)
     setMediaServerHost(null)
+    holdSessionCredentials(null)
+  }
+
+  /* Out of a running app and back to the picker. The Media Server session goes with the server it
+     was opened on; the Cardinal account stays, since it is the one the picker lists servers for. */
+  const switchServer = () => {
+    discardSession()
+    dispatch(mediaServerUserActions.logout())
+    dispatch(baseMediaServerApi.util.resetApiState())
+    backToPicker()
   }
 
   const chooseServer = (server: CloudServerOption) => {
@@ -376,6 +417,10 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     setAutoSelected(false)
     setSelected(server)
   }
+
+  const openDemo = () => chooseServer(demoServerOption(lang))
+
+  const pickerServers = withDemo(servers, app, lang)
 
   /* Deliberately blank unless the app supplies something. See `loadingScreen`. */
   if (phase === 'resuming-connection') {
@@ -389,9 +434,19 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       ? (resolved.kind === 'relay' ? 'relay' : 'direct')
       : resume?.kind ?? 'direct'
 
-    return <>{typeof children === 'function'
-      ? children({ instanceId: selected!.instanceId, serverName: selected!.name, origin, kind })
-      : children}</>
+    const live: CloudGateConnection = {
+      instanceId: selected!.instanceId,
+      serverName: selected!.name,
+      origin,
+      kind,
+      demo: Boolean(selected!.demo),
+    }
+
+    return (
+      <CloudGateContext.Provider value={{ connection: live, switchServer }}>
+        {typeof children === 'function' ? children(live) : children}
+      </CloudGateContext.Provider>
+    )
   }
 
   return (
@@ -404,9 +459,11 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       selected={selected}
       autoSelected={autoSelected}
       connectionStage={stage}
-      servers={servers}
+      servers={pickerServers}
       // With one dialable server there is nothing to pick between, so the way out of a failure is a retry.
-      canPickAnother={servers.filter((server) => server.connectable).length > 1}
+      canPickAnother={pickerServers.filter((server) => server.connectable).length > 1}
+      visitor={session !== 'signed-in'}
+      onOpenDemo={demoAvailable ? openDemo : undefined}
       ssoButton={
         <SSOLogin
           appId={cardinalAppId}
@@ -422,8 +479,8 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
       }
       onSelectServer={chooseServer}
       onReloadServers={loadServers}
-      onChooseAnother={backToPicker}
-      onRetryConnection={() => { backToPicker(); loadServers() }}
+      onChooseAnother={() => backToPicker()}
+      onRetryConnection={() => { backToPicker({ retry: true }); loadServers() }}
     />
   )
 }

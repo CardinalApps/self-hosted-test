@@ -9,7 +9,9 @@ import {
   recordSessionServer,
   rememberConnection,
 } from './memory'
+import { DEMO_INSTANCE_ID } from './demo'
 import { getJWT, JWT_TYPE, MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, setJWT } from '../../../lib/auth/jwt'
+import { DEMO_MEDIA_SERVER } from '@cardinalapps/topology/src/media-server/demo'
 
 const LAST_SERVER_KEY = '@cardinal/cloud_gate_last_server'
 
@@ -74,6 +76,32 @@ describe('the last connection', () => {
 
     localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ ...connection, origin: '' }))
     expect(recallConnection()).toBeNull()
+  })
+})
+
+describe('the last connection, on the demo', () => {
+  const demo = { instanceId: DEMO_INSTANCE_ID, name: 'Cardinal Demo', origin: DEMO_MEDIA_SERVER.origin, kind: 'direct' as const, demo: true }
+
+  it('is remembered as the demo', () => {
+    rememberConnection(demo)
+
+    expect(recallConnection()).toEqual(demo)
+    expect(recallServer()).toBe(DEMO_INSTANCE_ID)
+  })
+
+  // The address is the build's, not the visitor's memory of it, so a moved demo is followed
+  it('points at the demo this build knows, whatever origin was written', () => {
+    localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ ...demo, origin: 'https://old-demo.test', kind: 'relay' }))
+
+    expect(recallConnection()).toEqual(demo)
+  })
+
+  it('is an ordinary server when the flag is anything but true', () => {
+    rememberConnection({ ...connection, demo: false })
+    expect(recallConnection()).toEqual(connection)
+
+    localStorage.setItem(LAST_SERVER_KEY, JSON.stringify({ ...connection, demo: 'yes' }))
+    expect(recallConnection()).toEqual(connection)
   })
 })
 

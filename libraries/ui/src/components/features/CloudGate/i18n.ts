@@ -16,6 +16,9 @@ const i18n: StringList = {
   "cloud-gate.landing.sign-in": {
     "en": "Sign in with Cardinal",
   },
+  "cloud-gate.landing.demo": {
+    "en": "Launch demo",
+  },
   "cloud-gate.resuming": {
     "en": "Authenticating...",
   },
@@ -54,6 +57,12 @@ const i18n: StringList = {
   },
   "cloud-gate.servers.meta.unreachable": {
     "en": "[Not reachable]",
+  },
+  "cloud-gate.servers.meta.demo": {
+    "en": "[Public demo]",
+  },
+  "cloud-gate.demo.name": {
+    "en": "Cardinal Demo",
   },
   "cloud-gate.no-servers.title": {
     "en": "No servers yet",
@@ -111,6 +120,9 @@ const i18n: StringList = {
   },
   "cloud-gate.action.choose-another": {
     "en": "Choose another server",
+  },
+  "cloud-gate.action.back": {
+    "en": "Back",
   },
 }
 

@@ -5,8 +5,14 @@ import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { Provider } from 'react-redux'
 
+import { DEMO_MEDIA_SERVER } from '@cardinalapps/topology/src/media-server/demo'
+import { CLOUD_TOKEN_HEADER } from '@cardinalapps/topology/src/media-server/edge/mediaServerAPI'
+
 import CloudGate from './CloudGate'
-import { recordSessionServer, rememberConnection } from './memory'
+import { useCloudGate } from './context'
+import { DEMO_INSTANCE_ID, demoConnection } from './demo'
+import { recallConnection, recordSessionServer, rememberConnection } from './memory'
+import { heldSessionCredentials } from '../../../lib/mediaServer/sessionCredentials'
 import { store } from '../../../store'
 import { getJWT, setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
@@ -39,7 +45,13 @@ const connection = {
 let container: HTMLDivElement
 let root: Root
 
-const render = (loadingScreen?: ReactNode, { strict = false } = {}) => {
+// Reaches the gate's controls from inside the app, as the user menu does.
+const SwitchServer = () => {
+  const gate = useCloudGate()
+  return <button data-testid="switch-server" onClick={gate?.switchServer}>switch</button>
+}
+
+const render = (loadingScreen?: ReactNode, { strict = false, app = CardinalApp.MUSIC } = {}) => {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -47,12 +59,12 @@ const render = (loadingScreen?: ReactNode, { strict = false } = {}) => {
   const gate = (
     <Provider store={store}>
       <CloudGate
-        app={CardinalApp.MUSIC}
-        appName="Cardinal Music"
+        app={app}
+        appName="Cardinal App"
         cardinalAppId="app-id"
         loadingScreen={loadingScreen}
       >
-        {(live) => <div data-origin={live.origin}>{APP_MARKER}</div>}
+        {(live) => <div data-origin={live.origin} data-demo={String(Boolean(live.demo))}>{APP_MARKER}<SwitchServer /></div>}
       </CloudGate>
     </Provider>
   )
@@ -61,6 +73,33 @@ const render = (loadingScreen?: ReactNode, { strict = false } = {}) => {
     root.render(strict ? <StrictMode>{gate}</StrictMode> : gate)
   })
 }
+
+const json = (body: object, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+// The demo answering its probe and its sign-in, and nothing else answering at all.
+const demoFetch = (login: () => Promise<Response> = () => Promise.resolve(json({ user: { userId: 'everyone' }, JWT: jwtExpiringIn(900), scope: 'local' }, 201))) =>
+  vi.fn((input: RequestInfo | URL) => {
+    const url = String(input)
+
+    if (url === `${DEMO_MEDIA_SERVER.origin}/api/v1/instance`) {
+      return Promise.resolve(json({ instanceId: 'demo-instance' }))
+    }
+
+    if (url === `${DEMO_MEDIA_SERVER.origin}/api/v1/auth/login`) {
+      return login()
+    }
+
+    if (url.includes('/auth/refresh')) {
+      return Promise.resolve(json({ message: 'Missing refresh token.' }, 401))
+    }
+
+    return new Promise<Response>(() => undefined)
+  })
+
+const click = (selector: string) => act(async () => {
+  (container.querySelector(selector) as HTMLElement).click()
+})
 
 beforeEach(() => {
   localStorage.clear()
@@ -84,6 +123,133 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   vi.unstubAllGlobals()
+})
+
+/* First, and with a fetch that answers the cloud refresh: the bootstrap's refresh is shared module
+   state, and one left hanging by a test below would hold every later landing at "resuming". */
+describe('CloudGate, on the demo', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', demoFetch())
+  })
+
+  const landed = async () => {
+    await settle()
+    await settle()
+  }
+
+  const demoRequests = () => vi.mocked(fetch).mock.calls
+    .filter(([input]) => String(input).startsWith(DEMO_MEDIA_SERVER.origin))
+
+  it('offers the demo on the landing in the apps it serves, and not in Music', async () => {
+    render(undefined, { app: CardinalApp.CINEMA })
+    await landed()
+    expect(container.querySelector('[data-testid="cloud-gate-demo"]')).not.toBeNull()
+
+    act(() => root.unmount())
+    container.remove()
+
+    render(undefined, { app: CardinalApp.MUSIC })
+    await landed()
+    expect(container.querySelector('.cloud-gate-landing')).not.toBeNull()
+    expect(container.querySelector('[data-testid="cloud-gate-demo"]')).toBeNull()
+  })
+
+  it('signs a visitor in to the demo with its public account and hands the app over', async () => {
+    render(undefined, { app: CardinalApp.PHOTOS })
+    await landed()
+    await click('[data-testid="cloud-gate-demo"]')
+    await landed()
+
+    expect(container.textContent).toContain(APP_MARKER)
+    expect(container.querySelector('[data-demo]')?.getAttribute('data-demo')).toBe('true')
+    expect(MEDIA_SERVER_HOST).toBe(DEMO_MEDIA_SERVER.origin)
+
+    const login = demoRequests().find(([input]) => String(input).endsWith('/api/v1/auth/login'))
+    expect(JSON.parse(String(login?.[1]?.body))).toEqual({ username: 'everyone', password: 'demo' })
+
+    expect(recallConnection()).toEqual(demoConnection('Cardinal Demo'))
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien_instance')).toBe(DEMO_INSTANCE_ID)
+    expect(heldSessionCredentials()).toEqual(DEMO_MEDIA_SERVER.credentials)
+  })
+
+  // A cloud token in storage belongs to the visitor's own account, and the demo is anyone's server
+  it('never sends the demo a cloud token, even one sitting in storage', async () => {
+    render(undefined, { app: CardinalApp.CINEMA })
+    await landed()
+    setJWT(jwtExpiringIn(600), JWT_TYPE.CLOUD_USER)
+    await click('[data-testid="cloud-gate-demo"]')
+    await landed()
+
+    expect(demoRequests().length).toBeGreaterThanOrEqual(2)
+    for (const [, init] of demoRequests()) {
+      expect(new Headers(init?.headers).has(CLOUD_TOKEN_HEADER)).toBe(false)
+      expect(String(init?.body ?? '')).not.toContain('cardinalJWT')
+    }
+  })
+
+  it('reports a refused demo sign-in on the landing, with the way back', async () => {
+    vi.stubGlobal('fetch', demoFetch(() => Promise.resolve(json({ message: 'No.', statusCode: 403 }, 403))))
+
+    render(undefined, { app: CardinalApp.CINEMA })
+    await landed()
+    await click('[data-testid="cloud-gate-demo"]')
+    await landed()
+
+    expect(container.textContent).not.toContain(APP_MARKER)
+    expect(container.querySelector('[data-testid="cloud-gate-demo-status"] [data-testid="cloud-gate-message"]')).not.toBeNull()
+
+    await click('[data-testid="cloud-gate-demo-status"] button')
+
+    expect(container.querySelector('[data-testid="cloud-gate-demo"]')).not.toBeNull()
+    expect(heldSessionCredentials()).toBeNull()
+
+    await act(async () => {
+      store.dispatch(toastActions.flushQueue())
+    })
+  })
+
+  it('brings a returning visitor straight back into the demo, without a Cardinal account', async () => {
+    rememberConnection(demoConnection('Cardinal Demo'))
+    recordSessionServer(DEMO_INSTANCE_ID)
+    setJWT(jwtExpiringIn(600), JWT_TYPE.MEDIA_SERVER_USER)
+
+    render(undefined, { app: CardinalApp.CINEMA })
+
+    expect(container.textContent).toContain(APP_MARKER)
+    expect(MEDIA_SERVER_HOST).toBe(DEMO_MEDIA_SERVER.origin)
+    expect(heldSessionCredentials()).toEqual(DEMO_MEDIA_SERVER.credentials)
+
+    await landed()
+  })
+
+  it('does not bring a visitor back into the demo in Music', async () => {
+    rememberConnection(demoConnection('Cardinal Demo'))
+    recordSessionServer(DEMO_INSTANCE_ID)
+    setJWT(jwtExpiringIn(600), JWT_TYPE.MEDIA_SERVER_USER)
+
+    render()
+
+    expect(container.textContent).not.toContain(APP_MARKER)
+    expect(MEDIA_SERVER_HOST).toBeNull()
+
+    await settle()
+  })
+
+  it('leaves the demo for the landing from inside the app', async () => {
+    render(undefined, { app: CardinalApp.CINEMA })
+    await landed()
+    await click('[data-testid="cloud-gate-demo"]')
+    await landed()
+    await click('[data-testid="switch-server"]')
+    await landed()
+
+    expect(container.textContent).not.toContain(APP_MARKER)
+    expect(container.querySelector('[data-testid="cloud-gate-demo"]')).not.toBeNull()
+    expect(MEDIA_SERVER_HOST).toBeNull()
+    expect(recallConnection()).toBeNull()
+    expect(getJWT(JWT_TYPE.MEDIA_SERVER_USER)).toBeFalsy()
+    expect(heldSessionCredentials()).toBeNull()
+  })
 })
 
 describe('CloudGate', () => {

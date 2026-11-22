@@ -37,6 +37,26 @@ describe('planResume', () => {
   it('refuses to resume without a cloud token, however live the rest looks', () => {
     expect(planResume(remembered, checks({ cloudTokenPresent: false }))).toBeUndefined()
   })
+
+  describe('on the demo', () => {
+    const demo: LastConnection = { ...remembered, instanceId: 'cardinal-demo', demo: true }
+    const demoChecks = (over: Partial<Parameters<typeof planResume>[1]> = {}) =>
+      checks({ demoAvailable: true, sessionLivesOn: (instanceId) => instanceId === 'cardinal-demo', ...over })
+
+    // The demo has no cloud link, so a visitor who never signed in comes straight back to it
+    it('resumes without a cloud token', () => {
+      expect(planResume(demo, demoChecks({ cloudTokenPresent: false }))).toEqual({ ...demo, mode: 'app' })
+    })
+
+    it('opens a new session when the last one has run out', () => {
+      expect(planResume(demo, demoChecks({ cloudTokenPresent: false, sessionLivesOn: () => false })))
+        .toEqual({ ...demo, mode: 'connect' })
+    })
+
+    it('does not resume into the demo in an app it does not serve', () => {
+      expect(planResume(demo, demoChecks({ demoAvailable: false }))).toBeUndefined()
+    })
+  })
 })
 
 describe('probeAnswersFor', () => {

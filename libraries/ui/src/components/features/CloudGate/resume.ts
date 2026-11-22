@@ -26,6 +26,8 @@ export type ResumeChecks = {
   // A cloud-linked account's every request carries the cloud token, so no token is no resume.
   cloudTokenPresent: boolean,
   sessionLivesOn: (instanceId: string) => boolean,
+  // Whether this app offers the demo, which needs no cloud token.
+  demoAvailable?: boolean,
 }
 
 /*
@@ -36,9 +38,9 @@ export type ResumeChecks = {
  */
 export const planResume = (
   remembered: LastConnection | null,
-  { cloudTokenPresent, sessionLivesOn }: ResumeChecks,
+  { cloudTokenPresent, sessionLivesOn, demoAvailable = false }: ResumeChecks,
 ): GateResume | undefined => {
-  if (!remembered || !cloudTokenPresent) {
+  if (!remembered || !(remembered.demo ? demoAvailable : cloudTokenPresent)) {
     return undefined
   }
 

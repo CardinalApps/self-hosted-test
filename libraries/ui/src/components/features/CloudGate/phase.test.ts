@@ -80,6 +80,35 @@ describe('gatePhase', () => {
   it('still shows the picker when the only servers have Remote Access off', () => {
     expect(gatePhase(input({ serverOptions: [server('a', false)] }))).toBe('picking')
   })
+
+  describe('a visitor on the demo, with no Cardinal account', () => {
+    const visitor = (over: Partial<CloudGateInput> = {}) =>
+      input({ session: 'signed-out', servers: 'idle', serverOptions: [], selectedInstanceId: 'cardinal-demo', demo: true, ...over })
+
+    it('connects without a server list', () => {
+      expect(gatePhase(visitor({ connection: 'connecting' }))).toBe('connecting')
+    })
+
+    it('mounts the app once the demo is up', () => {
+      expect(gatePhase(visitor({ connection: 'ready' }))).toBe('ready')
+    })
+
+    it('reports a failure rather than the landing', () => {
+      expect(gatePhase(visitor({ failure: 'server-offline' }))).toBe('server-offline')
+      expect(gatePhase(visitor({ failure: 'connect-error' }))).toBe('connect-error')
+    })
+
+    // A click on the demo comes after the session check, so a session still resuming is no visitor yet
+    it('connects while the cloud session is still being checked', () => {
+      expect(gatePhase(visitor({ session: 'resuming' }))).toBe('connecting')
+    })
+  })
+
+  // A signed-in account picks the demo like any other server, so the walk is the usual one
+  it('walks a signed-in account to the demo like any other server', () => {
+    expect(gatePhase(input({ selectedInstanceId: 'cardinal-demo', demo: true, servers: 'loading' }))).toBe('loading-servers')
+    expect(gatePhase(input({ selectedInstanceId: 'cardinal-demo', demo: true }))).toBe('connecting')
+  })
 })
 
 describe('isMounted', () => {

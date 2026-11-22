@@ -105,4 +105,13 @@ describe('autoSelectableServer', () => {
 
     expect(autoSelectableServer(servers)).toBeUndefined()
   })
+
+  // The demo is listed for everyone, so it is never the reason there is a choice to make
+  it('does not count the demo as a server to choose between', () => {
+    const servers = mergeServerList([claim({ instanceId: 'a' })], slots(['a']))
+    const demo = { instanceId: 'cardinal-demo', name: 'Cardinal Demo', connectable: true, demo: true }
+
+    expect(autoSelectableServer([...servers, demo])?.instanceId).toBe('a')
+    expect(autoSelectableServer([demo])).toBeUndefined()
+  })
 })

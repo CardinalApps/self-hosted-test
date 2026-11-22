@@ -25,6 +25,8 @@ export type CloudServerOption = {
   lastSeen?: string,
   // False when the server is claimed but has no Remote Access slot, so nothing can dial it.
   connectable: boolean,
+  // The public demo, which is listed for everyone and reached without the matchmaker.
+  demo?: boolean,
 }
 
 export type CloudServerList = {
@@ -75,9 +77,10 @@ export const mergeServerList = (claims: CloudClaim[], slots: ServerSlots): Cloud
   })
 }
 
-// The one server to open without asking. Anything else — none, or a choice — is the user's call.
+/* The one server to open without asking. Anything else — none, or a choice — is the user's call. The
+   demo is never that server: it is on every list, and someone who has a server of their own came for it. */
 export const autoSelectableServer = (servers: CloudServerOption[]): CloudServerOption | undefined => {
-  const connectable = servers.filter((server) => server.connectable)
+  const connectable = servers.filter((server) => server.connectable && !server.demo)
   return connectable.length === 1 ? connectable[0] : undefined
 }
 

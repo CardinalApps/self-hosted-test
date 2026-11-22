@@ -1,5 +1,7 @@
 export { default } from './CloudGate'
 export type { CloudGateProps, CloudGateConnection } from './CloudGate'
+export { useCloudGate } from './context'
+export type { CloudGateControls } from './context'
 export { gatePhase } from './phase'
 export type { GatePhase, GateFailure } from './phase'
 export { mergeServerList, autoSelectableServer, fetchCloudServers } from './servers'

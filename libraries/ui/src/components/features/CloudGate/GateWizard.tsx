@@ -50,6 +50,8 @@ export type GateWizardProps = {
   connectionStage?: GateConnectionStage,
   // False when there is only one dialable server, which turns "choose another" into "try again".
   canPickAnother?: boolean,
+  // True while no Cardinal account is signed in, which is how a visitor reaches the demo.
+  visitor?: boolean,
   // Samples this image for the background gradient instead of the app's own brand mark.
   iconSrc?: string,
   // Skips sampling altogether and paints the background from these colors.
@@ -60,6 +62,8 @@ export type GateWizardProps = {
   onReloadServers?: () => void,
   onChooseAnother?: () => void,
   onRetryConnection?: () => void,
+  // Offered beside sign-in when set, in the apps the demo has content for.
+  onOpenDemo?: () => void,
 }
 
 /**
@@ -84,6 +88,7 @@ function GateWizard({
   autoSelected = false,
   connectionStage = 'dialing',
   canPickAnother = false,
+  visitor = false,
   iconSrc,
   palette,
   ssoButton,
@@ -92,6 +97,7 @@ function GateWizard({
   onReloadServers = () => undefined,
   onChooseAnother = () => undefined,
   onRetryConnection = () => undefined,
+  onOpenDemo,
 }: GateWizardProps) {
   /* Where the marker sits, which is not yet a choice — the gate hears about a server only once the
      user commits to it. It opens on the first row, reachable or not: an account whose one server
@@ -152,21 +158,49 @@ function GateWizard({
     return undefined
   }
 
-  const connectContent = () => {
+  const connectContent = (action: ReactNode = failureAction) => {
     if (!failed) {
       return undefined
     }
 
-    const htmlBody = phase === 'server-offline'
+    /* The offline body sends the user to the Remote Access guide, which is no help with the demo:
+       it is Cardinal's server, so it gets the general failure's words instead. */
+    const failure = selected?.demo && phase === 'server-offline' ? 'connect-error' : phase
+    const htmlBody = failure === 'server-offline'
 
     return (
       <GateMessage
-        tone={FAILURE_TONES[phase]}
-        title={withServer(i18n[`cloud-gate.${phase}.title`][lang])}
-        body={htmlBody ? undefined : withServer(i18n[`cloud-gate.${phase}.body`][lang])}
-        bodyHtml={htmlBody ? i18n[`cloud-gate.${phase}.body`][lang] : undefined}
-        actions={failureAction}
+        tone={FAILURE_TONES[failure]}
+        title={withServer(i18n[`cloud-gate.${failure}.title`][lang])}
+        body={htmlBody ? undefined : withServer(i18n[`cloud-gate.${failure}.body`][lang])}
+        bodyHtml={htmlBody ? i18n[`cloud-gate.${failure}.body`][lang] : undefined}
+        actions={action}
       />
+    )
+  }
+
+  const shell = (content: ReactNode) => (
+    <GateShell
+      app={app}
+      icon={BRAND_ICONS[app]}
+      appName={appName}
+      iconSrc={iconSrc}
+      palette={palette}
+      statusIndicator={statusIndicator}
+    >
+      {content}
+    </GateShell>
+  )
+
+  /* A visitor on the demo has no account to draw a walk for, so the landing stays up and says how
+     the demo is going, with the way back to it if the demo could not be reached. */
+  if (visitor && selected?.demo && states.connect !== 'upcoming') {
+    return shell(
+      <div className="cloud-gate-landing" data-testid="cloud-gate-demo-status">
+        {failed
+          ? connectContent(<Button outline onClick={onChooseAnother}>{i18n['cloud-gate.action.back'][lang]}</Button>)
+          : <p className="cloud-gate-message-body">{withServer(i18n[`cloud-gate.connect.${connectionStage}`][lang])}</p>}
+      </div>,
     )
   }
 
@@ -174,26 +208,22 @@ function GateWizard({
      wizard appears once there is an account behind it. A session still being resumed shows
      neither, so the button never flashes at someone who is about to be signed in. */
   if (states.login === 'current' || states.login === 'pending') {
-    return (
-      <GateShell
-        app={app}
-        icon={BRAND_ICONS[app]}
-        appName={appName}
-        iconSrc={iconSrc}
-        palette={palette}
-        statusIndicator={statusIndicator}
-      >
-        <div className="cloud-gate-landing">
-          {states.login === 'pending'
-            ? <p className="cloud-gate-message-body">{i18n['cloud-gate.resuming'][lang]}</p>
-            : (
-              <>
-                <p className="cloud-gate-message-body">{i18n['cloud-gate.landing.tagline'][lang]}</p>
-                {!!ssoButton && <div className="cloud-gate-footer">{ssoButton}</div>}
-              </>
-            )}
-        </div>
-      </GateShell>
+    return shell(
+      <div className="cloud-gate-landing">
+        {states.login === 'pending'
+          ? <p className="cloud-gate-message-body">{i18n['cloud-gate.resuming'][lang]}</p>
+          : (
+            <>
+              <p className="cloud-gate-message-body">{i18n['cloud-gate.landing.tagline'][lang]}</p>
+              {!!ssoButton && <div className="cloud-gate-footer">{ssoButton}</div>}
+              {!!onOpenDemo && (
+                <div className="cloud-gate-footer">
+                  <Button data-testid="cloud-gate-demo" onClick={onOpenDemo}>{i18n['cloud-gate.landing.demo'][lang]}</Button>
+                </div>
+              )}
+            </>
+          )}
+      </div>,
     )
   }
 

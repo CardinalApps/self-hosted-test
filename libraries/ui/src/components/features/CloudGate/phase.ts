@@ -35,6 +35,8 @@ export type CloudGateInput = {
   failure?: GateFailure,
   // What last time's connection let the gate skip, while that shortcut is still standing.
   resume?: ResumeMode,
+  // The selected server is the public demo.
+  demo?: boolean,
 }
 
 /*
@@ -55,6 +57,16 @@ export const gatePhase = (input: CloudGateInput): GatePhase => {
     if (input.resume === 'connect') {
       return 'resuming-connection'
     }
+  }
+
+  /* A visitor on the demo has no account, so there is no server list to wait on: the demo is
+     reached straight from the landing, and its failures are reported in place of the landing. */
+  if (input.demo && input.session !== 'signed-in') {
+    if (input.failure) {
+      return input.failure
+    }
+
+    return input.connection === 'ready' ? 'ready' : 'connecting'
   }
 
   if (input.session === 'resuming') {

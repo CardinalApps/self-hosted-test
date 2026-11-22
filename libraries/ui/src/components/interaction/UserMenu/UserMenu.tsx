@@ -22,6 +22,7 @@ import UserTag from '../UserTag'
 import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import Select from '../../forms/Select'
 import ToggleSwitch from '../../forms/ToggleSwitch'
+import { useCloudGate } from '../../features/CloudGate/context'
 
 import i18n from './i18n'
 
@@ -48,6 +49,7 @@ const UserMenu = ({
   const { lang, theme, enable_glass, custom_themes } = useSelector(settingsSelectors.current)
   const customThemes = asCustomThemes(custom_themes)
   const [menuIsOpen, setMenuIsOpen] = useState(false)
+  const cloudGate = useCloudGate()
 
   const handleSettingsClick = () => {
     setMenuIsOpen(false)
@@ -84,6 +86,11 @@ const UserMenu = ({
   //     onLogoutClick()
   //   }
   // }
+
+  const handleSwitchServerClick = () => {
+    setMenuIsOpen(false)
+    cloudGate?.switchServer()
+  }
 
   const handleSwitchAccountClick = () => {
     if (onSwitchAccountClick && typeof onSwitchAccountClick === 'function') {
@@ -228,6 +235,13 @@ const UserMenu = ({
                                   {i18n['user-menu.switch-account']['en']}
                                 </Button>
                               </li>
+                              {!!cloudGate && (
+                                <li>
+                                  <Button data-testid="user-menu-switch-server" onClick={handleSwitchServerClick} icon="fas fa-server">
+                                    {i18n['user-menu.switch-server']['en']}
+                                  </Button>
+                                </li>
+                              )}
                               <li>
                                 <Button href="https://help.cardinalapps.io" target="_blank" icon="fas fa-info-circle">
                                   {i18n['user-menu.help']['en']}

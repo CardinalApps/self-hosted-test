@@ -125,4 +125,8 @@ describe('formatServerMeta', () => {
 
     expect(formatServerMeta(off, 'en', now)).toBe('[Not reachable]')
   })
+
+  it('marks the demo as the demo rather than giving its age', () => {
+    expect(formatServerMeta(server({ demo: true, lastSeen: seenAt(now) }), 'en', now)).toBe('[Public demo]')
+  })
 })

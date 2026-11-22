@@ -1,3 +1,5 @@
+import { DEMO_MEDIA_SERVER } from '@cardinalapps/topology/src/media-server/demo'
+
 import { deleteJWT, getJWT, isJwtExpired, JWT_TYPE } from '../../../lib/auth/jwt'
 
 const LAST_SERVER_KEY = '@cardinal/cloud_gate_last_server'
@@ -12,6 +14,8 @@ export type LastConnection = {
   name: string,
   origin: string,
   kind: 'direct' | 'relay',
+  // The public demo, which is reached without the cloud and so is resumed without it too.
+  demo?: boolean,
 }
 
 /* Storage can be absent (a server render) or throw (site data blocked); the gate must behave the
@@ -73,7 +77,15 @@ export const recallServer = (): string | null => {
 export const recallConnection = (): LastConnection | null => {
   const record = readRecord()
 
-  if (!record || !nonEmpty(record.instanceId) || !nonEmpty(record.name) || !nonEmpty(record.origin)) {
+  if (!record || !nonEmpty(record.instanceId) || !nonEmpty(record.name)) {
+    return null
+  }
+
+  if (record.demo === true) {
+    return { instanceId: record.instanceId, name: record.name, origin: DEMO_MEDIA_SERVER.origin, kind: 'direct', demo: true }
+  }
+
+  if (!nonEmpty(record.origin)) {
     return null
   }
 

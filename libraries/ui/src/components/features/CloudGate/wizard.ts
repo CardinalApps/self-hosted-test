@@ -86,6 +86,10 @@ export const formatServerMeta = (
   lang: Languages,
   now: number = Date.now(),
 ): string => {
+  if (server.demo) {
+    return i18n['cloud-gate.servers.meta.demo'][lang]
+  }
+
   if (!server.connectable) {
     return i18n['cloud-gate.servers.meta.unreachable'][lang]
   }
