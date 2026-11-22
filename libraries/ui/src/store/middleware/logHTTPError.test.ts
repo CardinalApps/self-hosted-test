@@ -44,6 +44,12 @@ describe('shouldToastHTTPError', () => {
     expect(shouldToastHTTPError(action)).toBe(false)
   })
 
+  it('stays quiet when the thunk was asked for quietly', () => {
+    const action = rejection({ status: 403 }) as Record<string, unknown>
+    action.meta = { ...(action.meta as Record<string, unknown>), arg: { quiet: true } }
+    expect(shouldToastHTTPError(action)).toBe(false)
+  })
+
   it('leaves 401s to the reauth base query', () => {
     expect(shouldToastHTTPError(rejection({ status: 401, data: { statusCode: 401, message: 'nope' } }))).toBe(false)
   })

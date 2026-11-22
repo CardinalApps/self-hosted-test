@@ -91,6 +91,30 @@ describe('mediaServerLogin', () => {
     })
   })
 
+  // A caller that reports the failure on its own screen, as the cloud gate does for the demo
+  it('raises no toast for a quiet sign-in, and does for any other', async () => {
+    const types: string[] = []
+    const store = configureStore({
+      reducer: {
+        settings: (state = { current: { lang: 'en' } }) => state,
+        app: (state = { app: 'cinema' }) => state,
+        toast: (state = {}) => state,
+        cloudUser: (state = {}) => state,
+      },
+      middleware: (getDefault) => getDefault().concat(() => (next) => (action) => {
+        types.push((action as { type: string }).type)
+        return next(action)
+      }),
+    })
+    vi.mocked(mediaServerAPI).mockRejectedValue({ status: 403, message: 'No.' })
+
+    await store.dispatch(mediaServerLogin({ username: 'everyone', password: 'demo', quiet: true }))
+    expect(types.some((type) => type.startsWith('toast/'))).toBe(false)
+
+    await store.dispatch(mediaServerLogin({ username: 'everyone', password: 'demo' }))
+    expect(types.some((type) => type.startsWith('toast/'))).toBe(true)
+  })
+
   it('keeps the old readable-message behavior for a non-object failure body', async () => {
     vi.mocked(mediaServerAPI).mockRejectedValue(new SyntaxError('Unexpected token'))
 

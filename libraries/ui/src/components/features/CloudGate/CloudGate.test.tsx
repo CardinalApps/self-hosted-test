@@ -197,6 +197,8 @@ describe('CloudGate, on the demo', () => {
 
     expect(container.textContent).not.toContain(APP_MARKER)
     expect(container.querySelector('[data-testid="cloud-gate-demo-status"] [data-testid="cloud-gate-message"]')).not.toBeNull()
+    // The gate's own message is the report; the login thunk's toast would say it twice
+    expect(store.getState().toast.queue ?? []).toHaveLength(0)
 
     await click('[data-testid="cloud-gate-demo-status"] button')
 

@@ -18,6 +18,8 @@ export type MediaServerLoginArgs = {
   password?: string,
   cardinalSSOToken?: string,
   redirectOutOfNextLoginPageVisit?: boolean
+  // No toast on failure, for a caller that reports it on its own screen.
+  quiet?: boolean
 }
 
 export type MediaServerLoginResponse = {
@@ -53,6 +55,7 @@ const mediaServerLogin = createAsyncThunk<
     password,
     cardinalSSOToken,
     redirectOutOfNextLoginPageVisit = true,
+    quiet = false,
   } = args
 
   let user
@@ -81,12 +84,14 @@ const mediaServerLogin = createAsyncThunk<
     scope = loginResponse?.scope ?? 'local'
   } catch(error) {
     console.error(error)
-    const lang = thunkAPI.getState()?.settings?.current?.lang || 'en'
-    thunkAPI.dispatch(toastActions.addToQueue({
-      type: 'danger',
-      title: i18n['login.error.title'][lang],
-      trustedHtmlBody: i18n['login.error.body'][lang].replace('{error}', () => escapeHtml(error?.message)),
-    }))
+    if (!quiet) {
+      const lang = thunkAPI.getState()?.settings?.current?.lang || 'en'
+      thunkAPI.dispatch(toastActions.addToQueue({
+        type: 'danger',
+        title: i18n['login.error.title'][lang],
+        trustedHtmlBody: i18n['login.error.body'][lang].replace('{error}', () => escapeHtml(error?.message)),
+      }))
+    }
 
     // An object body is the parsed JSON error response, which carries the real HTTP status;
     // anything else (a caught Error from a bad response body, a network failure) has nothing

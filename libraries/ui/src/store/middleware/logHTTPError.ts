@@ -24,11 +24,14 @@ export const shouldToastHTTPError = (action: unknown): boolean => {
 
   /* The server can mark a refusal as a capability answer rather than a fault — `Cardinal-Toast:
      none` — and the feature's own UI renders it. Anything the server flags this way stays quiet. */
-  const meta = (action as { meta?: { baseQueryMeta?: { quiet?: boolean, response?: { headers?: Headers } } } }).meta
+  const meta = (action as { meta?: { arg?: { quiet?: boolean }, baseQueryMeta?: { quiet?: boolean, response?: { headers?: Headers } } } }).meta
   if (meta?.baseQueryMeta?.response?.headers?.get?.('Cardinal-Toast') === 'none') return false
 
   // The client-side counterpart: an endpoint declared quiet, whose callers render their own failures
   if (meta?.baseQueryMeta?.quiet) return false
+
+  // And a thunk's: one dispatched with `quiet` reports its failure on its caller's own screen
+  if (meta?.arg && typeof meta.arg === 'object' && meta.arg.quiet === true) return false
 
   /* A cloud service access refusal is not a fault: the request has already been queued, and the
      card that made the call says so in place of an error. */

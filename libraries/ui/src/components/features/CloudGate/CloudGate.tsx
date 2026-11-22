@@ -341,7 +341,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
         /* The demo's account is a local one whose password is public. The cloud token never goes
            to it, here or on any later request: topology's fetcher drops it for that origin. */
         await dispatch(mediaServerLogin(demo
-          ? { ...DEMO_MEDIA_SERVER.credentials, redirectOutOfNextLoginPageVisit: false }
+          ? { ...DEMO_MEDIA_SERVER.credentials, redirectOutOfNextLoginPageVisit: false, quiet: true }
           : { cardinalSSOToken: getJWT(JWT_TYPE.CLOUD_USER), redirectOutOfNextLoginPageVisit: false },
         )).unwrap()
 
