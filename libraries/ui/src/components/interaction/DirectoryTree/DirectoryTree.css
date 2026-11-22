@@ -164,13 +164,23 @@
     }
   }
 
-  .empty-node {
+  .empty-node,
+  .error-node {
     font-style: italic;
 
     p {
       padding-left: 8px;
       font-size: 14px;
     }
+  }
+
+  .error-node p {
+    color: var(--text-color-2);
+  }
+
+  .tree-error {
+    margin-top: 10px;
+    padding-right: 6px;
   }
 }
 

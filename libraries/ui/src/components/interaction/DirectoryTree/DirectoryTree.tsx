@@ -7,6 +7,7 @@ import clsx from 'clsx'
 import Card from '../../layout/Card'
 import Loading from '../../layout/Loading'
 import Checkbox from '../../forms/Checkbox'
+import Alert from '../Alert'
 
 import { settingsSelectors } from '../../../store/slices/settings'
 
@@ -17,9 +18,13 @@ import i18n from './i18n'
 
 import './DirectoryTree.css'
 
+export type RootDir = 'music' | 'photos' | 'movies' | 'tv'
+
 export type TreeNode = {
   path: string,
   name: string,
+  label?: string,
+  rootDir?: RootDir,
   size?: number,
   type: "directory" | "file",
   extension?: string,
@@ -30,7 +35,9 @@ type DirectoryTreeProps = {
   title?: string,
   multi?: boolean,
   initialPaths?: TreeNode,
-  rootDir?: 'music' | 'photos' | 'movies' | 'tv',
+  rootDir?: RootDir,
+  mountedRoots?: boolean,
+  error?: string,
   portal?: boolean,
   selectDirectory?: boolean,
   selectFile?: boolean,
@@ -46,12 +53,16 @@ type DirectoryTreeProps = {
  * 
  * @param selectDirectory - Enables directory selection.
  * @param selectFile - Enables file selection. selectDirectory must also be enabled.
+ * @param mountedRoots - Shows every media root the server has mounted as a top-level folder, instead of one rootDir.
+ * @param error - Shows this message in place of the tree, without asking the server.
  */
 const DirectoryTree = ({
   title,
   multi = false,
   initialPaths,
   rootDir,
+  mountedRoots = false,
+  error,
   portal = false,
   selectDirectory = false,
   selectFile = false,
@@ -62,6 +73,8 @@ const DirectoryTree = ({
   onCollapse,
 }: PropsWithChildren<DirectoryTreeProps>) => {
   const tree = useRef<TreeNode>(initialPaths)
+  const [fetchError, setFetchError] = useState<string>()
+  const shownError = error ?? fetchError
   const [selected, setSelected] = useState<TreeNode | TreeNode[] | undefined>(multi ? [] : undefined)
   const { lang } = useSelector(settingsSelectors.current)
   const [, setRerender] = useState<number>()
@@ -87,18 +100,27 @@ const DirectoryTree = ({
   }
 
   /**
-   * Fetch directories from a Media Server.
+   * Fetch directories from a Media Server. Files are only fetched when they can be acted on.
    */
-  const fetchDirs = (path?): Promise<TreeNode> => {
-    return new Promise((resolve) => {
-      mediaServerAPI(queryParams('/ls', { rootDir: rootDir ? rootDir : '', path: path ? path : '' }))
-        .then((res) => {
-          resolve(res as TreeNode)
-        })
-        .catch((error) => {
-          console.error(error)
-        })
-    })
+  const fetchDirs = (path?: string, dir: RootDir = rootDir): Promise<TreeNode> => {
+    return mediaServerAPI<TreeNode>(queryParams('/ls', {
+      rootDir: dir ?? '',
+      path: path ?? '',
+      removeFileNodes: !selectFile && typeof onClick !== 'function',
+    }))
+  }
+
+  const describeError = (fetchFailure): string => {
+    switch (fetchFailure?.status ?? fetchFailure?.statusCode) {
+      case 403:
+        return i18n['error.forbidden'][lang]
+      case 404:
+        return i18n['error.not-found'][lang]
+      case 504:
+        return i18n['error.timeout'][lang]
+      default:
+        return i18n['error.generic'][lang]
+    }
   }
 
   /**
@@ -115,10 +137,14 @@ const DirectoryTree = ({
         rerender()
       })
     } else {
-      fetchDirs(child.path).then((res) => {
-        child.children = res.children
-        rerender()
-      })
+      fetchDirs(child.path, child.rootDir)
+        .then((res) => {
+          child.children = res.children?.map((node) => ({ ...node, rootDir: child.rootDir }))
+        })
+        .catch((fetchFailure) => {
+          child.children = [{ type: 'errorNode', message: describeError(fetchFailure) }]
+        })
+        .finally(rerender)
     }
   }
 
@@ -200,6 +226,13 @@ const DirectoryTree = ({
    * Recursively build the tree with all of the given paths.
    */
   const renderTree = (children?) => {
+    if (!children && shownError) {
+      return (
+        <li className="tree-error" data-type="error">
+          <Alert type="error" message={shownError} />
+        </li>
+      )
+    }
     // Show loading icon while we have nothing at all
     if (!children && !tree.current) {
       return (
@@ -207,6 +240,15 @@ const DirectoryTree = ({
           /<Loading size="s" />
         </li>
       )
+    }
+    if (!children && mountedRoots) {
+      return tree.current.children?.length
+        ? renderTree(tree.current.children)
+        : (
+          <li className="tree-error" data-type="error">
+            <Alert type="neutral" message={i18n['error.no-roots'][lang]} />
+          </li>
+        )
     }
     // If we are at the top
     if (!children && tree.current) {
@@ -230,6 +272,16 @@ const DirectoryTree = ({
               <p>{i18n['empty-dir'][lang]}</p>
             </li>
           )
+        } else if (child.type === 'errorNode') {
+          return (
+            <li
+              key="error-node"
+              data-type="error-node"
+              className="error-node"
+            >
+              <p>{child.message}</p>
+            </li>
+          )
         } else if (child.type === 'loadingNode') {
           return (
             <li
@@ -249,7 +301,7 @@ const DirectoryTree = ({
               key={child.name}
               data-type={child.type}
               className={clsx(isItemSelected(child) ? 'selected' : '')}
-              title={child.name}
+              title={child.rootDir && child.label ? child.path : child.name}
             >
               <div className="dir">
                 <div className="text">
@@ -271,7 +323,7 @@ const DirectoryTree = ({
                       }
                     }}
                   >
-                    {child.name}
+                    {child.label ?? child.name}
                   </button>
                 </div>
                 <div className="select-dir">
@@ -315,16 +367,39 @@ const DirectoryTree = ({
    * Init top level.
    */
   useEffect(() => {
+    setFetchError(undefined)
     if (initialPaths) {
       tree.current = initialPaths
       rerender()
+    } else if (error) {
+      return
+    } else if (mountedRoots) {
+      mediaServerAPI<Array<{ rootDir: RootDir, name: string, path: string }>>('/ls/roots')
+        .then((roots) => {
+          tree.current = {
+            name: '',
+            path: '',
+            type: 'directory',
+            children: roots.map((root) => ({
+              name: root.name,
+              label: i18n[`root.${root.rootDir}`]?.[lang] ?? root.name,
+              path: root.path,
+              rootDir: root.rootDir,
+              type: 'directory',
+            })),
+          }
+        })
+        .catch((fetchFailure) => setFetchError(describeError(fetchFailure)))
+        .finally(rerender)
     } else if (rootDir) {
-      fetchDirs().then((dirs) => {
-        tree.current = dirs
-        rerender()
-      })
+      fetchDirs()
+        .then((dirs) => {
+          tree.current = dirs
+        })
+        .catch((fetchFailure) => setFetchError(describeError(fetchFailure)))
+        .finally(rerender)
     }
-  }, [rootDir])
+  }, [rootDir, mountedRoots, error])
 
   /**
    * Propagate select.

@@ -44,6 +44,7 @@ function Libraries() {
   const t = useStrings(i18n)
   const userCanUpdateLibrary = useHasCapability('Libraries.Update')
   const userCanDeleteLibrary = useHasCapability('Libraries.Delete')
+  const userCanListFiles = useHasCapability('Files.List')
   const [selectedDirectories, setSelectedDirectories] = useState<TreeNode[]>()
   const [allUsers, setAllUsers] = useState<UserType[]>([])
   const [openLibrary, setOpenLibrary] = useState<Library>()
@@ -206,7 +207,8 @@ function Libraries() {
         multi={true}
         selectDirectory={true}
         portal={true}
-        rootDir="music"
+        mountedRoots={userCanListFiles}
+        error={userCanListFiles ? undefined : t('libraries.create.dirs.no-capability')}
         onSelect={(selected: TreeNode[]) => setSelectedDirectories(selected)}
       />
 

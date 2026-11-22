@@ -32,6 +32,9 @@
   "libraries.create.dirs.title": {
     "en": "Select Folders"
   },
+  "libraries.create.dirs.no-capability": {
+    "en": "Browsing the server's folders requires the Files.List capability, which the Owner and Administrator roles have."
+  },
   "libraries.table.header.name": {
     "en": "Name"
   },
