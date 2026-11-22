@@ -8,6 +8,7 @@ import {
 
 import { registerBearerTokenProvider, resetBearerTokenProvider } from '../src/bearerToken'
 import { CLOUD_TOKEN_HEADER, mediaServerAPI } from '../src/media-server/edge/mediaServerAPI'
+import { DEMO_MEDIA_SERVER } from '../src/media-server/demo'
 
 type CapturedRequest = { input: RequestInfo | URL, init?: RequestInit }
 
@@ -80,5 +81,37 @@ describe('mediaServerAPI()', () => {
     expect(requests[0].input).toBe(request)
     expect(sentHeaders().get('Authorization')).toBe('Bearer media-server-token')
     expect(sentHeaders().get(CLOUD_TOKEN_HEADER)).toBe('cloud-token')
+  })
+})
+
+describe('mediaServerAPI() to the public demo', () => {
+  test('never sends the cloud token to the demo server', async () => {
+    registerBearerTokenProvider(async () => 'cloud-token')
+
+    await mediaServerAPI(`${DEMO_MEDIA_SERVER.origin}/api/v1/instance`)
+
+    expect(sentHeaders().has(CLOUD_TOKEN_HEADER)).toBe(false)
+  })
+
+  test('drops a cloud token the caller set for the demo server', async () => {
+    registerBearerTokenProvider(async () => 'cloud-token')
+
+    await mediaServerAPI(`${DEMO_MEDIA_SERVER.origin}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { [CLOUD_TOKEN_HEADER]: 'callers-token', 'Content-Type': 'application/json' },
+    })
+
+    expect(sentHeaders().has(CLOUD_TOKEN_HEADER)).toBe(false)
+    expect(sentHeaders().get('Content-Type')).toBe('application/json')
+  })
+
+  test('drops it from a Request bound for the demo server too', async () => {
+    registerBearerTokenProvider(async () => 'cloud-token')
+
+    await mediaServerAPI(new Request(`${DEMO_MEDIA_SERVER.origin}/api/v1/instance`, {
+      headers: { [CLOUD_TOKEN_HEADER]: 'callers-token' },
+    }))
+
+    expect(sentHeaders().has(CLOUD_TOKEN_HEADER)).toBe(false)
   })
 })
