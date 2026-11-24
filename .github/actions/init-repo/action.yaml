@@ -38,11 +38,13 @@ runs:
     # The pool's shared pnpm store can hand back a native build made under another
     # Node version (seen after the runners moved VMs), and `pnpm rebuild` replays
     # that same build from its side-effects cache, so fetch the binary for this Node.
+    # The binding only loads when a database opens, hence the in-memory one.
     - name: Rebuild native modules
       run: |
-        if ! node -e "require('better-sqlite3')" 2>/dev/null; then
-          (cd node_modules/better-sqlite3 && npx --no-install prebuild-install)
-          node -e "require('better-sqlite3')"
+        CHECK="new (require('better-sqlite3'))(':memory:').close()"
+        if ! node -e "$CHECK" 2>/dev/null; then
+          (cd node_modules/better-sqlite3 && npx --no-install prebuild-install --force)
+          node -e "$CHECK"
         fi
       shell: bash
 
