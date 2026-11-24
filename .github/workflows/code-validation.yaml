@@ -1,6 +1,8 @@
 name: 🛁 1. Code Validation
 
 on:
+  # A manual run checks the whole workspace, not just what the last push touched.
+  workflow_dispatch:
   push:
     branches:
       - '**'
@@ -75,7 +77,9 @@ jobs:
         id: base
         run: |
           BASE="${{ github.event.before }}"
-          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE" 2>/dev/null; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            BASE=""
+          elif [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE" 2>/dev/null; then
             BASE=$(git merge-base "origin/${{ github.event.repository.default_branch }}" HEAD 2>/dev/null || true)
           fi
           if [[ -n "$BASE" ]]; then

@@ -35,6 +35,12 @@ runs:
       run: pnpm install --frozen-lockfile
       shell: bash
 
+    # The pool's shared pnpm store can hand back a native build made under another
+    # Node version (seen after the runners moved VMs), so build it for this one.
+    - name: Rebuild native modules
+      run: pnpm rebuild better-sqlite3
+      shell: bash
+
     # Turbo skips packages whose build inputs haven't changed (warm cache), so
     # this is a ~2s replay on most jobs instead of 8 tsc builds every time.
     - name: Build library packages
