@@ -1,5 +1,7 @@
 import { DocumentBuilder } from '@nestjs/swagger'
 
+import { ApiSecurityTypes } from '../guards/types'
+
 export const setupOpenApiDoc = () => {
   return new DocumentBuilder()
     .setTitle('Cardinal Media Server API')
@@ -27,7 +29,7 @@ export const setupOpenApiDoc = () => {
         type: 'http',
         in: 'Header',
       },
-      'Local User JWT',
+      ApiSecurityTypes.LOCAL_USER_JWT,
     )
     .addApiKey(
       {
@@ -36,7 +38,7 @@ export const setupOpenApiDoc = () => {
         type: 'apiKey',
         in: 'query',
       },
-      'Local User JWT (Query Parameter)',
+      ApiSecurityTypes.LOCAL_USER_JWT_QUERY,
     )
     .addApiKey(
       {
@@ -45,7 +47,7 @@ export const setupOpenApiDoc = () => {
         type: 'apiKey',
         in: 'header',
       },
-      'Personal Access Token',
+      ApiSecurityTypes.PERSONAL_ACCESS_TOKEN,
     )
     .build()
 }

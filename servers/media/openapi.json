@@ -202,10 +202,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -260,10 +260,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -300,10 +300,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -387,10 +387,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -817,10 +817,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -865,10 +865,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -904,10 +904,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -950,10 +950,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -985,10 +985,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1031,10 +1031,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -1093,10 +1093,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1164,10 +1164,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -1209,10 +1209,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1246,10 +1246,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1286,10 +1286,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1367,10 +1367,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -1415,10 +1415,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1461,10 +1461,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -1506,10 +1506,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1543,10 +1543,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1573,10 +1573,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1623,10 +1623,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1670,10 +1670,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1706,10 +1706,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1800,10 +1800,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1862,10 +1862,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -1924,10 +1924,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -1963,10 +1963,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -2004,10 +2004,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2041,10 +2041,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2083,10 +2083,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2152,10 +2152,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2227,10 +2227,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2274,10 +2274,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2335,10 +2335,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2396,10 +2396,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2435,10 +2435,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2474,10 +2474,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2528,10 +2528,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2574,10 +2574,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2749,10 +2749,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2810,13 +2810,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2860,10 +2860,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2900,10 +2900,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -2946,10 +2946,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -3000,10 +3000,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -3037,10 +3037,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3093,10 +3093,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3262,10 +3262,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3412,10 +3412,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3465,10 +3465,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3565,10 +3565,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3689,10 +3689,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3736,10 +3736,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -3831,10 +3831,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3878,10 +3878,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -3924,10 +3924,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4057,13 +4057,13 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4110,10 +4110,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4147,10 +4147,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4230,10 +4230,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -4285,10 +4285,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4334,10 +4334,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4387,10 +4387,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4434,10 +4434,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -4489,10 +4489,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -4527,10 +4527,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4620,10 +4620,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4657,10 +4657,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4704,10 +4704,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4813,10 +4813,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -4868,10 +4868,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -4923,10 +4923,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -4983,10 +4983,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5120,10 +5120,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5169,10 +5169,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5270,13 +5270,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5387,13 +5387,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5465,10 +5465,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5502,10 +5502,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5563,10 +5563,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5615,10 +5615,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5669,10 +5669,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5724,13 +5724,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5766,13 +5766,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5808,13 +5808,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5841,10 +5841,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -5971,10 +5971,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6017,10 +6017,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6108,10 +6108,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6201,10 +6201,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6273,10 +6273,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6319,10 +6319,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6380,10 +6380,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6441,10 +6441,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6515,10 +6515,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -6563,10 +6563,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -6611,10 +6611,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6706,10 +6706,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -6760,10 +6760,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6820,10 +6820,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6872,10 +6872,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -6919,10 +6919,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7004,10 +7004,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7051,10 +7051,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -7106,10 +7106,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7195,10 +7195,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7225,10 +7225,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7271,10 +7271,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7308,10 +7308,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7366,10 +7366,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7421,10 +7421,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7480,10 +7480,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -7524,10 +7524,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7584,10 +7584,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7656,10 +7656,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7729,10 +7729,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7814,10 +7814,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7853,13 +7853,13 @@
         ],
         "security": [
           {
-            "Local User JWT (Query Parameter)": []
+            "Local-User-JWT-Query-Parameter": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7896,10 +7896,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -7957,10 +7957,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -7995,10 +7995,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8041,10 +8041,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -8098,10 +8098,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -8135,10 +8135,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8184,10 +8184,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8230,10 +8230,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8276,10 +8276,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8325,10 +8325,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8384,10 +8384,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8431,10 +8431,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -8502,13 +8502,13 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8588,10 +8588,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8618,10 +8618,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8677,10 +8677,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8716,7 +8716,7 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           }
         ]
       },
@@ -8763,7 +8763,7 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           }
         ]
       }
@@ -8814,7 +8814,7 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           }
         ]
       }
@@ -8857,10 +8857,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -8892,10 +8892,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -8977,10 +8977,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -9022,10 +9022,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9136,10 +9136,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9203,10 +9203,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9262,10 +9262,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9292,10 +9292,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9340,10 +9340,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9388,10 +9388,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9436,10 +9436,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9473,10 +9473,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9510,10 +9510,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9557,10 +9557,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9618,10 +9618,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9673,10 +9673,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9710,10 +9710,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9760,10 +9760,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9800,10 +9800,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -9848,10 +9848,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       },
@@ -9896,10 +9896,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -9954,10 +9954,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -10009,10 +10009,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -10049,10 +10049,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -10086,10 +10086,10 @@
         ],
         "security": [
           {
-            "Local User JWT": []
+            "Local-User-JWT": []
           },
           {
-            "Personal Access Token": []
+            "Personal-Access-Token": []
           }
         ]
       }
@@ -10105,7 +10105,7 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "Local User JWT": {
+      "Local-User-JWT": {
         "scheme": "Bearer",
         "bearerFormat": "JWT",
         "name": "Authorization",
@@ -10113,13 +10113,13 @@
         "type": "http",
         "in": "Header"
       },
-      "Local User JWT (Query Parameter)": {
+      "Local-User-JWT-Query-Parameter": {
         "type": "apiKey",
         "in": "query",
         "name": "token",
         "description": "Alternative to the Authorization header for contexts where custom headers cannot be set (e.g. browser native audio/video elements). Pass the local user JWT as the `token` query parameter. Use the Authorization header instead whenever possible."
       },
-      "Personal Access Token": {
+      "Personal-Access-Token": {
         "type": "apiKey",
         "in": "header",
         "name": "Authorization",
