@@ -54,6 +54,8 @@ const PipWindow = ({ playerId, viewport, freeform, cascade, zIndex, isFront }: P
   const windowRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<Gesture | null>(null)
   const suppressClickRef = useRef(false)
+  // Fullscreen is granted asynchronously, so a replayed effect would otherwise ask a second time
+  const fullscreenPendingRef = useRef(false)
   const [liveRect, setLiveRect] = useState<Rect | null>(null)
   const [gestureKind, setGestureKind] = useState<Gesture['kind'] | null>(null)
 
@@ -69,9 +71,18 @@ const PipWindow = ({ playerId, viewport, freeform, cascade, zIndex, isFront }: P
     }
 
     if (presentation === PRESENTATION.FULLSCREEN && document.fullscreenElement !== frame) {
-      frame.requestFullscreen?.().catch(() => {
-        dispatch(videoActions.setPresentation({ playerId, presentation: PRESENTATION.PIP }))
-      })
+      if (fullscreenPendingRef.current || !frame.requestFullscreen) {
+        return
+      }
+
+      fullscreenPendingRef.current = true
+      frame.requestFullscreen()
+        .catch(() => {
+          dispatch(videoActions.setPresentation({ playerId, presentation: PRESENTATION.PIP }))
+        })
+        .finally(() => {
+          fullscreenPendingRef.current = false
+        })
     } else if (presentation !== PRESENTATION.FULLSCREEN && document.fullscreenElement === frame) {
       document.exitFullscreen?.().catch(() => undefined)
     }
