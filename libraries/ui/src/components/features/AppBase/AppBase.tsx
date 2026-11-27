@@ -143,6 +143,8 @@ function AppBase({
     developer_mode = initialDeveloperMode,
   } = useSelector(settingsSelectors.current) as unknown as { lang: string, [key: string]: unknown }
   const { resolvedBaseTheme } = useAppliedTheme(appRef)
+  const langRef = useRef(lang)
+  langRef.current = lang
 
   const instanceQuery = useGetInstanceQuery()
   const { data: instanceData } = instanceQuery
@@ -159,8 +161,8 @@ function AppBase({
    * Register Media Server API middleware with the app.
    */
   useEffect(() => {
-    registerMediaServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, lang))
-    registerMediaServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, lang))
+    registerMediaServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, langRef.current))
+    registerMediaServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, langRef.current))
     registerTokenRefreshProvider(() => dispatch(refreshToken()).unwrap())
     registerCloudBearerTokenProvider()
     return () => {
