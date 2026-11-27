@@ -43,24 +43,26 @@ const connection = {
 let container: HTMLDivElement
 let root: Root
 
-const render = (loadingScreen?: ReactNode) => {
+const render = (loadingScreen?: ReactNode, { strict = false } = {}) => {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
 
+  const gate = (
+    <Provider store={store}>
+      <CloudGate
+        app={CardinalApp.MUSIC}
+        appName="Cardinal Music"
+        cardinalAppId="app-id"
+        loadingScreen={loadingScreen}
+      >
+        {(live) => <div data-origin={live.origin}>{APP_MARKER}</div>}
+      </CloudGate>
+    </Provider>
+  )
+
   act(() => {
-    root.render(
-      <Provider store={store}>
-        <CloudGate
-          app={CardinalApp.MUSIC}
-          appName="Cardinal Music"
-          cardinalAppId="app-id"
-          loadingScreen={loadingScreen}
-        >
-          {(live) => <div data-origin={live.origin}>{APP_MARKER}</div>}
-        </CloudGate>
-      </Provider>,
-    )
+    root.render(strict ? <React.StrictMode>{gate}</React.StrictMode> : gate)
   })
 }
 
@@ -272,5 +274,72 @@ describe('CloudGate', () => {
 
     expect(container.textContent).toContain(APP_MARKER)
     expect(localStorage.getItem('@cardinal/media_server_user_tolkien_instance')).toBe(connection.instanceId)
+  })
+
+  // StrictMode unmounts and remounts every effect once; the dial that survives that has to be the one that hands over.
+  it('hands the app over on a remembered connection under StrictMode', async () => {
+    rememberConnection(connection)
+    setJWT(jwtExpiringIn(600), JWT_TYPE.CLOUD_USER)
+
+    const json = (body: object, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.includes('/api/v1/instance')) {
+        return Promise.resolve(json({ instanceId: connection.instanceId }))
+      }
+
+      if (url.includes('/api/v1/auth/login')) {
+        return Promise.resolve(json({ user: { userId: 'u1' }, JWT: jwtExpiringIn(900), scope: 'local' }, 201))
+      }
+
+      return new Promise<Response>(() => undefined)
+    }))
+
+    render(undefined, { strict: true })
+    await settle()
+    await settle()
+    await settle()
+
+    expect(container.textContent).toContain(APP_MARKER)
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien_instance')).toBe(connection.instanceId)
+  })
+
+  it('drops a sign-in that lands after the gate has unmounted', async () => {
+    rememberConnection(connection)
+    setJWT(jwtExpiringIn(600), JWT_TYPE.CLOUD_USER)
+
+    let finishLogin: (response: Response) => void = () => undefined
+    const json = (body: object, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+
+      if (url.includes('/api/v1/instance')) {
+        return Promise.resolve(json({ instanceId: connection.instanceId }))
+      }
+
+      if (url.includes('/api/v1/auth/login')) {
+        return new Promise<Response>((resolve) => { finishLogin = resolve })
+      }
+
+      return new Promise<Response>(() => undefined)
+    }))
+
+    render(undefined, { strict: true })
+    await settle()
+    await settle()
+
+    act(() => root.unmount())
+
+    await act(async () => {
+      finishLogin(json({ user: { userId: 'u1' }, JWT: jwtExpiringIn(900), scope: 'local' }, 201))
+    })
+    await settle()
+
+    expect(localStorage.getItem('@cardinal/media_server_user_tolkien_instance')).toBeNull()
   })
 })

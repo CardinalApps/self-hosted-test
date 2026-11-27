@@ -50,6 +50,8 @@ import i18n from './i18n'
 */
 import { setMediaServerHost } from '../../../../env.cloud'
 
+type Dial = { origin: string, cancelled: boolean }
+
 export type CloudGateConnection = {
   instanceId: string,
   serverName: string,
@@ -125,10 +127,8 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   const liveOrigin = useRef<string | null>(null)
   const loggedIn = useRef(false)
 
-  // The origin a probe-and-sign-in is running for, so a rerun for that same origin does not start another
-  const dialing = useRef<string | null>(null)
-  const mounted = useRef(true)
-  useEffect(() => () => { mounted.current = false }, [])
+  // The probe-and-sign-in in flight, so a rerun for that same origin does not start another
+  const dialing = useRef<Dial | null>(null)
 
   const phase = gatePhase({
     session,
@@ -240,19 +240,26 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     const fromMemory = !resolved
     const origin = resolved?.origin ?? resume?.origin
 
-    if (!origin || liveOrigin.current === origin || dialing.current === origin) {
+    /* A rerun for the origin already being dialled is not a takeover: the walk answering with the
+       address the resume already dialled changes nothing, and the sign-in in flight is the one that
+       hands over. This run adopts the dial, which the previous run's cleanup has just cancelled. */
+    if (origin && dialing.current?.origin === origin) {
+      const adopted = dialing.current
+      adopted.cancelled = false
+      return () => { adopted.cancelled = true }
+    }
+
+    if (!origin || liveOrigin.current === origin) {
       return
     }
 
     const kind = resolved ? (resolved.kind === 'relay' ? 'relay' : 'direct') : resume!.kind
 
-    /* Stale once a dial for another origin has taken over, or the gate is gone. A rerun of this
-       effect for the same origin is not a takeover: the walk answering with the address the resume
-       already dialled changes nothing, and the sign-in in flight is the one that hands over. */
-    const superseded = () => !mounted.current || dialing.current !== origin
+    const dial: Dial = { origin, cancelled: false }
+    dialing.current = dial
+    const superseded = () => dial.cancelled
 
     const connect = async () => {
-      dialing.current = origin
       setConnection((current) => current === 'ready' ? current : 'connecting')
 
       const probe = await probeMediaServerOrigin(origin, undefined, fromMemory ? RESUME_PROBE_TIMEOUT_MS : undefined)
@@ -328,10 +335,12 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
     }
 
     connect().finally(() => {
-      if (dialing.current === origin) {
+      if (dialing.current === dial) {
         dialing.current = null
       }
     })
+
+    return () => { dial.cancelled = true }
   }, [app, dispatch, selected, resolved, resume, dropResume, handedOver])
 
   const handleSSOSuccess = (_JWT?: string, exchangeToken?: string) => {
