@@ -1,6 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { v4 as uuid } from 'uuid'
 
+import { globalActions } from '../../constants/actions'
+
 import { STORE_KEY } from './constants'
 
 export type Toast = {
@@ -40,7 +42,7 @@ const toastSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase('RESET_APP', () => {
+      .addCase(globalActions.RESET, () => {
         return { ...initialState }
       })
   },
