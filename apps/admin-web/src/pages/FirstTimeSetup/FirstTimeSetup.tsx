@@ -120,7 +120,7 @@ function FirstTimeSetup() {
    */
   useEffect(() => {
     if (health !== 'not_setup') {
-      navigate(routes.LOGIN)
+      navigate(routes.LOGIN, { replace: true })
     }
   }, [health])
 
@@ -129,7 +129,7 @@ function FirstTimeSetup() {
    */
   useEffect(() => {
     if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
-      navigate(routes.LOGIN)
+      navigate(routes.LOGIN, { replace: true })
     }
   }, [mediaServerUserLoggedIn, firstTimeSetupComplete])
 
