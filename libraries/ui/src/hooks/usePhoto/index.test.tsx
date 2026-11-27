@@ -58,15 +58,15 @@ afterEach(() => {
 
 describe('usePhoto', () => {
   it('stops loading when the metadata request fails', async () => {
-    api.mockImplementationOnce(() => Promise.resolve({ blobUrl: 'blob:1', response: { headers: new Headers() } }))
-    api.mockImplementationOnce(() => Promise.reject(new Error('offline')))
+    const respond = api.getMockImplementation()
+    api.mockImplementation((endpoint: string) => endpoint.endsWith('/blob') ? respond(endpoint) : Promise.reject(new Error('offline')))
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const hook = render(1)
-    await act(async () => {})
+    await act(async () => pendingBlobs.forEach(({ resolve }) => resolve()))
 
     expect(hook.result.current.photoLoading).toBe(false)
-    expect(hook.result.current.photoObj?.src).toBe('blob:1')
+    expect(hook.result.current.photoObj?.src).toMatch(/^blob:1:/)
   })
 
   it('keeps the newest photo when an older one answers last', async () => {

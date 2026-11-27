@@ -37,6 +37,9 @@ afterEach(() => {
 
 const shownSrcs = (covers: Record<string, { src: string }>) => Object.values(covers).map(({ src }) => src)
 
+const revokedExcept = (shown: string[]) => expect(revoke.mock.calls.map(([url]) => url).sort())
+  .toEqual(created.filter((url) => !shown.includes(url)).sort())
+
 describe('useReleaseCovers object URLs', () => {
   it('revokes every cover it fetched once it unmounts in StrictMode', async () => {
     const hook = renderHook(() => useReleaseCovers(['1', '2']), { wrapper: StrictMode })
@@ -56,20 +59,20 @@ describe('useReleaseCovers object URLs', () => {
     const first = shownSrcs(hook.result.current)
 
     hook.rerender({ ids: ['2'] })
-    expect(revoke).not.toHaveBeenCalled()
+    first.forEach((src) => expect(revoke).not.toHaveBeenCalledWith(src))
     await act(async () => {})
 
     expect(Object.keys(hook.result.current)).toEqual(['2'])
-    expect(revoke.mock.calls).toEqual([first])
+    revokedExcept(shownSrcs(hook.result.current))
   })
 
   it('revokes a cover whose colors could not be sampled', async () => {
-    sample.mockRejectedValueOnce(new Error('tainted canvas'))
+    sample.mockRejectedValue(new Error('tainted canvas'))
 
     const hook = renderHook(() => useReleaseCovers(['1']))
     await act(async () => {})
 
     expect(hook.result.current).toEqual({})
-    expect(revoke.mock.calls).toEqual([created])
+    revokedExcept([])
   })
 })

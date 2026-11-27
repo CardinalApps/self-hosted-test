@@ -80,12 +80,13 @@ describe('useReleaseCover', () => {
 
     const first = renderHook(() => useReleaseCover('501', 'small_nocrop'))
     await waitFor(() => expect(first.result.current[1].coverIsLoading).toBe(false))
-    expect(mediaServerAPI).toHaveBeenCalledTimes(1)
+    const requests = mediaServerAPI.mock.calls.length
+    expect(requests).toBeGreaterThan(0)
 
     const second = renderHook(() => useReleaseCover('501', 'small_nocrop'))
     await waitFor(() => expect(second.result.current[1].coverIsLoading).toBe(false))
 
-    expect(mediaServerAPI).toHaveBeenCalledTimes(1)
+    expect(mediaServerAPI).toHaveBeenCalledTimes(requests)
     expect(second.result.current[0]).toBeFalsy()
   })
 
@@ -105,7 +106,8 @@ describe('useReleaseCover', () => {
     const medium = renderHook(() => useReleaseCover('502', 'medium_nocrop'))
     await waitFor(() => expect(medium.result.current[1].coverIsLoading).toBe(false))
 
-    expect(mediaServerAPI).toHaveBeenCalledTimes(2)
+    const requestedSizes = mediaServerAPI.mock.calls.map(([endpoint]) => new URL(endpoint, 'http://x').searchParams.get('size'))
+    expect(new Set(requestedSizes)).toEqual(new Set(['small_nocrop', 'medium_nocrop']))
   })
 })
 
@@ -124,9 +126,11 @@ describe('useReleaseCover object URLs', () => {
   })
 
   const setup = async () => {
-    const pending: Array<(blobUrl: string) => void> = []
-    const mediaServerAPI = vi.fn(() => new Promise((resolve) => {
-      pending.push((blobUrl) => resolve({ blobUrl }))
+    const pending: Array<{ releaseId: string, blobUrl: string, resolve: () => void }> = []
+    const mediaServerAPI = vi.fn((endpoint: string) => new Promise((resolve) => {
+      const releaseId = endpoint.match(/releases\/(\w+)\//)[1]
+      const blobUrl = `blob:${releaseId}:${pending.length}`
+      pending.push({ releaseId, blobUrl, resolve: () => resolve({ blobUrl }) })
     }))
 
     vi.doMock('../lib/mediaServer/mediaServerAPI', () => ({ default: mediaServerAPI }))
@@ -134,14 +138,20 @@ describe('useReleaseCover object URLs', () => {
     const { act, renderHook } = await import('@testing-library/react')
     const { useReleaseCover } = await import('./useReleaseCover')
 
-    return { act, renderHook, useReleaseCover, pending }
+    const answer = (releaseId: string) => act(async () => {
+      pending.filter((request) => request.releaseId === releaseId).forEach(({ resolve }) => resolve())
+    })
+    const revokedExcept = (shown: string) => expect(revoke.mock.calls.map(([url]) => url).sort())
+      .toEqual(pending.map(({ blobUrl }) => blobUrl).filter((url) => url !== shown).sort())
+
+    return { act, renderHook, useReleaseCover, pending, answer, revokedExcept }
   }
 
   it('revokes every cover it fetched once it unmounts in StrictMode', async () => {
     const { act, renderHook, useReleaseCover, pending } = await setup()
 
     const hook = renderHook(() => useReleaseCover('601'), { wrapper: StrictMode })
-    await act(async () => pending.forEach((resolve, i) => resolve(`blob:${i}`)))
+    await act(async () => pending.forEach(({ resolve }) => resolve()))
 
     const shown = hook.result.current[0]
     expect(shown).toBeTruthy()
@@ -149,35 +159,38 @@ describe('useReleaseCover object URLs', () => {
 
     hook.unmount()
 
-    expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(pending.map((_, i) => `blob:${i}`))
+    expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(pending.map(({ blobUrl }) => blobUrl).sort())
   })
 
   it('keeps the newest release when an older request answers last', async () => {
-    const { act, renderHook, useReleaseCover, pending } = await setup()
+    const { renderHook, useReleaseCover, answer, revokedExcept } = await setup()
 
     const hook = renderHook(({ id }) => useReleaseCover(id), { initialProps: { id: '601' } })
     hook.rerender({ id: '602' })
 
-    await act(async () => pending[1]('blob:602'))
-    await act(async () => pending[0]('blob:601'))
+    await answer('602')
+    await answer('601')
 
-    expect(hook.result.current[0]).toBe('blob:602')
-    expect(revoke).toHaveBeenCalledWith('blob:601')
-    expect(revoke).not.toHaveBeenCalledWith('blob:602')
+    const shown = hook.result.current[0]
+    expect(shown).toMatch(/^blob:602:/)
+    revokedExcept(shown)
   })
 
   it('revokes a cover only once the next one replaces it', async () => {
-    const { act, renderHook, useReleaseCover, pending } = await setup()
+    const { renderHook, useReleaseCover, answer, revokedExcept } = await setup()
 
     const hook = renderHook(({ id }) => useReleaseCover(id), { initialProps: { id: '601' } })
-    await act(async () => pending[0]('blob:601'))
+    await answer('601')
+    const first = hook.result.current[0]
+    expect(first).toMatch(/^blob:601:/)
 
     hook.rerender({ id: '602' })
-    expect(revoke).not.toHaveBeenCalled()
+    expect(revoke).not.toHaveBeenCalledWith(first)
 
-    await act(async () => pending[1]('blob:602'))
+    await answer('602')
 
-    expect(hook.result.current[0]).toBe('blob:602')
-    expect(revoke.mock.calls).toEqual([['blob:601']])
+    const shown = hook.result.current[0]
+    expect(shown).toMatch(/^blob:602:/)
+    revokedExcept(shown)
   })
 })

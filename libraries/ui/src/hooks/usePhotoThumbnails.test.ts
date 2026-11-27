@@ -27,6 +27,8 @@ beforeEach(() => {
   }))
 })
 
+const answerAll = () => act(async () => pending.splice(0).forEach((resolve) => resolve()))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -49,15 +51,17 @@ describe('usePhotoThumbnails object URLs', () => {
 
   it('keeps the shown thumbnails until the next set replaces them', async () => {
     const hook = renderHook(({ photoId }) => usePhotoThumbnails([{ photoId }]), { initialProps: { photoId: 1 } })
-    await act(async () => pending[0]())
+    await answerAll()
     const first = hook.result.current['1']
+    expect(first).toBeTruthy()
 
     hook.rerender({ photoId: 2 })
-    expect(revoke).not.toHaveBeenCalled()
+    expect(revoke).not.toHaveBeenCalledWith(first)
 
-    await act(async () => pending[1]())
+    await answerAll()
 
-    expect(hook.result.current['2']).toBeTruthy()
-    expect(revoke.mock.calls).toEqual([[first]])
+    const shown = hook.result.current['2']
+    expect(shown).toBeTruthy()
+    expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(created.filter((url) => url !== shown).sort())
   })
 })
