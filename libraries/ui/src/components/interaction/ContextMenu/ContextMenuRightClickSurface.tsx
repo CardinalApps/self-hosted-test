@@ -71,10 +71,6 @@ const ContextMenuRightClickSurface = ({
     if (!domRef.current) return
 
     const contextmenuHandler = (e) => e.preventDefault()
-    const clickOutsideToCloseHandler = (e) => {
-      if (e.target.closest('.context-menu')) return
-      closeMenu()
-    }
     const rightClickHandler = (e) => {
       if (e.which !== 3) return
       const menuItems = getMenuItems(e)
@@ -86,7 +82,6 @@ const ContextMenuRightClickSurface = ({
         setMenuItems(menuItems)
         setShowMenu(true)
         captureFeature(TelemetryFeature.CONTEXT_MENU_OPENED)
-        document.addEventListener('mousedown', clickOutsideToCloseHandler)
       }
     }
 
@@ -98,9 +93,23 @@ const ContextMenuRightClickSurface = ({
         domRef.current.removeEventListener('mousedown', rightClickHandler)
         domRef.current.removeEventListener('contextmenu', contextmenuHandler)
       }
-      document.removeEventListener('mousedown', clickOutsideToCloseHandler)
     }
   }, [disabled])
+
+  useEffect(() => {
+    if (!showMenu) return
+
+    const clickOutsideToCloseHandler = (e) => {
+      if (e.target.closest('.context-menu')) return
+      closeMenu()
+    }
+
+    document.addEventListener('mousedown', clickOutsideToCloseHandler)
+
+    return () => {
+      document.removeEventListener('mousedown', clickOutsideToCloseHandler)
+    }
+  }, [showMenu])
 
   /**
    * Listen for left-clicks on context menu items so we know to close the menu.
