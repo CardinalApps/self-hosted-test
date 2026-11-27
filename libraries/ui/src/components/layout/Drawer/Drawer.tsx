@@ -54,7 +54,9 @@ const Drawer = ({
    */
   useEffect(() => {
     dispatch(drawerActions.open())
-    return () => handleClose()
+    return () => {
+      dispatch(drawerActions.close())
+    }
   }, [])
 
   /**
