@@ -88,6 +88,11 @@ const settle = () => act(async () => {
   await Promise.resolve()
 })
 
+const CLOSED = 2
+
+// StrictMode opens a stream on the first mount and closes it before the remount opens its own
+const openSources = () => sources.filter((source) => source.readyState !== CLOSED)
+
 const invalidations = () => dispatched.filter((action) => action.type === `${baseMediaServerApi.reducerPath}/invalidateTags`)
 
 beforeEach(() => {
@@ -108,38 +113,40 @@ describe('useServerSideEvents on a connection change', () => {
     render()
     await settle()
 
-    expect(sources).toHaveLength(1)
-    expect(sources[0].url).toBe(`${LAN}/api/v1/events/subscribe`)
+    expect(openSources()).toHaveLength(1)
+    expect(openSources()[0].url).toBe(`${LAN}/api/v1/events/subscribe`)
   })
 
   // An upgrade from the metered relay to a direct connection must take the event stream with it
   it('moves the subscription to the new origin', async () => {
     render()
     await settle()
+    const [lan] = openSources()
 
     act(() => setMediaServerHost(RELAY, 'relay'))
     await settle()
 
-    expect(sources[0].close).toHaveBeenCalled()
-    expect(sources).toHaveLength(2)
-    expect(sources[1].url).toBe(`${RELAY}/api/v1/events/subscribe`)
+    expect(lan.close).toHaveBeenCalled()
+    expect(openSources()).toHaveLength(1)
+    expect(openSources()[0].url).toBe(`${RELAY}/api/v1/events/subscribe`)
   })
 
   it('closes the subscription when the connection is dropped, and waits for the next one', async () => {
     render()
     await settle()
+    const [first] = openSources()
 
     act(() => setMediaServerHost(null))
     await settle()
 
-    expect(sources[0].close).toHaveBeenCalled()
-    expect(sources).toHaveLength(1)
+    expect(first.close).toHaveBeenCalled()
+    expect(openSources()).toHaveLength(0)
 
     act(() => setMediaServerHost(LAN, 'direct'))
     await settle()
 
-    expect(sources).toHaveLength(2)
-    expect(sources[1].url).toBe(`${LAN}/api/v1/events/subscribe`)
+    expect(openSources()).toHaveLength(1)
+    expect(openSources()[0].url).toBe(`${LAN}/api/v1/events/subscribe`)
   })
 
   it('opens nothing until a Cardinal-hosted build has an origin', async () => {
@@ -177,7 +184,7 @@ describe('useServerSideEvents after a reconnect', () => {
     render()
     await settle()
 
-    act(() => sources[0].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
     expect(invalidations()).toHaveLength(0)
   })
@@ -186,10 +193,10 @@ describe('useServerSideEvents after a reconnect', () => {
   it('leaves the caches alone when the EventSource retries straight away', async () => {
     render()
     await settle()
-    act(() => sources[0].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
-    dropAndRetry(sources[0], 3_500)
-    dropAndRetry(sources[0], 3_500)
+    dropAndRetry(openSources()[0], 3_500)
+    dropAndRetry(openSources()[0], 3_500)
 
     expect(invalidations()).toHaveLength(0)
   })
@@ -198,9 +205,9 @@ describe('useServerSideEvents after a reconnect', () => {
   it('invalidates the cached queries when a stream comes back after a long outage', async () => {
     render()
     await settle()
-    act(() => sources[0].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
-    dropAndRetry(sources[0], 30_000)
+    dropAndRetry(openSources()[0], 30_000)
 
     expect(invalidations()).toHaveLength(1)
   })
@@ -208,13 +215,13 @@ describe('useServerSideEvents after a reconnect', () => {
   it('invalidates the cached queries when a Cardinal-hosted build gets its origin back after a long outage', async () => {
     render()
     await settle()
-    act(() => sources[0].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
     act(() => setMediaServerHost(null))
     vi.advanceTimersByTime(30_000)
     act(() => setMediaServerHost(RELAY, 'relay'))
     await settle()
-    act(() => sources[1].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
     expect(invalidations()).toHaveLength(1)
   })
@@ -222,11 +229,11 @@ describe('useServerSideEvents after a reconnect', () => {
   it('leaves the caches alone when the stream just moves to a new origin', async () => {
     render()
     await settle()
-    act(() => sources[0].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
     act(() => setMediaServerHost(RELAY, 'relay'))
     await settle()
-    act(() => sources[1].onopen?.())
+    act(() => openSources()[0].onopen?.())
 
     expect(invalidations()).toHaveLength(0)
   })
