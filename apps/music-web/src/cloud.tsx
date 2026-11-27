@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Provider } from 'react-redux'
@@ -32,25 +33,27 @@ if (el) {
   const root = createRoot(el)
   store.dispatch(appActions.setCloudHosted(true))
   root.render(
-    <Provider store={store}>
-      <ErrorBoundary fallback={<CrashError />}>
-        <BrowserRouter basename="/">
-          <CloudGate
-            app={CardinalApp.MUSIC}
-            appName="Cardinal Music"
-            cardinalAppId={CARDINAL_CLOUD_APP_ID}
-          >
-            {(connection) => (
-              <AppRoot
-                basePath="/"
-                cardinalAppId={CARDINAL_CLOUD_APP_ID}
-                adminUrl={`${connection.origin}/admin`}
-              />
-            )}
-          </CloudGate>
-        </BrowserRouter>
-      </ErrorBoundary>
-    </Provider>,
+    <StrictMode>
+      <Provider store={store}>
+        <ErrorBoundary fallback={<CrashError />}>
+          <BrowserRouter basename="/">
+            <CloudGate
+              app={CardinalApp.MUSIC}
+              appName="Cardinal Music"
+              cardinalAppId={CARDINAL_CLOUD_APP_ID}
+            >
+              {(connection) => (
+                <AppRoot
+                  basePath="/"
+                  cardinalAppId={CARDINAL_CLOUD_APP_ID}
+                  adminUrl={`${connection.origin}/admin`}
+                />
+              )}
+            </CloudGate>
+          </BrowserRouter>
+        </ErrorBoundary>
+      </Provider>
+    </StrictMode>,
   )
 } else {
   throw new Error("Could not find root element")
