@@ -367,6 +367,8 @@ const DirectoryTree = ({
    * Init top level.
    */
   useEffect(() => {
+    let ignore = false
+
     setFetchError(undefined)
     if (initialPaths) {
       tree.current = initialPaths
@@ -376,6 +378,7 @@ const DirectoryTree = ({
     } else if (mountedRoots) {
       mediaServerAPI<Array<{ rootDir: RootDir, name: string, path: string }>>('/ls/roots')
         .then((roots) => {
+          if (ignore) return
           tree.current = {
             name: '',
             path: '',
@@ -389,15 +392,20 @@ const DirectoryTree = ({
             })),
           }
         })
-        .catch((fetchFailure) => setFetchError(describeError(fetchFailure)))
-        .finally(rerender)
+        .catch((fetchFailure) => !ignore && setFetchError(describeError(fetchFailure)))
+        .finally(() => !ignore && rerender())
     } else if (rootDir) {
       fetchDirs()
         .then((dirs) => {
+          if (ignore) return
           tree.current = dirs
         })
-        .catch((fetchFailure) => setFetchError(describeError(fetchFailure)))
-        .finally(rerender)
+        .catch((fetchFailure) => !ignore && setFetchError(describeError(fetchFailure)))
+        .finally(() => !ignore && rerender())
+    }
+
+    return () => {
+      ignore = true
     }
   }, [rootDir, mountedRoots, error])
 

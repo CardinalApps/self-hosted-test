@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { configureStore } from '@reduxjs/toolkit'
 import { Provider } from 'react-redux'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 
 import DirectoryTree, { TreeNode } from './DirectoryTree'
 import i18n from './i18n'
@@ -75,6 +75,44 @@ describe('DirectoryTree error state', () => {
     fireEvent.click(screen.getByText('open'))
 
     expect(await screen.findByText(i18n['error.timeout']['en'])).toBeTruthy()
+  })
+})
+
+describe('DirectoryTree when the rootDir changes mid-request', () => {
+  const pendingListings = () => {
+    const pending: Record<string, { resolve: (tree: TreeNode) => void, reject: (error: unknown) => void }> = {}
+    api.mockImplementation((endpoint: string) => new Promise((resolve, reject) => {
+      pending[new URL(endpoint, 'http://x').searchParams.get('rootDir')] = { resolve, reject }
+    }))
+    return pending
+  }
+
+  const renderSwitchingRoots = () => {
+    const store = configureStore({ reducer: { settings: () => ({ current: { lang: 'en' } }) } })
+    const view = render(<Provider store={store}><DirectoryTree rootDir="music" /></Provider>)
+    view.rerender(<Provider store={store}><DirectoryTree rootDir="photos" /></Provider>)
+  }
+
+  it('keeps the newer tree when the older listing answers last', async () => {
+    const pending = pendingListings()
+    renderSwitchingRoots()
+
+    await act(async () => pending.photos.resolve({ name: 'photos', path: '/photos', type: 'directory', children: [] }))
+    await act(async () => pending.music.resolve({ name: 'music', path: '/music', type: 'directory', children: [] }))
+
+    expect(screen.getByText('/photos')).toBeTruthy()
+    expect(screen.queryByText('/music')).toBeNull()
+  })
+
+  it('ignores an error from the older listing', async () => {
+    const pending = pendingListings()
+    renderSwitchingRoots()
+
+    await act(async () => pending.photos.resolve({ name: 'photos', path: '/photos', type: 'directory', children: [] }))
+    await act(async () => pending.music.reject({ status: 404 }))
+
+    expect(screen.getByText('/photos')).toBeTruthy()
+    expect(screen.queryByText(i18n['error.not-found']['en'])).toBeNull()
   })
 })
 
