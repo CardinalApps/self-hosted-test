@@ -32,12 +32,13 @@ export default function useClickOutside(selector, escToClose = true) {
   }
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (escToClose) document.addEventListener('keydown', onEsc)
       document.addEventListener('click', onClickOutside)
     }, 0)
 
     return () => {
+      clearTimeout(timer)
       if (escToClose) document.removeEventListener('keydown', onEsc)
       document.removeEventListener('click', onClickOutside)
     }
