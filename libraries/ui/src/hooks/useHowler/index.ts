@@ -27,10 +27,16 @@ const streamUrl = (id, token: string | null) => withRelayCredential(
 
 // Howler resets a stream's position before it emits 'stop', so each stream reports its history ahead of an unload
 const reportBeforeUnload = new WeakMap<Howl, () => void>()
+const loadTimeouts = new WeakMap<Howl, ReturnType<typeof setTimeout>>()
+
+const destroyHowl = (howl: Howl) => {
+  clearTimeout(loadTimeouts.get(howl))
+  howl.unload()
+}
 
 const unloadHowl = (howl: Howl) => {
   reportBeforeUnload.get(howl)?.()
-  howl.unload()
+  destroyHowl(howl)
 }
 
 const hasExpired = (token: string | null) => !!token && shouldRenewJwt(token, 0)
@@ -148,7 +154,11 @@ export default function useHowler() {
       }
     })
 
-    const timeout: ReturnType<typeof setTimeout> = setTimeout(() => {
+    loadTimeouts.set(howl, setTimeout(() => {
+      if (howls[player.id] !== howl) {
+        return
+      }
+
       howl.unload()
       // Provide fromTrackId in case the user has manually clicked "next" while this is loading
       dispatch(next({ playerId: player.id, fromTrackId: player.trackId }))
@@ -157,10 +167,10 @@ export default function useHowler() {
         ttl: 5000,
         type: 'danger',
       }))
-    }, audio_playback_timeout as number)
+    }, audio_playback_timeout as number))
 
     howl.on('load', () => {
-      clearTimeout(timeout)
+      clearTimeout(loadTimeouts.get(howl))
       // Howl may be destroyed before load is complete
       if (howl) {
         if (!resume) {
@@ -211,8 +221,7 @@ export default function useHowler() {
         return
       }
 
-      clearTimeout(timeout)
-      howl.unload()
+      destroyHowl(howl)
 
       const current = playersRef.current?.[player.id] ?? player
       howls[player.id] = createHowlRef.current(current, wasLoaded
@@ -264,7 +273,7 @@ export default function useHowler() {
       }
 
       const position = howl.seek()
-      howl.unload()
+      destroyHowl(howl)
       howls[player.id] = createHowlRef.current(player, {
         seconds: typeof position === 'number' ? position : player.currentSeconds ?? 0,
         playing: player.state === PLAYBACK_STATE.PLAYING,

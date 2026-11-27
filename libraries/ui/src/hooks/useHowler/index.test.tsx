@@ -10,6 +10,8 @@ import playThunk from '../../store/slices/music/thunks/play'
 import nextThunk from '../../store/slices/music/thunks/next'
 import { PLAYBACK_STATE } from '../../store/slices/music/constants'
 import { globalActions } from '../../store/constants/actions'
+import { settingsActions } from '../../store/slices/settings'
+import { toastActions } from '../../store/slices/toast'
 import { CLOUD_USER_JWT_LOCALSTORAGE_KEY, MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY } from '../../lib/auth/jwt'
 import { setMediaServerHost } from '../../../env.cloud'
 import { registerTokenRefreshProvider } from '../../lib/mediaServer/mediaServerAPI'
@@ -356,5 +358,74 @@ describe('useHowler when the stream token has expired', () => {
     })
 
     expect(howls).toHaveLength(1)
+  })
+})
+
+describe('useHowler playback timeout', () => {
+  const PLAYBACK_TIMEOUT = 8000
+
+  const toasts = () => store.getState().toast.queue
+
+  const waitOutTimeout = () => act(async () => {
+    await vi.advanceTimersByTimeAsync(PLAYBACK_TIMEOUT)
+  })
+
+  beforeEach(() => {
+    store.dispatch(settingsActions.set({ key: 'audio_playback_timeout', value: PLAYBACK_TIMEOUT }))
+    store.dispatch(toastActions.flushQueue())
+  })
+
+  it('skips a stream that never loads and says so', async () => {
+    await mount()
+    await seedPlayer()
+    await waitOutTimeout()
+
+    expect(howls[0].unload).toHaveBeenCalled()
+    expect(toasts()).toHaveLength(1)
+  })
+
+  it('forgets the timeout of a stream that was skipped before it loaded', async () => {
+    await mount()
+    await seedPlayer()
+
+    await act(async () => {
+      store.dispatch(nextThunk.fulfilled({
+        playerId: 'p1',
+        update: { trackId: 'track-2', state: PLAYBACK_STATE.LOADING },
+      } as never, 'request', {} as never))
+    })
+    await loaded(howls[1])
+    await waitOutTimeout()
+
+    expect(toasts()).toHaveLength(0)
+    expect(store.getState().audio.players.p1.trackId).toBe('track-2')
+  })
+
+  it('does not skip a track whose stream was rebuilt on a new origin before it loaded', async () => {
+    await mount()
+    await seedPlayer()
+
+    await act(async () => {
+      setMediaServerHost(RELAY, 'relay')
+    })
+    await loaded(howls[1])
+    await waitOutTimeout()
+
+    expect(howls[1].unload).not.toHaveBeenCalled()
+    expect(toasts()).toHaveLength(0)
+    expect(store.getState().audio.players.p1.state).toBe(PLAYBACK_STATE.PLAYING)
+  })
+
+  it('does not skip a track that was still loading when the app started', async () => {
+    await seedPlayer()
+    await mount()
+
+    const current = howls.at(-1)
+    await loaded(current)
+    await waitOutTimeout()
+
+    expect(current.unload).not.toHaveBeenCalled()
+    expect(toasts()).toHaveLength(0)
+    expect(store.getState().audio.players.p1.state).toBe(PLAYBACK_STATE.PLAYING)
   })
 })
