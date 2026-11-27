@@ -47,31 +47,6 @@ function AppLogin({
   const loginRedirectCompletedFor = useSelector(mediaServerUserSelectors.loginRedirectCompletedFor)
   const settingsPanelOpen = useSelector(layoutSelectors.settingsPanelOpen)
 
-  const fetchPublicUsers = () => {
-    return new Promise((resolve) => {
-      // FIXME use RTK API
-      mediaServerAPI('/users/public', 'GET', { headers: { [CARDINAL_APP_HEADER]: app } })
-        .then((users) => {
-          if (Array.isArray(users)) {
-            setEnableGuestAccount(!!users.find((user) => user.designation === 'guest_account'))
-            resolve(users)
-          } else {
-            resolve([])
-          }
-        })
-        .catch((error) => {
-          console.error(error)
-          dispatch(toastActions.addToQueue({
-            type: 'danger',
-            title: i18n['login.error.cannot-load-users.title'][lang],
-            trustedHtmlBody: i18n['login.error.cannot-load-users.body'][lang],
-            ttl: 8000,
-          }))
-          resolve([])
-        })
-    })
-  }
-
   /**
    * Returns the owner account from the fetched accounts.
    */
@@ -147,10 +122,40 @@ function AppLogin({
    * Load all users.
    */
   useEffect(() => {
-    fetchPublicUsers()
+    let ignore = false
+
+    // FIXME use RTK API
+    mediaServerAPI('/users/public', 'GET', { headers: { [CARDINAL_APP_HEADER]: app } })
       .then((users) => {
-        setAllUsers(users as User[])
+        if (ignore) {
+          return
+        }
+
+        if (Array.isArray(users)) {
+          setEnableGuestAccount(!!users.find((user) => user.designation === 'guest_account'))
+          setAllUsers(users)
+        } else {
+          setAllUsers([])
+        }
       })
+      .catch((error) => {
+        if (ignore) {
+          return
+        }
+
+        console.error(error)
+        dispatch(toastActions.addToQueue({
+          type: 'danger',
+          title: i18n['login.error.cannot-load-users.title'][lang],
+          trustedHtmlBody: i18n['login.error.cannot-load-users.body'][lang],
+          ttl: 8000,
+        }))
+        setAllUsers([])
+      })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   /**
@@ -160,7 +165,7 @@ function AppLogin({
   useEffect(() => {
     if (loginRedirectCompletedFor !== mediaServerUserLoggedInAt) {
       dispatch(mediaServerUserActions.setLoginRedirectCompletedFor(mediaServerUserLoggedInAt))
-      navigate(routes.ROOT)
+      navigate(routes.ROOT, { replace: true })
     }
   }, [mediaServerUserLoggedInAt])
 

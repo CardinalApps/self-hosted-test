@@ -12,7 +12,7 @@ export type RouterContextRoutes = (props) => React.ReactElement | null
 export type RouterContextRoute = (props) => React.ReactElement | null
 export type RouterContextNavigate = (props) => React.ReactElement | null
 export type RouterContextLink = React.ForwardRefExoticComponent<LinkProps & React.RefAttributes<HTMLAnchorElement>>
-export type RouterContextNavigateFunction = (path: string) => void
+export type RouterContextNavigateFunction = (path: string, options?: { replace?: boolean }) => void
 export type RouterContextParams = Params<string>
 
 // react-router-dom actually has this typed as `any`
