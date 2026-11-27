@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { TELEMETRY_SLUG } from '@cardinalapps/app-settings/src/common/telemetry'
 
@@ -24,6 +24,8 @@ import {
 export default function useTelemetry(app: CardinalApp, pathname?: string) {
   const settings = useSelector(settingsSelectors.current)
   const enabled = settings?.[TELEMETRY_SLUG] === true
+  // StrictMode replays the effect for a page view it has already captured
+  const lastCaptured = useRef<string | null>(null)
 
   useEffect(() => {
     if (!enabled) {
@@ -41,9 +43,17 @@ export default function useTelemetry(app: CardinalApp, pathname?: string) {
 
   useEffect(() => {
     if (!enabled || !pathname) {
+      lastCaptured.current = null
       return
     }
 
+    const view = `${app}:${pathname}`
+
+    if (lastCaptured.current === view) {
+      return
+    }
+
+    lastCaptured.current = view
     capturePageView(app, pathname)
   }, [enabled, app, pathname])
 }
