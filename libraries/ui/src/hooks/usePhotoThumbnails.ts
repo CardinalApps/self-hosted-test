@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
+import { useRevokeObjectUrls } from './useRevokeObjectUrls'
 
 export type PhotoThumbnailRequest = {
   photoId: string | number,
@@ -33,7 +34,6 @@ export function usePhotoThumbnails(
     }
 
     let stale = false
-    const created: string[] = []
 
     Promise.all(wanted.map(async ({ photoId, size }): Promise<[string, string | null]> => {
       try {
@@ -42,23 +42,27 @@ export function usePhotoThumbnails(
           'GET',
           { blob: true },
         )
-        created.push(blobUrl)
         return [String(photoId), blobUrl]
       } catch {
         return [String(photoId), null]
       }
     }))
       .then((loaded) => {
-        if (!stale) {
-          setSrcs(Object.fromEntries(loaded.filter(([, src]) => !!src)))
+        const found = loaded.filter(([, src]) => !!src)
+
+        if (stale) {
+          found.forEach(([, src]) => URL.revokeObjectURL(src))
+        } else {
+          setSrcs(Object.fromEntries(found))
         }
       })
 
     return () => {
       stale = true
-      created.forEach((blobUrl) => URL.revokeObjectURL(blobUrl))
     }
   }, [wanted, defaultSize])
+
+  useRevokeObjectUrls(Object.values(srcs))
 
   return srcs
 }
