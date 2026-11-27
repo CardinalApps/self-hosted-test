@@ -139,7 +139,11 @@ const SSOLogin = ({
         }, 500)
       }
 
-      return () => window.removeEventListener('message', handlePopupWindowMessage)
+      return () => {
+        window.removeEventListener('message', handlePopupWindowMessage)
+        clearInterval(ssoWindowClosedInterval.current)
+        ssoWindowClosedInterval.current = null
+      }
     }
   }, [ssoFlowIsOpen])
 
