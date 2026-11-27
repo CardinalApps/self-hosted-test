@@ -12,14 +12,19 @@ import mediaServerLogin from '../../../store/slices/mediaServerUser/thunks/login
 import { RouterContext } from '../../../context/router'
 import type { RouterContextType } from '../../../context/router'
 
-const { api } = vi.hoisted(() => ({ api: vi.fn() }))
+const { api, loginScreen } = vi.hoisted(() => ({ api: vi.fn(), loginScreen: vi.fn() }))
 
 vi.mock('../../../lib/mediaServer/mediaServerAPI', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../lib/mediaServer/mediaServerAPI')>(),
   default: api,
 }))
 
-vi.mock('../LoginScreen', () => ({ default: () => null }))
+vi.mock('../LoginScreen', () => ({
+  default: (props: unknown) => {
+    loginScreen(props)
+    return null
+  },
+}))
 
 const renderAppLogin = () => {
   const navigate = vi.fn()
@@ -46,6 +51,7 @@ beforeEach(() => {
   localStorage.clear()
   store.dispatch({ type: globalActions.RESET })
   api.mockReset()
+  loginScreen.mockReset()
   api.mockImplementation(() => new Promise(() => undefined))
 })
 
@@ -54,6 +60,20 @@ afterEach(() => {
 })
 
 describe('AppLogin', () => {
+  // A click before the users arrive finds no guest account to log into
+  it('offers the guest account only once the users say there is one', async () => {
+    let answer: (users: unknown) => void = () => undefined
+    api.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    const offered = () => loginScreen.mock.lastCall?.[0]?.allowGuestAccount
+
+    renderAppLogin()
+    await settle()
+    expect(offered()).toBe(false)
+
+    await act(async () => answer([{ userId: 'g1', designation: 'guest_account' }]))
+    expect(offered()).toBe(true)
+  })
+
   it('announces a user list it could not load once', async () => {
     api.mockImplementation(() => Promise.reject(new Error('down')))
     vi.spyOn(console, 'error').mockImplementation(() => undefined)

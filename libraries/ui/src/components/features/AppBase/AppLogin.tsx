@@ -172,7 +172,7 @@ function AppLogin({
   return (
     <LoginScreen
       cardinalSSOLoginButton={loginWithCardinalButton}
-      allowGuestAccount={enableGuestAccount}
+      allowGuestAccount={enableGuestAccount === true}
       allowLocalAccount={true} // TODO make this a user preference
       onLoginWithAnonymousAccountClick={loginAsGuest}
       onLoginWithLocalAccountClick={loginWithLocalAccount}
