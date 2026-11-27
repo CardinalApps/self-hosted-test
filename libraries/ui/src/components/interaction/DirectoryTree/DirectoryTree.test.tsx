@@ -126,7 +126,7 @@ describe('DirectoryTree with every mounted root', () => {
   })
 
   it('says so when the server has no media folders mounted', async () => {
-    api.mockResolvedValueOnce([])
+    api.mockResolvedValue([])
 
     renderTree({ mountedRoots: true })
 
