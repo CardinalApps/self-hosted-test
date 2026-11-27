@@ -20,6 +20,7 @@ import
   registerMediaServerAPIMiddleware,
   removeMediaServerAPIMiddleware,
   registerTokenRefreshProvider,
+  runTokenRefresh,
 } from '../../../lib/mediaServer/mediaServerAPI'
 import { registerCloudBearerTokenProvider } from '../../../lib/auth/cloudBearerToken'
 import refreshToken from '../../../store/slices/mediaServerUser/thunks/refreshToken'
@@ -62,6 +63,23 @@ import { routes } from './routes'
 import i18n from './i18n'
 
 import './AppBase.css'
+
+/* StrictMode replays mount effects while the first run's request is still out, and a replay must
+   not send it, or announce its failure, a second time. */
+function useInFlightGuard() {
+  const inFlight = useRef(false)
+
+  return (start: () => Promise<unknown>) => {
+    if (inFlight.current) {
+      return
+    }
+
+    inFlight.current = true
+    start().finally(() => {
+      inFlight.current = false
+    })
+  }
+}
 
 type AppBaseProps = {
   app: CardinalApp,
@@ -145,6 +163,10 @@ function AppBase({
   const { resolvedBaseTheme } = useAppliedTheme(appRef)
   const langRef = useRef(lang)
   langRef.current = lang
+  const guardHealthCheck = useInFlightGuard()
+  const guardSettingsSync = useInFlightGuard()
+  const guardUserReload = useInFlightGuard()
+  const handledHealth = useRef<string | null>(null)
 
   const instanceQuery = useGetInstanceQuery()
   const { data: instanceData } = instanceQuery
@@ -178,7 +200,8 @@ function AppBase({
   useEffect(() => {
     const token = getJWT(JWT_TYPE.MEDIA_SERVER_USER)
     if (!token || isJwtExpired(token)) {
-      dispatch(refreshToken()).finally(() => setTokenReady(true))
+      const refresh = runTokenRefresh() ?? dispatch(refreshToken())
+      refresh.catch(() => undefined).finally(() => setTokenReady(true))
     } else {
       setTokenReady(true)
     }
@@ -199,16 +222,14 @@ function AppBase({
    * Perform regular health checks.
    */
   useEffect(() => {
-    // On app init, when there is no known health status
-    if (!health) {
-      dispatch(healthCheck())
-    }
-    // Every time we load the login page
-    if (location.pathname === routes.LOGIN) {
-      dispatch(healthCheck())
+    const check = () => guardHealthCheck(() => dispatch(healthCheck()))
+
+    // On app init when there is no known health status, and every time we load the login page
+    if (!health || location.pathname === routes.LOGIN) {
+      check()
     }
     // Every x seconds
-    const heartbeat = setInterval(() => dispatch(healthCheck()), 5000)
+    const heartbeat = setInterval(check, 5000)
     return () => clearInterval(heartbeat)
   }, [location])
 
@@ -217,7 +238,7 @@ function AppBase({
    */
   useEffect(() => {
     if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
-      dispatch(syncSettings(app))
+      guardSettingsSync(() => dispatch(syncSettings(app)))
     }
   }, [mediaServerUserLoggedIn])
 
@@ -239,6 +260,12 @@ function AppBase({
    * Handle changes to the Media Server health.
    */
   useEffect(() => {
+    // A replay of this effect for the same health is not a change to it
+    if (handledHealth.current === health) {
+      return
+    }
+    handledHealth.current = health
+
     if (health === 'normal') {
       dispatch(mediaServerActions.setFirstTimeSetupComplete(true))
     } else if (health === 'not_setup') {
@@ -260,7 +287,7 @@ function AppBase({
    */
   useEffect(() => {
     if (mediaServerUserLoggedIn) {
-      dispatch(reloadMediaServerUser())
+      guardUserReload(() => dispatch(reloadMediaServerUser()))
     }
   }, [mediaServerUserLoggedIn])
 

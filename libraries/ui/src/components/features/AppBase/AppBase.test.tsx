@@ -7,8 +7,12 @@ import { Provider } from 'react-redux'
 import AppBase from './AppBase'
 import { store } from '../../../store'
 import { globalActions } from '../../../store/constants/actions'
-import { toastActions } from '../../../store/slices/toast'
+import { toastActions, toastSelectors } from '../../../store/slices/toast'
 import { settingsActions } from '../../../store/slices/settings'
+import { mediaServerActions } from '../../../store/slices/mediaServer'
+import { mediaServerUserActions } from '../../../store/slices/mediaServerUser'
+import healthCheck from '../../../store/slices/mediaServer/thunks/healthCheck'
+import { setJWT, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import type { RouterContextType } from '../../../context/router'
 
@@ -63,7 +67,15 @@ vi.mock('../../../store/apis/instance', async (importOriginal) => ({
   useGetInstanceQuery: () => ({ data: undefined }),
 }))
 
-const renderAppBase = () => {
+// An unsigned JWT whose exp is `secondsFromNow` away; only the payload is read
+const jwtExpiringIn = (secondsFromNow: number): string => {
+  const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '')
+  return `${encode({ alg: 'none' })}.${encode({ exp: Math.floor(Date.now() / 1000) + secondsFromNow })}.sig`
+}
+
+const callsTo = (endpoint: string) => api.mock.calls.filter(([called]) => called === endpoint).length
+
+const renderAppBase = (props: { onMediaServerRequiresFirstTimeSetup?: () => void } = {}) => {
   const router = {
     navigate: vi.fn(),
     location: { pathname: '/' },
@@ -72,7 +84,7 @@ const renderAppBase = () => {
   return render(
     <StrictMode>
       <Provider store={store}>
-        <AppBase app={CardinalApp.MUSIC} router={router} />
+        <AppBase app={CardinalApp.MUSIC} router={router} {...props} />
       </Provider>
     </StrictMode>,
   )
@@ -82,6 +94,12 @@ const renderAppBase = () => {
 const settle = () => act(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
+
+const logIn = () => {
+  setJWT(jwtExpiringIn(600), JWT_TYPE.MEDIA_SERVER_USER)
+  store.dispatch(mediaServerUserActions.setCurrent({ userId: 'u1' } as never))
+  store.dispatch(mediaServerActions.setFirstTimeSetupComplete(true))
+}
 
 beforeEach(() => {
   localStorage.clear()
@@ -98,6 +116,66 @@ afterEach(() => {
 })
 
 describe('AppBase', () => {
+  it('refreshes a missing session once', async () => {
+    api.mockImplementation((endpoint: string) => endpoint === '/auth/refresh'
+      ? Promise.resolve({ JWT: jwtExpiringIn(600), scope: 'local' })
+      : new Promise(() => undefined))
+
+    renderAppBase()
+    await settle()
+
+    expect(callsTo('/auth/refresh')).toBe(1)
+  })
+
+  it('sends one health check on mount when the health is unknown', async () => {
+    renderAppBase()
+    await settle()
+
+    expect(callsTo('/health')).toBe(1)
+  })
+
+  // The health is persisted with the store, so a reload while the server is down mounts straight into 'error'
+  it('announces a persisted health error once', async () => {
+    store.dispatch(healthCheck.rejected(new Error('down'), 'request'))
+
+    renderAppBase()
+    await settle()
+
+    expect(toastSelectors.numInQueue(store.getState())).toBe(1)
+  })
+
+  it('hands a server that needs setup over once', async () => {
+    store.dispatch(healthCheck.fulfilled({ state: 'not_setup' } as never, 'request'))
+    const onMediaServerRequiresFirstTimeSetup = vi.fn()
+
+    renderAppBase({ onMediaServerRequiresFirstTimeSetup })
+    await settle()
+
+    expect(onMediaServerRequiresFirstTimeSetup).toHaveBeenCalledTimes(1)
+  })
+
+  it('syncs settings and reloads the user once for a session it starts with', async () => {
+    logIn()
+
+    renderAppBase()
+    await settle()
+
+    expect(callsTo(`/settings/${CardinalApp.MUSIC}`)).toBe(1)
+    expect(callsTo('/users/current')).toBe(1)
+  })
+
+  it('announces a failed settings sync once', async () => {
+    logIn()
+    api.mockImplementation((endpoint: string) => endpoint.startsWith('/settings/')
+      ? Promise.reject(new Error('down'))
+      : new Promise(() => undefined))
+
+    renderAppBase()
+    await settle()
+
+    expect(toastSelectors.numInQueue(store.getState())).toBe(1)
+  })
+
   it('hands the 401 middleware the language at the time of the refusal', async () => {
     renderAppBase()
     await settle()
