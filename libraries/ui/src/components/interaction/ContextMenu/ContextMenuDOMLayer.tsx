@@ -44,7 +44,7 @@ const ContextMenuDOMLayer = ({
     if (domRef.current) {
       domRef.current._cardinalContextMenuItems = items
     }
-  }, [])
+  }, [items])
 
   return (
     <div className={`context-menu-dom-layer ${className}`} {...props} ref={domRef}>

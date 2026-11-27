@@ -48,3 +48,15 @@ describe('ContextMenuRightClickSurface', () => {
     expect(onRender).not.toHaveBeenCalled()
   })
 })
+
+describe('ContextMenuDOMLayer', () => {
+  it('offers the items it was last given', () => {
+    const { rerender } = render(<Surface items={group('Play next')} />)
+    rerender(<Surface items={group('Add to playlist')} />)
+
+    rightClick(screen.getByText('Track'))
+
+    expect(screen.getByText('Add to playlist')).toBeTruthy()
+    expect(screen.queryByText('Play next')).toBeNull()
+  })
+})
