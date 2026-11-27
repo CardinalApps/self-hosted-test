@@ -102,8 +102,19 @@ function UserInvitations({ getExpiration }: DrawIntitationTabType) {
   /* Your own account can be found — the search API is honest about who is findable — but it is
      filtered out of these results because the invitations backend refuses self-invites. */
   useEffect(() => {
-    if (cloudSignedIn) {
-      fetchOwnPublicUserId().then(setOwnPublicUserId)
+    if (!cloudSignedIn) {
+      return
+    }
+
+    let ignore = false
+    fetchOwnPublicUserId().then((publicUserId) => {
+      if (!ignore) {
+        setOwnPublicUserId(publicUserId)
+      }
+    })
+
+    return () => {
+      ignore = true
     }
   }, [cloudSignedIn])
 

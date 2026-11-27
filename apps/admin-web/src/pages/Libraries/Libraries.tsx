@@ -84,10 +84,17 @@ function Libraries() {
    * Load all users.
    */
   useEffect(() => {
+    let ignore = false
     fetchPublicUsers()
       .then((users: UserType[]) => {
-        setAllUsers(users)
+        if (!ignore) {
+          setAllUsers(users)
+        }
       })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   /**
