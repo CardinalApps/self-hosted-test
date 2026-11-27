@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
+import { useRevokeObjectUrls } from './useRevokeObjectUrls'
 
 export type ReleaseCoverSize = 'small_nocrop' | 'medium_nocrop'
 
@@ -50,12 +51,18 @@ export function useReleaseCover(releaseId: string | number, size: ReleaseCoverSi
       return
     }
 
+    let stale = false
+
     setCoverIsLoading(true)
     mediaServerAPI<{
       blobUrl: string,
     }>(queryParams(`/music/releases/${releaseId}/cover`, { size }), 'GET', { blob: true })
       .then(({ blobUrl }) => {
-        setImageSrc(blobUrl)
+        if (stale) {
+          URL.revokeObjectURL(blobUrl)
+        } else {
+          setImageSrc(blobUrl)
+        }
       })
       .catch((error) => {
         rememberMissingCover(releaseId, size, error)
@@ -65,9 +72,17 @@ export function useReleaseCover(releaseId: string | number, size: ReleaseCoverSi
         }
       })
       .finally(() => {
-        setCoverIsLoading(false)
+        if (!stale) {
+          setCoverIsLoading(false)
+        }
       })
+
+    return () => {
+      stale = true
+    }
   }, [releaseId, size])
+
+  useRevokeObjectUrls([imageSrc])
 
   return [imageSrc, { coverIsLoading }]
 }

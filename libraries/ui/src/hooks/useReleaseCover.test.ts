@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { StrictMode } from 'react'
 
 import { forgetMissingCovers, isCoverKnownMissing, rememberMissingCover } from './useReleaseCover'
 
@@ -105,5 +106,78 @@ describe('useReleaseCover', () => {
     await waitFor(() => expect(medium.result.current[1].coverIsLoading).toBe(false))
 
     expect(mediaServerAPI).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('useReleaseCover object URLs', () => {
+  const revoke = vi.fn()
+  const originalRevoke = URL.revokeObjectURL
+
+  beforeEach(() => {
+    vi.resetModules()
+    revoke.mockClear()
+    URL.revokeObjectURL = revoke
+  })
+
+  afterEach(() => {
+    URL.revokeObjectURL = originalRevoke
+  })
+
+  const setup = async () => {
+    const pending: Array<(blobUrl: string) => void> = []
+    const mediaServerAPI = vi.fn(() => new Promise((resolve) => {
+      pending.push((blobUrl) => resolve({ blobUrl }))
+    }))
+
+    vi.doMock('../lib/mediaServer/mediaServerAPI', () => ({ default: mediaServerAPI }))
+
+    const { act, renderHook } = await import('@testing-library/react')
+    const { useReleaseCover } = await import('./useReleaseCover')
+
+    return { act, renderHook, useReleaseCover, pending }
+  }
+
+  it('revokes every cover it fetched once it unmounts in StrictMode', async () => {
+    const { act, renderHook, useReleaseCover, pending } = await setup()
+
+    const hook = renderHook(() => useReleaseCover('601'), { wrapper: StrictMode })
+    await act(async () => pending.forEach((resolve, i) => resolve(`blob:${i}`)))
+
+    const shown = hook.result.current[0]
+    expect(shown).toBeTruthy()
+    expect(revoke).not.toHaveBeenCalledWith(shown)
+
+    hook.unmount()
+
+    expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(pending.map((_, i) => `blob:${i}`))
+  })
+
+  it('keeps the newest release when an older request answers last', async () => {
+    const { act, renderHook, useReleaseCover, pending } = await setup()
+
+    const hook = renderHook(({ id }) => useReleaseCover(id), { initialProps: { id: '601' } })
+    hook.rerender({ id: '602' })
+
+    await act(async () => pending[1]('blob:602'))
+    await act(async () => pending[0]('blob:601'))
+
+    expect(hook.result.current[0]).toBe('blob:602')
+    expect(revoke).toHaveBeenCalledWith('blob:601')
+    expect(revoke).not.toHaveBeenCalledWith('blob:602')
+  })
+
+  it('revokes a cover only once the next one replaces it', async () => {
+    const { act, renderHook, useReleaseCover, pending } = await setup()
+
+    const hook = renderHook(({ id }) => useReleaseCover(id), { initialProps: { id: '601' } })
+    await act(async () => pending[0]('blob:601'))
+
+    hook.rerender({ id: '602' })
+    expect(revoke).not.toHaveBeenCalled()
+
+    await act(async () => pending[1]('blob:602'))
+
+    expect(hook.result.current[0]).toBe('blob:602')
+    expect(revoke.mock.calls).toEqual([['blob:601']])
   })
 })
