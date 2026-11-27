@@ -115,17 +115,27 @@ function History() {
    * Fetch job on open.
    */
   useEffect(() => {
-    if (detailsId) {
-      setJobDetailsLoading(true)
-      mediaServerAPI(`/job/${detailsId}`)
-        .then((res: Job) => {
-          setJobDetails(res)
-          setJobDetailsLoading(false)
-          fetchJobTasks({ jobId: res.id, take: JOB_TASKS_PER_PAGE, skip: 0 })
-        })
-        .catch((error) => {
-          console.error(error)
-        })
+    if (!detailsId) {
+      return
+    }
+
+    let ignore = false
+    setJobDetailsLoading(true)
+    mediaServerAPI(`/job/${detailsId}`)
+      .then((res: Job) => {
+        if (ignore) {
+          return
+        }
+        setJobDetails(res)
+        setJobDetailsLoading(false)
+        fetchJobTasks({ jobId: res.id, take: JOB_TASKS_PER_PAGE, skip: 0 })
+      })
+      .catch((error) => {
+        console.error(error)
+      })
+
+    return () => {
+      ignore = true
     }
   }, [detailsId])
 
