@@ -11,9 +11,7 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 
-import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
-
-import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
+import { indexingSelectors, indexingActions } from '@cardinalapps/ui/src/store/slices/indexing'
 
 import { useCreateRunMutation, useUpdateCurrentRunStateMutation } from '@cardinalapps/ui/src/store/apis/runs'
 
@@ -48,19 +46,6 @@ function Indexer() {
       updateCurrentRunState({ action: 'resume' })
     }
   }
-
-  /**
-   * Fetch the current indexing state on page load.
-   */
-  useEffect(() => {
-    mediaServerAPI('/index/state')
-      .then((res: SSEIndexingUpdate) => {
-        dispatch(indexingActions.setServerState(res))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
 
   /**
    * Handle the createRun query.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector } from 'react-redux'
 import ms from 'ms'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
@@ -8,16 +8,14 @@ import List from '@cardinalapps/ui/src/components/interaction/List'
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import Icon from '@cardinalapps/ui/src/components/typography/Icon'
 
-import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { formatWithCommas } from '@cardinalapps/ui/src/lib/formatting/number'
 
-import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
+import { indexingSelectors } from '@cardinalapps/ui/src/store/slices/indexing'
 import { useUpdateCurrentRunStateMutation } from '@cardinalapps/ui/src/store/apis/runs'
 
 import i18n from '../i18n.json'
 
 function Indexer() {
-  const dispatch = useDispatch()
   const { lang } = useSelector(settingsSelectors.current)
   const runStartedAt = useSelector(indexingSelectors.startedAt)
   const [startedAtCounter, setStartedAtCounter] = useState(i18n['run.status.not-started'][lang])
@@ -34,19 +32,6 @@ function Indexer() {
   const handleStopButtonClick = () => {
     updateCurrentRunState({ action: 'stop' })
   }
-
-  /**
-   * Fetch the current indexing state on page load.
-   */
-  useEffect(() => {
-    mediaServerAPI('/index/state')
-      .then((res: SSEIndexingUpdate) => {
-        dispatch(indexingActions.setServerState(res))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
 
   /**
    * Format time ago.
