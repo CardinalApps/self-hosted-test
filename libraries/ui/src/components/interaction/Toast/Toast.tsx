@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { motion } from 'framer-motion'
 
@@ -41,6 +41,8 @@ const Toast = ({
 }: PropsWithChildren<ToastProps>) => {
   const [fadeOut, setFadeOut] = useState(false)
   const hasBody = !!body || !!trustedHtmlBody
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   const handleOnClose = () => {
     if (typeof onClose === 'function') {
@@ -49,19 +51,24 @@ const Toast = ({
   }
 
   useEffect(() => {
-    if (ttl) {
-      setTimeout(() => {
-        setFadeOut(true)
-
-        // keep this in sync with the fade out CSS transition
-        setTimeout(() => {
-          if (typeof onClose === 'function') {
-            onClose()
-          }
-        }, 600)
-      }, ttl)
+    if (!ttl) {
+      return
     }
-  }, [])
+
+    let closeTimer: ReturnType<typeof setTimeout>
+
+    const fadeTimer = setTimeout(() => {
+      setFadeOut(true)
+
+      // keep this in sync with the fade out CSS transition
+      closeTimer = setTimeout(() => onCloseRef.current?.(), 600)
+    }, ttl)
+
+    return () => {
+      clearTimeout(fadeTimer)
+      clearTimeout(closeTimer)
+    }
+  }, [ttl])
 
   return (
     <motion.div

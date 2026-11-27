@@ -37,11 +37,6 @@ const toastSlice = createSlice({
     flushQueue: (state) => {
       state.queue = []
     },
-    shiftQueue: (state) => {
-      const newQueue = [...state.queue]
-      newQueue.shift()
-      state.queue = newQueue
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -52,8 +47,6 @@ const toastSlice = createSlice({
   selectors: {
     queue: (state) => state.queue,
     numInQueue: (state) => state.queue.length,
-    nextInQueue: (state) => state.queue[0],
-    lastInQueue: (state) => state.queue[state.queue.length - 1],
   },
 })
 

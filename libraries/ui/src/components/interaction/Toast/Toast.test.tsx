@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render } from '@testing-library/react'
 
 import Toast from './Toast'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('Toast', () => {
   /* Toast bodies carry copied links, server messages and other text that did not come from this
@@ -34,5 +38,47 @@ describe('Toast', () => {
 
     expect(container.querySelector('.toast-body')).toBeNull()
     expect(container.querySelector('.toast')?.classList.contains('has-body')).toBe(false)
+  })
+
+  describe('ttl', () => {
+    it('closes once after its ttl and fade-out', () => {
+      vi.useFakeTimers()
+      const onClose = vi.fn()
+
+      render(<StrictMode><Toast title="Saved" ttl={1000} onClose={onClose} /></StrictMode>)
+
+      act(() => vi.advanceTimersByTime(1000))
+      expect(onClose).not.toHaveBeenCalled()
+
+      act(() => vi.advanceTimersByTime(600))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('never closes after it has unmounted', () => {
+      vi.useFakeTimers()
+      const onClose = vi.fn()
+
+      const { unmount } = render(<Toast title="Saved" ttl={1000} onClose={onClose} />)
+
+      act(() => vi.advanceTimersByTime(1000))
+      unmount()
+      act(() => vi.advanceTimersByTime(600))
+
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('calls the latest onClose', () => {
+      vi.useFakeTimers()
+      const first = vi.fn()
+      const latest = vi.fn()
+
+      const { rerender } = render(<Toast title="Saved" ttl={1000} onClose={first} />)
+      rerender(<Toast title="Saved" ttl={1000} onClose={latest} />)
+
+      act(() => vi.advanceTimersByTime(1600))
+
+      expect(first).not.toHaveBeenCalled()
+      expect(latest).toHaveBeenCalledTimes(1)
+    })
   })
 })
