@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import * as React from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { Provider } from 'react-redux'
@@ -13,9 +13,6 @@ import { MEDIA_SERVER_HOST } from '../../../../../../env'
 /* The one test that runs against env.ts as the self-hosted bundle does: no alias, so the origin is
    the browser's own and there is no path to name. Kept apart from the cloud tests because a module
    mock is per file. */
-
-// React 18.3 exports `act`, the @types/react this workspace pins does not.
-const act = (React as unknown as { act: (scope: () => void | Promise<void>) => Promise<void> }).act
 
 let container: HTMLDivElement
 let root: Root

@@ -124,7 +124,7 @@ const PhotoCloud = ({ images, seed, height, still = false, className }: PhotoClo
   const [jumping, setJumping] = useState(false)
   const [target, setTarget] = useState<(CloudRect & { pad: number }) | null>(null)
   const [loadedFull, setLoadedFull] = useState<Record<number, boolean>>({})
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const scrollAtOpenRef = useRef(0)
   const expandedRef = useRef<number | null>(null)
   expandedRef.current = expanded

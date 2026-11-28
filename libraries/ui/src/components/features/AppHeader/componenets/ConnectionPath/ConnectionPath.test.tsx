@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import * as React from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { Provider } from 'react-redux'
@@ -15,9 +15,6 @@ vi.mock('../../../../../../env', () => import('../../../../../../env.cloud'))
 /* What only a real render can show: the row in the header's Connection Status popout follows the
    env module and the dial walk as they move, without a reload. The pure derivation is covered by
    path.test.ts. */
-
-// React 18.3 exports `act`, the @types/react this workspace pins does not.
-const act = (React as unknown as { act: (scope: () => void | Promise<void>) => Promise<void> }).act
 
 const INSTANCE = 'inst-1'
 const LAN_ORIGIN = 'https://192-168-2-50.inst-1.connect.cardinalapps.host:24900'

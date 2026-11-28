@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import * as React from 'react'
+import { StrictMode, act } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
@@ -20,10 +20,6 @@ vi.mock('../../../../env', () => import('../../../../env.cloud'))
 /* The gate's own screens are covered by the pure phase and wizard modules. What only a real render
    can show is the ordering the whole change turns on: the app below is mounted, and the origin it
    reads is already set, on the first commit — before any effect, request or await. */
-
-/* React 18.3 exports `act`, the @types/react this workspace pins does not, and the copy in
-   react-dom/test-utils warns on every call that it is the wrong one. */
-const act = (React as unknown as { act: (scope: () => void | Promise<void>) => Promise<void> }).act
 
 const APP_MARKER = 'the-app-is-mounted'
 
@@ -62,7 +58,7 @@ const render = (loadingScreen?: ReactNode, { strict = false } = {}) => {
   )
 
   act(() => {
-    root.render(strict ? <React.StrictMode>{gate}</React.StrictMode> : gate)
+    root.render(strict ? <StrictMode>{gate}</StrictMode> : gate)
   })
 }
 

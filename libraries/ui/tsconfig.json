@@ -2,15 +2,7 @@
   "extends": ["../../config/typescript/vite"],
   "include": ["src", "env.ts", "env.cloud.ts", "env.cloud.test.ts"],
   "compilerOptions": {
-    // The workspace hoists @types/react 19 (wanted by the React Native packages)
-    // to the root while this package pins 18. Third-party React libraries such as
-    // react-leaflet resolve the hoisted copy, and two copies of ReactNode make
-    // every one of their components an invalid JSX element type. Pinning the
-    // resolution here keeps the whole program on this package's copy.
     "paths": {
-      "react": ["./node_modules/@types/react"],
-      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
-      "react/jsx-dev-runtime": ["./node_modules/@types/react/jsx-dev-runtime"],
       "@cardinalapps/access-control/*": ["../access-control/*"],
       "@cardinalapps/app-settings/*": ["../app-settings/*"],
       "@cardinalapps/products/*": ["../products/*"],

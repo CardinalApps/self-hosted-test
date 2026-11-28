@@ -52,6 +52,7 @@
     ],
     "overrides": {
       "@radix-ui/react-slot": "1.2.3",
+      "recharts@2>react-is": "~19.3.1",
       "jws@<3.2.3": "^3.2.3"
     }
   }

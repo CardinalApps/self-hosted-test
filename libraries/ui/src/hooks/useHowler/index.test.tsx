@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import * as React from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { Provider } from 'react-redux'
@@ -23,9 +23,6 @@ vi.mock('../../../env', () => import('../../../env.cloud'))
   A stand-in for Howler that records what each stream was created with and lets a test fire the
   events the hook listens for. Nothing here touches the network or an audio element.
 */
-/* React 18.3 exports `act`, the @types/react this workspace pins does not, and the copy in
-   react-dom/test-utils warns on every call that it is the wrong one. */
-const act = (React as unknown as { act: (scope: () => void | Promise<void>) => Promise<void> }).act
 
 const { howls } = vi.hoisted(() => ({ howls: [] as FakeHowl[] }))
 

@@ -46,8 +46,8 @@ function MapViewportController<TData>({
 }: MapViewportControllerProps<TData>) {
   const map = useMap()
   const hasFitted = useRef(false)
-  const lastBounds = useRef<string>()
-  const lastCenter = useRef<string>()
+  const lastBounds = useRef<string | undefined>(undefined)
+  const lastCenter = useRef<string | undefined>(undefined)
 
   useMapEvents({
     moveend: () => onChange(readViewport(map)),
