@@ -76,4 +76,51 @@ describe('useClickOutside', () => {
 
     expect(result.current.clickedOutside).toBe(true)
   })
+
+  /* React 19 can commit a re-render between its own handler and this hook's document listener, so
+     the element that was clicked may already be gone from the DOM by the time the hook sees it. */
+  describe('when the clicked element is removed while the click is dispatched', () => {
+    let container: HTMLDivElement
+    let button: HTMLButtonElement
+
+    beforeEach(() => {
+      container = document.createElement('div')
+      container.className = 'inside'
+      button = document.createElement('button')
+      container.appendChild(button)
+      document.body.appendChild(container)
+      container.addEventListener('click', () => button.remove())
+    })
+
+    afterEach(() => {
+      container.remove()
+    })
+
+    it('counts it as inside a ref', () => {
+      const ref = { current: container }
+      const { result } = renderHook(() => useClickOutside(ref), { wrapper })
+
+      act(() => {
+        vi.runAllTimers()
+      })
+      act(() => {
+        button.click()
+      })
+
+      expect(result.current.clickedOutside).toBe(false)
+    })
+
+    it('counts it as inside a selector', () => {
+      const { result } = renderHook(() => useClickOutside('.inside'), { wrapper })
+
+      act(() => {
+        vi.runAllTimers()
+      })
+      act(() => {
+        button.click()
+      })
+
+      expect(result.current.clickedOutside).toBe(false)
+    })
+  })
 })
