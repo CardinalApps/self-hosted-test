@@ -1,0 +1,253 @@
+import { useEffect, useState } from 'react'
+import { Alert } from '@cardinalapps/branding/alert'
+import { Avatar } from '@cardinalapps/branding/avatar'
+import { Button } from '@cardinalapps/branding/button'
+import { Card } from '@cardinalapps/branding/card'
+import { ArrowSquareOutIcon, Icon, KeyIcon, SignOutIcon } from '@cardinalapps/branding/icon'
+import { Spinner } from '@cardinalapps/branding/spinner'
+import { Text } from '@cardinalapps/branding/text'
+import cardinalBadge from '@cardinalapps/branding/logos/cardinal-badge.svg'
+
+import { useStrings } from '../../../hooks/useStrings'
+import loginStrings from '../../../components/features/LoginScreen/i18n'
+import type { LoginCredentials, LoginFormError, LoginFormErrors } from '../../../components/features/AppBase/useLoginForm'
+
+import { GateFrame } from '../GateFrame'
+import type { CardinalSignInState } from '../ServerList'
+import { CredentialsForm, IdentityButton } from '../WhosWatching'
+
+export type SignedInUser = { name: string, kind?: 'cardinal' | 'guest' }
+
+export type LoginScreenProps = {
+  app: { name: string, icon?: string },
+  serverName?: string,
+  // The server owner's public name, for "Hosted by".
+  ownerName?: string,
+  usersState: 'loading' | 'loaded' | 'error',
+  guestAvailable: boolean,
+  localAccountsAllowed: boolean,
+  // Whoever is signed in already, when the screen is a switch of account rather than a first sign-in.
+  currentUser?: SignedInUser,
+  pending: boolean,
+  error?: LoginFormError,
+  needsFirstTimeSetup: boolean,
+  adminUrl: string,
+  // Sign in with Cardinal; left out where the app has no Cardinal sign-in.
+  cardinal?: { state: CardinalSignInState, onSignIn: () => void },
+  onGuest: () => void,
+  onPassword: (credentials: LoginCredentials) => LoginFormErrors | null,
+  onContinue: () => void,
+  onLogOut: () => void,
+  onReload: () => void,
+}
+
+type Choice = 'cardinal' | 'guest' | 'local'
+
+/**
+ * The self-hosted sign-in, headed Who's watching: Sign in with Cardinal, Guest when the server has
+ * it, or a local account's username and password. Someone already signed in is offered to carry on,
+ * or to log out, above the ways to switch.
+ */
+export const LoginScreen = ({
+  app,
+  serverName,
+  ownerName,
+  usersState,
+  guestAvailable,
+  localAccountsAllowed,
+  currentUser,
+  pending,
+  error,
+  needsFirstTimeSetup,
+  adminUrl,
+  cardinal,
+  onGuest,
+  onPassword,
+  onContinue,
+  onLogOut,
+  onReload,
+}: LoginScreenProps) => {
+  const t = useStrings(loginStrings)
+  const [chosen, setChosen] = useState<Choice>()
+  const [form, setForm] = useState(false)
+
+  // What was chosen is held only while it signs in; a refusal frees the list again.
+  useEffect(() => {
+    if (!pending && error) {
+      setChosen((current) => (current === 'local' ? current : undefined))
+    }
+  }, [pending, error])
+
+  const currentName = currentUser?.kind === 'guest' ? t('guest-account.name') : currentUser?.name ?? ''
+  const busy = (choice: Choice) => (pending && chosen === choice ? t('login.local-user.signing-in') : undefined)
+  const refused = error?.kind === 'refused'
+
+  return (
+    <GateFrame app={app}>
+      <div className="flex flex-col gap-l" data-testid="login-screen">
+        <header className="flex flex-col gap-xs">
+          <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('login.title.whos-watching')}</Text>
+          <p className="m-0 type-body text-text-soft">
+            {serverName ? t('login.lead', { server: serverName }) : t('login.lead.unnamed')}
+          </p>
+          {ownerName && <p className="m-0 type-body-s text-text-soft" data-testid="login-hosted-by">{t('login.hosted-by', { name: ownerName })}</p>}
+        </header>
+
+        {currentUser && (
+          <Card className="gap-s" data-testid="login-current-session">
+            <Text step="label" className="text-label">{t('current-session.title')}</Text>
+            <div className="flex flex-wrap items-center gap-s">
+              <span className="flex min-w-0 flex-1 basis-[14rem] items-center gap-s">
+                <Avatar name={currentName} kind={currentUser.kind} size="md" label={null} />
+                <span className="min-w-0 wrap-break-word type-title text-text" data-testid="login-current-name">{currentName}</span>
+              </span>
+              <div className="flex flex-wrap gap-xs">
+                <Button intent="ghost" onClick={onLogOut} data-testid="login-log-out">
+                  <Icon icon={SignOutIcon} />
+                  {t('footer.log-out')}
+                </Button>
+                <Button intent="primary" onClick={onContinue} data-testid="login-continue">{t('current-session.continue')}</Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {needsFirstTimeSetup
+          ? (
+            <Alert
+              tone="info"
+              title={t('login.setup.title')}
+              data-testid="login-needs-setup"
+              actions={(
+                <Button intent="secondary" render={<a href={adminUrl} />} nativeButton={false}>
+                  {t('login.setup.action')}
+                  <Icon icon={ArrowSquareOutIcon} />
+                </Button>
+              )}
+            >
+              {t('login.setup.body')}
+            </Alert>
+          )
+          : (
+            <section className="flex flex-col gap-s" aria-labelledby="login-ways-in">
+              <Text step="label" id="login-ways-in" render={<h2 className="m-0" />} className="text-label">
+                {currentUser ? t('login.title.new-session') : t('login.title.first-session')}
+              </Text>
+
+              {usersState === 'loading' && (
+                <p className="m-0 inline-flex items-center gap-2xs type-body-s text-text-soft" role="status" data-testid="login-users-loading">
+                  <Spinner label={null} />
+                  {t('login.users-loading')}
+                </p>
+              )}
+              {usersState === 'error' && (
+                <Alert
+                  tone="warning"
+                  title={t('login.users-error.title')}
+                  data-testid="login-users-error"
+                  actions={<Button intent="secondary" size="sm" onClick={onReload}>{t('login.users-error.reload')}</Button>}
+                >
+                  {t('login.users-error.body')}
+                </Alert>
+              )}
+              {error?.kind === 'guest-unavailable' && (
+                <Alert tone="warning" title={t('login.guest-unavailable.title')} data-testid="login-guest-unavailable">
+                  {t('login.guest-unavailable.body')}
+                </Alert>
+              )}
+              {refused && !form && (
+                <Alert tone="bad" title={t('login.refused.title')} data-testid="login-refused">
+                  {error.message || t('login.refused.body')}
+                </Alert>
+              )}
+              {cardinal && (cardinal.state === 'blocked' || cardinal.state === 'failed') && (
+                <Alert
+                  tone={cardinal.state === 'blocked' ? 'warning' : 'bad'}
+                  title={t(`login.sso.${cardinal.state}.title`)}
+                  data-testid="login-sso-problem"
+                  actions={<Button intent="secondary" size="sm" onClick={cardinal.onSignIn}>{t('login.sso.retry')}</Button>}
+                >
+                  {t(`login.sso.${cardinal.state}.body`)}
+                </Alert>
+              )}
+
+              {form
+                ? (
+                  <Card>
+                    <CredentialsForm
+                      words={{
+                        username: t('login.local-user.username'),
+                        password: t('login.local-user.password'),
+                        signIn: t('login.local-user.login'),
+                        signingIn: t('login.local-user.signing-in'),
+                        usernameRequired: t('login.username-required'),
+                        back: t('login.back'),
+                      }}
+                      submitting={pending}
+                      error={refused ? error.message || t('login.refused.body') : undefined}
+                      onSubmit={(credentials) => {
+                        setChosen('local')
+                        onPassword(credentials)
+                      }}
+                      onBack={() => setForm(false)}
+                    />
+                  </Card>
+                )
+                : (
+                  <ul className="m-0 flex list-none flex-col gap-xs p-0">
+                    {cardinal && (
+                      <li>
+                        <IdentityButton
+                          data-testid="login-with-cardinal-button"
+                          avatar={{ kind: 'cardinal' }}
+                          glyph={<img src={cardinalBadge} alt="" width={40} height={40} className="size-[2em] shrink-0 rounded-circle" />}
+                          title={t('login.sign-in-with-cardinal')}
+                          detail={cardinal.state === 'open' ? t('login.sso.open') : undefined}
+                          busy={busy('cardinal')}
+                          disabled={pending}
+                          onClick={() => {
+                            setChosen('cardinal')
+                            cardinal.onSignIn()
+                          }}
+                        />
+                      </li>
+                    )}
+                    {guestAvailable && currentUser?.kind !== 'guest' && (
+                      <li>
+                        <IdentityButton
+                          data-testid="login-with-guest-button"
+                          avatar={{ kind: 'guest' }}
+                          title={t('guest-account.use')}
+                          busy={busy('guest')}
+                          disabled={pending}
+                          onClick={() => {
+                            setChosen('guest')
+                            onGuest()
+                          }}
+                        />
+                      </li>
+                    )}
+                    {localAccountsAllowed && (
+                      <li>
+                        <IdentityButton
+                          data-testid="login-with-local-account-button"
+                          avatar={{}}
+                          glyph={(
+                            <span className="grid size-[2em] shrink-0 place-items-center rounded-circle border-(length:--cb-rule-row) border-solid border-rule text-text" aria-hidden="true">
+                              <Icon icon={KeyIcon} />
+                            </span>
+                          )}
+                          title={t('login.local-user')}
+                          disabled={pending}
+                          onClick={() => setForm(true)}
+                        />
+                      </li>
+                    )}
+                  </ul>
+                )}
+            </section>
+          )}
+      </div>
+    </GateFrame>
+  )
+}

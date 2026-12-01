@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@cardinalapps/branding/button'
+import { Icon, KeyIcon, XIcon } from '@cardinalapps/branding/icon'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@cardinalapps/branding/sheet'
+import { Spinner } from '@cardinalapps/branding/spinner'
+
+import { useStrings } from '../../../hooks/useStrings'
+import cloudGateStrings from '../../../components/features/CloudGate/i18n'
+import type { GateFailure } from '../../../components/features/CloudGate/phase'
+import type { LocalCredentials, WhosWatchingCandidate } from '../../../components/features/CloudGate/whosWatching'
+
+import { FailureAlert } from '../ServerList/FailureAlert'
+import { CredentialsForm } from './CredentialsForm'
+import { IdentityButton } from './IdentityButton'
+
+export type WhosWatchingSheetProps = {
+  open: boolean,
+  onClose: () => void,
+  serverName: string,
+  candidates: WhosWatchingCandidate[],
+  // Whether the server has said if it has a Guest account yet.
+  publicUsers: 'checking' | 'known' | 'unknown',
+  signingInAs?: WhosWatchingCandidate,
+  failure?: GateFailure,
+  onSignIn: (candidate: WhosWatchingCandidate, credentials?: LocalCredentials) => void,
+  // Where the sheet portals to; the page's body unless given.
+  container?: HTMLElement | null,
+}
+
+type Form = { candidate: WhosWatchingCandidate, username?: string }
+
+const keyOf = (candidate: WhosWatchingCandidate) =>
+  candidate.kind === 'local' || candidate.kind === 'guest' ? `${candidate.kind}:${candidate.localUserId}` : candidate.kind
+
+/**
+ * Who's watching on one server: the Cardinal account, the local accounts used there from this
+ * browser, Guest when the server has it, or a typed username and password. A side sheet on a wide
+ * screen, a bottom sheet on a phone. A refused sign-in keeps it open, with the reason.
+ */
+export const WhosWatchingSheet = ({
+  open,
+  onClose,
+  serverName,
+  candidates,
+  publicUsers,
+  signingInAs,
+  failure,
+  onSignIn,
+  container,
+}: WhosWatchingSheetProps) => {
+  const t = useStrings(cloudGateStrings)
+  const [form, setForm] = useState<Form>()
+
+  // A new server, or the sheet opened again, starts on the list.
+  useEffect(() => {
+    if (!open) {
+      setForm(undefined)
+    }
+  }, [open, serverName])
+
+  const choose = (candidate: WhosWatchingCandidate) => {
+    if (candidate.kind === 'local') {
+      setForm({ candidate, username: candidate.username })
+    } else if (candidate.kind === 'sign-in') {
+      setForm({ candidate })
+    } else {
+      onSignIn(candidate)
+    }
+  }
+
+  const busyWords = (candidate: WhosWatchingCandidate, name: string) =>
+    signingInAs && keyOf(signingInAs) === keyOf(candidate) ? t('cloud-gate.whos-watching.signing-in', { name }) : undefined
+
+  const refused = failure === 'sign-in-refused'
+  const busy = Boolean(signingInAs)
+
+  return (
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose() }}>
+      <SheetContent container={container} data-testid="whos-watching-sheet">
+        <SheetHeader>
+          <div className="flex min-w-0 flex-col gap-2xs">
+            <SheetTitle>{t('cloud-gate.whos-watching.title')}</SheetTitle>
+            <SheetDescription className="truncate">{t('cloud-gate.whos-watching.description', { server: serverName })}</SheetDescription>
+          </div>
+          <SheetClose render={<Button intent="ghost" size="sm" aria-label={t('cloud-gate.whos-watching.close')} data-testid="whos-watching-close" />}>
+            <Icon icon={XIcon} />
+          </SheetClose>
+        </SheetHeader>
+
+        {failure && !(form && refused) && <FailureAlert failure={failure} server={serverName} />}
+
+        {form
+          ? (
+            <CredentialsForm
+              words={{
+                username: t('cloud-gate.whos-watching.username'),
+                password: t('cloud-gate.whos-watching.password'),
+                signIn: t('cloud-gate.whos-watching.submit'),
+                signingIn: t('cloud-gate.whos-watching.signing-in', { name: form.username || serverName }),
+                usernameRequired: t('cloud-gate.whos-watching.username-required'),
+                back: t('cloud-gate.whos-watching.back'),
+              }}
+              defaultUsername={form.username}
+              submitting={busy}
+              error={refused ? t('cloud-gate.sign-in-refused.body', { server: serverName }) : undefined}
+              onSubmit={(credentials) => onSignIn(form.candidate, credentials)}
+              onBack={() => setForm(undefined)}
+            />
+          )
+          : (
+            <ul className="m-0 flex list-none flex-col gap-xs p-0" aria-label={t('cloud-gate.whos-watching.title')}>
+              {candidates.map((candidate) => {
+                switch (candidate.kind) {
+                  case 'cardinal': {
+                    const name = candidate.name || t('cloud-gate.whos-watching.cardinal')
+                    return (
+                      <li key="cardinal">
+                        <IdentityButton
+                          data-testid="whos-watching-cardinal"
+                          avatar={{ name: candidate.name, kind: 'cardinal' }}
+                          title={name}
+                          detail={candidate.name ? t('cloud-gate.whos-watching.cardinal') : undefined}
+                          badge={candidate.last ? t('cloud-gate.whos-watching.last') : undefined}
+                          busy={busyWords(candidate, name)}
+                          disabled={busy}
+                          onClick={() => choose(candidate)}
+                        />
+                      </li>
+                    )
+                  }
+                  case 'local': {
+                    const name = candidate.name || candidate.username
+                    return (
+                      <li key={keyOf(candidate)}>
+                        <IdentityButton
+                          data-testid="whos-watching-local"
+                          avatar={{ name }}
+                          title={name}
+                          detail={candidate.name ? candidate.username : t('cloud-gate.whos-watching.local')}
+                          badge={candidate.last ? t('cloud-gate.whos-watching.last') : undefined}
+                          disabled={busy}
+                          onClick={() => choose(candidate)}
+                        />
+                      </li>
+                    )
+                  }
+                  case 'guest': {
+                    const name = t('cloud-gate.whos-watching.guest')
+                    return (
+                      <li key={keyOf(candidate)}>
+                        <IdentityButton
+                          data-testid="whos-watching-guest"
+                          avatar={{ kind: 'guest' }}
+                          title={name}
+                          badge={candidate.last ? t('cloud-gate.whos-watching.last') : undefined}
+                          busy={busyWords(candidate, name)}
+                          disabled={busy}
+                          onClick={() => choose(candidate)}
+                        />
+                      </li>
+                    )
+                  }
+                  default:
+                    return (
+                      <li key="sign-in" className="flex flex-col gap-xs">
+                        {publicUsers === 'checking' && (
+                          <p className="m-0 inline-flex items-center gap-2xs type-body-s text-text-soft" role="status" data-testid="whos-watching-checking">
+                            <Spinner label={null} />
+                            {t('cloud-gate.whos-watching.checking-guest')}
+                          </p>
+                        )}
+                        <IdentityButton
+                          data-testid="whos-watching-sign-in"
+                          avatar={{}}
+                          glyph={(
+                            <span className="grid size-[2em] shrink-0 place-items-center rounded-circle border-(length:--cb-rule-row) border-solid border-rule text-text" aria-hidden="true">
+                              <Icon icon={KeyIcon} />
+                            </span>
+                          )}
+                          title={t('cloud-gate.whos-watching.sign-in')}
+                          disabled={busy}
+                          onClick={() => choose(candidate)}
+                        />
+                      </li>
+                    )
+                }
+              })}
+            </ul>
+          )}
+      </SheetContent>
+    </Sheet>
+  )
+}
