@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { CloudGateConnection } from './CloudGate'
+import type { CloudGateConnection } from './useCloudGateRuntime'
 
 export type CloudGateControls = {
   connection: CloudGateConnection,
