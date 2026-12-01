@@ -1,183 +1,28 @@
-import { PropsWithChildren, useContext, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { useSelector } from 'react-redux'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
-
-import { toastActions } from '../../../store/slices/toast'
-import { settingsSelectors } from '../../../store/slices/settings'
-import cloudUserLogout from '../../../store/slices/cloudUser/thunks/logout'
-import { cloudUserSelectors } from '../../../store/slices/cloudUser'
-import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../lib/mediaServer/mediaServerAPI'
+import type { PropsWithChildren, ReactNode } from 'react'
 
 import LoginScreen from '../LoginScreen'
 
-import { mediaServerUserSelectors, mediaServerUserActions } from '../../../store/slices/mediaServerUser'
-import { layoutSelectors, layoutActions } from '../../../store/slices/layout'
-import mediaServerLogin from '../../../store/slices/mediaServerUser/thunks/login'
-import { RouterContext } from '../../../context/router'
-
-import i18n from './i18n'
-
-import { routes } from './routes'
-import { appSelectors } from '../../../store/slices/app'
-
-type User = {
-  designation: string,
-  isOwner?: boolean,
-  role?: string,
-  userId: string,
-  cachedCloudUser: Record<string, unknown>
-}
+import useLoginForm from './useLoginForm'
 
 type AppLoginProps = {
   loginWithCardinalButton: ReactNode,
 }
 
+// The self-hosted login route, drawn as the legacy LoginScreen over `useLoginForm`.
 function AppLogin({
   loginWithCardinalButton,
 }: PropsWithChildren<AppLoginProps>) {
-  const { navigate } = useContext(RouterContext)
-  const dispatch = useAppDispatch()
-  const cloudUserLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const app = useSelector(appSelectors.app)
-  const { lang } = useSelector(settingsSelectors.current)
-  const [allUsers, setAllUsers] = useState<User[]>([])
-  const [enableGuestAccount, setEnableGuestAccount] = useState<boolean>()
-  const mediaServerUserLoggedInAt = useSelector(mediaServerUserSelectors.loggedInAt)
-  const loginRedirectCompletedFor = useSelector(mediaServerUserSelectors.loginRedirectCompletedFor)
-  const settingsPanelOpen = useSelector(layoutSelectors.settingsPanelOpen)
-
-  /**
-   * Returns the owner account from the fetched accounts.
-   */
-  const getOwnerAccount = () => {
-    return allUsers.find((user) => user.isOwner ?? user.role === 'owner')
-  }
-
-  /**
-   * Returns the guest account from the fetched accounts.
-   */
-  const getGuestAccount = () => {
-    return allUsers.find((user) => user.designation === 'guest_account')
-  }
-
-  /**
-   * Log in with the guest account.
-   */
-  const loginAsGuest = () => {
-    const guestAccount = getGuestAccount()
-
-    if (!guestAccount) {
-      return dispatch(toastActions.addToQueue({
-        type: 'danger',
-        title: i18n['login.error.guest-user-not-found.title'][lang],
-        trustedHtmlBody: i18n['login.error.guest-user-not-found.body'][lang],
-      }))
-    }
-
-    // Log the user out of their cloud account when logging into the guest account
-    if (cloudUserLoggedIn) {
-      dispatch(cloudUserLogout())
-    }
-
-    dispatch(mediaServerLogin({
-      userId: guestAccount.userId,
-    }))
-  }
-
-  /**
-   * Attempt to log in with a local account.
-   */
-  const loginWithLocalAccount = (username: string, password: string) => {
-    // Log the user out of their cloud account when logging into a local account
-    // FIXME only do this after a successful login
-    if (cloudUserLoggedIn) {
-      dispatch(cloudUserLogout())
-    }
-
-    dispatch(mediaServerLogin({
-      username,
-      password,
-    }))
-  }
-
-  /**
-   * Continue with the currently logged in cloud account.
-   */
-  const continueAsCurrentUser = () => {
-    navigate(routes.ROOT)
-  }
-
-  /**
-   * The panel can still be open from the previous session, and it has no
-   * trigger on the login screen to close it with.
-   */
-  useEffect(() => {
-    if (settingsPanelOpen) {
-      dispatch(layoutActions.setSettingsPanelOpen(false))
-    }
-  }, [])
-
-  /**
-   * Load all users.
-   */
-  useEffect(() => {
-    let ignore = false
-
-    // FIXME use RTK API
-    mediaServerAPI('/users/public', 'GET', { headers: { [CARDINAL_APP_HEADER]: app } })
-      .then((users) => {
-        if (ignore) {
-          return
-        }
-
-        if (Array.isArray(users)) {
-          setEnableGuestAccount(!!users.find((user) => user.designation === 'guest_account'))
-          setAllUsers(users)
-        } else {
-          setAllUsers([])
-        }
-      })
-      .catch((error) => {
-        if (ignore) {
-          return
-        }
-
-        console.error(error)
-        dispatch(toastActions.addToQueue({
-          type: 'danger',
-          title: i18n['login.error.cannot-load-users.title'][lang],
-          trustedHtmlBody: i18n['login.error.cannot-load-users.body'][lang],
-          ttl: 8000,
-        }))
-        setAllUsers([])
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [])
-
-  /**
-   * Use user login timestamp as a signal for when we need to redirect out of
-   * here.
-   */
-  useEffect(() => {
-    if (loginRedirectCompletedFor !== mediaServerUserLoggedInAt) {
-      dispatch(mediaServerUserActions.setLoginRedirectCompletedFor(mediaServerUserLoggedInAt))
-      navigate(routes.ROOT, { replace: true })
-    }
-  }, [mediaServerUserLoggedInAt])
+  const form = useLoginForm()
 
   return (
     <LoginScreen
       cardinalSSOLoginButton={loginWithCardinalButton}
-      allowGuestAccount={enableGuestAccount === true}
-      allowLocalAccount={true} // TODO make this a user preference
-      onLoginWithAnonymousAccountClick={loginAsGuest}
-      onLoginWithLocalAccountClick={loginWithLocalAccount}
-      onContinueAsCurrentUserClick={continueAsCurrentUser}
-      ownerAccount={getOwnerAccount()?.cachedCloudUser}
+      allowGuestAccount={form.guestAvailable}
+      allowLocalAccount={form.localAccountsAllowed}
+      onLoginWithAnonymousAccountClick={form.signInAsGuest}
+      onLoginWithLocalAccountClick={(username, password) => { form.signInWithPassword({ username, password }) }}
+      onContinueAsCurrentUserClick={form.continueAsCurrentUser}
+      ownerAccount={form.ownerAccount}
     />
   )
 }
