@@ -1,212 +1,47 @@
-import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, PropsWithChildren } from 'react'
-import { v4 as uuid } from 'uuid'
 import clsx from 'clsx'
 
 import BrandLogo from '../../layout/BrandLogo'
-
-import { toastActions } from '../../../store/slices/toast'
-import { setJwt, JWT_TYPE, deleteJWT } from '../../../lib/auth/jwt'
-import authAPI from '../../../lib/auth/authAPI'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import Loading from '../../layout/Loading'
 
-import { ACCOUNT_APP_HOST } from '../../../../env'
-import { getPortalOrigin, resolveSSOOrigin } from './ssoOrigin'
+import useSSOLogin from './useSSOLogin'
+import type { UseSSOLoginOptions } from './useSSOLogin'
 
 import './SSOLogin.css'
 
-export const SSO_DEBUG_PARAM = '?___debugSSO' as const
+export {
+  SSO_DEBUG_PARAM,
+  IPC_HANDSHAKE_READY_SIGNAL,
+  IPC_HANDSHAKE_SUCCESS_SIGNAL,
+  IPC_SSO_DONE_SIGNAL,
+} from './useSSOLogin'
+export type { IPCHandshakeMessageData } from './useSSOLogin'
 
-export const IPC_HANDSHAKE_READY_SIGNAL = 'CARDINAL_SSO_READY' as const
-export const IPC_HANDSHAKE_SUCCESS_SIGNAL = 'CARDINAL_POPUP_TRUSTS_PARENT' as const
-export const IPC_SSO_DONE_SIGNAL = 'CARDINAL_SSO_DONE' as const
-
-export type IPCHandshakeMessageData = {
-  appId: string,
-  nonce: string,
-  instanceId?: string,
-  serverName: string,
-  userAgentString: string,
-  debug: boolean,
-}
-
-type SSOLoginProps = {
-  appId: string,
-  instanceId?: string,
+type SSOLoginProps = UseSSOLoginOptions & {
   saveJWTInLocalStorage?: boolean,
-  onPopupOpened?: () => void,
-  onSSOSuccess?: (JWT?: string, exchangeToken?: string) => void,
-  onPopupClosed?: () => void,
   label?: string,
-  ssoUrl?: string,
-  serverName?: string,
-  invitationCode?: string,
   style?: CSSProperties,
 }
 
 /**
- * Allows the user to input search queries. OIDC values must match what is in
- * the app registry.
+ * The "Sign in with Cardinal" button. The popup and its handshake are
+ * `useSSOLogin`'s.
  */
 const SSOLogin = ({
-  appId,
-  instanceId,
-  onPopupOpened,
-  onSSOSuccess,
-  onPopupClosed,
   label = 'Sign in with Cardinal Cloud',
-  ssoUrl,
-  serverName = '(Not set)',
-  invitationCode,
   style,
+  ...options
 }: PropsWithChildren<SSOLoginProps>) => {
-  const dispatch = useAppDispatch()
-  const ssoFlowWindow = useRef(null)
-  const ssoWindowClosedInterval = useRef(null)
-  const portalOrigin = useRef<string | null>(null)
-  const [ssoFlowIsOpen, setSSOFlowIsOpen] = useState(false)
-  const [nonce, setNonce] = useState(uuid())
-
-  const debug = window.location.search.includes(SSO_DEBUG_PARAM)
-
-  /**
-   * Handle all incoming IPC messages from the child window that is running the
-   * SSO flow.
-   */
-  const handlePopupWindowMessage = (e) => {
-    if (debug) console.log('Received postMessage in SSOLogin', e)
-
-    if (!e.isTrusted) {
-      throw new Error('Got untrusted message')
-    }
-
-    const trustedOrigin = resolveSSOOrigin(ssoUrl, portalOrigin.current, ACCOUNT_APP_HOST)
-
-    // Popup says it's ready - send our app ID
-    if (e.origin === trustedOrigin && e?.data?.CARDINAL_SSO_READY) {
-      const dataToSend: IPCHandshakeMessageData = {
-        appId,
-        nonce,
-        instanceId,
-        serverName: serverName as string,
-        userAgentString: navigator.userAgent,
-        debug,
-      }
-      ssoFlowWindow.current.postMessage(dataToSend, trustedOrigin)
-      if (debug) console.log('Sent initial postMessage', dataToSend)
-    }
-
-    // Popup got the app ID - handshake complete
-    if (e.origin === trustedOrigin && e?.data?.[IPC_HANDSHAKE_SUCCESS_SIGNAL]) {
-      if (debug) console.log('Cardinal SSO popup initial handshake complete')
-    }
-
-    // New SSO flow uses this property with the JWT attached
-    if (e.origin === trustedOrigin && e?.data?.[IPC_SSO_DONE_SIGNAL]) {
-      const JWT = e?.data?.JWT
-      const exchangeToken = e?.data?.exchangeToken
-      setJwt(JWT, JWT_TYPE.CLOUD_USER)
-      onSSOSuccess(JWT, exchangeToken)
-    }
-  }
-
-  /**
-   * When the popup is opened, start listening for messages. We can't do
-   * anything until we get a "ready" message from the popup.
-   */
-  useEffect(() => {
-    if (ssoFlowIsOpen) {
-      if (typeof onPopupOpened === 'function') {
-        onPopupOpened()
-      }
-
-      window.addEventListener('message', handlePopupWindowMessage)
-
-      if (!ssoWindowClosedInterval.current) {
-        // Check every 500ms if the popup is still open.
-        ssoWindowClosedInterval.current = setInterval(() => {
-          if (ssoFlowWindow?.current?.closed) {
-            clearInterval(ssoWindowClosedInterval.current)
-            ssoWindowClosedInterval.current = null
-            ssoFlowWindow.current = null
-            setSSOFlowIsOpen(false)
-            setNonce(uuid())
-            if (typeof onPopupClosed === 'function') {
-              onPopupClosed()
-            }
-          }
-        }, 500)
-      }
-
-      return () => {
-        window.removeEventListener('message', handlePopupWindowMessage)
-        clearInterval(ssoWindowClosedInterval.current)
-        ssoWindowClosedInterval.current = null
-      }
-    }
-  }, [ssoFlowIsOpen])
-
-  /**
-   * Begins the SSO flow by fetching an interactive login session URL from the
-   * auth server.
-   */
-  const getInteractiveSSOLoginUrl = () => {
-    return new Promise((resolve, reject) => {
-      authAPI('/sso/interactive-login-session', 'POST', {
-        body: {
-          appId,
-          nonce,
-          instanceId,
-          serverName: serverName,
-          invitationCode,
-        },
-      })
-        .then(resolve)
-        .catch((err) => {
-          deleteJWT(JWT_TYPE.CLOUD_USER)
-          dispatch(toastActions.addToQueue({
-            title: 'Could not create interactive login session',
-            body: err?.message,
-            type: 'danger',
-          }))
-          reject()
-        })
-    })
-  }
-
-  /**
-   * Handle the click of a "Login with Cardinal" button. It must open a new
-   * window immediately for it to work on mobile.
-   */
-  const handleSSOClick = () => {
-    if (ssoFlowWindow.current) {
-      ssoFlowWindow.current.focus()
-    } else {
-      const newWin = window.open()
-      getInteractiveSSOLoginUrl()
-        .then((res: { interactiveLoginUrl: string }) => {
-          newWin.location.href = debug
-            ? `${res.interactiveLoginUrl}?${SSO_DEBUG_PARAM}`
-            : res.interactiveLoginUrl
-          portalOrigin.current = getPortalOrigin(res.interactiveLoginUrl)
-          ssoFlowWindow.current = newWin
-          setSSOFlowIsOpen(true)
-        })
-        .catch(() => {
-          newWin.close()
-        })
-    }
-  }
+  const { open, isOpen } = useSSOLogin(options)
 
   return (
     <>
       <a
-        className={clsx('login-with-cardinal-button', ssoFlowIsOpen ? 'loading' : '')}
+        className={clsx('login-with-cardinal-button', isOpen ? 'loading' : '')}
         target="_blank"
         rel="noreferrer"
         style={style}
-        onClick={handleSSOClick}
+        onClick={open}
       >
         <Loading size="s" />
         <BrandLogo size="xs" icon="birb"/>
