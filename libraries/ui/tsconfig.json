@@ -7,7 +7,8 @@
       "@cardinalapps/app-settings/*": ["../app-settings/*"],
       "@cardinalapps/products/*": ["../products/*"],
       "@cardinalapps/types/*": ["../types/*"],
-      "@cardinalapps/ui/*": ["../ui/*"]
+      "@cardinalapps/ui/src/*": ["./src/*"],
+      "@cardinalapps/ui/public/*": ["./public/*"]
     }
   }
 }

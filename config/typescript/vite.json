@@ -16,7 +16,8 @@
       "@cardinalapps/app-settings/*": ["../../libraries/app-settings/*"],
       "@cardinalapps/products/*": ["../../libraries/products/*"],
       "@cardinalapps/types/*": ["../../libraries/types/*"],
-      "@cardinalapps/ui/*": ["../../libraries/ui/*"]
+      "@cardinalapps/ui/src/*": ["../../libraries/ui/src/*"],
+      "@cardinalapps/ui/public/*": ["../../libraries/ui/public/*"]
     }
   }
 }
