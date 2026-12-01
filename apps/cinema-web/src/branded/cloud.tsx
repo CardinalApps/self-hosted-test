@@ -17,7 +17,7 @@ if (el) {
     <StrictMode>
       <Provider store={store}>
         <BrowserRouter basename="/">
-          <AppRoot />
+          <AppRoot cloud />
         </BrowserRouter>
       </Provider>
     </StrictMode>,
