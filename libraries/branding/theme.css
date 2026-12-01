@@ -1,0 +1,238 @@
+/*! @cardinalapps/branding 0.13.0 | Freehold License | (c) Cardinal Apps Inc. */
+@theme inline {
+  --color-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+  --text-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --spacing-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  --color-accent-amber: var(--cb-color-accent-amber);
+  --color-accent-deep: var(--cb-color-accent-deep);
+  --color-action-blue: var(--cb-color-action-blue);
+  --color-action-green: var(--cb-color-action-green);
+  --color-action-orange: var(--cb-color-action-orange);
+  --color-data-category-1: var(--cb-color-data-category-1);
+  --color-data-category-2: var(--cb-color-data-category-2);
+  --color-data-category-3: var(--cb-color-data-category-3);
+  --color-data-category-4: var(--cb-color-data-category-4);
+  --color-data-category-5: var(--cb-color-data-category-5);
+  --color-data-diverging-1: var(--cb-color-data-diverging-1);
+  --color-data-diverging-2: var(--cb-color-data-diverging-2);
+  --color-data-diverging-3: var(--cb-color-data-diverging-3);
+  --color-data-diverging-4: var(--cb-color-data-diverging-4);
+  --color-data-diverging-5: var(--cb-color-data-diverging-5);
+  --color-data-diverging-6: var(--cb-color-data-diverging-6);
+  --color-data-diverging-7: var(--cb-color-data-diverging-7);
+  --color-data-sequential-1: var(--cb-color-data-sequential-1);
+  --color-data-sequential-2: var(--cb-color-data-sequential-2);
+  --color-data-sequential-3: var(--cb-color-data-sequential-3);
+  --color-data-sequential-4: var(--cb-color-data-sequential-4);
+  --color-data-sequential-5: var(--cb-color-data-sequential-5);
+  --color-data-sequential-6: var(--cb-color-data-sequential-6);
+  --color-data-sequential-7: var(--cb-color-data-sequential-7);
+  --color-depth: var(--cb-color-depth);
+  --color-depth-on-accent: var(--cb-color-depth-on-accent);
+  --color-disabled: var(--cb-color-disabled);
+  --color-focus: var(--cb-color-focus);
+  --color-focus-on-accent: var(--cb-color-focus-on-accent);
+  --color-glass: var(--cb-color-glass);
+  --color-glass-strong: var(--cb-color-glass-strong);
+  --color-glow: var(--cb-color-glow);
+  --color-ground: var(--cb-color-ground);
+  --color-ground-low: var(--cb-color-ground-low);
+  --color-ink-on-light: var(--cb-color-ink-on-light);
+  --color-label: var(--cb-color-label);
+  --color-on-accent: var(--cb-color-on-accent);
+  --color-on-action-blue: var(--cb-color-on-action-blue);
+  --color-on-action-green: var(--cb-color-on-action-green);
+  --color-on-action-orange: var(--cb-color-on-action-orange);
+  --color-rule: var(--cb-color-rule);
+  --color-scrim: var(--cb-color-scrim);
+  --color-selection: var(--cb-color-selection);
+  --color-selection-text: var(--cb-color-selection-text);
+  --color-solid-circle: var(--cb-color-solid-circle);
+  --color-solid-square: var(--cb-color-solid-square);
+  --color-solid-triangle: var(--cb-color-solid-triangle);
+  --color-status-bad: var(--cb-color-status-bad);
+  --color-status-busy: var(--cb-color-status-busy);
+  --color-status-good: var(--cb-color-status-good);
+  --color-status-info: var(--cb-color-status-info);
+  --color-status-warning: var(--cb-color-status-warning);
+  --color-surface-hover: var(--cb-color-surface-hover);
+  --color-surface-raised: var(--cb-color-surface-raised);
+  --color-surface-selected: var(--cb-color-surface-selected);
+  --color-surface-selected-bar: var(--cb-color-surface-selected-bar);
+  --color-surface-selected-text: var(--cb-color-surface-selected-text);
+  --color-text: var(--cb-color-text);
+  --color-text-body: var(--cb-color-text-body);
+  --color-text-soft: var(--cb-color-text-soft);
+  --color-background: var(--cb-color-ground);
+  --color-foreground: var(--cb-color-text-body);
+  --color-card: var(--cb-color-surface-raised);
+  --color-card-foreground: var(--cb-color-text-body);
+  --color-popover: var(--cb-color-surface-raised);
+  --color-popover-foreground: var(--cb-color-text-body);
+  --color-primary: var(--cb-color-accent);
+  --color-primary-foreground: var(--cb-color-on-accent);
+  --color-secondary: var(--cb-color-surface-hover);
+  --color-secondary-foreground: var(--cb-color-text);
+  --color-muted: var(--cb-color-surface-hover);
+  --color-muted-foreground: var(--cb-color-text-soft);
+  --color-accent: var(--cb-color-surface-hover);
+  --color-accent-foreground: var(--cb-color-text);
+  --color-destructive: var(--cb-color-status-bad);
+  --color-destructive-foreground: var(--cb-color-ground);
+  --color-border: var(--cb-color-rule);
+  --color-input: var(--cb-color-rule);
+  --color-ring: var(--cb-color-focus);
+  --color-chart-1: var(--cb-color-data-category-1);
+  --color-chart-2: var(--cb-color-data-category-2);
+  --color-chart-3: var(--cb-color-data-category-3);
+  --color-chart-4: var(--cb-color-data-category-4);
+  --color-chart-5: var(--cb-color-data-category-5);
+  --font-display: var(--cb-font-display);
+  --font-mono: var(--cb-font-mono);
+  --font-text: var(--cb-font-text);
+  --font-wordmark: var(--cb-font-wordmark);
+  --spacing-0: 0;
+  --spacing-2xs: var(--cb-space-2xs);
+  --spacing-l: var(--cb-space-l);
+  --spacing-m: var(--cb-space-m);
+  --spacing-s: var(--cb-space-s);
+  --spacing-xl: var(--cb-space-xl);
+  --spacing-xs: var(--cb-space-xs);
+  --container-dialog: var(--cb-size-dialog);
+  --container-figure-display-m: var(--cb-size-figure-display-m);
+  --container-figure-heading: var(--cb-size-figure-heading);
+  --container-toast: var(--cb-size-toast);
+  --aspect-media-poster: var(--cb-size-media-poster);
+  --aspect-media-square: var(--cb-size-media-square);
+  --aspect-media-wide: var(--cb-size-media-wide);
+  --radius-card: var(--cb-radius-card);
+  --radius-circle: var(--cb-radius-circle);
+  --radius-dialog: var(--cb-radius-dialog);
+  --radius-panel: var(--cb-radius-panel);
+  --radius-progress: var(--cb-radius-progress);
+  --radius-thumbnail: var(--cb-radius-thumbnail);
+  --shadow-extrude-l: var(--cb-depth-extrude-l);
+  --shadow-extrude-m: var(--cb-depth-extrude-m);
+  --shadow-extrude-s: var(--cb-depth-extrude-s);
+  --shadow-glow-focus: var(--cb-depth-glow-focus);
+  --shadow-raised-l: var(--cb-depth-raised-l);
+  --shadow-raised-m: var(--cb-depth-raised-m);
+  --shadow-raised-s: var(--cb-depth-raised-s);
+  --shadow-rest-l: var(--cb-depth-rest-l);
+  --shadow-rest-m: var(--cb-depth-rest-m);
+  --shadow-rest-s: var(--cb-depth-rest-s);
+  --shadow-panel: var(--cb-depth-shadow-panel);
+  --shadow-raised: var(--cb-depth-shadow-raised);
+  --transition-duration-base: var(--cb-motion-duration-base);
+  --transition-duration-fast: var(--cb-motion-duration-fast);
+  --transition-duration-slow: var(--cb-motion-duration-slow);
+  --ease-standard: var(--cb-motion-easing);
+  --default-transition-duration: var(--cb-motion-duration-base);
+  --default-transition-timing-function: var(--cb-motion-easing);
+  --default-font-family: var(--cb-font-text);
+  --default-mono-font-family: var(--cb-font-mono);
+}
+
+@layer base {
+  :where(:root:not([data-theme]), [data-theme="haus"], [data-theme="theater"]) {
+    font-family: var(--cb-font-text);
+  }
+}
+
+@utility type-body {
+  font-family: var(--cb-type-body-font-family);
+  font-size: var(--cb-type-body-font-size);
+  font-weight: var(--cb-type-body-font-weight);
+  line-height: var(--cb-type-body-line-height);
+  letter-spacing: var(--cb-type-body-letter-spacing);
+  text-transform: var(--cb-type-body-text-transform);
+}
+
+@utility type-body-s {
+  font-family: var(--cb-type-body-s-font-family);
+  font-size: var(--cb-type-body-s-font-size);
+  font-weight: var(--cb-type-body-s-font-weight);
+  line-height: var(--cb-type-body-s-line-height);
+  letter-spacing: var(--cb-type-body-s-letter-spacing);
+  text-transform: var(--cb-type-body-s-text-transform);
+}
+
+@utility type-display-l {
+  font-family: var(--cb-type-display-l-font-family);
+  font-size: var(--cb-type-display-l-font-size);
+  font-weight: var(--cb-type-display-l-font-weight);
+  line-height: var(--cb-type-display-l-line-height);
+  letter-spacing: var(--cb-type-display-l-letter-spacing);
+  text-transform: var(--cb-type-display-l-text-transform);
+}
+
+@utility type-display-m {
+  font-family: var(--cb-type-display-m-font-family);
+  font-size: var(--cb-type-display-m-font-size);
+  font-weight: var(--cb-type-display-m-font-weight);
+  line-height: var(--cb-type-display-m-line-height);
+  letter-spacing: var(--cb-type-display-m-letter-spacing);
+  text-transform: var(--cb-type-display-m-text-transform);
+}
+
+@utility type-display-xl {
+  font-family: var(--cb-type-display-xl-font-family);
+  font-size: var(--cb-type-display-xl-font-size);
+  font-weight: var(--cb-type-display-xl-font-weight);
+  line-height: var(--cb-type-display-xl-line-height);
+  letter-spacing: var(--cb-type-display-xl-letter-spacing);
+  text-transform: var(--cb-type-display-xl-text-transform);
+}
+
+@utility type-heading {
+  font-family: var(--cb-type-heading-font-family);
+  font-size: var(--cb-type-heading-font-size);
+  font-weight: var(--cb-type-heading-font-weight);
+  line-height: var(--cb-type-heading-line-height);
+  letter-spacing: var(--cb-type-heading-letter-spacing);
+  text-transform: var(--cb-type-heading-text-transform);
+}
+
+@utility type-label {
+  font-family: var(--cb-type-label-font-family);
+  font-size: var(--cb-type-label-font-size);
+  font-weight: var(--cb-type-label-font-weight);
+  line-height: var(--cb-type-label-line-height);
+  letter-spacing: var(--cb-type-label-letter-spacing);
+  text-transform: var(--cb-type-label-text-transform);
+}
+
+@utility type-title {
+  font-family: var(--cb-type-title-font-family);
+  font-size: var(--cb-type-title-font-size);
+  font-weight: var(--cb-type-title-font-weight);
+  line-height: var(--cb-type-title-line-height);
+  letter-spacing: var(--cb-type-title-letter-spacing);
+  text-transform: var(--cb-type-title-text-transform);
+}
+
+@utility type-wordmark {
+  font-family: var(--cb-type-wordmark-font-family);
+  font-size: var(--cb-type-wordmark-font-size);
+  font-weight: var(--cb-type-wordmark-font-weight);
+  line-height: var(--cb-type-wordmark-line-height);
+  letter-spacing: var(--cb-type-wordmark-letter-spacing);
+  text-transform: var(--cb-type-wordmark-text-transform);
+}
+
+@custom-variant haus (&:where(:where(:where(:root:not([data-theme]), [data-theme="haus"]), :where(:root:not([data-theme]), [data-theme="haus"]) *):not(:where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) *)), :where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) *):not(:where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) *)), :where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) *):not(:where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) *)), :where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) *):not(:where(:where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]), :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) :where(:root:not([data-theme]), [data-theme="haus"]) :where([data-theme="theater"]) *))));
+
+@custom-variant theater (&:where(:where(:where([data-theme="theater"]), :where([data-theme="theater"]) *):not(:where(:where([data-theme="theater"]) :where([data-theme="haus"]), :where([data-theme="theater"]) :where([data-theme="haus"]) *)), :where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) *):not(:where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) *)), :where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) *):not(:where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) *)), :where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) *):not(:where(:where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]), :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) :where([data-theme="theater"]) :where([data-theme="haus"]) *))));

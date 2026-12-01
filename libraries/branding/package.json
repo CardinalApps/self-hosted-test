@@ -1,0 +1,35 @@
+{
+  "name": "@cardinalapps/branding",
+  "description": "The compiled distribution of Cardinal's design system. Generated, do not edit.",
+  "license": "Licensed under the Freehold License (freeholdlicense.com)",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./button": {
+      "types": "./lib/button.d.ts",
+      "default": "./lib/button.js"
+    },
+    "./styles.css": "./styles.css",
+    "./theme.css": "./theme.css",
+    "./tokens.css": "./tokens.css",
+    "./fonts.css": "./fonts.css",
+    "./logos/*": "./logos/*",
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./lib/not-vendored.ts"
+    }
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.0"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "tailwindcss": "^4.3.0"
+  }
+}

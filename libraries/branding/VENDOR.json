@@ -1,0 +1,220 @@
+{
+  "package": "@cardinalapps/branding",
+  "version": "0.13.0",
+  "tag": "v0.13.0",
+  "commit": "a63cb84d5953730cb81afde91cecd9cf8aab74d0",
+  "dev": false,
+  "buildHash": "535410d3100294dddb56461d1d01dc5fd4ceb7cdf4374adfbcd4da67e44fef52",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 3599,
+      "sha256": "ed0e9c048562487c1584b09b9d73cf4ac8e9bc1d21507d1365230438337aff6a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 907,
+      "sha256": "cd23ce5523bd4367b40841dd0f7e56f486e48be6fda81d211e372ce6918ab3b6"
+    },
+    {
+      "path": "fonts.css",
+      "bytes": 6446,
+      "sha256": "d0ff886408daff17c6baa87388c0415896c171141c4f5a5c088b765b52a8e605"
+    },
+    {
+      "path": "fonts/dm-mono/OFL.txt",
+      "bytes": 4937,
+      "sha256": "d2766c396a8534cba53340f8af2037749b6a0a1dd3587348c917a70e779d2e32"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-400-normal.woff2",
+      "bytes": 14820,
+      "sha256": "e1896b13b2b1bb112fac2f9571bd6c40e118746e77a4511edbf43fbb41bf3e1e"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-500-normal.woff2",
+      "bytes": 14988,
+      "sha256": "9964608a849396bd00c4bfd7034afe03486469dcf20b4f6b8cbdfdd310369951"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-ext-400-normal.woff2",
+      "bytes": 9552,
+      "sha256": "a52e19ebe0398c9c0f8fa28a0c5e9a6bc324f35d9f0881c9aa407d10af447175"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-ext-500-normal.woff2",
+      "bytes": 9616,
+      "sha256": "8711f938c3f04f91e35ae64ebc7f2eecd800d2ae1c3542f6c837c758a50422f5"
+    },
+    {
+      "path": "fonts/hanken-grotesk/OFL.txt",
+      "bytes": 4530,
+      "sha256": "f45f60ca871850c58d8dc9c973bd6fcad40c137e9d037172b961e8ca68c87ef7"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-400-normal.woff2",
+      "bytes": 13460,
+      "sha256": "787b3fdd0b7e6d59ae7ce14ce7a41d1a44616584b4c919b527da951972d5d87d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-500-normal.woff2",
+      "bytes": 13796,
+      "sha256": "31f666af7bff625900c46aa34a05d8620482ba2db37db7b63749b693ab0c72ec"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-600-normal.woff2",
+      "bytes": 13780,
+      "sha256": "58f23b7ae3e13b21a4dca4c05360be87b3531d60fc1cbff89732cac8fb3019ae"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-700-normal.woff2",
+      "bytes": 13844,
+      "sha256": "d85de6e272296d06f8205ad11e27140274e0ef97050232777d146eabb71c312d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-400-normal.woff2",
+      "bytes": 9048,
+      "sha256": "65303151b7cb080f02f532d1a6e611961d05a018390728b576ad40d86d9da46d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-500-normal.woff2",
+      "bytes": 9252,
+      "sha256": "bc8e7e3f3888c9205883e28b41f508c1769df152a35033e9ac325253e65bb609"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-600-normal.woff2",
+      "bytes": 9228,
+      "sha256": "2c5fce1b83bd087cc6d36ba4db0befb97ea60a113d36a4235cb095f15901dcd5"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-700-normal.woff2",
+      "bytes": 9152,
+      "sha256": "1bc1c12f679a3503145a4f413d7ff5e29eecbc4f9e1196e078fc6b64423c280a"
+    },
+    {
+      "path": "fonts/jost/OFL.txt",
+      "bytes": 4497,
+      "sha256": "536533cad95838e13777663c4109b802aa662ef1ef285337f0c7f51d35682fdc"
+    },
+    {
+      "path": "fonts/jost/jost-latin-500-normal.woff2",
+      "bytes": 10476,
+      "sha256": "98dce4f076fe71a123a7cd44470e6f05e969cb6d7c9b2717766ad103e3597297"
+    },
+    {
+      "path": "fonts/jost/jost-latin-ext-500-normal.woff2",
+      "bytes": 6912,
+      "sha256": "a8b3af72a02fff5a20dc96316070ca95ce4a278b93a9b3a22ef8fe36abf3b442"
+    },
+    {
+      "path": "fonts/young-serif/OFL.txt",
+      "bytes": 4396,
+      "sha256": "ea3081eef60700a513afba76c1b7130facee06be5d221b19a20b75aa52665e06"
+    },
+    {
+      "path": "fonts/young-serif/young-serif-latin-400-normal.woff2",
+      "bytes": 26992,
+      "sha256": "6ba68b9927ad2a640d32cbea050ffc2b5d0ae6cbaa785afe470da9d6bf0ef39f"
+    },
+    {
+      "path": "fonts/young-serif/young-serif-latin-ext-400-normal.woff2",
+      "bytes": 17268,
+      "sha256": "9e6eb8e5e38f9dcbab1ea58e2f30a4d6dfdb5b3bb602bfbff9305bca1d4060f6"
+    },
+    {
+      "path": "lib/button.d.ts",
+      "bytes": 1138,
+      "sha256": "21164ccf31fecda3a6fa54ae948399a1740239eec2374f7461c4f78a4a8d6551"
+    },
+    {
+      "path": "lib/button.js",
+      "bytes": 5224,
+      "sha256": "a76b30cd4f32f00b89a2d2e15e1eea589a8e52b2edc32c866c47e435cc067b11"
+    },
+    {
+      "path": "lib/not-vendored.ts",
+      "bytes": 186,
+      "sha256": "69c0954ce7f02436b6b995938acfd9e071714397c5d0592b6e48889db8f17574"
+    },
+    {
+      "path": "logos/cardinal-badge.svg",
+      "bytes": 6133,
+      "sha256": "da9d5fde5af810ea2398c3ffd3bc54e631fbea0f80e8c0095fdf8652d06a6538"
+    },
+    {
+      "path": "logos/cinema/apple-touch-icon.png",
+      "bytes": 11568,
+      "sha256": "73ba3945f34ea2ddebbe68b4d036f90888c519f4b8730eeb4e5f3b1a0f550648"
+    },
+    {
+      "path": "logos/cinema/favicon-16.png",
+      "bytes": 719,
+      "sha256": "ea6f6a392d1c86bfdb6794f420369d061e72e4465a249217c7ddd3be04d6e579"
+    },
+    {
+      "path": "logos/cinema/favicon-32.png",
+      "bytes": 1706,
+      "sha256": "7a92063b6b4ff82dbab592c3cd78d5e2a3360a4163f90b60f21a97fa258d7e6c"
+    },
+    {
+      "path": "logos/cinema/favicon-48.png",
+      "bytes": 3050,
+      "sha256": "3b5a75f697ca428cc6a05c939c8314219e8ae8a33746ae28392c70e415374579"
+    },
+    {
+      "path": "logos/cinema/favicon.ico",
+      "bytes": 5529,
+      "sha256": "1db58908b947254a97fc5880dc24e324e188391510af684192203e9db5b5a359"
+    },
+    {
+      "path": "logos/cinema/icon-192.png",
+      "bytes": 12566,
+      "sha256": "dc0cb93af42edc7de29fc852da053dc6310c49c2bdf3c35f385db0d2ed985913"
+    },
+    {
+      "path": "logos/cinema/icon-512-maskable.png",
+      "bytes": 26671,
+      "sha256": "b4b1f7a3c630abf4fbf129fe53fbff8fbee782a4a1aa7c6a1b98688607641606"
+    },
+    {
+      "path": "logos/cinema/icon-512.png",
+      "bytes": 36883,
+      "sha256": "016833fccb2ce2c1a7a36e406738746a3adcd71636db0b5f5544efd6238b7473"
+    },
+    {
+      "path": "logos/cinema/icon.svg",
+      "bytes": 21552,
+      "sha256": "4a8b8e424b8a1299b0c298c0b259d932ba02b2095f2610e80a16a3ce80fed98c"
+    },
+    {
+      "path": "logos/cinema/mini.svg",
+      "bytes": 6265,
+      "sha256": "4629af01ba1d433f32f336a7780f0b65bcfc9ae19fb5b13c4a0ef61ffec0e409"
+    },
+    {
+      "path": "logos/cinema/wordmark.svg",
+      "bytes": 15308,
+      "sha256": "4a95bdc0855350cdafd79b344519037b15dc39706acadb21ea27b818d9c70281"
+    },
+    {
+      "path": "package.json",
+      "bytes": 890,
+      "sha256": "fd763b8f5b68c6ee9ffef149b2e5ca7bbcc679ece58baee108053d636cddc1ac"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 154,
+      "sha256": "03b08190ad6a22122aa457bc93f7d39e20e68b8468c5ca4032c906567ccbc3f3"
+    },
+    {
+      "path": "theme.css",
+      "bytes": 15772,
+      "sha256": "b989513264ffa9490fcb7c9294ce869ca802f5be6d927ad4693076d373aefdc7"
+    },
+    {
+      "path": "tokens.css",
+      "bytes": 20993,
+      "sha256": "ac5e3d377b895bd9369818565fd98697fd2e657214b2de346c0bfda21dee81fc"
+    }
+  ]
+}
