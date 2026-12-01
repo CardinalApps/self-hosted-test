@@ -1,7 +1,7 @@
 import type { MiniWizardStepStatus } from '../../interaction/MiniWizard'
 import type { Languages } from '../../../types/i18n'
 
-import type { GatePhase } from './phase'
+import type { WizardPhase } from './wizardPhase'
 import type { CloudServerOption } from './servers'
 
 import i18n from './i18n'
@@ -13,9 +13,7 @@ export type GateStepId = typeof GATE_STEPS[number]
 
 export type GateStepStates = Record<GateStepId, MiniWizardStepStatus>
 
-/* The two halves of reaching a server, told apart because they fail differently: a dial that never
-   lands is the server's or the network's problem, and a refused login is the account's. */
-export type GateConnectionStage = 'dialing' | 'signing-in'
+export type { GateConnectionStage } from './phase'
 
 /*
  * How recently a claim has to have been seen for the server to read as active rather than dated.
@@ -33,7 +31,7 @@ const LOCALES: Record<Languages, string> = { en: 'en-US' }
  * decides this on its own; all this adds is that a phase belongs to a step, so a failure on the way
  * to a server leaves the steps that succeeded standing rather than replacing the screen.
  */
-export const gateStepStates = (phase: GatePhase): GateStepStates => {
+export const gateStepStates = (phase: WizardPhase): GateStepStates => {
   switch (phase) {
     /* Neither reaches the wizard — the gate draws its own blank while it resumes — but a phase
        that fell through to the failure default below would be a lie if one ever did. */

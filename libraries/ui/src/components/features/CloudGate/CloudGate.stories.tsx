@@ -9,7 +9,7 @@ import { CardinalApp } from '../../../lib/env/cardinal'
 import { store } from '../../../store'
 import { remoteAccessActions } from '../../../store/slices/remoteAccess'
 
-import type { GatePhase } from './phase'
+import type { WizardPhase } from './wizardPhase'
 import type { CloudServerOption } from './servers'
 
 /*
@@ -153,7 +153,7 @@ export const RetryingAnUnreachableServer: Story = {
     canPickAnother: false,
   },
   render: (args) => {
-    const [phase, setPhase] = useState<GatePhase>('picking')
+    const [phase, setPhase] = useState<WizardPhase>('picking')
     const [attempts, setAttempts] = useState(0)
     const [selected, setSelected] = useState<CloudServerOption>()
 
@@ -295,7 +295,7 @@ export const Connected: Story = {
 export const GoingBackFromAFailure: Story = {
   args: { phase: 'picking' },
   render: (args) => {
-    const [phase, setPhase] = useState<GatePhase>('picking')
+    const [phase, setPhase] = useState<WizardPhase>('picking')
     const [selected, setSelected] = useState<CloudServerOption>()
 
     return (

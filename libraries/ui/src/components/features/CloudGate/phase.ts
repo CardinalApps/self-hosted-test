@@ -1,4 +1,3 @@
-import type { CloudServerOption } from './servers'
 import type { ResumeMode } from './resume'
 
 /* Why the gate stopped short of handing the app a working connection. Each one is a different
@@ -10,95 +9,76 @@ export type GateFailure =
   | 'unlinked'
   | 'connect-error'
 
-export type GatePhase =
-  | 'resuming'
-  | 'resuming-connection'
-  | 'signed-out'
-  | 'loading-servers'
-  | 'cloud-unreachable'
-  | 'no-servers'
-  | 'picking'
-  | 'connecting'
-  | 'ready'
-  | GateFailure
-
 export type SessionState = 'resuming' | 'signed-out' | 'signed-in'
 export type ServersState = 'idle' | 'loading' | 'error' | 'loaded'
 export type ConnectionState = 'idle' | 'connecting' | 'ready'
 
-export type CloudGateInput = {
-  session: SessionState,
-  servers: ServersState,
-  serverOptions: CloudServerOption[],
-  selectedInstanceId?: string,
+/* The two halves of reaching a server, told apart because they fail differently: a dial that never
+   lands is the server's or the network's problem, and a refused login is the account's. */
+export type GateConnectionStage = 'dialing' | 'signing-in'
+
+/*
+ * What the gate puts on screen. The server list is the screen whenever the app is not: signing in,
+ * loading the account's servers, connecting to one and failing to are all states of the list, not
+ * screens of their own.
+ */
+export type GatePhase = 'resuming-connection' | 'choosing' | 'ready'
+
+export type GatePhaseInput = {
   connection: ConnectionState,
   failure?: GateFailure,
   // What last time's connection let the gate skip, while that shortcut is still standing.
   resume?: ResumeMode,
-  // The selected server is the public demo.
-  demo?: boolean,
 }
 
-/*
- * The single decision of which screen the gate is showing. It lives apart from the component
- * because the order of these checks is the whole behaviour: a signed-out visitor is never shown a
- * connection error left over from a previous server, and a failure always outranks the spinner
- * that was running when it happened.
- */
-export const gatePhase = (input: CloudGateInput): GatePhase => {
-  /* A resume outranks the walk it is skipping, because none of the state below it has been asked
-     for yet. It never outranks a failure: the moment the shortcut turns out to be wrong the gate
-     is back to whatever the walk running behind it has reached. */
-  if (!input.failure) {
-    if (input.resume === 'app') {
-      return 'ready'
-    }
-
-    if (input.resume === 'connect') {
-      return 'resuming-connection'
-    }
+/* A resume outranks the walk it is skipping, but never a failure: the moment the shortcut turns
+   out to be wrong the gate is back to whatever the walk running behind it has reached. */
+export const gatePhase = ({ connection, failure, resume }: GatePhaseInput): GatePhase => {
+  if (failure) {
+    return 'choosing'
   }
 
-  /* A visitor on the demo has no account, so there is no server list to wait on: the demo is
-     reached straight from the landing, and its failures are reported in place of the landing. */
-  if (input.demo && input.session !== 'signed-in') {
-    if (input.failure) {
-      return input.failure
-    }
-
-    return input.connection === 'ready' ? 'ready' : 'connecting'
-  }
-
-  if (input.session === 'resuming') {
-    return 'resuming'
-  }
-
-  if (input.session === 'signed-out') {
-    return 'signed-out'
-  }
-
-  if (input.servers === 'error') {
-    return 'cloud-unreachable'
-  }
-
-  if (input.servers !== 'loaded') {
-    return 'loading-servers'
-  }
-
-  if (input.failure) {
-    return input.failure
-  }
-
-  if (input.connection === 'ready') {
+  if (resume === 'app' || connection === 'ready') {
     return 'ready'
   }
 
-  if (input.selectedInstanceId) {
-    return 'connecting'
-  }
-
-  return input.serverOptions.length === 0 ? 'no-servers' : 'picking'
+  return resume === 'connect' ? 'resuming-connection' : 'choosing'
 }
 
-// The gate is out of the way only once the app below it is actually reachable.
-export const isMounted = (phase: GatePhase): boolean => phase === 'ready'
+/*
+ * The My servers section's own state. It comes from the Cardinal account, so every way of not
+ * having that account's list is a state of the section, and the rest of the list (the demo) stays
+ * usable through all of them.
+ */
+export type MyServersState =
+  | 'bootstrapping'
+  | 'signed-out'
+  | 'loading'
+  | 'cloud-unreachable'
+  | 'empty'
+  | 'listed'
+
+export const myServersState = (session: SessionState, servers: ServersState, count: number): MyServersState => {
+  if (session === 'resuming') {
+    return 'bootstrapping'
+  }
+
+  if (session === 'signed-out') {
+    return 'signed-out'
+  }
+
+  if (servers === 'error') {
+    return 'cloud-unreachable'
+  }
+
+  if (servers !== 'loaded') {
+    return 'loading'
+  }
+
+  return count === 0 ? 'empty' : 'listed'
+}
+
+/* The offline copy sends the user to the Remote Access guide, which is no help with the demo: it is
+   Cardinal's server, so its failures all read as the general one. */
+export const displayedFailure = (failure: GateFailure, demo: boolean): GateFailure =>
+  demo && failure === 'server-offline' ? 'connect-error' : failure

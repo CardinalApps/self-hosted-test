@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 import { gateStepStates, formatServerMeta, ACTIVE_NOW_WINDOW_MS } from './wizard'
-import type { GatePhase } from './phase'
+import type { WizardPhase } from './wizardPhase'
 import type { CloudServerOption } from './servers'
 
 const server = (over: Partial<CloudServerOption> = {}): CloudServerOption => ({
@@ -47,7 +47,7 @@ describe('gateStepStates', () => {
      worked still on screen, rather than replacing the whole gate with an error. */
   it('returns the connection step to the user for every failure, with the earlier steps kept', () => {
     const failed = { login: 'complete', servers: 'complete', connect: 'current' }
-    const failures: GatePhase[] = ['server-offline', 'relay-quota', 'relay-limit', 'unlinked', 'connect-error']
+    const failures: WizardPhase[] = ['server-offline', 'relay-quota', 'relay-limit', 'unlinked', 'connect-error']
 
     for (const phase of failures) {
       expect(gateStepStates(phase)).toEqual(failed)
@@ -59,7 +59,7 @@ describe('gateStepStates', () => {
   })
 
   it('never leaves two steps current at once', () => {
-    const phases: GatePhase[] = [
+    const phases: WizardPhase[] = [
       'resuming',
       'resuming-connection',
       'signed-out',

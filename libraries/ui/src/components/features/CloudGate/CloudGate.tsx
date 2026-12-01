@@ -27,9 +27,9 @@ import { holdSessionCredentials } from '../../../lib/mediaServer/sessionCredenti
 import { CardinalApp } from '../../../lib/env/cardinal'
 import type { Languages } from '../../../types/i18n'
 
-import { gatePhase } from './phase'
+import { wizardPhase } from './wizardPhase'
 import type { GateFailure, ServersState, SessionState, ConnectionState } from './phase'
-import type { GateConnectionStage } from './wizard'
+import type { GateConnectionStage } from './phase'
 import { fetchCloudServers, autoSelectableServer } from './servers'
 import type { CloudServerOption } from './servers'
 import { probeMediaServerOrigin } from './probe'
@@ -145,7 +145,7 @@ function CloudGate({ app, appName, cardinalAppId, matchmakerUrl, loadingScreen =
   // The probe-and-sign-in in flight, so a rerun for that same origin does not start another
   const dialing = useRef<Dial | null>(null)
 
-  const phase = gatePhase({
+  const phase = wizardPhase({
     session,
     servers: serversState,
     serverOptions: servers,

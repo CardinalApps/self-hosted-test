@@ -11,7 +11,7 @@ import { CardinalApp } from '../../../lib/env/cardinal'
 import type { BrandLogoIcon } from '../../layout/BrandLogo/BrandLogo'
 import type { Languages } from '../../../types/i18n'
 
-import type { GatePhase } from './phase'
+import type { WizardPhase } from './wizardPhase'
 import type { CloudServerOption } from './servers'
 import { gateStepStates, formatServerMeta } from './wizard'
 import type { GateConnectionStage } from './wizard'
@@ -36,7 +36,7 @@ const FAILURE_TONES: Record<string, 'warning' | 'danger'> = {
 }
 
 export type GateWizardProps = {
-  phase: GatePhase,
+  phase: WizardPhase,
   app: CardinalApp,
   appName: string,
   lang: Languages,
