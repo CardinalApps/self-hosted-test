@@ -186,6 +186,7 @@
     "@cardinalapps/access-control": "workspace:*",
     "@cardinalapps/app-settings": "workspace:*",
     "@cardinalapps/branding": "workspace:*",
+    "@cardinalapps/products": "workspace:*",
     "@cardinalapps/remote-access": "workspace:*",
     "@cardinalapps/topology": "workspace:*",
     "@reduxjs/toolkit": "2.6.1",
