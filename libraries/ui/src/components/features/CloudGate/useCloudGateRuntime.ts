@@ -453,7 +453,7 @@ export default function useCloudGateRuntime({ app, matchmakerUrl, flow = 'wizard
         if (!superseded()) {
           dropResume()
           // A refused demo sign-in is not an account link the visitor could go and fix.
-          setFailure(demo ? 'connect-error' : classifyLoginFailure(error))
+          setFailure(demo ? 'connect-error' : classifyLoginFailure(error, identity?.kind))
         }
       }
     }

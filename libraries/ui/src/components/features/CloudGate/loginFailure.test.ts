@@ -19,6 +19,14 @@ describe('classifyLoginFailure', () => {
     })).toBe('connect-error')
   })
 
+  // A local account has no link to be missing: its 403 is a wrong password or a disabled account
+  it('reads a 403 for a local account or Guest as that account being refused', () => {
+    expect(classifyLoginFailure({ status: 403 }, 'local')).toBe('sign-in-refused')
+    expect(classifyLoginFailure({ status: 403 }, 'guest')).toBe('sign-in-refused')
+    expect(classifyLoginFailure({ status: 403 }, 'cardinal')).toBe('unlinked')
+    expect(classifyLoginFailure({ status: 503 }, 'local')).toBe('connect-error')
+  })
+
   it('falls back to the generic connection error when no status was preserved', () => {
     expect(classifyLoginFailure({ name: 'SyntaxError', message: 'Unexpected token' })).toBe('connect-error')
     expect(classifyLoginFailure(undefined)).toBe('connect-error')

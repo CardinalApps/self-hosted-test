@@ -8,6 +8,8 @@ export type GateFailure =
   | 'relay-limit'
   | 'unlinked'
   | 'connect-error'
+  // A local account or Guest refused by the server; never the Cardinal account, whose refusal is `unlinked`.
+  | 'sign-in-refused'
 
 export type SessionState = 'resuming' | 'signed-out' | 'signed-in'
 export type ServersState = 'idle' | 'loading' | 'error' | 'loaded'
