@@ -7,6 +7,8 @@ import { settingsActions } from '../src/store/slices/settings'
 import useAppliedTheme from '../src/hooks/useAppliedTheme'
 import ProviderWrapper from './Provider'
 import { BrandedFrame, isBrandedStory } from './BrandedFrame'
+import { BrandProvider } from '../src/branded/shell/BrandProvider'
+import { BRANDS, type Brand } from '@cardinalapps/products/src/brands'
 
 import '../public/styles/global.css'
 import '../public/styles/fonts.css'
@@ -57,17 +59,31 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    brand: {
+      description: 'The brand Branded/ stories wear',
+      toolbar: {
+        title: 'Brand',
+        icon: 'starhollow',
+        items: BRANDS.map((brand) => ({ value: brand, title: brand[0].toUpperCase() + brand.slice(1) })),
+        dynamicTitle: true,
+      },
+    },
   },
   initialGlobals: {
     theme: 'light',
+    brand: 'theater',
   },
   decorators: [
-    (Story, { context, title }) => {
+    (Story, { context, title, globals }) => {
       if (isBrandedStory(title)) {
+        const brand: Brand = BRANDS.find((id) => id === globals.brand) ?? 'theater'
+
         return (
           <ProviderWrapper store={store}>
             <BrandedFrame>
-              <Story />
+              <BrandProvider brand={brand}>
+                <Story />
+              </BrandProvider>
             </BrandedFrame>
           </ProviderWrapper>
         )
