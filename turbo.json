@@ -57,6 +57,12 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/config/typescript/*.json"],
       "outputs": ["build/**", "dist/**", ".next/**", "!.next/cache/**"]
     },
+    "build:branded": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/config/typescript/*.json"],
+      "outputs": ["dist/branded/**"]
+    },
     "build:storybook": {
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]
@@ -67,6 +73,16 @@
       "persistent": true
     },
     "dev:cloud": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:branded": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:cloud:branded": {
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true

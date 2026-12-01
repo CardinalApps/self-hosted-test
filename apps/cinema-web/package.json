@@ -10,9 +10,12 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3096 --clearScreen false",
     "dev:cloud": "vite --host 0.0.0.0 --port 3097 --clearScreen false --config vite.config.cloud.ts",
+    "dev:branded": "VITE_BRANDED=1 vite --host 0.0.0.0 --port 3186 --clearScreen false",
+    "dev:cloud:branded": "VITE_BRANDED=1 vite --host 0.0.0.0 --port 3187 --clearScreen false --config vite.config.cloud.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "build": "vite build && cp ./serve.json ./dist/serve.json",
+    "build:branded": "VITE_BRANDED=1 vite build --outDir dist/branded/cinema && cp ./serve.json ./dist/branded/serve.json",
     "build:cloud": "vite build --config vite.config.cloud.ts",
     "serve": "serve dist",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
