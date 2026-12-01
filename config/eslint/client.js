@@ -1,4 +1,5 @@
 import { config as baseConfig } from './base.js'
+import { config as brandedConfig } from './branded.js'
 
 const message =
   'Client code never calls fetch directly against a Cardinal server. Use the fetchers in ' +
@@ -15,6 +16,7 @@ const message =
  * */
 export const config = [
   ...baseConfig,
+  ...brandedConfig,
   {
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message }],
