@@ -64,6 +64,78 @@ const i18n: StringList = {
   "app.cinema": {
     "en": "Cardinal Cinema",
   },
+  "login.lead": {
+    "en": "Choose how to sign in to {server}.",
+  },
+  "login.lead.unnamed": {
+    "en": "Choose how to sign in to this server.",
+  },
+  "login.hosted-by": {
+    "en": "Hosted by {name}",
+  },
+  "login.users-loading": {
+    "en": "Checking who can sign in...",
+  },
+  "login.users-error.title": {
+    "en": "Couldn't load this server's accounts",
+  },
+  "login.users-error.body": {
+    "en": "Guest and local accounts may be missing. Reload to try again.",
+  },
+  "login.users-error.reload": {
+    "en": "Reload",
+  },
+  "login.guest-unavailable.title": {
+    "en": "Guest is turned off",
+  },
+  "login.guest-unavailable.body": {
+    "en": "The owner of this server has turned the Guest account off.",
+  },
+  "login.refused.title": {
+    "en": "Couldn't sign in",
+  },
+  "login.refused.body": {
+    "en": "Check the username and password, and try again.",
+  },
+  "login.username-required": {
+    "en": "Enter a username.",
+  },
+  "login.setup.title": {
+    "en": "This server isn't set up yet",
+  },
+  "login.setup.body": {
+    "en": "Its owner finishes setting it up in Cardinal Admin. Nobody can sign in until then.",
+  },
+  "login.setup.action": {
+    "en": "Open Cardinal Admin",
+  },
+  "login.sso.blocked.title": {
+    "en": "The sign-in window was blocked",
+  },
+  "login.sso.blocked.body": {
+    "en": "Your browser stopped the Cardinal sign-in window from opening. Allow pop-ups for this site, then try again.",
+  },
+  "login.sso.failed.title": {
+    "en": "Couldn't start signing in",
+  },
+  "login.sso.failed.body": {
+    "en": "Cardinal didn't answer just now. Try again in a moment.",
+  },
+  "login.sso.open": {
+    "en": "Finish signing in in the Cardinal window.",
+  },
+  "login.sso.retry": {
+    "en": "Try again",
+  },
+  "login.back": {
+    "en": "Back",
+  },
+  "login.local-user.signing-in": {
+    "en": "Signing in...",
+  },
+  "login.sign-in-with-cardinal": {
+    "en": "Sign in with Cardinal",
+  },
 }
 
 export default i18n

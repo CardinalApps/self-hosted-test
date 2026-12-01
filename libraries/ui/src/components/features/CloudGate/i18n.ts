@@ -232,6 +232,78 @@ const i18n: StringList = {
   "cloud-gate.whos-watching.signing-in": {
     "en": "Signing in as {name}...",
   },
+  "cloud-gate.list.lead": {
+    "en": "Your Media Servers, and the public demo.",
+  },
+  "cloud-gate.list.signed-in-as": {
+    "en": "Signed in as {name}",
+  },
+  "cloud-gate.list.loading-screen": {
+    "en": "Reconnecting to {server}...",
+  },
+  "cloud-gate.mine.retry": {
+    "en": "Try again",
+  },
+  "cloud-gate.mine.host-your-own.link": {
+    "en": "Learn how",
+  },
+  "cloud-gate.server-offline.summary": {
+    "en": "Cardinal's cloud couldn't reach {server}. Check that it's switched on and that Remote Access is set up.",
+  },
+  "cloud-gate.server-offline.help": {
+    "en": "Remote Access troubleshooting",
+  },
+  "cloud-gate.row.open": {
+    "en": "Open {server}",
+  },
+  "cloud-gate.row.switch-user-on": {
+    "en": "Switch user on {server}",
+  },
+  "cloud-gate.row.demo": {
+    "en": "Public demo",
+  },
+  "cloud-gate.row.unnamed": {
+    "en": "Media Server",
+  },
+  "cloud-gate.row.choose-someone": {
+    "en": "Choose someone else",
+  },
+  "cloud-gate.row.status-label": {
+    "en": "Status",
+  },
+  "cloud-gate.sso.open": {
+    "en": "Finish signing in in the Cardinal window.",
+  },
+  "cloud-gate.sso.blocked.title": {
+    "en": "The sign-in window was blocked",
+  },
+  "cloud-gate.sso.blocked.body": {
+    "en": "Your browser stopped the Cardinal sign-in window from opening. Allow pop-ups for this site, then try again.",
+  },
+  "cloud-gate.sso.failed.title": {
+    "en": "Couldn't start signing in",
+  },
+  "cloud-gate.sso.failed.body": {
+    "en": "Cardinal didn't answer just now. Try again in a moment.",
+  },
+  "cloud-gate.whos-watching.description": {
+    "en": "On {server}",
+  },
+  "cloud-gate.whos-watching.close": {
+    "en": "Close",
+  },
+  "cloud-gate.whos-watching.back": {
+    "en": "Back",
+  },
+  "cloud-gate.whos-watching.checking-guest": {
+    "en": "Checking for a Guest account...",
+  },
+  "cloud-gate.whos-watching.username-required": {
+    "en": "Enter a username.",
+  },
+  "cloud-gate.whos-watching.local": {
+    "en": "Local account",
+  },
 }
 
 export default i18n
