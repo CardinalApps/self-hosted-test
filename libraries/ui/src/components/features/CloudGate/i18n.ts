@@ -124,6 +124,114 @@ const i18n: StringList = {
   "cloud-gate.action.back": {
     "en": "Back",
   },
+  "cloud-gate.sign-in-refused.title": {
+    "en": "Could not sign in",
+  },
+  "cloud-gate.sign-in-refused.body": {
+    "en": "{server} did not accept that account. Check the username and password, or choose someone else.",
+  },
+  "cloud-gate.list.title": {
+    "en": "Choose a server",
+  },
+  "cloud-gate.list.sign-in": {
+    "en": "Sign in with Cardinal",
+  },
+  "cloud-gate.section.mine": {
+    "en": "My servers",
+  },
+  "cloud-gate.section.public": {
+    "en": "Public",
+  },
+  "cloud-gate.mine.bootstrapping": {
+    "en": "Checking your Cardinal account...",
+  },
+  "cloud-gate.mine.signed-out": {
+    "en": "Sign in with Cardinal to see your Media Servers.",
+  },
+  "cloud-gate.mine.loading": {
+    "en": "Getting your servers from Cardinal...",
+  },
+  "cloud-gate.mine.host-your-own": {
+    "en": "Host your own Cardinal Media Server for free.",
+  },
+  "cloud-gate.row.current": {
+    "en": "Current",
+  },
+  "cloud-gate.row.hosted-by": {
+    "en": "Hosted by {owner}",
+  },
+  "cloud-gate.row.user": {
+    "en": "User: {name}",
+  },
+  "cloud-gate.row.path.direct": {
+    "en": "Direct",
+  },
+  "cloud-gate.row.path.relay": {
+    "en": "Remote Access relay",
+  },
+  "cloud-gate.row.switch-user": {
+    "en": "Switch user",
+  },
+  "cloud-gate.row.status.checking": {
+    "en": "Checking...",
+  },
+  "cloud-gate.row.status.on-this-network": {
+    "en": "On this network",
+  },
+  "cloud-gate.row.status.reachable": {
+    "en": "Reachable",
+  },
+  "cloud-gate.row.status.remote-access": {
+    "en": "Via Remote Access",
+  },
+  "cloud-gate.row.status.relay-quota": {
+    "en": "Relay data used up",
+  },
+  "cloud-gate.row.status.relay-limit": {
+    "en": "Relay full",
+  },
+  "cloud-gate.row.status.offline": {
+    "en": "Offline",
+  },
+  "cloud-gate.row.status.not-responding": {
+    "en": "Not responding",
+  },
+  "cloud-gate.row.status.no-remote-access": {
+    "en": "No Remote Access",
+  },
+  "cloud-gate.row.status.unknown": {
+    "en": "Status unknown",
+  },
+  "cloud-gate.whos-watching.title": {
+    "en": "Who's watching",
+  },
+  "cloud-gate.whos-watching.cardinal": {
+    "en": "Cardinal account",
+  },
+  "cloud-gate.whos-watching.guest": {
+    "en": "Guest",
+  },
+  "cloud-gate.whos-watching.sign-in": {
+    "en": "Sign in with username and password",
+  },
+  "cloud-gate.whos-watching.username": {
+    "en": "Username",
+  },
+  "cloud-gate.whos-watching.password": {
+    "en": "Password",
+  },
+  "cloud-gate.whos-watching.submit": {
+    "en": "Sign in",
+  },
+  "cloud-gate.whos-watching.last": {
+    "en": "Last watched here",
+  },
+  "cloud-gate.whos-watching.continue-as": {
+    "en": "Continue as {name}",
+  },
+  "cloud-gate.whos-watching.signing-in": {
+    "en": "Signing in as {name}...",
+  },
 }
 
 export default i18n
