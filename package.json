@@ -27,7 +27,11 @@
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "test:e2e:fts": "turbo run test:e2e:fts --concurrency=1",
     "test:e2e:ui": "turbo run test:e2e:ui",
-    "test:e2e:install": "turbo run test:e2e:install"
+    "test:e2e:install": "turbo run test:e2e:install",
+    "branding:vendor": "node scripts/branding/vendor.ts",
+    "branding:verify": "node scripts/branding/verify.ts",
+    "branding:dev": "node scripts/branding/dev.ts",
+    "branding:storybook": "node scripts/branding/storybook.ts"
   },
   "devDependencies": {
     "turbo": "^2.4.2",
