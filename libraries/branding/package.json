@@ -9,9 +9,53 @@
     "*.css"
   ],
   "exports": {
+    "./avatar": {
+      "types": "./lib/avatar.d.ts",
+      "default": "./lib/avatar.js"
+    },
     "./button": {
       "types": "./lib/button.d.ts",
       "default": "./lib/button.js"
+    },
+    "./card": {
+      "types": "./lib/card.d.ts",
+      "default": "./lib/card.js"
+    },
+    "./dialog": {
+      "types": "./lib/dialog.d.ts",
+      "default": "./lib/dialog.js"
+    },
+    "./input": {
+      "types": "./lib/input.d.ts",
+      "default": "./lib/input.js"
+    },
+    "./label": {
+      "types": "./lib/label.d.ts",
+      "default": "./lib/label.js"
+    },
+    "./logo": {
+      "types": "./lib/logo.d.ts",
+      "default": "./lib/logo.js"
+    },
+    "./menu": {
+      "types": "./lib/menu.d.ts",
+      "default": "./lib/menu.js"
+    },
+    "./rule": {
+      "types": "./lib/rule.d.ts",
+      "default": "./lib/rule.js"
+    },
+    "./sign-in": {
+      "types": "./lib/sign-in.d.ts",
+      "default": "./lib/sign-in.js"
+    },
+    "./status": {
+      "types": "./lib/status.d.ts",
+      "default": "./lib/status.js"
+    },
+    "./tooltip": {
+      "types": "./lib/tooltip.d.ts",
+      "default": "./lib/tooltip.js"
     },
     "./styles.css": "./styles.css",
     "./theme.css": "./theme.css",

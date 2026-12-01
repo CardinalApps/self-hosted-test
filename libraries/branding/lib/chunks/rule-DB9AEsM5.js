@@ -1,0 +1,2 @@
+/*! @cardinalapps/branding 0.13.0 | Freehold License | (c) Cardinal Apps Inc. */
+import{t as e}from"./cn-DvdbxIgw.js";import{cva as t}from"class-variance-authority";import{jsx as n}from"react/jsx-runtime";import{Separator as r}from"@base-ui/react/separator";var i=t(`w-full shrink-0 bg-rule`,{variants:{weight:{heavy:`h-(--cb-rule-heavy)`,row:`h-(--cb-rule-row)`}}});function a({weight:t,className:a,...o}){return n(r,{"data-slot":`rule`,"data-weight":t,className:e(i({weight:t}),a),...o})}export{i as n,a as t};
