@@ -43,11 +43,19 @@ export const probeMediaServerOrigin = async (
   // Caps a probe of an origin nothing has vouched for. Without one, an address that drops packets
   // rather than refusing them holds the probe for as long as the browser is willing to wait.
   timeoutMs?: number,
+  // Cancels the probe from outside, as an unmounted list does with the rows it was still checking.
+  signal?: AbortSignal,
 ): Promise<ProbeOutcome> => {
   let response: Response
 
-  const controller = timeoutMs ? new AbortController() : undefined
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined
+  const controller = timeoutMs || signal ? new AbortController() : undefined
+  const abort = () => controller?.abort()
+  const timer = controller && timeoutMs ? setTimeout(abort, timeoutMs) : undefined
+  signal?.addEventListener('abort', abort)
+
+  if (signal?.aborted) {
+    abort()
+  }
 
   try {
     response = await fetchImpl(
@@ -58,6 +66,7 @@ export const probeMediaServerOrigin = async (
     return { ok: false, reason: 'unreachable' }
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
   }
 
   const failure = classifyProbeStatus(response.status)

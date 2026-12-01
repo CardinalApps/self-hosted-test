@@ -101,6 +101,18 @@ describe('probeMediaServerOrigin', () => {
     expect(outcome).toEqual({ ok: false, reason: 'unreachable' })
   })
 
+  it('gives up when the caller cancels it', async () => {
+    const controller = new AbortController()
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>(
+      (_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+    ))
+
+    const pending = probeMediaServerOrigin('https://slow.test', fetchImpl as unknown as typeof fetch, undefined, controller.signal)
+    controller.abort()
+
+    expect(await pending).toEqual({ ok: false, reason: 'unreachable' })
+  })
+
   it('treats a network failure as unreachable', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
 
