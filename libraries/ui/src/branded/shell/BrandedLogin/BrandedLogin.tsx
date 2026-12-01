@@ -1,0 +1,68 @@
+import useLoginForm, { useCardinalSignIn } from '../../../components/features/AppBase/useLoginForm'
+import useSSOLogin from '../../../components/interaction/SSOLogin/useSSOLogin'
+import type { UserType } from '../../../types/user'
+
+import { signInState } from '../BrandedCloudGate'
+import { LoginScreen } from '../LoginScreen'
+import type { SignedInUser } from '../LoginScreen'
+
+export type BrandedLoginProps = {
+  appName: string,
+  appIcon?: string,
+  // The self-hosted build's id in the app registry, for Sign in with Cardinal.
+  cardinalAppId: string,
+  // Where the server's Admin app is, for a server that still needs setting up.
+  adminUrl: string,
+}
+
+// Who is signed in, as the screen names them: a Cardinal account by its public name.
+export const signedInUser = (user: UserType | undefined): SignedInUser | undefined => {
+  if (!user?.userId) {
+    return undefined
+  }
+
+  if (user.designation === 'guest_account') {
+    return { name: user.username || user.userId, kind: 'guest' }
+  }
+
+  return {
+    name: user.cachedCloudUser?.publicName || user.username || user.userId,
+    kind: user.cardinalId ? 'cardinal' : undefined,
+  }
+}
+
+// The self-hosted sign-in route: the branded LoginScreen over the headless login form.
+export const BrandedLogin = ({ appName, appIcon, cardinalAppId, adminUrl }: BrandedLoginProps) => {
+  const form = useLoginForm()
+  const cardinal = useCardinalSignIn()
+  const sso = useSSOLogin({
+    appId: cardinalAppId,
+    instanceId: cardinal.popup.instanceId,
+    serverName: cardinal.popup.serverName,
+    invitationCode: cardinal.popup.invitationCode,
+    onSSOSuccess: cardinal.onSSOSuccess,
+  })
+  const owner = form.ownerAccount as { publicName?: string } | undefined
+
+  return (
+    <LoginScreen
+      app={{ name: appName, icon: appIcon }}
+      serverName={cardinal.popup.serverName}
+      ownerName={owner?.publicName}
+      usersState={form.usersState}
+      guestAvailable={form.guestAvailable}
+      localAccountsAllowed={form.localAccountsAllowed}
+      currentUser={form.signedIn ? signedInUser(form.currentUser) : undefined}
+      pending={form.pending}
+      error={form.error}
+      needsFirstTimeSetup={form.needsFirstTimeSetup}
+      adminUrl={adminUrl}
+      cardinal={{ state: signInState(sso), onSignIn: sso.open }}
+      onGuest={form.signInAsGuest}
+      onPassword={form.signInWithPassword}
+      onContinue={form.continueAsCurrentUser}
+      onLogOut={form.logOut}
+      onReload={() => window.location.reload()}
+    />
+  )
+}
