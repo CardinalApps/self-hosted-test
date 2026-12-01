@@ -130,6 +130,17 @@ const resolveEnv = (mixedEnv: MixedAppEnv): TopologicalEnv | undefined => {
 }
 
 /**
+ * Moves a dev address on localhost onto the host the page was loaded from. Every dev service runs on
+ * the dev machine, so a device that opened a dev server by the machine's LAN address reaches the
+ * services by that address too. Outside a browser there is no page, and localhost stands.
+ */
+export const onDevPageHost = (url: string): string => {
+  const hostname = (globalThis as { location?: { hostname?: string } }).location?.hostname
+
+  return hostname ? url.replace(/^http:\/\/localhost(?=[:/]|$)/, `http://${hostname}`) : url
+}
+
+/**
  * Returns the URL of a Cardinal Cloud service.
  */
 export const getCloudServiceURL = (
@@ -138,5 +149,7 @@ export const getCloudServiceURL = (
 ) => {
   const resolvedEnv = resolveEnv(mixedEnv)
   // @ts-ignore
-  return CloudEdge[service].entry[resolvedEnv]
+  const url: string = CloudEdge[service].entry[resolvedEnv]
+
+  return resolvedEnv === TopologicalEnv.DEV ? onDevPageHost(url) : url
 }

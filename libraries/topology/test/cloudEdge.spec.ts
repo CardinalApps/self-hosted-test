@@ -2,9 +2,22 @@ import {
   test,
   expect,
   describe,
+  afterEach,
 } from '@jest/globals'
 
-import { BACKUPS_GATEWAY_HOSTNAME, CloudService, getCloudServiceURL } from '../src/cloudEdge'
+import { BACKUPS_GATEWAY_HOSTNAME, CloudService, getCloudServiceURL, onDevPageHost } from '../src/cloudEdge'
+
+const setPageHostname = (hostname: string | undefined) => {
+  if (hostname === undefined) {
+    delete (globalThis as { location?: unknown }).location
+  } else {
+    (globalThis as { location?: unknown }).location = { hostname }
+  }
+}
+
+afterEach(() => {
+  setPageHostname(undefined)
+})
 
 describe('getCloudServiceURL()', () => {
   test('resolves the Secure Backups control plane in dev', () => {
@@ -34,9 +47,37 @@ describe('getCloudServiceURL()', () => {
     expect(getCloudServiceURL('dev', CloudService.UPTIME)).toBe('http://localhost:4055')
   })
 
-  test('leaves the dev addresses on localhost', () => {
+  test('leaves the dev addresses on localhost when there is no page, as on a server', () => {
     expect(getCloudServiceURL('dev', CloudService.AUTH)).toBe('http://localhost:4013')
     expect(getCloudServiceURL('development', CloudService.ACCOUNT)).toBe('http://localhost:3077')
+  })
+
+  test('reaches a dev service on the host the page was loaded from', () => {
+    setPageHostname('192.168.2.236')
+
+    expect(getCloudServiceURL('dev', CloudService.AUTH)).toBe('http://192.168.2.236:4013')
+    expect(getCloudServiceURL('development', CloudService.ACCOUNT)).toBe('http://192.168.2.236:3077')
+  })
+
+  test('leaves the production addresses alone on any page', () => {
+    setPageHostname('192.168.2.236')
+
+    expect(getCloudServiceURL('prod', CloudService.AUTH)).toBe('https://auth-api.cardinalapps.cloud')
+  })
+})
+
+describe('onDevPageHost()', () => {
+  test('moves a localhost address onto the page host', () => {
+    setPageHostname('10.0.0.5')
+
+    expect(onDevPageHost('http://localhost:3080')).toBe('http://10.0.0.5:3080')
+  })
+
+  test('leaves any other address alone', () => {
+    setPageHostname('10.0.0.5')
+
+    expect(onDevPageHost('https://auth-api.cardinalapps.cloud')).toBe('https://auth-api.cardinalapps.cloud')
+    expect(onDevPageHost('http://localhost.evil.com:3080')).toBe('http://localhost.evil.com:3080')
   })
 })
 

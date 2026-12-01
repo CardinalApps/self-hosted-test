@@ -1,3 +1,5 @@
+import { networkInterfaces } from 'os'
+
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
@@ -5,6 +7,7 @@ import { Repository } from 'typeorm'
 import { CorsOrigin } from './cors-origin.entity'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
+import { getCurrentMode, Mode } from '../../utils/env'
 
 // Any Cardinal hosted app, with or without a subdomain, on either of the hosted-app zones. HTTPS only.
 const CARDINAL_HOSTED_APPS_REGEX = /^https:\/\/([a-z0-9-]+\.)*cardinalapps\.(io|cloud)$/i
@@ -44,6 +47,10 @@ export class CorsService {
     }
 
     if (LOCALHOST_REGEX.test(origin)) {
+      return true
+    }
+
+    if (getCurrentMode() === Mode.DEVELOPMENT && isDevMachineOrigin(origin)) {
       return true
     }
 
@@ -138,6 +145,27 @@ export class CorsService {
 
     return this.customOriginsCache
   }
+}
+
+/**
+ * Whether the origin is an http page on one of this machine's own addresses, any port. In development
+ * that is a dev server opened from another device on the LAN, which is localhost by another name.
+ */
+function isDevMachineOrigin(origin: string): boolean {
+  let url: URL
+  try {
+    url = new URL(origin)
+  } catch {
+    return false
+  }
+
+  if (url.protocol !== 'http:') {
+    return false
+  }
+
+  return Object.values(networkInterfaces())
+    .flat()
+    .some((iface) => iface?.address === url.hostname)
 }
 
 /**

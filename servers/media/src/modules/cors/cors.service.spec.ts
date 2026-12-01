@@ -1,3 +1,5 @@
+import * as os from 'os'
+
 import { Repository } from 'typeorm'
 
 import { CorsService, normalizeOrigin } from './cors.service'
@@ -168,6 +170,42 @@ describe('CorsService.isOriginAllowed', () => {
     it('denies lookalike localhost domains', async () => {
       const { service } = makeService()
       expect(await service.isOriginAllowed('http://localhost.evil.com')).toBe(false)
+    })
+  })
+
+  // A device on the LAN opens the dev servers by the dev machine's own address
+  describe("the dev machine's own addresses", () => {
+    const realNodeEnv = process.env.NODE_ENV
+
+    beforeEach(() => {
+      jest.spyOn(os, 'networkInterfaces').mockReturnValue({
+        lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true, netmask: '255.0.0.0', mac: '00:00:00:00:00:00', cidr: '127.0.0.1/8' }],
+        wlan0: [{ address: '192.168.2.236', family: 'IPv4', internal: false, netmask: '255.255.255.0', mac: '00:00:00:00:00:01', cidr: '192.168.2.236/24' }],
+      })
+    })
+
+    afterEach(() => {
+      process.env.NODE_ENV = realNodeEnv
+      jest.restoreAllMocks()
+    })
+
+    it('are allowed on any port in development', async () => {
+      process.env.NODE_ENV = 'development'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.236:3090')).toBe(true)
+      expect(await service.isOriginAllowed('http://192.168.2.236:3096')).toBe(true)
+    })
+
+    it('are not allowed in production', async () => {
+      process.env.NODE_ENV = 'production'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.236:3090')).toBe(false)
+    })
+
+    it('do not extend to another machine on the same network', async () => {
+      process.env.NODE_ENV = 'development'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.50:3090')).toBe(false)
     })
   })
 
