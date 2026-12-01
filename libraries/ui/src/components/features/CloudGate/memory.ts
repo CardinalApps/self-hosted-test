@@ -4,6 +4,10 @@ import { deleteJWT, getJWT, isJwtExpired, JWT_TYPE } from '../../../lib/auth/jwt
 
 const LAST_SERVER_KEY = '@cardinal/cloud_gate_last_server'
 const SESSION_SERVER_KEY = '@cardinal/media_server_user_tolkien_instance'
+const SERVER_USERS_KEY = '@cardinal/cloud_gate_server_users'
+
+// How many identities a server keeps, newest first. Enough for a household, few enough to scan.
+export const SERVER_USERS_LIMIT = 5
 
 /*
  * The connection the gate was on last time, in enough detail to reopen without asking the cloud
@@ -132,3 +136,75 @@ export const discardSession = (): void => {
   deleteJWT(JWT_TYPE.MEDIA_SERVER_USER)
   write(SESSION_SERVER_KEY, null)
 }
+
+/*
+ * Who has watched on a server from this browser. `localUserId` is the Media Server's own (the
+ * local IDP's) id for the user; `cloudUserId` is the Cardinal account's, which the local user
+ * carries as its `cardinalId`. Nothing here signs anyone in: a password is never kept, and the one
+ * session token there is stays in its own slot.
+ */
+export type RememberedServerUser =
+  | { kind: 'cardinal', localUserId: string, cloudUserId?: string, name?: string, usedAt: number }
+  | { kind: 'guest', localUserId: string, usedAt: number }
+  | { kind: 'local', localUserId: string, username: string, name?: string, usedAt: number }
+
+const USER_KINDS: readonly string[] = ['cardinal', 'guest', 'local']
+
+const isRememberedUser = (value: unknown): value is RememberedServerUser => {
+  const user = value as { kind?: unknown, localUserId?: unknown, usedAt?: unknown, username?: unknown } | null
+
+  return Boolean(user)
+    && USER_KINDS.includes(user.kind as string)
+    && nonEmpty(user.localUserId)
+    && typeof user.usedAt === 'number'
+    && (user.kind !== 'local' || nonEmpty(user.username))
+}
+
+const readServerUsers = (): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(read(SERVER_USERS_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
+  } catch {
+    return {}
+  }
+}
+
+// One entry per kind and local user, so signing in again moves a user to the front rather than adding a copy.
+const sameIdentity = (a: RememberedServerUser, b: RememberedServerUser): boolean =>
+  a.kind === b.kind && a.localUserId === b.localUserId
+
+// Everyone who has signed in on this server from here, the most recent first.
+export const recallServerUsers = (instanceId: string): RememberedServerUser[] => {
+  const users = readServerUsers()[instanceId]
+  return Array.isArray(users) ? users.filter(isRememberedUser) : []
+}
+
+export const lastServerUser = (instanceId: string): RememberedServerUser | undefined =>
+  recallServerUsers(instanceId)[0]
+
+const writeServerUsers = (instanceId: string, users: RememberedServerUser[]): void => {
+  const all = readServerUsers()
+  all[instanceId] = users
+  write(SERVER_USERS_KEY, JSON.stringify(all))
+}
+
+// Copied field by field, so whatever else the caller's object carries never reaches storage.
+const recordOf = (user: RememberedServerUser): RememberedServerUser => {
+  switch (user.kind) {
+    case 'guest':
+      return { kind: 'guest', localUserId: user.localUserId, usedAt: user.usedAt }
+    case 'local':
+      return { kind: 'local', localUserId: user.localUserId, username: user.username, name: user.name, usedAt: user.usedAt }
+    default:
+      return { kind: 'cardinal', localUserId: user.localUserId, cloudUserId: user.cloudUserId, name: user.name, usedAt: user.usedAt }
+  }
+}
+
+export const rememberServerUser = (instanceId: string, user: RememberedServerUser): void =>
+  writeServerUsers(instanceId, [
+    recordOf(user),
+    ...recallServerUsers(instanceId).filter((existing) => !sameIdentity(existing, user)),
+  ].slice(0, SERVER_USERS_LIMIT))
+
+export const forgetServerUser = (instanceId: string, user: RememberedServerUser): void =>
+  writeServerUsers(instanceId, recallServerUsers(instanceId).filter((existing) => !sameIdentity(existing, user)))

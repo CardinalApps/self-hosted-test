@@ -3,11 +3,16 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   discardSession,
   forgetConnection,
+  forgetServerUser,
   hasResumableSession,
+  lastServerUser,
   recallConnection,
   recallServer,
+  recallServerUsers,
   recordSessionServer,
   rememberConnection,
+  rememberServerUser,
+  SERVER_USERS_LIMIT,
 } from './memory'
 import { DEMO_INSTANCE_ID } from './demo'
 import { getJWT, JWT_TYPE, MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, setJWT } from '../../../lib/auth/jwt'
@@ -149,5 +154,72 @@ describe('discardSession', () => {
 
     expect(getJWT(JWT_TYPE.MEDIA_SERVER_USER)).toBeNull()
     expect(hasResumableSession('inst-1')).toBe(false)
+  })
+})
+
+describe('the users remembered per server', () => {
+  const SERVER_USERS_KEY = '@cardinal/cloud_gate_server_users'
+  const cardinal = { kind: 'cardinal' as const, localUserId: 'local-7', cloudUserId: 'cloud-42', name: 'Brian', usedAt: 1 }
+  const guest = { kind: 'guest' as const, localUserId: 'local-guest', usedAt: 2 }
+  const local = { kind: 'local' as const, localUserId: 'local-9', username: 'kid', usedAt: 3 }
+
+  it('keeps each server to its own, the most recent first', () => {
+    rememberServerUser('inst-1', cardinal)
+    rememberServerUser('inst-1', local)
+    rememberServerUser('inst-2', guest)
+
+    expect(recallServerUsers('inst-1')).toEqual([local, cardinal])
+    expect(lastServerUser('inst-1')).toEqual(local)
+    expect(recallServerUsers('inst-2')).toEqual([guest])
+    expect(recallServerUsers('inst-3')).toEqual([])
+  })
+
+  it('moves a user who signs in again to the front instead of listing them twice', () => {
+    rememberServerUser('inst-1', cardinal)
+    rememberServerUser('inst-1', local)
+    rememberServerUser('inst-1', { ...cardinal, usedAt: 4 })
+
+    expect(recallServerUsers('inst-1')).toEqual([{ ...cardinal, usedAt: 4 }, local])
+  })
+
+  it('keeps only the most recent few', () => {
+    for (let i = 0; i < SERVER_USERS_LIMIT + 2; i++) {
+      rememberServerUser('inst-1', { ...local, localUserId: `local-${i}`, usedAt: i })
+    }
+
+    expect(recallServerUsers('inst-1')).toHaveLength(SERVER_USERS_LIMIT)
+    expect(lastServerUser('inst-1')?.localUserId).toBe(`local-${SERVER_USERS_LIMIT + 1}`)
+  })
+
+  it('forgets one user without touching the rest', () => {
+    rememberServerUser('inst-1', cardinal)
+    rememberServerUser('inst-1', local)
+
+    forgetServerUser('inst-1', local)
+
+    expect(recallServerUsers('inst-1')).toEqual([cardinal])
+  })
+
+  // Only who, never how: the record has nothing that could sign anyone in
+  it('stores no password or token', () => {
+    rememberServerUser('inst-1', { ...local, password: 'hunter2' } as never)
+    rememberServerUser('inst-1', cardinal)
+
+    const stored = localStorage.getItem(SERVER_USERS_KEY) ?? ''
+    expect(stored).not.toContain('hunter2')
+    expect(recallServerUsers('inst-1')).toEqual([cardinal, local])
+  })
+
+  it('ignores whatever in storage it cannot read', () => {
+    localStorage.setItem(SERVER_USERS_KEY, 'not json')
+    expect(recallServerUsers('inst-1')).toEqual([])
+
+    localStorage.setItem(SERVER_USERS_KEY, JSON.stringify({
+      'inst-1': [{ kind: 'local', localUserId: 'local-1', usedAt: 1 }, { kind: 'robot', localUserId: 'x', usedAt: 1 }, guest],
+    }))
+    expect(recallServerUsers('inst-1')).toEqual([guest])
+
+    rememberServerUser('inst-1', cardinal)
+    expect(recallServerUsers('inst-1')).toEqual([cardinal, guest])
   })
 })
