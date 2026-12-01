@@ -1,1 +1,8 @@
 * @briiian
+
+# The private branding submodule, the script that vendors it, and the generated package it
+# writes. A change to libraries/branding is only ever a re-vendor: review the pin and the allowlist.
+/branding @briiian
+/.gitmodules @briiian
+/scripts/branding/ @briiian
+/libraries/branding/ @briiian

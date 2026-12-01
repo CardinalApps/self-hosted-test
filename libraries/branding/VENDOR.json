@@ -4,7 +4,7 @@
   "tag": "v0.13.0",
   "commit": "a63cb84d5953730cb81afde91cecd9cf8aab74d0",
   "dev": false,
-  "buildHash": "535410d3100294dddb56461d1d01dc5fd4ceb7cdf4374adfbcd4da67e44fef52",
+  "buildHash": "d870ba049f6e4c49c4eff9d7d340329a18989cf91c622dcdb63ff3b7ae73ed0a",
   "files": [
     {
       "path": "LICENSE",
@@ -13,8 +13,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 907,
-      "sha256": "cd23ce5523bd4367b40841dd0f7e56f486e48be6fda81d211e372ce6918ab3b6"
+      "bytes": 997,
+      "sha256": "a886d39f1adf45534d88081b72fe1e1bfef8f74db22a7dc5dc42caa87a80add2"
     },
     {
       "path": "fonts.css",
