@@ -25,8 +25,11 @@ const config: StorybookConfig = {
     autodocs: false,
   },
   async viteFinal(config) {
+    const { default: tailwindcss } = await import("@tailwindcss/vite")
+
     return {
       ...config,
+      plugins: [...(config.plugins ?? []), tailwindcss()],
       publicDir: false,
     }
   },

@@ -6,6 +6,7 @@ import { store } from '../src/store'
 import { settingsActions } from '../src/store/slices/settings'
 import useAppliedTheme from '../src/hooks/useAppliedTheme'
 import ProviderWrapper from './Provider'
+import { BrandedFrame, isBrandedStory } from './BrandedFrame'
 
 import '../public/styles/global.css'
 import '../public/styles/fonts.css'
@@ -61,7 +62,17 @@ const preview: Preview = {
     theme: 'light',
   },
   decorators: [
-    (Story, { context }) => {
+    (Story, { context, title }) => {
+      if (isBrandedStory(title)) {
+        return (
+          <ProviderWrapper store={store}>
+            <BrandedFrame>
+              <Story />
+            </BrandedFrame>
+          </ProviderWrapper>
+        )
+      }
+
       return (
         <ProviderWrapper store={store}>
           <ThemedStoryFrame toolbarTheme={context?.globals?.cardinalTheme}>

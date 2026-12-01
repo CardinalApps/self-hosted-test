@@ -23,6 +23,7 @@
   "dependencies": {
     "@cardinalapps/access-control": "workspace:*",
     "@cardinalapps/app-settings": "workspace:*",
+    "@cardinalapps/branding": "workspace:*",
     "@cardinalapps/products": "workspace:*",
     "@cardinalapps/ui": "workspace:*",
     "@reduxjs/toolkit": "2.6.1",
@@ -44,6 +45,7 @@
     "@cardinalapps/typescript-config": "workspace:*",
     "@eslint/js": "9.20.0",
     "@playwright/test": "^1.52.0",
+    "@tailwindcss/vite": "4.3.3",
     "@types/ms": "^2.1.0",
     "@types/react": "~19.3.3",
     "@types/react-dom": "~19.3.0",
@@ -52,6 +54,7 @@
     "eslint-plugin-react-hooks": "5.0.0",
     "eslint-plugin-react-refresh": "0.4.18",
     "globals": "^15.14.0",
+    "tailwindcss": "4.3.3",
     "typescript": "5.7.3",
     "typescript-eslint": "8.22.0",
     "vite": "^6.1.0",
