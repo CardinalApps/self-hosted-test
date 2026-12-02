@@ -32,7 +32,7 @@ export const IdentityButton = ({ avatar, title, detail, badge, busy, disabled, o
     disabled={disabled || Boolean(busy)}
     aria-busy={busy ? true : undefined}
     data-testid={props['data-testid']}
-    className={`flex w-full cursor-pointer items-center gap-s rounded-card border-(length:--cb-rule-row) border-solid border-rule bg-transparent p-s text-start text-text-body transition-(--cb-motion-properties) duration-fast ease-standard hover:bg-(--cb-interaction-hover-background) hover:[translate:var(--cb-interaction-hover-translate)] active:bg-(--cb-interaction-active-background) active:[translate:var(--cb-interaction-active-translate)] disabled:cursor-default disabled:hover:bg-transparent disabled:hover:[translate:none] ${focusRing}`}
+    className={`flex w-full cursor-pointer items-center gap-s rounded-card border-(length:--cb-rule-row) border-solid border-rule bg-transparent p-s text-start text-text-body transition-(--cb-motion-properties) duration-fast ease-standard hover:bg-(--cb-interaction-hover-background) active:bg-(--cb-interaction-active-background) active:[translate:var(--cb-interaction-active-translate)] disabled:cursor-default disabled:hover:bg-transparent ${focusRing}`}
   >
     {glyph ?? <Avatar name={avatar.name} kind={avatar.kind} size="md" label={null} />}
     <span className="flex min-w-0 flex-1 flex-col gap-2xs">
