@@ -32,7 +32,7 @@ const i18n: StringList = {
     "en": "Switch Account",
   },
   "login.title.whos-watching": {
-    "en": "Who's watching",
+    "en": "Who's watching?",
   },
   "sso-account.disabled": {
     "en": "Disabled",

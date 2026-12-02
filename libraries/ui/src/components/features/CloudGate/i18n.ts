@@ -203,7 +203,7 @@ const i18n: StringList = {
     "en": "Status unknown",
   },
   "cloud-gate.whos-watching.title": {
-    "en": "Who's watching",
+    "en": "Who's watching?",
   },
   "cloud-gate.whos-watching.cardinal": {
     "en": "Cardinal account",
