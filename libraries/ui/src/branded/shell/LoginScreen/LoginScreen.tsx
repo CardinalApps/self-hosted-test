@@ -88,7 +88,7 @@ export const LoginScreen = ({
             {serverName
               ? t('login.lead').split('{server}').map((part, index) => (
                 <Fragment key={index}>
-                  {index > 0 && <span className="text-primary font-(weight:--cb-type-label-font-weight)" data-testid="login-server-name">{serverName}</span>}
+                  {index > 0 && <span className="text-label font-(weight:--cb-type-label-font-weight)" data-testid="login-server-name">{serverName}</span>}
                   {part}
                 </Fragment>
               ))
