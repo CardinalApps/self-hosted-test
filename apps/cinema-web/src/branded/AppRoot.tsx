@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Link, Navigate, Route, Router, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 import { appBrand } from '@cardinalapps/products/src/brands'
 import { BrandProvider } from '@cardinalapps/ui/shell/BrandProvider'
 import { BrandedCloudGate, useBrandedCloudGate } from '@cardinalapps/ui/shell/BrandedCloudGate'
@@ -34,7 +33,7 @@ const SelfHosted = () => {
   }), [navigate, location])
 
   if (!session.ready) {
-    return <GateLoading app={{ name: t('branded.app-name'), icon: cinemaIcon }} words={t('branded.loading')} />
+    return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} />
   }
 
   return (
@@ -45,7 +44,6 @@ const SelfHosted = () => {
           element={(
             <BrandedLogin
               appName={t('branded.app-name')}
-              appIcon={cinemaIcon}
               cardinalAppId={CARDINAL_PUBLIC_APP_ID}
               adminUrl="/admin"
             />
@@ -92,7 +90,6 @@ const Cloud = () => {
     <BrandedCloudGate
       app={CardinalApp.CINEMA}
       appName={t('branded.app-name')}
-      appIcon={cinemaIcon}
       cardinalAppId={CARDINAL_CLOUD_APP_ID}
     >
       <CloudApp />

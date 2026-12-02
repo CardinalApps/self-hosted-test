@@ -8,7 +8,6 @@ import type { SignedInUser } from '../LoginScreen'
 
 export type BrandedLoginProps = {
   appName: string,
-  appIcon?: string,
   // The self-hosted build's id in the app registry, for Sign in with Cardinal.
   cardinalAppId: string,
   // Where the server's Admin app is, for a server that still needs setting up.
@@ -32,7 +31,7 @@ export const signedInUser = (user: UserType | undefined): SignedInUser | undefin
 }
 
 // The self-hosted sign-in route: the branded LoginScreen over the headless login form.
-export const BrandedLogin = ({ appName, appIcon, cardinalAppId, adminUrl }: BrandedLoginProps) => {
+export const BrandedLogin = ({ appName, cardinalAppId, adminUrl }: BrandedLoginProps) => {
   const form = useLoginForm()
   const cardinal = useCardinalSignIn()
   const sso = useSSOLogin({
@@ -46,7 +45,7 @@ export const BrandedLogin = ({ appName, appIcon, cardinalAppId, adminUrl }: Bran
 
   return (
     <LoginScreen
-      app={{ name: appName, icon: appIcon }}
+      app={{ name: appName }}
       serverName={cardinal.popup.serverName}
       ownerName={owner?.publicName}
       usersState={form.usersState}

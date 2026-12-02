@@ -1,5 +1,4 @@
 import { useSelector } from 'react-redux'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Card } from '@cardinalapps/branding/card'
 import { Icon, HardDrivesIcon, SignOutIcon, UserSwitchIcon } from '@cardinalapps/branding/icon'
@@ -65,7 +64,7 @@ const SignedIn = ({ serverName, onWhosWatching, onSwitchServer, onLogOut }: Sign
   )
 
   return (
-    <GateFrame app={{ name: t('branded.app-name'), icon: cinemaIcon }} aside={userMenu}>
+    <GateFrame app={{ name: t('branded.app-name') }} aside={userMenu}>
       <Card className="gap-s" data-testid="branded-signed-in">
         <div className="flex items-center gap-s">
           <Avatar name={name} kind={user?.kind} size="lg" label={null} />

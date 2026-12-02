@@ -22,7 +22,6 @@ import { WhosWatchingSheet } from '../WhosWatching'
 export type BrandedCloudGateProps = {
   app: CardinalApp,
   appName: string,
-  appIcon?: string,
   // The Cardinal-hosted build's id in the app registry, for Sign in with Cardinal.
   cardinalAppId: string,
   matchmakerUrl?: string,
@@ -72,12 +71,12 @@ const ConnectedWhosWatching = ({ runtime, row, onClose }: { runtime: CloudGateRu
  * The branded cloud gate: the server list over the gate's headless runtime, with Who's watching
  * for a row, until a server is connected and the app below takes over.
  */
-export const BrandedCloudGate = ({ app, appName, appIcon, cardinalAppId, matchmakerUrl, children }: BrandedCloudGateProps) => {
+export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, children }: BrandedCloudGateProps) => {
   const t = useStrings(cloudGateStrings)
   const runtime = useCloudGateRuntime({ app, matchmakerUrl, flow: 'list' })
   const list = useServerList(runtime, { matchmakerUrl })
   const sso = useSSOLogin({ appId: cardinalAppId, serverName: appName, onSSOSuccess: runtime.cloudSignedIn })
-  const frame = { name: appName, icon: appIcon }
+  const frame = { name: appName }
   const [userPanelFor, setUserPanelFor] = useState<string>()
 
   // Switch user lands on the list first; its panel opens once the list has the row again.

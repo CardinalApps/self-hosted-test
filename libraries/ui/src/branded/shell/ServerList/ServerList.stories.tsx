@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 
 import { GateFrame } from '../GateFrame'
 import { CloudAccount, ServerList } from './ServerList'
@@ -18,7 +17,7 @@ type Args = {
 }
 
 const Page = ({ mine, signIn = 'idle', rows = accountRows, demo = true, account }: Args) => (
-  <GateFrame app={{ name: 'Cardinal Cinema', icon: cinemaIcon }} aside={<CloudAccount name={account} />}>
+  <GateFrame app={{ name: 'Cardinal Cinema' }} aside={<CloudAccount name={account} />}>
     <ServerList
       sections={sections(mine, rows, demo ? demoRow() : null)}
       signIn={{ state: signIn, onSignIn: noop }}

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 
 import { LoginScreen } from './LoginScreen'
 import type { LoginScreenProps } from './LoginScreen'
@@ -8,7 +7,7 @@ const noop = () => {}
 
 const Screen = (args: Partial<LoginScreenProps>) => (
   <LoginScreen
-    app={{ name: 'Cardinal Cinema', icon: cinemaIcon }}
+    app={{ name: 'Cardinal Cinema' }}
     serverName="Basement"
     usersState="loaded"
     guestAvailable

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 import { Button } from '@cardinalapps/branding/button'
 import { Card } from '@cardinalapps/branding/card'
 import { Text } from '@cardinalapps/branding/text'
@@ -25,7 +24,7 @@ import { useStrings } from '../../../hooks/useStrings'
   "wrong", and accepted otherwise.
 */
 
-const app = { name: 'Cardinal Cinema', icon: cinemaIcon }
+const app = { name: 'Cardinal Cinema' }
 const after = (ms: number, then: () => void) => window.setTimeout(then, ms)
 
 // What the stories show once signed in, in place of the app.

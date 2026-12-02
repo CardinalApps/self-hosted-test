@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import cinemaIcon from '@cardinalapps/branding/logos/cinema/icon.svg'
 
 import { GateFrame } from '../GateFrame'
 import { CloudAccount, ServerList } from '../ServerList'
@@ -23,7 +22,7 @@ type Args = Partial<WhosWatchingSheetProps>
 // The sheet over the list it was opened from, as a person sees it.
 const Over = (args: Args) => (
   <>
-    <GateFrame app={{ name: 'Cardinal Cinema', icon: cinemaIcon }} aside={<CloudAccount name="Brian" />}>
+    <GateFrame app={{ name: 'Cardinal Cinema' }} aside={<CloudAccount name="Brian" />}>
       <ServerList
         sections={sections('listed')}
         signIn={{ state: 'idle', onSignIn: noop }}
