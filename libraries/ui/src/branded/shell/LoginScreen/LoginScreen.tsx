@@ -198,6 +198,7 @@ export const LoginScreen = ({
                     {cardinal && (
                       <li>
                         <IdentityButton
+                          avatarSize="lg"
                           data-testid="login-with-cardinal-button"
                           avatar={{ kind: 'cardinal' }}
                           glyph={<img src={cardinalBadge} alt="" width={40} height={40} className="size-[2em] shrink-0 rounded-circle" />}
@@ -215,6 +216,7 @@ export const LoginScreen = ({
                     {guestAvailable && currentUser?.kind !== 'guest' && (
                       <li>
                         <IdentityButton
+                          avatarSize="lg"
                           data-testid="login-with-guest-button"
                           avatar={{ kind: 'guest' }}
                           title={t('guest-account.use')}
@@ -230,6 +232,7 @@ export const LoginScreen = ({
                     {localAccountsAllowed && (
                       <li>
                         <IdentityButton
+                          avatarSize="lg"
                           data-testid="login-with-local-account-button"
                           avatar={{}}
                           glyph={(
