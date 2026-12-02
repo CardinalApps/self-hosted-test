@@ -17,7 +17,7 @@ const sheet = (overrides: Partial<WhosWatchingSheetProps> = {}) => {
     open: true,
     onClose: vi.fn(),
     serverName: 'Basement',
-    candidates: [cardinal, dana, guest, typed],
+    candidates: [cardinal, dana, typed, guest],
     publicUsers: 'known',
     onSignIn: vi.fn(),
     ...overrides,
@@ -33,10 +33,10 @@ const typeInto = (label: RegExp, value: string) => {
 afterEach(cleanup)
 
 describe('WhosWatchingSheet', () => {
-  it('offers the Cardinal account, the remembered accounts, Guest and a username and password', () => {
+  it('offers the Cardinal account, the remembered accounts, a username and password and Guest', () => {
     sheet()
 
-    for (const testId of ['whos-watching-cardinal', 'whos-watching-local', 'whos-watching-guest', 'whos-watching-sign-in']) {
+    for (const testId of ['whos-watching-cardinal', 'whos-watching-local', 'whos-watching-sign-in', 'whos-watching-guest']) {
       expect(screen.getByTestId(testId)).toBeTruthy()
     }
   })

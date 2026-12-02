@@ -112,7 +112,7 @@ describe('useServerList', () => {
 
     expect(list.whosWatchingFor?.instanceId).toBe('inst-1')
     expect(panel?.publicUsers).toBe('known')
-    expect(panel?.candidates.map((candidate) => candidate.kind)).toEqual(['cardinal', 'guest', 'sign-in'])
+    expect(panel?.candidates.map((candidate) => candidate.kind)).toEqual(['cardinal', 'sign-in', 'guest'])
     expect(runtime.selected).toBeUndefined()
 
     const signIn = panel!.candidates.find((candidate) => candidate.kind === 'sign-in')!

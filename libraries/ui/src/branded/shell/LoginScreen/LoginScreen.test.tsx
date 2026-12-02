@@ -32,13 +32,15 @@ const screenWith = (overrides: Partial<LoginScreenProps> = {}) => {
 afterEach(cleanup)
 
 describe('LoginScreen', () => {
-  it('is headed Who\'s watching and offers Cardinal, Guest and a local account', () => {
+  it('is headed Who\'s watching and offers Cardinal, a local account and Guest, in that order', () => {
     screenWith()
 
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
-    for (const testId of ['login-with-cardinal-button', 'login-with-guest-button', 'login-with-local-account-button']) {
-      expect(screen.getByTestId(testId)).toBeTruthy()
-    }
+    expect([...document.querySelectorAll('[data-testid^="login-with-"]')].map((button) => button.getAttribute('data-testid'))).toEqual([
+      'login-with-cardinal-button',
+      'login-with-local-account-button',
+      'login-with-guest-button',
+    ])
   })
 
   it('signs in as Guest, and with Cardinal', () => {

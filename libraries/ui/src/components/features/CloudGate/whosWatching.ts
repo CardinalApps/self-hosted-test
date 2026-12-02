@@ -47,6 +47,8 @@ export const whosWatchingCandidates = ({
     }
   }
 
+  candidates.push({ kind: 'sign-in' })
+
   // Only the server can say whether Guest is on, and it says so by listing the account.
   const guest = publicUsers?.guest
 
@@ -57,8 +59,6 @@ export const whosWatchingCandidates = ({
       last: last?.kind === 'guest' && last.localUserId === guest.localUserId,
     })
   }
-
-  candidates.push({ kind: 'sign-in' })
 
   return candidates
 }

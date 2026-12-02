@@ -10,7 +10,7 @@ const guest: RememberedServerUser = { kind: 'guest', localUserId: 'local-guest',
 const publicUsers = { guest: { localUserId: 'local-guest' } }
 
 describe('whosWatchingCandidates', () => {
-  it('offers the Cardinal account, the local accounts used here, Guest and a sign-in, in that order', () => {
+  it('offers the Cardinal account, the local accounts used here, a sign-in and Guest, in that order', () => {
     expect(whosWatchingCandidates({
       cloudSignedIn: true,
       cloudName: 'Brian',
@@ -19,8 +19,8 @@ describe('whosWatchingCandidates', () => {
     })).toEqual([
       { kind: 'cardinal', name: 'Brian', last: false },
       { kind: 'local', localUserId: 'local-9', username: 'kid', name: undefined, last: true },
-      { kind: 'guest', localUserId: 'local-guest', last: false },
       { kind: 'sign-in' },
+      { kind: 'guest', localUserId: 'local-guest', last: false },
     ])
   })
 
@@ -34,7 +34,7 @@ describe('whosWatchingCandidates', () => {
 
   it('has no Cardinal row without a Cardinal account signed in', () => {
     const rows = whosWatchingCandidates({ cloudSignedIn: false, remembered: [cardinal], publicUsers })
-    expect(rows.map((row) => row.kind)).toEqual(['guest', 'sign-in'])
+    expect(rows.map((row) => row.kind)).toEqual(['sign-in', 'guest'])
   })
 
   // Only the server's own list says Guest is on; remembering a guest is not the same thing
@@ -45,7 +45,7 @@ describe('whosWatchingCandidates', () => {
     expect(kinds({ guest: null })).toEqual(['cardinal', 'sign-in'])
     expect(kinds(null)).toEqual(['cardinal', 'sign-in'])
     expect(kinds(undefined)).toEqual(['cardinal', 'sign-in'])
-    expect(kinds(publicUsers)).toEqual(['cardinal', 'guest', 'sign-in'])
+    expect(kinds(publicUsers)).toEqual(['cardinal', 'sign-in', 'guest'])
   })
 })
 

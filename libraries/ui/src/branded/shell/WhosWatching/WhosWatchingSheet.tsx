@@ -34,7 +34,7 @@ const keyOf = (candidate: WhosWatchingCandidate) =>
 
 /**
  * Who's watching on one server: the Cardinal account, the local accounts used there from this
- * browser, Guest when the server has it, or a typed username and password. A side sheet on a wide
+ * browser, a typed username and password, or Guest when the server has it. A side sheet on a wide
  * screen, a bottom sheet on a phone. A refused sign-in keeps it open, with the reason.
  */
 export const WhosWatchingSheet = ({
@@ -163,12 +163,6 @@ export const WhosWatchingSheet = ({
                   default:
                     return (
                       <li key="sign-in" className="flex flex-col gap-xs">
-                        {publicUsers === 'checking' && (
-                          <p className="m-0 inline-flex items-center gap-2xs type-body-s text-text-soft" role="status" data-testid="whos-watching-checking">
-                            <Spinner label={null} />
-                            {t('cloud-gate.whos-watching.checking-guest')}
-                          </p>
-                        )}
                         <IdentityButton
                           data-testid="whos-watching-sign-in"
                           avatar={{}}
@@ -181,6 +175,12 @@ export const WhosWatchingSheet = ({
                           disabled={busy}
                           onClick={() => choose(candidate)}
                         />
+                        {publicUsers === 'checking' && (
+                          <p className="m-0 inline-flex items-center gap-2xs type-body-s text-text-soft" role="status" data-testid="whos-watching-checking">
+                            <Spinner label={null} />
+                            {t('cloud-gate.whos-watching.checking-guest')}
+                          </p>
+                        )}
                       </li>
                     )
                 }

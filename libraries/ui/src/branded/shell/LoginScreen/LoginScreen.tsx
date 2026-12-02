@@ -42,8 +42,8 @@ export type LoginScreenProps = {
 type Choice = 'cardinal' | 'guest' | 'local'
 
 /**
- * The self-hosted sign-in, headed Who's watching: Sign in with Cardinal, Guest when the server has
- * it, or a local account's username and password. Someone already signed in is offered to carry on,
+ * The self-hosted sign-in, headed Who's watching: Sign in with Cardinal, a local account's username
+ * and password, or Guest when the server has it. Someone already signed in is offered to carry on,
  * or to log out, above the ways to switch.
  */
 export const LoginScreen = ({
@@ -209,22 +209,6 @@ export const LoginScreen = ({
                         />
                       </li>
                     )}
-                    {guestAvailable && currentUser?.kind !== 'guest' && (
-                      <li>
-                        <IdentityButton
-                          avatarSize="lg"
-                          data-testid="login-with-guest-button"
-                          avatar={{ kind: 'guest' }}
-                          title={t('guest-account.use')}
-                          busy={busy('guest')}
-                          disabled={pending}
-                          onClick={() => {
-                            setChosen('guest')
-                            onGuest()
-                          }}
-                        />
-                      </li>
-                    )}
                     {localAccountsAllowed && (
                       <li>
                         <IdentityButton
@@ -239,6 +223,22 @@ export const LoginScreen = ({
                           title={t('login.local-user')}
                           disabled={pending}
                           onClick={() => setForm(true)}
+                        />
+                      </li>
+                    )}
+                    {guestAvailable && currentUser?.kind !== 'guest' && (
+                      <li>
+                        <IdentityButton
+                          avatarSize="lg"
+                          data-testid="login-with-guest-button"
+                          avatar={{ kind: 'guest' }}
+                          title={t('guest-account.use')}
+                          busy={busy('guest')}
+                          disabled={pending}
+                          onClick={() => {
+                            setChosen('guest')
+                            onGuest()
+                          }}
                         />
                       </li>
                     )}

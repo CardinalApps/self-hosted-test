@@ -13,8 +13,8 @@ const everyone: WhosWatchingCandidate[] = [
   { kind: 'cardinal', name: 'Brian', last: true },
   { kind: 'local', localUserId: 'local-2', username: 'dana', name: 'Dana', last: false },
   { kind: 'local', localUserId: 'local-3', username: 'kids', last: false },
-  { kind: 'guest', localUserId: 'local-guest', last: false },
   { kind: 'sign-in' },
+  { kind: 'guest', localUserId: 'local-guest', last: false },
 ]
 
 type Args = Partial<WhosWatchingSheetProps>
@@ -69,7 +69,7 @@ export const NoGuest: Story = {
 
 // Signed out of Cardinal, with nobody remembered on this server.
 export const Nobody: Story = {
-  args: { candidates: [{ kind: 'guest', localUserId: 'local-guest', last: false }, { kind: 'sign-in' }] },
+  args: { candidates: [{ kind: 'sign-in' }, { kind: 'guest', localUserId: 'local-guest', last: false }] },
 }
 
 export const Unlinked: Story = { args: { failure: 'unlinked' } }
