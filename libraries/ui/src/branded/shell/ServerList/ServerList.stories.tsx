@@ -53,6 +53,8 @@ export const Loading: Story = { args: { mine: 'loading', account: 'Brian' } }
 
 export const Listed: Story = { args: { mine: 'listed', account: 'Brian' } }
 
+export const TwoServers: Story = { args: { mine: 'listed', account: 'Brian', rows: accountRows.slice(0, 2) } }
+
 export const Empty: Story = { args: { mine: 'empty', account: 'Brian' } }
 
 export const CloudUnreachable: Story = { args: { mine: 'cloud-unreachable', account: 'Brian' } }
