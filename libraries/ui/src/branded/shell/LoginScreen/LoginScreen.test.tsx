@@ -43,6 +43,15 @@ describe('LoginScreen', () => {
     ])
   })
 
+  it('sets the server\'s name apart inside the lead\'s one sentence', () => {
+    screenWith({ serverName: 'Laptop Dev' })
+
+    const name = screen.getByTestId('login-server-name')
+    expect(name.textContent).toBe('Laptop Dev')
+    expect(name.parentElement!.textContent).toContain('Laptop Dev.')
+    expect(name.parentElement!.textContent).not.toContain('{server}')
+  })
+
   it('signs in as Guest, and with Cardinal', () => {
     const props = screenWith()
 

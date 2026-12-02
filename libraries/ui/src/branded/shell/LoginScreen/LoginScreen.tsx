@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Alert } from '@cardinalapps/branding/alert'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Button } from '@cardinalapps/branding/button'
@@ -85,7 +85,14 @@ export const LoginScreen = ({
         <header className="flex flex-col gap-xs">
           <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('login.title.whos-watching')}</Text>
           <p className="m-0 type-body text-text-soft">
-            {serverName ? t('login.lead', { server: serverName }) : t('login.lead.unnamed')}
+            {serverName
+              ? t('login.lead').split('{server}').map((part, index) => (
+                <Fragment key={index}>
+                  {index > 0 && <span className="text-primary font-(weight:--cb-type-label-font-weight)" data-testid="login-server-name">{serverName}</span>}
+                  {part}
+                </Fragment>
+              ))
+              : t('login.lead.unnamed')}
           </p>
         </header>
 
