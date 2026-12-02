@@ -49,7 +49,7 @@ export const IdentityButton = ({ avatar, title, detail, badge, busy, disabled, o
     <span className="flex min-w-0 flex-1 flex-col gap-2xs">
       <span className="flex min-w-0 flex-wrap items-center gap-xs">
         <span className="min-w-0 wrap-break-word type-body text-text">{title}</span>
-        {badge && <Badge tone="label">{badge}</Badge>}
+        {badge && <Badge tone="label" className="max-w-full whitespace-normal">{badge}</Badge>}
       </span>
       {(busy || detail) && (
         <span className="min-w-0 truncate type-body-s text-text-soft">
