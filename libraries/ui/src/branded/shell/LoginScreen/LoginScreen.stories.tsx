@@ -35,7 +35,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-export const FirstSignIn: Story = { args: { ownerName: 'Brian' } }
+export const FirstSignIn: Story = {}
 
 export const UsersLoading: Story = { args: { usersState: 'loading', guestAvailable: false } }
 
@@ -45,7 +45,7 @@ export const NoGuest: Story = { args: { guestAvailable: false } }
 
 export const LocalAccountsNotAllowed: Story = { args: { localAccountsAllowed: false } }
 
-export const SignedIn: Story = { args: { currentUser: { name: 'Brian', kind: 'cardinal' }, ownerName: 'Brian' } }
+export const SignedIn: Story = { args: { currentUser: { name: 'Brian', kind: 'cardinal' } } }
 
 export const SignedInAsGuest: Story = { args: { currentUser: { name: 'guest', kind: 'guest' } } }
 
@@ -74,7 +74,6 @@ export const UnnamedServer: Story = { args: { serverName: undefined } }
 export const LongNames: Story = {
   args: {
     serverName: 'The media server in the basement closet under the stairs, beside the boiler',
-    ownerName: 'Bartholomew Featherstonehaugh-Montgomery',
     currentUser: { name: 'Bartholomew Featherstonehaugh-Montgomery', kind: 'cardinal' },
   },
 }

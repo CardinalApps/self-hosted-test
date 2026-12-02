@@ -33,7 +33,7 @@ beforeEach(() => {
     currentUser: { userId: 'u1', username: 'brian', cardinalId: 'c1', cachedCloudUser: { publicName: 'Brian' } },
     pending: false,
     needsFirstTimeSetup: false,
-    ownerAccount: { publicName: 'Brian' },
+    ownerAccount: { publicName: 'Dana' },
     signInAsGuest: vi.fn(),
     signInWithPassword: vi.fn(() => null),
     continueAsCurrentUser: vi.fn(),
@@ -49,7 +49,7 @@ describe('BrandedLogin', () => {
     render(<Provider store={store}><BrandedLogin appName="Cardinal Cinema" cardinalAppId="app-id" adminUrl="/admin" /></Provider>)
 
     expect(screen.getByTestId('login-current-session').textContent).toContain('Brian')
-    expect(screen.getByTestId('login-hosted-by').textContent).toContain('Brian')
+    expect(screen.getByTestId('login-screen').textContent).not.toContain('Dana')
     expect(screen.getByTestId('login-sso-problem')).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('login-continue'))

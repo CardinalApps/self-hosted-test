@@ -174,7 +174,6 @@ const SelfHostedFlow = () => {
     <LoginScreen
       app={app}
       serverName="Basement"
-      ownerName="Brian"
       usersState={usersState}
       guestAvailable
       localAccountsAllowed

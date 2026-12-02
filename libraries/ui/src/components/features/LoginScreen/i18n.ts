@@ -70,9 +70,6 @@ const i18n: StringList = {
   "login.lead.unnamed": {
     "en": "Choose how to sign in to this server.",
   },
-  "login.hosted-by": {
-    "en": "Hosted by {name}",
-  },
   "login.users-loading": {
     "en": "Checking who can sign in...",
   },

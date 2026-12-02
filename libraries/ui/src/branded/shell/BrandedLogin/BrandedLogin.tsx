@@ -41,13 +41,11 @@ export const BrandedLogin = ({ appName, cardinalAppId, adminUrl }: BrandedLoginP
     invitationCode: cardinal.popup.invitationCode,
     onSSOSuccess: cardinal.onSSOSuccess,
   })
-  const owner = form.ownerAccount as { publicName?: string } | undefined
 
   return (
     <LoginScreen
       app={{ name: appName }}
       serverName={cardinal.popup.serverName}
-      ownerName={owner?.publicName}
       usersState={form.usersState}
       guestAvailable={form.guestAvailable}
       localAccountsAllowed={form.localAccountsAllowed}

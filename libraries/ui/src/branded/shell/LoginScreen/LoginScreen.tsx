@@ -21,8 +21,6 @@ export type SignedInUser = { name: string, kind?: 'cardinal' | 'guest' }
 export type LoginScreenProps = {
   app: { name: string, icon?: string },
   serverName?: string,
-  // The server owner's public name, for "Hosted by".
-  ownerName?: string,
   usersState: 'loading' | 'loaded' | 'error',
   guestAvailable: boolean,
   localAccountsAllowed: boolean,
@@ -51,7 +49,6 @@ type Choice = 'cardinal' | 'guest' | 'local'
 export const LoginScreen = ({
   app,
   serverName,
-  ownerName,
   usersState,
   guestAvailable,
   localAccountsAllowed,
@@ -90,7 +87,6 @@ export const LoginScreen = ({
           <p className="m-0 type-body text-text-soft">
             {serverName ? t('login.lead', { server: serverName }) : t('login.lead.unnamed')}
           </p>
-          {ownerName && <p className="m-0 type-body-s text-text-soft" data-testid="login-hosted-by">{t('login.hosted-by', { name: ownerName })}</p>}
         </header>
 
         {currentUser && (
