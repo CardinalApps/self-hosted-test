@@ -71,6 +71,15 @@ describe('BrandedCloudGate', () => {
     expect(screen.getByTestId('cloud-gate-account')).toBeTruthy()
   })
 
+  it('links to cardinalapps.io in a new tab', () => {
+    gate()
+
+    const link = screen.getByTestId('cardinal-site-link') as HTMLAnchorElement
+    expect(link.href).toBe('https://cardinalapps.io/')
+    expect(link.target).toBe('_blank')
+    expect(link.rel).toContain('noreferrer')
+  })
+
   it('opens Who\'s watching from Switch user, and signs in through the panel', () => {
     gate()
     fireEvent.click(screen.getByTestId('cloud-gate-switch-user'))

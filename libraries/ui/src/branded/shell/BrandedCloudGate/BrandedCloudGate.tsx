@@ -14,7 +14,7 @@ import useSSOLogin from '../../../components/interaction/SSOLogin/useSSOLogin'
 import type { SSOLoginModel } from '../../../components/interaction/SSOLogin/useSSOLogin'
 import type { CardinalApp } from '../../../lib/env/cardinal'
 
-import { GateFrame, GateLoading } from '../GateFrame'
+import { CardinalSiteLink, GateFrame, GateLoading } from '../GateFrame'
 import { CloudAccount, ServerList } from '../ServerList'
 import type { CardinalSignInState } from '../ServerList'
 import { WhosWatchingSheet } from '../WhosWatching'
@@ -110,7 +110,7 @@ export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, c
   }
 
   return (
-    <GateFrame app={frame} aside={<CloudAccount name={runtime.session === 'signed-in' ? runtime.cloudAccountName : undefined} />}>
+    <GateFrame app={frame} aside={<CloudAccount name={runtime.session === 'signed-in' ? runtime.cloudAccountName : undefined} />} footer={<CardinalSiteLink />}>
       <ServerList
         sections={list.sections}
         signIn={{ state: signInState(sso), onSignIn: sso.open }}

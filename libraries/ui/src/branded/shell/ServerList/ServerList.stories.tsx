@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 
-import { GateFrame } from '../GateFrame'
+import { CardinalSiteLink, GateFrame } from '../GateFrame'
 import { CloudAccount, ServerList } from './ServerList'
 import type { CardinalSignInState, ServerListProps } from './ServerList'
 import { accountRows, demoRow, sections, serverRow, LONG_NAME } from './fixtures'
@@ -17,7 +17,7 @@ type Args = {
 }
 
 const Page = ({ mine, signIn = 'idle', rows = accountRows, demo = true, account }: Args) => (
-  <GateFrame app={{ name: 'Cardinal Cinema' }} aside={<CloudAccount name={account} />}>
+  <GateFrame app={{ name: 'Cardinal Cinema' }} aside={<CloudAccount name={account} />} footer={<CardinalSiteLink />}>
     <ServerList
       sections={sections(mine, rows, demo ? demoRow() : null)}
       signIn={{ state: signIn, onSignIn: noop }}

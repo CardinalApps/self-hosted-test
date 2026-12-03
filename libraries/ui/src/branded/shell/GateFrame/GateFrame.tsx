@@ -5,6 +5,8 @@ export type GateFrameProps = {
   app: { name: string },
   // Beside the app's name at the end of the header: who is signed in to Cardinal, or nothing.
   aside?: ReactNode,
+  // Set in the bottom-right corner of the page.
+  footer?: ReactNode,
   children: ReactNode,
 }
 
@@ -13,7 +15,7 @@ export type GateFrameProps = {
  * and a column for the screen. Theater lights it from above with its amber glow, which Haus does not
  * have, so Haus stays plain paper.
  */
-export const GateFrame = ({ app, aside, children }: GateFrameProps) => (
+export const GateFrame = ({ app, aside, footer, children }: GateFrameProps) => (
   <div data-slot="gate-frame" className="relative isolate flex min-h-dvh flex-col bg-linear-to-b from-ground to-ground-low text-text-body">
     <div
       aria-hidden="true"
@@ -26,5 +28,6 @@ export const GateFrame = ({ app, aside, children }: GateFrameProps) => (
     <main className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col gap-l px-m pt-l pb-xl 2xl:max-w-[56rem]">
       {children}
     </main>
+    {footer && <footer className="flex w-full justify-end px-m pb-m">{footer}</footer>}
   </div>
 )

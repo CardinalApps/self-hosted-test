@@ -4,7 +4,7 @@ import { Button } from '@cardinalapps/branding/button'
 import { Card } from '@cardinalapps/branding/card'
 import { Text } from '@cardinalapps/branding/text'
 
-import { GateFrame } from '../GateFrame'
+import { CardinalSiteLink, GateFrame } from '../GateFrame'
 import { CloudAccount, ServerList } from '../ServerList'
 import type { CardinalSignInState } from '../ServerList'
 import { accountRows, demoRow } from '../ServerList/fixtures'
@@ -100,7 +100,7 @@ const CloudFlow = () => {
   }
 
   return (
-    <GateFrame app={app} aside={<CloudAccount name={mine === 'signed-out' || mine === 'bootstrapping' ? undefined : 'Brian'} />}>
+    <GateFrame app={app} aside={<CloudAccount name={mine === 'signed-out' || mine === 'bootstrapping' ? undefined : 'Brian'} />} footer={<CardinalSiteLink />}>
       <ServerList
         sections={{ mine: { state: mine, rows: mine === 'listed' ? rows : [] }, public: { rows: [demo] } }}
         signIn={{
