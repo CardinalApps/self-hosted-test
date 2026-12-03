@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Alert } from '@cardinalapps/branding/alert'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Button } from '@cardinalapps/branding/button'
@@ -67,6 +67,27 @@ export const LoginScreen = ({
   const t = useStrings(loginStrings)
   const [chosen, setChosen] = useState<Choice>()
   const [form, setForm] = useState(false)
+  const choices = useRef<HTMLUListElement>(null)
+  const formWasOpen = useRef(false)
+
+  useEffect(() => {
+    if (!form) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setForm(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [form])
+
+  // Leaving the form puts focus back on the choice that opened it.
+  useEffect(() => {
+    if (form) {
+      formWasOpen.current = true
+    } else if (formWasOpen.current) {
+      formWasOpen.current = false
+      choices.current?.querySelector<HTMLElement>('[data-testid="login-with-local-account-button"]')?.focus()
+    }
+  }, [form])
 
   // What was chosen is held only while it signs in; a refusal frees the list again.
   useEffect(() => {
@@ -197,7 +218,7 @@ export const LoginScreen = ({
                   </Card>
                 )
                 : (
-                  <ul className="m-0 flex list-none flex-col gap-xs p-0">
+                  <ul ref={choices} className="m-0 flex list-none flex-col gap-xs p-0">
                     {cardinal && (
                       <li>
                         <IdentityButton

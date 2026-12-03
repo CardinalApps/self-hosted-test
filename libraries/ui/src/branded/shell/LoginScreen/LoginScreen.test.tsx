@@ -73,6 +73,18 @@ describe('LoginScreen', () => {
     expect(props.onPassword).toHaveBeenCalledWith({ username: 'dana', password: 'hunter2' })
   })
 
+  it('closes the local account form with Escape, back on the choice that opened it', () => {
+    screenWith()
+
+    fireEvent.click(screen.getByTestId('login-with-local-account-button'))
+    expect(screen.getByLabelText(/username/i)).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByLabelText(/username/i)).toBeNull()
+    expect(document.activeElement).toBe(screen.getByTestId('login-with-local-account-button'))
+  })
+
   it('leaves out Guest and the local account where the server does not offer them', () => {
     screenWith({ guestAvailable: false, localAccountsAllowed: false })
 
