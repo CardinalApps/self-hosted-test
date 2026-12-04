@@ -66,8 +66,9 @@ export const Progress = ({
   if (shape === 'ring') {
     const done = indeterminate ? 25 : Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100))
 
+    // A span, so a ring can sit inside a line of text.
     return (
-      <ProgressPrimitive.Root {...root} className={cn('inline-flex size-[1em] shrink-0 align-[-0.125em]', className)}>
+      <ProgressPrimitive.Root {...root} render={<span />} className={cn('inline-flex size-[1em] shrink-0 align-[-0.125em]', className)}>
         <svg ref={moving} viewBox="0 0 16 16" fill="none" strokeWidth="2" className="size-full -rotate-90" aria-hidden="true" focusable="false">
           <circle cx="8" cy="8" r="7" className={surface === 'media' ? 'stroke-scrim' : 'stroke-glass-strong haus:stroke-rule haus:opacity-25'} />
           <circle
