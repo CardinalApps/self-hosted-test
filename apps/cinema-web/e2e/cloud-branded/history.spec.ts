@@ -19,7 +19,7 @@ test.describe('History', () => {
     await expect(page.getByTestId('history-caption')).toHaveAttribute('data-total', '6')
     await expect(page.getByTestId('history-caption')).toHaveAttribute('data-order', 'desc')
     await expect(page.getByTestId('history-row').first()).toBeVisible()
-    expect(await attributes(page, 'history-row', 'data-entry-id')).toEqual(NEWEST_FIRST)
+    await expect.poll(() => attributes(page, 'history-row', 'data-entry-id')).toEqual(NEWEST_FIRST)
     await expect(page.locator('[data-entry-id="he-sintel"]')).toHaveAttribute('data-kind', 'movie')
     await expect(page.locator('[data-entry-id="he-stickman-2"]')).toHaveAttribute('data-kind', 'episode')
 
@@ -29,7 +29,7 @@ test.describe('History', () => {
 
     await expect.poll(() => demo.to('/cinema/history', 'GET').some((r) => r.query.get('order') === 'ASC')).toBe(true)
     await expect(page.getByTestId('history-caption')).toHaveAttribute('data-order', 'asc')
-    expect(await attributes(page, 'history-row', 'data-entry-id')).toEqual([...NEWEST_FIRST].reverse())
+    await expect.poll(() => attributes(page, 'history-row', 'data-entry-id')).toEqual([...NEWEST_FIRST].reverse())
   })
 
   test('removes one entry from its row', async ({ page }) => {
