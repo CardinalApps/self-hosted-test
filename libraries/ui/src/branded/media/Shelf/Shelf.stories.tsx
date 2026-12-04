@@ -22,7 +22,7 @@ const Shelves = () => (
       ))}
     </Shelf>
     <Shelf title="Recently Added TV" shape="landscape" loading shelfId="recent-tv" />
-    <Shelf title="Recently Added TV" shape="landscape" retry={{ message: "Couldn't reach the Media Server at media.example.com", onRetry: noop }} />
+    <Shelf title="Next Up" shape="landscape" retry={{ message: "Couldn't reach the Media Server at media.example.com", onRetry: noop }} />
     <Shelf title={LONG_TITLE} shape="portrait">
       {titles.slice(0, 2).map((title) => <PosterCard key={title} shape="portrait" title={title} to="/" />)}
     </Shelf>
