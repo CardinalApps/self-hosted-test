@@ -85,7 +85,7 @@ export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': lab
             ].join(' ')}
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-medium group-focus-visible:font-semibold">{choice.label}</span>
+              <span className="truncate font-text type-body font-medium md:text-(length:--cb-type-title-font-size) md:leading-[1.25] group-focus-visible:font-semibold">{choice.label}</span>
               {choice.detail && <span className="truncate type-body-s text-text-soft group-focus-visible:text-ink-on-light">{choice.detail}</span>}
             </span>
             {choice.aside && (
