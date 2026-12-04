@@ -18,7 +18,7 @@ import type {
 } from '@cardinalapps/ui/src/store/types/cinema'
 
 import { toVideoSource } from '../../lib/cinemaSources'
-import { forEpisode, forEpisodeRun, forExtra, forHistoryEntry, forMovie, forUnsorted } from './intents'
+import { forEpisode, forEpisodeRun, forExtra, forHistoryEntry, forMovie, forUnsorted, resumes } from './intents'
 import type { IntentWords, PlayIntent } from './intents'
 import { pending } from './pending'
 import { rememberPlay, streamKind } from './runMeta'
@@ -62,6 +62,16 @@ const withResume = (intent: PlayIntent | null, resumeSeconds?: number): PlayInte
     ? { ...intent, items: intent.items.map((item, index) => (index === intent.startIndex ? { ...item, resumeSeconds } : item)) }
     : intent
 )
+
+// The version holding the resume point, else the first, as the TV picks one nobody chose.
+const resumeVersion = (title: Pick<MovieDetail, 'versions' | 'resume'>): number => {
+  const resume = title.resume
+  if (!resumes(resume)) {
+    return 0
+  }
+
+  return Math.max(0, (title.versions ?? []).findIndex((version) => version.parts.some((part) => part.videoId === resume.videoId)))
+}
 
 const statusOf = (error: unknown): number => {
   const status = (error as { status?: unknown } | null)?.status
@@ -157,7 +167,7 @@ export default function usePlay(): Play {
   const movieById = useCallback((movieId: string, options: PlayOptions = {}) => start('', async () => {
     const movie = await fetchMovie({ id: movieId }, true).unwrap()
 
-    return withResume(forMovie(movie, words, options.versionIndex, options.fromStart), options.resumeSeconds)
+    return withResume(forMovie(movie, words, options.versionIndex ?? resumeVersion(movie), options.fromStart), options.resumeSeconds)
   }), [fetchMovie, start, words])
 
   const episodeRun = useCallback((request: EpisodeRunRequest) => start(request.showTitle, async () => {
@@ -171,9 +181,9 @@ export default function usePlay(): Play {
   }), [fetchEpisodes, start])
 
   return useMemo<Play>(() => ({
-    movie: (movie, options = {}) => start(movie.title, async () => withResume(forMovie(movie, words, options.versionIndex, options.fromStart), options.resumeSeconds)),
+    movie: (movie, options = {}) => start(movie.title, async () => withResume(forMovie(movie, words, options.versionIndex ?? resumeVersion(movie), options.fromStart), options.resumeSeconds)),
     movieById,
-    episode: (episode, options = {}) => start(episode.show?.title ?? '', async () => forEpisode(episode, words, options.versionIndex, options.fromStart)),
+    episode: (episode, options = {}) => start(episode.show?.title ?? '', async () => forEpisode(episode, words, options.versionIndex ?? resumeVersion(episode), options.fromStart)),
     episodeRun,
     nextUp: (entry) => episodeRun({ showId: entry.show.tvShowId, showTitle: entry.show.title, fromEpisodeId: entry.episode.tvEpisodeId }),
     historyEntry: (entry) => start(entry.movie?.title ?? entry.episode?.season?.show?.title ?? '', async () => forHistoryEntry(entry)),
