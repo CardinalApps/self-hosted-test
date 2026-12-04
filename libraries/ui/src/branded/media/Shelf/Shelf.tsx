@@ -126,7 +126,7 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId }
   return (
     <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs md:gap-s">
       <div className="flex min-w-0 items-center justify-between gap-s">
-        <h2 id={headingId} data-testid="shelf-title" className="m-0 min-w-0 truncate type-heading text-text">{title}</h2>
+        <h2 id={headingId} data-testid="shelf-title" className="m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text md:text-(length:--cb-type-heading-font-size)">{title}</h2>
         <span className="flex shrink-0 items-center gap-s">
           {aside}
           {arrows}

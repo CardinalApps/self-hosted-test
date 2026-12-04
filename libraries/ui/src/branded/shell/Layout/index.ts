@@ -29,5 +29,12 @@ export const cardFocus = [
   'group-focus-visible:outline-solid group-focus-visible:outline-3 group-focus-visible:outline-offset-[5px] group-focus-visible:outline-focus group-focus-visible:shadow-glow-focus',
 ].join(' ')
 
+/*
+  The title and heading sizes in the text face. Theater sets `type-title` and `type-heading` in its
+  display serif; the TV sets its tabs, shelf captions, card titles and running text in sans.
+*/
+export const sansTitle = 'font-text text-(length:--cb-type-title-font-size) leading-[1.25]'
+export const sansHeading = 'font-text text-(length:--cb-type-heading-font-size) leading-[1.25] font-semibold'
+
 // The scrim that lets text sit on art: from the ground at the bottom to clear.
 export const shadeBottom = 'bg-linear-to-t from-ground-low/85 to-transparent'

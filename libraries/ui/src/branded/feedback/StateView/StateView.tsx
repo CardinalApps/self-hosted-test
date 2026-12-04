@@ -62,7 +62,7 @@ export const StateView = (props: StateViewProps) => {
       role="alert"
     >
       <Text step="display-l" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>
-      {props.message && <p className="m-0 line-clamp-3 type-title font-normal text-text-soft">{props.message}</p>}
+      {props.message && <p className="m-0 line-clamp-3 font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-soft">{props.message}</p>}
       {props.onRetry && (
         <Button intent="primary" size="md" onClick={props.onRetry} className="mt-xs" data-testid="state-view-retry">{t('state-view.retry')}</Button>
       )}

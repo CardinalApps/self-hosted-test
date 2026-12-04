@@ -141,18 +141,18 @@ export const PosterCard = ({
       {showProgress && (
         <>
           <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 ${shape === 'landscape' ? 'h-[28%]' : 'h-[18%]'} ${shadeBottom}`} />
-          <WatchProgress value={progress} className={`absolute ${progressAt[shape]}`} />
+          <span className={`absolute ${progressAt[shape]}`}><WatchProgress value={progress} /></span>
         </>
       )}
       {watched && (
         <span
           data-slot="poster-card-watched"
-          className={`absolute flex items-center justify-center rounded-circle bg-accent text-on-accent shadow-raised-s ${checkSize[shape]} ${onOptions ? 'group-hover/card:opacity-0 group-focus-within/card:opacity-0 pointer-coarse:opacity-0' : ''}`}
+          className={`absolute flex items-center justify-center rounded-circle bg-primary text-on-accent shadow-raised-s ${checkSize[shape]} ${onOptions ? 'group-hover/card:opacity-0 group-focus-within/card:opacity-0 pointer-coarse:opacity-0' : ''}`}
         >
           <Icon icon={CheckIcon} label={t('poster-card.watched')} />
         </span>
       )}
-      {badge && <Badge className={`absolute ${cornerAt[shape]}`} data-testid="poster-card-badge">{badge}</Badge>}
+      {badge && <Badge className={`absolute border-transparent bg-primary text-on-accent ${cornerAt[shape]}`} data-testid="poster-card-badge">{badge}</Badge>}
     </span>
   )
 
@@ -161,7 +161,7 @@ export const PosterCard = ({
       {face}
       {captions && (
         <span className="mt-xs flex min-w-0 flex-col gap-[0.125em]">
-          {hasArt && <span className="truncate type-title text-text-body group-hover:text-text group-focus-visible:text-text">{title}</span>}
+          {hasArt && <span className="truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text-body group-hover:text-text group-focus-visible:text-text">{title}</span>}
           {subtitle && <span className={`truncate ${hasArt ? 'type-body text-text-soft' : 'type-body font-medium text-text-body'}`}>{subtitle}</span>}
         </span>
       )}
@@ -236,7 +236,7 @@ export const PosterCardSkeleton = ({ shape, captions = shape === 'landscape', cl
     <Skeleton className={`block w-full rounded-card ${aspect[shape]}`} />
     {captions && (
       <span className="mt-xs flex flex-col gap-2xs">
-        <Skeleton className="block h-[1em] w-3/4 type-title" />
+        <Skeleton className="block h-[1em] w-3/4 font-text text-(length:--cb-type-title-font-size) leading-[1.25]" />
         <Skeleton className="block h-[1em] w-1/3 type-body" />
       </span>
     )}
