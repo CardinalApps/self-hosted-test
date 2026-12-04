@@ -89,7 +89,7 @@ const Nav = ({ items, label, onReselect }: { items: NavItem[], label: string, on
               'md:h-[3rem] md:flex-row md:rounded-[calc(infinity*1px)] md:px-s md:py-0 md:text-(length:--cb-type-title-font-size) md:font-semibold md:whitespace-nowrap 2xl:h-[3.75rem] 2xl:px-[1.875rem] 2xl:text-(length:--cb-type-heading-font-size)',
               'transition-colors duration-fast ease-standard',
               item.active ? 'text-text md:bg-text/14 md:[anchor-name:--app-nav-active] md:supports-[anchor-name:--a]:bg-transparent' : 'text-text-soft hover:text-text',
-              `${focusRing} max-md:focus-visible:-outline-offset-2 md:focus-visible:bg-focus md:focus-visible:text-ink-on-light md:focus-visible:shadow-glow-focus md:focus-visible:outline-none`,
+              `${focusRing} max-md:rounded-thumbnail max-md:focus-visible:-outline-offset-2 md:focus-visible:bg-focus md:focus-visible:text-ink-on-light md:focus-visible:shadow-glow-focus md:focus-visible:outline-none`,
             ].join(' ')}
           >
             <Icon icon={item.icon} className="text-(length:--cb-type-heading-font-size) md:hidden" />
