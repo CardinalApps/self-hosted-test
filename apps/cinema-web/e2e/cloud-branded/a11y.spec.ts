@@ -61,6 +61,9 @@ const pages = [
   { name: 'Movies', path: '/movies', testId: 'library-page' },
   { name: 'TV', path: '/tv', testId: 'library-page' },
   { name: 'History', path: '/history', testId: 'history-page' },
+  { name: 'Movie', path: '/movies/mv-sintel', testId: 'movie-page' },
+  { name: 'Show', path: '/tv/sh-stickman', testId: 'show-page' },
+  { name: 'Episode', path: '/episodes/ep-sh-stickman-2-2', testId: 'episode-page' },
 ]
 
 for (const width of [1440, 390]) {
