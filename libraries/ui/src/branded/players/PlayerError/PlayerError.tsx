@@ -19,21 +19,22 @@ export type PlayerErrorProps = {
 
 /*
   The player's error screen, as the TV draws it: on the dim ground rather than a frozen frame, an
-  amber rule, the title, the reason, and Retry, which has focus. Close (Esc, Back) leaves.
+  amber rule, the title, the reason, and Retry, which has focus (Close does, where there's no Retry). Close (Esc, Back) leaves.
 */
 export const PlayerError = ({ title, body, onRetry, onClose }: PlayerErrorProps) => {
   const t = useStrings(strings)
   const retry = useRef<HTMLButtonElement>(null)
+  const close = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    retry.current?.focus()
+    (retry.current ?? close.current)?.focus()
   }, [])
 
   return (
     <div data-testid="player-error" role="alert" className="absolute inset-0 isolate flex flex-col bg-linear-to-b from-ground to-ground-low">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_85%_0%,color-mix(in_oklab,var(--cb-color-glow)_12%,transparent),transparent_70%)]" />
       <div className="flex px-s pt-s md:px-l md:pt-m">
-        <Button intent="ghost" size="sm" aria-label={t('player-error.close')} title={t('player-error.close')} onClick={onClose} data-testid="player-close" className="p-xs type-title">
+        <Button ref={close} intent="ghost" size="sm" aria-label={t('player-error.close')} title={t('player-error.close')} onClick={onClose} data-testid="player-close" className="p-xs type-title">
           <Icon icon={ArrowLeftIcon} className="rtl:-scale-x-100" />
         </Button>
       </div>
