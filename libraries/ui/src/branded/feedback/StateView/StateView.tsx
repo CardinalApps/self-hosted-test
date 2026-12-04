@@ -2,7 +2,10 @@ import { useCallback } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { Spinner } from '@cardinalapps/branding/spinner'
 import { Text } from '@cardinalapps/branding/text'
+import type { Glyph } from '@cardinalapps/branding/icon'
+import type { ReactNode } from 'react'
 
+import { EmptyState } from '../EmptyState'
 import { useStrings } from '../../../hooks/useStrings'
 import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
 import { useGetInstanceQuery } from '../../../store/apis/instance'
@@ -23,12 +26,13 @@ type Words = {
 
 export type StateViewProps =
   | { kind: 'loading', label?: string }
-  | ({ kind: 'empty' } & Words)
+  | ({ kind: 'empty', icon?: Glyph, action?: ReactNode } & Words)
   | ({ kind: 'error', onRetry?: () => void } & Words)
 
 /*
-  A page's loading, empty and error states, where its content would be: the spinner centred, or a
-  headline in the display face with why underneath and, for an error that can pass, Retry.
+  A page's loading, empty and error states, where its content would be: the spinner centred; the
+  brand's quiet empty state; or, for an error, a headline in the display face with why underneath
+  and, for an error that can pass, Retry.
 */
 export const StateView = (props: StateViewProps) => {
   const t = useStrings(strings)
@@ -41,17 +45,25 @@ export const StateView = (props: StateViewProps) => {
     )
   }
 
+  if (props.kind === 'empty') {
+    return (
+      <div data-slot="state-view" data-testid="state-view" data-state={props.state ?? 'empty'} className="flex flex-1 flex-col items-center justify-center">
+        <EmptyState icon={props.icon} title={props.title} action={props.action}>{props.message}</EmptyState>
+      </div>
+    )
+  }
+
   return (
     <div
       data-slot="state-view"
       data-testid="state-view"
-      data-state={props.state ?? props.kind}
+      data-state={props.state ?? 'error'}
       className="flex max-w-[81.25rem] flex-col items-start gap-s pt-l md:pt-xl"
-      role={props.kind === 'error' ? 'alert' : undefined}
+      role="alert"
     >
       <Text step="display-l" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>
       {props.message && <p className="m-0 line-clamp-3 type-title font-normal text-text-soft">{props.message}</p>}
-      {props.kind === 'error' && props.onRetry && (
+      {props.onRetry && (
         <Button intent="primary" size="md" onClick={props.onRetry} className="mt-xs" data-testid="state-view-retry">{t('state-view.retry')}</Button>
       )}
     </div>
