@@ -9,7 +9,7 @@ import { CW_KEYS } from './fixtures/media'
 */
 
 test.describe('Watch Now', () => {
-  test.fixme('shows Continue Watching, Recently Added Movies and Recently Added TV, in that order', async ({ page }) => {
+  test('shows Continue Watching, Recently Added Movies and Recently Added TV, in that order', async ({ page }) => {
     // browse lane: the Watch Now page is not built yet (F-040, F-041, F-042)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -42,7 +42,7 @@ test.describe('Watch Now', () => {
     }
   })
 
-  test.fixme('an empty library says so instead of showing empty shelves', async ({ page }) => {
+  test('an empty library says so instead of showing empty shelves', async ({ page }) => {
     // browse lane: the Watch Now page is not built yet (F-044)
     await standInForDemo(page, {
       override: ({ path }) => {
@@ -57,7 +57,7 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('shelf')).toHaveCount(0)
   })
 
-  test.fixme('a shelf that fails to load offers a retry, and the retry fills it', async ({ page }) => {
+  test('a shelf that fails to load offers a retry, and the retry fills it', async ({ page }) => {
     // browse lane: the Watch Now page is not built yet (F-044)
     let failed = 0
     const demo = await standInForDemo(page, {
@@ -80,7 +80,7 @@ test.describe('Watch Now', () => {
     expect(demo.to('/cinema/movies').length).toBeGreaterThanOrEqual(2)
   })
 
-  test.fixme('every shelf failing shows one error with a retry', async ({ page }) => {
+  test('every shelf failing shows one error with a retry', async ({ page }) => {
     // browse lane: the Watch Now page is not built yet (F-044)
     await standInForDemo(page, {
       override: ({ path }) => /\/cinema\/(counts|movies|tv\/recently-added|history\/continue-watching|history\/next-up)$/.test(path)
@@ -94,7 +94,7 @@ test.describe('Watch Now', () => {
     await expect(state.getByTestId('state-view-retry')).toBeVisible()
   })
 
-  test.fixme('a movie card opens its page, and its play button plays it', async ({ page }) => {
+  test('a movie card opens its page, and its play button plays it', async ({ page }) => {
     // browse lane (card click) and title lane (the page): not built yet (F-043)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -110,7 +110,7 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-tears')
   })
 
-  test.fixme("a next-up card's options open its show", async ({ page }) => {
+  test("a next-up card's options open its show", async ({ page }) => {
     // browse lane: not built yet (F-043, Menu key → options button)
     await standInForDemo(page)
     await signInToDemo(page)
@@ -122,7 +122,7 @@ test.describe('Watch Now', () => {
 })
 
 test.describe('Movies and TV', () => {
-  test.fixme('the Movies grid sorts, filters by genre and watched state, and resets', async ({ page }) => {
+  test('the Movies grid sorts, filters by genre and watched state, and resets', async ({ page }) => {
     // browse lane: the library pages are not built yet (F-050, F-051, F-053, F-056)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -166,7 +166,7 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toHaveAttribute('data-key', 'movie:mv-agent')
   })
 
-  test.fixme('filters that match nothing say so, and Reset brings everything back', async ({ page }) => {
+  test('filters that match nothing say so, and Reset brings everything back', async ({ page }) => {
     // browse lane: not built yet (F-056)
     await standInForDemo(page)
     await signInToDemo(page)
@@ -182,7 +182,7 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toBeVisible()
   })
 
-  test.fixme('search narrows the Movies grid and clearing it widens it again', async ({ page }) => {
+  test('search narrows the Movies grid and clearing it widens it again', async ({ page }) => {
     // browse lane: not built yet (F-052)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -200,7 +200,7 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
   })
 
-  test.fixme('View: Unsorted lists the unsorted videos as landscape cards that play', async ({ page }) => {
+  test('View: Unsorted lists the unsorted videos as landscape cards that play', async ({ page }) => {
     // browse lane: not built yet (F-051, F-055)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -210,13 +210,14 @@ test.describe('Movies and TV', () => {
     await page.locator('[data-testid="options-sheet"][data-sheet="view"] [data-option="unsorted"]').click()
 
     const card = page.getByTestId('library-grid').getByTestId('poster-card')
+    await expect(card).toHaveCount(1)
     await expect(card).toHaveAttribute('data-key', 'unsorted:vid-unsorted-1')
     await expect(card).toHaveAttribute('data-shape', 'landscape')
     await card.click()
     await expect.poll(() => demo.to('/playback-queues', 'POST').length).toBe(1)
   })
 
-  test.fixme('the TV grid sorts by newest episode and shows episode progress', async ({ page }) => {
+  test('the TV grid sorts by newest episode and shows episode progress', async ({ page }) => {
     // browse lane: not built yet (F-050, F-051, F-055)
     const demo = await standInForDemo(page)
     await signInToDemo(page)
@@ -234,7 +235,7 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toHaveAttribute('data-key', 'show:sh-orbit')
   })
 
-  test.fixme('a grid that fails to load shows an error with a retry', async ({ page }) => {
+  test('a grid that fails to load shows an error with a retry', async ({ page }) => {
     // browse lane: not built yet (F-056)
     let failures = 0
     await standInForDemo(page, {
