@@ -55,6 +55,7 @@ export enum CinemaRoutes {
   playlists                   = '/playlists',
   libraries                   = '/libraries',
   history                     = '/history',
+  episode                     = '/episodes/:id',
 }
 
 /**
