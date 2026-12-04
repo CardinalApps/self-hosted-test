@@ -197,7 +197,7 @@ export const PosterCard = ({
   } else if (href !== undefined) {
     element = <a href={href} {...card}>{body}</a>
   } else if (onClick) {
-    element = <button type="button" {...card} className={`${classes} cursor-pointer border-0 bg-transparent p-0`}>{body}</button>
+    element = <button type="button" {...card} className={`${classes} w-full cursor-pointer border-0 bg-transparent p-0`}>{body}</button>
   } else {
     element = <div {...card}>{body}</div>
   }
