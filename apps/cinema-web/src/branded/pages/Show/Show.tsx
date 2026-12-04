@@ -128,7 +128,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
         <div className="-m-2xs min-w-0 overflow-x-auto p-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsList data-testid="show-page-seasons" aria-label={t('show.seasons.label')} className="bg-glass-strong [&>[data-slot=tabs-indicator]]:bg-text/14">
             {seasons.map((each) => (
-              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="font-text type-body font-medium text-text-soft hover:text-text data-active:text-text md:text-(length:--cb-type-title-font-size) md:font-semibold">
+              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="font-text type-body font-medium text-text-body hover:text-text data-active:text-text md:text-(length:--cb-type-title-font-size) md:font-semibold">
                 {seasonLabel(each)}
               </TabsTrigger>
             ))}
