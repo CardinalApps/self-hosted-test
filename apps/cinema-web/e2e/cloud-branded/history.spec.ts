@@ -4,14 +4,13 @@ import { attributes, NEWCOMER, signInToDemo, standInForDemo } from './fixtures/d
 
 /*
   History journeys (Fire TV §3.7): rows newest first, the options sheets, removing one entry, clearing
-  everything, and a row playing. Owner: account lane; each journey is fixme until the page exists.
+  everything, and a row playing.
 */
 
 const NEWEST_FIRST = ['he-sintel', 'he-lighthouse-2', 'he-stickman-2', 'he-lighthouse-1', 'he-stickman-1', 'he-bbb']
 
 test.describe('History', () => {
-  test.fixme('lists what was watched, newest first, and switches to oldest first', async ({ page }) => {
-    // account lane: the History page is not built yet (F-060, F-061, F-062)
+  test('lists what was watched, newest first, and switches to oldest first', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
@@ -33,8 +32,7 @@ test.describe('History', () => {
     expect(await attributes(page, 'history-row', 'data-entry-id')).toEqual([...NEWEST_FIRST].reverse())
   })
 
-  test.fixme('removes one entry from its row', async ({ page }) => {
-    // account lane: not built yet (F-062)
+  test('removes one entry from its row', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
@@ -48,8 +46,7 @@ test.describe('History', () => {
     await expect(page.getByTestId('history-caption')).toHaveAttribute('data-total', '5')
   })
 
-  test.fixme('Clear all history asks first, and Cancel keeps everything', async ({ page }) => {
-    // account lane: not built yet (F-062, F-063)
+  test('Clear all history asks first, and Cancel keeps everything', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
@@ -71,8 +68,7 @@ test.describe('History', () => {
     await expect(page.getByTestId('history-page').getByTestId('state-view')).toHaveAttribute('data-state', 'empty')
   })
 
-  test.fixme('an account that may not delete history is not offered Remove or Clear', async ({ page }) => {
-    // account lane: not built yet (F-062 capability gate)
+  test('an account that may not delete history is not offered Remove or Clear', async ({ page }) => {
     await standInForDemo(page, { user: NEWCOMER })
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
@@ -84,19 +80,80 @@ test.describe('History', () => {
     await expect(sheet.locator('[data-option="clear-all"]')).toHaveCount(0)
   })
 
-  test.fixme('a row plays its entry from where it stopped', async ({ page }) => {
-    // account lane (row) and player lane (player): not built yet (§3.7 keys, forHistoryEntry)
+  test('a row plays its entry from where it stopped', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
 
     await page.locator('[data-entry-id="he-sintel"]').click()
-    await expect(page.getByTestId('player')).toHaveAttribute('data-start-seconds', '322')
-    expect(demo.to('/playback-queues', 'POST')).toHaveLength(1)
+    await expect.poll(() => demo.to('/playback-queues', 'POST').length).toBe(1)
+    expect(demo.to('/cinema/videos', 'GET').at(-1)?.query.get('ids')).toBe('vid-mv-sintel-1')
   })
 
-  test.fixme('an empty history says so', async ({ page }) => {
-    // account lane: not built yet (F-063)
+  test.fixme('a row opens the player at the entry\'s position', async ({ page }) => {
+    // player lane: the branded player isn't mounted yet
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.locator('[data-entry-id="he-sintel"]').click()
+    await expect(page.getByTestId('player')).toHaveAttribute('data-start-seconds', '322')
+  })
+
+  test('a viewing with nothing to play opens its page instead', async ({ page }) => {
+    await standInForDemo(page, {
+      override: ({ path }) => path === '/api/v1/cinema/videos' ? { status: 200, body: [] } : undefined,
+    })
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.locator('[data-entry-id="he-stickman-2"]').click()
+    await expect(page).toHaveURL(/\/tv\/sh-stickman$/)
+  })
+
+  test('a kiosk server is not offered Remove or Clear', async ({ page }) => {
+    await standInForDemo(page, { kioskMode: true })
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.getByTestId('history-options').click()
+    const sheet = page.locator('[data-testid="options-sheet"][data-sheet="history"]')
+    await expect(sheet.locator('[data-option="sort-order"]')).toBeVisible()
+    await expect(sheet.locator('[data-option="remove"]')).toHaveCount(0)
+    await expect(sheet.locator('[data-option="clear-all"]')).toHaveCount(0)
+  })
+
+  test('a history that fails to load offers Retry', async ({ page }) => {
+    let failing = true
+    await standInForDemo(page, {
+      override: ({ path, method }) => failing && path === '/api/v1/cinema/history' && method === 'GET' ? { status: 500, body: {} } : undefined,
+    })
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    const view = page.getByTestId('history-page').getByTestId('state-view')
+    await expect(view).toHaveAttribute('data-state', 'error')
+    failing = false
+    await view.getByTestId('state-view-retry').click()
+    await expect(page.getByTestId('history-row')).toHaveCount(6)
+  })
+
+  test('the confirm sheet closes on Escape without clearing', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.getByTestId('history-options').click()
+    await page.locator('[data-testid="options-sheet"][data-sheet="history"] [data-option="clear-all"]').click()
+    const confirm = page.locator('[data-testid="options-sheet"][data-sheet="clear-all"]')
+    await expect(confirm).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(confirm).toHaveCount(0)
+    expect(demo.to('/cinema/history', 'DELETE')).toHaveLength(0)
+    await expect(page.getByTestId('history-row')).toHaveCount(6)
+  })
+
+  test('an empty history says so', async ({ page }) => {
     await standInForDemo(page, {
       override: ({ path, method }) => path === '/api/v1/cinema/history' && method === 'GET' ? { status: 200, body: [[], 0] } : undefined,
     })
