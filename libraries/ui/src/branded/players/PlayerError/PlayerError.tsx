@@ -3,6 +3,7 @@ import { Button } from '@cardinalapps/branding/button'
 import { ArrowLeftIcon, Icon } from '@cardinalapps/branding/icon'
 
 import { useStrings } from '../../../hooks/useStrings'
+import { sansTitle } from '../../shell/Layout'
 
 import strings from './i18n'
 
@@ -40,7 +41,7 @@ export const PlayerError = ({ title, body, onRetry, onClose }: PlayerErrorProps)
         <div className="flex max-w-[56rem] flex-col items-start gap-s">
           <span aria-hidden="true" className="h-2xs w-xl rounded-progress bg-glow" />
           <h2 className="m-0 font-display type-display-m text-text">{title}</h2>
-          {body && <p className="m-0 whitespace-pre-line type-title font-normal text-text-body">{body}</p>}
+          {body && <p className={`m-0 whitespace-pre-line text-text-body ${sansTitle}`}>{body}</p>}
           {onRetry && (
             <Button ref={retry} intent="primary" size="lg" onClick={onRetry} data-testid="player-error-retry" className="mt-s">
               {t('player-error.retry')}

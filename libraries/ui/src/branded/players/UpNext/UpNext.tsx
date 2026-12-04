@@ -3,6 +3,7 @@ import { Button } from '@cardinalapps/branding/button'
 
 import { useStrings } from '../../../hooks/useStrings'
 import { cn } from '../../forms/recipes'
+import { sansTitle } from '../../shell/Layout'
 import { glass } from '../glass'
 
 import strings from './i18n'
@@ -50,7 +51,7 @@ export const UpNext = ({ seconds, subtitle, still, onPlayNow, onPauseAfter, onKe
         )}
         <div className="flex min-w-0 flex-col gap-2xs">
           <p className="m-0 type-label font-bold uppercase tracking-[0.08em] text-label">{t('up-next.eyebrow')}</p>
-          <h2 id={heading} className="m-0 type-title font-semibold text-text">{t('up-next.countdown', { seconds })}</h2>
+          <h2 id={heading} className={`m-0 font-semibold text-text ${sansTitle}`}>{t('up-next.countdown', { seconds })}</h2>
           <p className="m-0 line-clamp-3 type-body text-text-body">{subtitle}</p>
         </div>
       </div>
