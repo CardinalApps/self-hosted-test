@@ -9,4 +9,11 @@
   body {
     @apply bg-ground text-text-body type-body;
   }
+
+  /* On a phone the app's tab bar is along the bottom; toasts rise above it rather than cover it. */
+  @media (width < 48rem) {
+    body:has([data-testid="app-nav"]) [data-slot="toaster"] {
+      translate: 0 calc(-1 * (var(--cb-space-l) + var(--cb-space-s)));
+    }
+  }
 }

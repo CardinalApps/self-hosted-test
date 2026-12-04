@@ -64,7 +64,7 @@ export const ServerUnreachable = ({ serverName, checking, onRetry, onSwitchServe
   return (
     <ScreenMessage testId="server-unreachable">
       <Text step="display-xl" level={1} className="m-0 text-text">{t('branded.unreachable.title', { name })}</Text>
-      <p className="m-0 max-w-[60ch] type-title font-normal text-text-body">{t('branded.unreachable.message')}</p>
+      <p className="m-0 max-w-[60ch] font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-body">{t('branded.unreachable.message')}</p>
       <p className="m-0 type-body text-text-soft">{t('branded.unreachable.tried', { url })}</p>
       <div className="mt-s flex flex-wrap gap-s">
         <Button intent="primary" size="lg" onClick={onRetry} disabled={checking} data-testid="unreachable-retry">{t('branded.unreachable.retry')}</Button>
@@ -72,7 +72,7 @@ export const ServerUnreachable = ({ serverName, checking, onRetry, onSwitchServe
           <Button intent="secondary" size="lg" onClick={onSwitchServer} data-testid="unreachable-switch-server">{t('branded.user-menu.switch-server')}</Button>
         )}
       </div>
-      <p className="m-0 min-h-[1lh] type-title font-normal text-text-soft" role="status">{checking ? t('branded.unreachable.retrying') : ''}</p>
+      <p className="m-0 min-h-[1lh] font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-soft" role="status">{checking ? t('branded.unreachable.retrying') : ''}</p>
     </ScreenMessage>
   )
 }

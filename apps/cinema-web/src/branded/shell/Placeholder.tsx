@@ -11,7 +11,7 @@ const Placeholder = ({ title, testId }: { title: string, testId: string }) => {
   return (
     <div data-testid={testId} className={`flex flex-col gap-s ${gutter}`}>
       <Text step="display-l" level={1} className="m-0 text-text">{title}</Text>
-      <p className="m-0 type-title font-normal text-text-soft">{t('branded.placeholder.message')}</p>
+      <p className="m-0 font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-soft">{t('branded.placeholder.message')}</p>
     </div>
   )
 }

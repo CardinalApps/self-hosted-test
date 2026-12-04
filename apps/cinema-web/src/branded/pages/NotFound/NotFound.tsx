@@ -12,11 +12,18 @@ const NotFound = () => {
   const t = useStrings(strings)
 
   return (
-    <div data-testid="page-not-found" className={`flex flex-col items-start gap-m ${gutter}`}>
-      <StateView kind="empty" state="not-found" title={t('branded.not-found.title')} message={t('branded.not-found.message')} />
-      <Link to={routes.ROOT} className={`${buttonVariants({ intent: 'primary', size: 'md' })} no-underline`} data-testid="not-found-home">
-        {t('branded.not-found.home')}
-      </Link>
+    <div data-testid="page-not-found" className={`flex flex-1 flex-col ${gutter}`}>
+      <StateView
+        kind="empty"
+        state="not-found"
+        title={t('branded.not-found.title')}
+        message={t('branded.not-found.message')}
+        action={(
+          <Link to={routes.ROOT} className={`${buttonVariants({ intent: 'primary', size: 'md' })} no-underline`} data-testid="not-found-home">
+            {t('branded.not-found.home')}
+          </Link>
+        )}
+      />
     </div>
   )
 }

@@ -38,11 +38,11 @@ const Section = ({ label, children, ...data }: { label: string, children: ReactN
 const Line = ({ children, tone = 'soft', testId }: { children: ReactNode, tone?: 'soft' | 'body' | 'good' | 'warning', testId?: string }) => {
   const color = { soft: 'text-text-soft', body: 'text-text-body', good: 'text-status-good', warning: 'text-label' }[tone]
 
-  return <p data-testid={testId} className={`m-0 px-xs type-body-s ${color} break-words`}>{children}</p>
+  return <p data-testid={testId} className={`m-0 px-s type-body-s ${color} break-words`}>{children}</p>
 }
 
 const Name = ({ children, testId }: { children: ReactNode, testId?: string }) => (
-  <p data-testid={testId} className="m-0 truncate px-xs font-display type-heading text-text">{children}</p>
+  <p data-testid={testId} className="m-0 truncate px-s font-display type-heading text-text">{children}</p>
 )
 
 /*
