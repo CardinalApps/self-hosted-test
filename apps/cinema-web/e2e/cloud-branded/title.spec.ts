@@ -288,13 +288,41 @@ test.describe('deep links', () => {
     await expect(page.getByTestId('movie-page')).toBeVisible()
   })
 
-  test.fixme('a link to a movie that does not exist explains itself in a toast', async ({ page }) => {
-    // account lane: deep-link failure toasts, not built yet (F-079)
-    await standInForDemo(page)
+  test('a link to a movie that does not exist explains itself in a toast', async ({ page }) => {
+    const demo = await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-missing?play=1')
 
-    await expect(page.getByTestId('toast')).toBeVisible()
+    await expect(page.locator('[data-slot="toast"]')).toBeVisible()
+    await expect(page.locator('[data-slot="toast"] [data-slot="toast-action"]')).toHaveCount(0)
+    await expect(page.getByTestId('state-view')).toHaveAttribute('data-state', 'not-found')
+    await expect(page).not.toHaveURL(/play=1/)
+    await expect(page.getByTestId('player')).toHaveCount(0)
+    expect(queued(demo)).toEqual([])
+  })
+
+  test('a link whose show did not answer offers Retry, which plays it', async ({ page }) => {
+    let failures = 1
+    const demo = await standInForDemo(page, {
+      override: ({ path }) => path === '/api/v1/cinema/show/sh-lighthouse' && failures-- > 0 ? { status: 500, body: {} } : undefined,
+    })
+    await signInToDemo(page)
+    await openInApp(page, '/tv/sh-lighthouse?play=1')
+
+    await page.locator('[data-slot="toast"] [data-slot="toast-action"]').click()
+    await expect.poll(() => queued(demo)).toEqual([['vid-ep-sh-lighthouse-1-3', 'vid-ep-sh-lighthouse-1-4']])
+    await expect(page.getByTestId('player')).toBeVisible()
+  })
+
+  test('a link to a show with no episodes says there is nothing to play', async ({ page }) => {
+    await standInForDemo(page, {
+      override: ({ path }) => path === '/api/v1/cinema/show/sh-orbit/episodes' ? { status: 200, body: [[], 0] } : undefined,
+    })
+    await signInToDemo(page)
+    await openInApp(page, '/tv/sh-orbit?play=1')
+
+    await expect(page.locator('[data-slot="toast"]')).toBeVisible()
+    await expect(page.getByTestId('show-page')).toBeVisible()
     await expect(page.getByTestId('player')).toHaveCount(0)
   })
 })

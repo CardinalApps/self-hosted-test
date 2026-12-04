@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Button } from '@cardinalapps/branding/button'
 import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
@@ -14,7 +14,8 @@ import type { MovieDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import { duration, extraKind, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
-import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import type { Arrival } from '../../detail/usePlayOnArrival'
 import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
 import { usePlay } from '../../player'
 import strings from './i18n'
@@ -37,8 +38,6 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
   const version = versions[versionIndex]
   const point = resumePoint(movie, versionIndex)
   const poster = art(movie, 'poster', 'medium_nocrop')
-
-  usePlayOnArrival(true, useCallback(() => { void play.movie(movie, { versionIndex }) }, [play, movie, versionIndex]))
 
   const facts = joinFacts([
     movie.year,
@@ -102,7 +101,19 @@ const Movie = () => {
   const t = useStrings(strings)
   const { id = '' } = useParams()
   const loadError = useLoadError()
-  const { data: movie, error, isLoading, refetch } = useGetMovieQuery({ id })
+  const play = usePlay()
+  const { data: movie, error, isLoading, isFetching, refetch } = useGetMovieQuery({ id })
+
+  let arrival: Arrival = null
+  if (error && !isFetching) {
+    arrival = failureOf(error, 'no-movie', () => { void refetch() })
+  } else if (movie && !isFetching) {
+    const versionIndex = resumeVersion(movie)
+    arrival = movie.versions?.[versionIndex]?.parts.length
+      ? { play: () => { void play.movie(movie, { versionIndex }) } }
+      : { failure: 'no-file' }
+  }
+  usePlayOnArrival(arrival)
 
   if (isLoading) {
     return <StateView kind="loading" />

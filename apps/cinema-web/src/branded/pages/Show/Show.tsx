@@ -20,7 +20,8 @@ import type { Primary, Season } from '../../detail/episodes'
 import { airDate, duration, extraKind, joinFacts } from '../../detail/format'
 import { episodeCode, usePlay } from '../../player'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title } from '../../detail/kit'
-import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import type { Arrival } from '../../detail/usePlayOnArrival'
 import detailStrings from '../../detail/i18n'
 import strings from './i18n'
 
@@ -125,9 +126,9 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
     ? (
       <Tabs value={String(season.number)} onValueChange={(value) => pickSeason(String(value))} className="min-w-0">
         <div className="-m-2xs min-w-0 overflow-x-auto p-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsList data-testid="show-page-seasons" aria-label={t('show.seasons.label')}>
+          <TabsList data-testid="show-page-seasons" aria-label={t('show.seasons.label')} className="bg-glass-strong [&>[data-slot=tabs-indicator]]:bg-text/14">
             {seasons.map((each) => (
-              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="type-body md:type-title md:font-semibold">
+              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="font-text type-body font-medium text-text-soft hover:text-text data-active:text-text md:text-(length:--cb-type-title-font-size) md:font-semibold">
                 {seasonLabel(each)}
               </TabsTrigger>
             ))}
@@ -189,13 +190,6 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
   const playFrom = useCallback((index: number, only: boolean) => {
     void play.episodeRun({ showId: show.tvShowId, showTitle: show.title, fromEpisodeId: episodes[index].tvEpisodeId, only, episodes })
   }, [play, episodes, show])
-  const playPrimary = useCallback(() => {
-    if (primary) {
-      playFrom(primary.index, false)
-    }
-  }, [primary, playFrom])
-
-  usePlayOnArrival(Boolean(data) || Boolean(error), playPrimary)
 
   const count = (n: number | undefined, one: string, many: string) => (n == null ? null : n === 1 ? t(one) : t(many, { count: n }))
   const facts = joinFacts([
@@ -232,7 +226,7 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
             data-testid="show-page-play"
             data-action={primary?.kind}
             disabled={!primary}
-            onClick={() => playPrimary()}
+            onClick={() => { if (primary) playFrom(primary.index, false) }}
           >
             {primaryLabel()}
           </Button>
@@ -278,7 +272,23 @@ const Show = () => {
   const t = useStrings(strings)
   const { id = '' } = useParams()
   const loadError = useLoadError()
-  const { data: show, error, isLoading, refetch } = useGetShowQuery({ id })
+  const play = usePlay()
+  const { data: show, error, isLoading, isFetching, refetch } = useGetShowQuery({ id })
+  const episodes = useGetShowEpisodesQuery({ id, take: ALL_EPISODES, orderBy: 'number', order: 'ASC' }, { skip: !show })
+
+  let arrival: Arrival = null
+  if (error && !isFetching) {
+    arrival = failureOf(error, 'no-show', () => { void refetch() })
+  } else if (show && !isFetching && episodes.error && !episodes.isFetching) {
+    arrival = { failure: 'no-episodes', retry: () => { void episodes.refetch() } }
+  } else if (show && !isFetching && episodes.data && !episodes.isFetching) {
+    const list = episodes.data[0]
+    const primary = primaryEpisode(list)
+    arrival = primary
+      ? { play: () => { void play.episodeRun({ showId: show.tvShowId, showTitle: show.title, fromEpisodeId: list[primary.index].tvEpisodeId, episodes: list }) } }
+      : { failure: 'nothing-to-play' }
+  }
+  usePlayOnArrival(arrival)
 
   if (isLoading) {
     return <StateView kind="loading" />

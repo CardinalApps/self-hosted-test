@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@cardinalapps/branding/button'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
@@ -12,7 +12,8 @@ import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 import * as routes from '../../../routes'
 import { airDate, duration, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
-import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import type { Arrival } from '../../detail/usePlayOnArrival'
 import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
 import { episodeCode, usePlay } from '../../player'
 import strings from './i18n'
@@ -37,8 +38,6 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
   const still = episode.artwork?.some((row) => row.kind === 'still')
     ? tvArtworkUrl('episode', episode.tvEpisodeId, 'still', { size: 'medium_nocrop', version: artworkVersion(episode.artwork, 'still') })
     : null
-
-  usePlayOnArrival(true, useCallback(() => { void play.episode(episode, { versionIndex }) }, [play, episode, versionIndex]))
 
   const facts = joinFacts([
     code,
@@ -87,7 +86,19 @@ const Episode = () => {
   const t = useStrings(strings)
   const { id = '' } = useParams()
   const loadError = useLoadError()
-  const { data: episode, error, isLoading, refetch } = useGetEpisodeQuery({ id })
+  const play = usePlay()
+  const { data: episode, error, isLoading, isFetching, refetch } = useGetEpisodeQuery({ id })
+
+  let arrival: Arrival = null
+  if (error && !isFetching) {
+    arrival = failureOf(error, 'no-episode', () => { void refetch() })
+  } else if (episode && !isFetching) {
+    const versionIndex = resumeVersion(episode)
+    arrival = episode.versions?.[versionIndex]?.parts.length
+      ? { play: () => { void play.episode(episode, { versionIndex }) } }
+      : { failure: 'no-file' }
+  }
+  usePlayOnArrival(arrival)
 
   if (isLoading) {
     return <StateView kind="loading" />
