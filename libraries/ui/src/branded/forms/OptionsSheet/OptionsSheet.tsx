@@ -24,6 +24,8 @@ export type OptionsSheetProps = OptionsSpec & {
   // Picking an option closes the sheet after calling `onPick`.
   onPick: (id: string) => void,
   onClose: () => void,
+  // Where the sheet is drawn, for a layer that sits over the app's header, such as the player.
+  container?: HTMLElement | null,
 }
 
 /*
@@ -31,14 +33,14 @@ export type OptionsSheetProps = OptionsSpec & {
   phone, with a title and the options to choose from. Esc, the scrim, the close button or a pick
   closes it, and focus goes back to what opened it.
 */
-export const OptionsSheet = ({ id, open, title, options, selectedId, onPick, onClose }: OptionsSheetProps) => {
+export const OptionsSheet = ({ id, open, title, options, selectedId, onPick, onClose, container }: OptionsSheetProps) => {
   const t = useStrings(strings)
   const titleId = useId()
   const initial = useRef<HTMLButtonElement>(null)
 
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-      <SheetContent initialFocus={initial} data-testid="options-sheet" data-sheet={id} className="gap-m md:max-w-[min(100vw,42.5rem)]">
+      <SheetContent container={container} initialFocus={initial} data-testid="options-sheet" data-sheet={id} className="gap-m md:max-w-[min(100vw,42.5rem)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--cb-color-glow)_12%,transparent),transparent_55%)]" />
         <SheetHeader className="relative items-center">
           <SheetTitle id={titleId} className="font-display type-display-m">{title}</SheetTitle>
