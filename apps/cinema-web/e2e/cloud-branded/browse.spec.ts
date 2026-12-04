@@ -5,7 +5,7 @@ import { CW_KEYS } from './fixtures/media'
 
 /*
   Browse journeys (Fire TV §3.5 Watch Now, §3.6 Movies and TV). Test ids are the contract in the
-  parity map's "Test ids" section. Owner: browse lane; each journey is fixme until its page exists.
+  parity map's "Test ids" section.
 */
 
 test.describe('Watch Now', () => {

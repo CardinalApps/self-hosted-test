@@ -5,14 +5,12 @@ import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 /*
   Player journeys (Fire TV §5): play, resume from Continue Watching, Up Next, the Options sheet, and
   closing saves progress. The stand-in serves fixtures/clip.webm (30 s, VP8) for every stream.
-  Owner: player lane; each journey is fixme until the player exists.
 */
 
 type QueueBody = { staticItems: { mediaId: string, mediaType: string }[] }
 
 test.describe('player', () => {
-  test.fixme('Start over on a movie plays it from the top, and closing saves the position', async ({ page }) => {
-    // player lane: the branded player is not built yet (F-120, F-129, §2.4 Back)
+  test('Start over on a movie plays it from the top, and closing saves the position', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-sintel')
@@ -36,8 +34,7 @@ test.describe('player', () => {
     expect(demo.to('/cinema/history', 'PATCH').at(-1)?.body).toMatchObject({ videoId: 'vid-mv-sintel-1' })
   })
 
-  test.fixme('Resume on a movie picks up where it stopped', async ({ page }) => {
-    // player lane: not built yet (F-072, F-120)
+  test('Resume on a movie picks up where it stopped', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-sintel')
@@ -46,8 +43,7 @@ test.describe('player', () => {
     await expect(page.getByTestId('player')).toHaveAttribute('data-start-seconds', '322')
   })
 
-  test.fixme('a Continue Watching card resumes its episode', async ({ page }) => {
-    // player lane (player) and browse lane (the card): not built yet (F-043, §5.1 forHistoryEntry)
+  test('a Continue Watching card resumes its episode', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
@@ -58,8 +54,7 @@ test.describe('player', () => {
     expect(demo.requests.some((r) => r.path === '/api/v1/cinema/videos' && r.query.get('ids')?.includes('vid-ep-sh-stickman-1-2'))).toBe(true)
   })
 
-  test.fixme('a next-up card plays the rest of the show, and Up Next moves on', async ({ page }) => {
-    // player lane: not built yet (F-123); the clip is 30 s, so Up Next shows within seconds
+  test('a next-up card plays the rest of the show, and Up Next moves on', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
@@ -75,8 +70,7 @@ test.describe('player', () => {
     await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-4')
   })
 
-  test.fixme('Pause after this stops at the end of the episode, with the next one waiting', async ({ page }) => {
-    // player lane: not built yet (F-123, PauseAfterChip)
+  test('Pause after this stops at the end of the episode, with the next one waiting', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
 
@@ -90,8 +84,7 @@ test.describe('player', () => {
     await expect(player).toHaveAttribute('data-status', 'paused')
   })
 
-  test.fixme('the Options sheet lists audio, subtitles, chapters and version', async ({ page }) => {
-    // player lane: not built yet (F-122)
+  test('the Options sheet lists audio, subtitles, chapters and version', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-sintel')
@@ -108,8 +101,7 @@ test.describe('player', () => {
     await expect(page.getByTestId('player')).toBeVisible()
   })
 
-  test.fixme('a video that fails to load shows the error with a retry', async ({ page }) => {
-    // player lane: not built yet (F-125)
+  test('a video that fails to load shows the error with a retry', async ({ page }) => {
     await standInForDemo(page, {
       override: ({ path }) => path.startsWith('/api/v1/cinema/movie/stream/') ? { status: 500, body: {} } : undefined,
     })
@@ -121,8 +113,7 @@ test.describe('player', () => {
     await expect(page.getByTestId('player-error-retry')).toBeVisible()
   })
 
-  test.fixme('in kiosk mode nothing is written to history', async ({ page }) => {
-    // player lane: not built yet (F-112); the driver already skips writes once the shell stores kiosk mode
+  test('in kiosk mode nothing is written to history', async ({ page }) => {
     const demo = await standInForDemo(page, { kioskMode: true })
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-tears')
