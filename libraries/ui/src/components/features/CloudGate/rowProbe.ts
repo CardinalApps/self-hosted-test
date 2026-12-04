@@ -88,8 +88,8 @@ const answered = async (
 
 /*
  * Checks one row the way connecting to it would, short of signing in: ask the matchmaker, walk what
- * it offers, and probe whatever answered. The sign-in list comes along for the Guest Account and the
- * owner's name. Rejects only when cancelled; every other outcome is a status.
+ * it offers, and probe whatever answered. The sign-in list comes along for the Guest Account.
+ * Rejects only when cancelled; every other outcome is a status.
  */
 export const probeServerRow = async (
   server: CloudServerOption,

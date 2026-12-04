@@ -10,6 +10,7 @@ import type { ServerListProps } from './ServerList'
 import { ServerRow } from './ServerRow'
 import { demoRow, sections, serverRow } from './fixtures'
 import type { MyServersState } from '../../../components/features/CloudGate/phase'
+import { DEMO_HOSTED_BY } from '../../../components/features/CloudGate/serverList'
 
 const renderIn = (ui: ReactElement) => render(<Provider store={store}><Toasts>{ui}</Toasts></Provider>)
 
@@ -87,6 +88,14 @@ describe('ServerList', () => {
     expect(props.signIn.onSignIn).toHaveBeenCalledOnce()
   })
 
+  it('names no person as a server\'s host, and the demo\'s company as its', () => {
+    list()
+
+    for (const row of screen.getAllByTestId('cloud-gate-row')) {
+      expect(row.textContent).not.toContain(DEMO_HOSTED_BY)
+    }
+    expect(screen.getByTestId('cloud-gate-demo-row').textContent).toContain(DEMO_HOSTED_BY)
+  })
 })
 
 describe('ServerRow', () => {

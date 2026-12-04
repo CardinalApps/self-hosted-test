@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
 import type { Meta } from '@storybook/react'
-import { useSelector } from 'react-redux'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 
 import LoginScreen from './LoginScreen'
 
-import { cloudUserSelectors } from '../../../store/slices/cloudUser'
 import fetchCloudUser from '../../../store/slices/cloudUser/thunks/fetch'
 
 import { setJwt } from '../../../lib/auth/jwt'
@@ -21,8 +19,6 @@ const meta = {
 
 export const Admin = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -36,7 +32,6 @@ export const Admin = () => {
     <LoginScreen
       overrideApp={CardinalApp.ADMIN}
       allowGuestAccount={true}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={
@@ -52,8 +47,6 @@ export const Admin = () => {
 
 export const Music = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -67,7 +60,6 @@ export const Music = () => {
     <LoginScreen
       overrideApp={CardinalApp.MUSIC}
       allowGuestAccount={true}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={
@@ -83,8 +75,6 @@ export const Music = () => {
 
 export const Photos = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -98,7 +88,6 @@ export const Photos = () => {
     <LoginScreen
       overrideApp={CardinalApp.PHOTOS}
       allowGuestAccount={true}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={
@@ -114,8 +103,6 @@ export const Photos = () => {
 
 export const Cinema = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -129,7 +116,6 @@ export const Cinema = () => {
     <LoginScreen
       overrideApp={CardinalApp.CINEMA}
       allowGuestAccount={true}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={
@@ -145,8 +131,6 @@ export const Cinema = () => {
 
 export const GuestAccountDisabled = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -160,7 +144,6 @@ export const GuestAccountDisabled = () => {
     <LoginScreen
       overrideApp={CardinalApp.ADMIN}
       allowGuestAccount={false}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={
@@ -176,8 +159,6 @@ export const GuestAccountDisabled = () => {
 
 export const OnlyCloudAccount = () => {
   const dispatch = useAppDispatch()
-  const isLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const currentUser = useSelector(cloudUserSelectors.current)
   const [JWT, setJWT] = useState<string>()
 
   // Save the JWT in local storage
@@ -192,7 +173,6 @@ export const OnlyCloudAccount = () => {
       overrideApp={CardinalApp.ADMIN}
       allowGuestAccount={false}
       allowLocalAccount={false}
-      ownerAccount={isLoggedIn ? currentUser : undefined}
       onContinueAsCurrentUserClick={() => alert('Continuing as current user')}
       onLoginWithAnonymousAccountClick={() => alert('Continuing with anonymous account')}
       cardinalSSOLoginButton={

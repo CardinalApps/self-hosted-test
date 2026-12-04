@@ -67,7 +67,7 @@ export const LongNames: Story = {
     mine: 'listed',
     account: 'Bartholomew Featherstonehaugh-Montgomery',
     rows: [
-      serverRow({ name: LONG_NAME, hostedBy: 'Bartholomew Featherstonehaugh-Montgomery', status: 'remote-access', path: 'relay', lastUser: { kind: 'local', localUserId: 'l', username: 'a.very.long.username.indeed', usedAt: 1 } }),
+      serverRow({ name: LONG_NAME, status: 'remote-access', path: 'relay', lastUser: { kind: 'local', localUserId: 'l', username: 'a.very.long.username.indeed', usedAt: 1 } }),
       serverRow({ name: '', status: 'unknown', path: undefined }),
     ],
   },

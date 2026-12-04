@@ -158,7 +158,7 @@ const i18n: StringList = {
     "en": "Current",
   },
   "cloud-gate.row.hosted-by": {
-    "en": "Hosted by {owner}",
+    "en": "Hosted by {host}",
   },
   "cloud-gate.row.user": {
     "en": "User: {name}",

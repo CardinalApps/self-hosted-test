@@ -32,12 +32,12 @@ const jwtExpiringIn = (secondsFromNow: number): string => {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-// Every row answers directly, and lists its owner and a Guest Account.
+// Every row answers directly, and lists a Guest Account.
 const probeDeps: RowProbeDeps = {
   negotiate: async () => ({ kind: 'direct', url: origin, candidates: [], fallbackRelayUrl: null }),
   walk: async () => ({ kind: 'direct', origin, candidate: { kind: 'wan', hostname: 'basement.test', port: 443, url: origin }, attemptedAt: 0 }),
   probe: async () => ({ ok: true, instance: { serverName: 'Basement NAS' } }),
-  publicUsers: async () => ({ guest: { localUserId: 'local-guest' }, owner: { localUserId: 'local-1', name: 'Brian' } }),
+  publicUsers: async () => ({ guest: { localUserId: 'local-guest' } }),
 }
 
 let container: HTMLDivElement
@@ -100,7 +100,7 @@ describe('useServerList', () => {
     await settle()
 
     expect(list.sections.mine.state).toBe('listed')
-    expect(list.sections.mine.rows[0]).toMatchObject({ name: 'Basement NAS', status: 'reachable', hostedBy: 'Brian', path: 'direct' })
+    expect(list.sections.mine.rows[0]).toMatchObject({ name: 'Basement NAS', status: 'reachable', path: 'direct' })
     expect(list.sections.public.rows[0]).toMatchObject({ demo: true, status: 'reachable' })
   })
 

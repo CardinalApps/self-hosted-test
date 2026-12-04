@@ -7,7 +7,7 @@ import type { PublicUsersSummary } from './publicUsers'
 import type { GateIdentity } from './identity'
 import { continueIdentity } from './whosWatching'
 
-// The demo's host, which no probe can name: the demo's owner is a local account like any other.
+// The demo's host. A person's server never names its owner: the list is open to anyone who opens the page.
 export const DEMO_HOSTED_BY = 'Cardinal Apps Inc.'
 
 // Where a row stands with the runtime: untouched, on its way in, refused, or the one the app is on.
@@ -23,6 +23,7 @@ export type ServerRow = {
   // False for a claimed server holding no Remote Access slot; choosing it asks the cloud again.
   connectable: boolean,
   lastSeen?: string,
+  // The demo's only.
   hostedBy?: string,
   // How the row answered its check, when it did.
   path?: 'direct' | 'relay',
@@ -82,7 +83,7 @@ const rowFor = (server: CloudServerOption, input: ServerListInput): ServerRow =>
     demo,
     connectable: server.connectable,
     lastSeen: server.lastSeen,
-    hostedBy: demo ? DEMO_HOSTED_BY : probe?.publicUsers?.owner?.name,
+    hostedBy: demo ? DEMO_HOSTED_BY : undefined,
     path: probe?.path,
     status: probe?.status ?? 'checking',
     publicUsers: probe?.publicUsers,

@@ -55,8 +55,8 @@ export const EveryStatus: Story = {
 export const Connecting: Story = {
   args: {
     rows: [
-      serverRow({ instanceId: 'dialing', name: 'Basement', connection: 'dialing', hostedBy: 'Brian' }),
-      serverRow({ instanceId: 'signing-in', name: 'Cottage', connection: 'signing-in', hostedBy: 'Dana' }),
+      serverRow({ instanceId: 'dialing', name: 'Basement', connection: 'dialing' }),
+      serverRow({ instanceId: 'signing-in', name: 'Cottage', connection: 'signing-in' }),
       serverRow({ instanceId: 'connected', name: 'Office NAS', connection: 'connected', current: true, lastUser: { kind: 'cardinal', localUserId: 'l', name: 'Brian', usedAt: 1 } }),
       demoRow({ connection: 'dialing' }),
     ],

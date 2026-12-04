@@ -7,7 +7,7 @@ import { probeServerRow, runLimited } from './rowProbe'
 import type { RowProbeDeps } from './rowProbe'
 
 const server = { instanceId: 'inst-1', name: 'Basement', connectable: true }
-const users = { guest: { localUserId: 'local-guest' }, owner: { localUserId: 'local-1', name: 'Brian' } }
+const users = { guest: { localUserId: 'local-guest' } }
 
 const lan = { kind: 'lan' as const, hostname: '192.168.1.40', port: 24900, url: 'https://lan.test' }
 const wan = { kind: 'wan' as const, hostname: 'wan.test', port: 443, url: 'https://wan.test' }

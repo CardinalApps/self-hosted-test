@@ -22,7 +22,6 @@ function AppLogin({
       onLoginWithAnonymousAccountClick={form.signInAsGuest}
       onLoginWithLocalAccountClick={(username, password) => { form.signInWithPassword({ username, password }) }}
       onContinueAsCurrentUserClick={form.continueAsCurrentUser}
-      ownerAccount={form.ownerAccount}
     />
   )
 }

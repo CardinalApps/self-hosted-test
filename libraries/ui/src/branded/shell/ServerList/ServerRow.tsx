@@ -61,7 +61,7 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
 
   const showsStatus = busy || !failure
   const meta = [
-    row.hostedBy && t('cloud-gate.row.hosted-by', { owner: row.hostedBy }),
+    row.hostedBy && t('cloud-gate.row.hosted-by', { host: row.hostedBy }),
     row.lastUser && t('cloud-gate.row.user', { name: userName(row.lastUser) }),
     row.path === 'relay' && t('cloud-gate.row.path.relay'),
   ].filter(Boolean)

@@ -54,7 +54,7 @@ describe('buildServerList', () => {
     expect(row.name).toBe('Basement')
   })
 
-  it('takes the name, owner, path and status from the row\'s check', () => {
+  it('takes the name, path and status from the row\'s check, and never the owner', () => {
     const [row] = buildServerList(input({
       probes: {
         'inst-1': {
@@ -62,12 +62,13 @@ describe('buildServerList', () => {
           origin: 'https://relay.test',
           path: 'relay',
           serverName: 'Basement NAS',
-          publicUsers: { guest: null, owner: { localUserId: 'local-1', name: 'Brian' } },
+          publicUsers: { guest: null },
         },
       },
     })).mine.rows
 
-    expect(row).toMatchObject({ name: 'Basement NAS', hostedBy: 'Brian', path: 'relay', status: 'remote-access' })
+    expect(row).toMatchObject({ name: 'Basement NAS', path: 'relay', status: 'remote-access' })
+    expect(row.hostedBy).toBeUndefined()
   })
 
   it('names the demo\'s host, which no probe can', () => {

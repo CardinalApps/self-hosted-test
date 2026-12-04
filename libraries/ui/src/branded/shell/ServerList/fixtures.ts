@@ -33,14 +33,12 @@ export const demoRow = (overrides: Partial<ServerRow> = {}): ServerRow => server
 export const accountRows: ServerRow[] = [
   serverRow({
     name: 'Basement',
-    hostedBy: 'Brian',
     status: 'on-this-network',
     current: true,
     lastUser: { kind: 'cardinal', localUserId: 'local-1', name: 'Brian', usedAt: 1 },
   }),
   serverRow({
     name: 'Cottage',
-    hostedBy: 'Dana',
     status: 'remote-access',
     path: 'relay',
     lastUser: { kind: 'guest', localUserId: 'local-guest', usedAt: 1 },

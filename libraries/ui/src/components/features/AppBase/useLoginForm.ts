@@ -39,7 +39,6 @@ export type LoginFormModel = {
   usersState: 'loading' | 'loaded' | 'error',
   guestAvailable: boolean,
   localAccountsAllowed: boolean,
-  ownerAccount?: Record<string, unknown>,
   // A Media Server session is already open: the screen is a switch of account, not a first sign-in.
   signedIn: boolean,
   currentUser: UserType,
@@ -84,7 +83,6 @@ export default function useLoginForm(): LoginFormModel {
   const firstTimeSetupComplete = useSelector(mediaServerSelectors.firstTimeSetupComplete)
   const settingsPanelOpen = useSelector(layoutSelectors.settingsPanelOpen)
 
-  const ownerAccount = allUsers.find((user) => user.isOwner ?? user.role === 'owner')
   const guestAccount = allUsers.find((user) => user.designation === 'guest_account')
 
   const signIn = (args: MediaServerLoginArgs) => {
@@ -203,7 +201,6 @@ export default function useLoginForm(): LoginFormModel {
     usersState,
     guestAvailable: enableGuestAccount === true,
     localAccountsAllowed: true, // TODO make this a user preference
-    ownerAccount: ownerAccount?.cachedCloudUser,
     signedIn: Boolean(mediaServerUserLoggedIn),
     currentUser,
     pending: Boolean(pending),

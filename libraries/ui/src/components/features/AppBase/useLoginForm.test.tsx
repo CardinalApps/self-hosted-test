@@ -56,9 +56,9 @@ describe('validateLoginCredentials', () => {
 })
 
 describe('useLoginForm', () => {
-  it('offers Guest once the server lists it, and names the owner', async () => {
+  it('offers Guest once the server lists it', async () => {
     serve({ users: [
-      { userId: 'local-1', isOwner: true, cachedCloudUser: { publicName: 'Brian' } },
+      { userId: 'local-1', isOwner: true, cachedCloudUser: { publicName: 'Owner' } },
       { userId: 'local-guest', designation: 'guest_account' },
     ] })
 
@@ -69,7 +69,7 @@ describe('useLoginForm', () => {
 
     expect(result.current.usersState).toBe('loaded')
     expect(result.current.guestAvailable).toBe(true)
-    expect(result.current.ownerAccount).toEqual({ publicName: 'Brian' })
+    expect(result.current).not.toHaveProperty('ownerAccount')
   })
 
   it('reports a user list it could not load', async () => {

@@ -6,26 +6,18 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 describe('summarizePublicUsers', () => {
-  it('finds the Guest Account and the owner', () => {
+  // The list is open to anyone who reaches the server, so nothing but Guest is taken from it.
+  it('finds the Guest Account, and nobody else', () => {
     expect(summarizePublicUsers([
-      { userId: 'local-1', isOwner: true, cachedCloudUser: { publicName: 'Brian' } },
+      { userId: 'local-1', isOwner: true, username: 'owner', cachedCloudUser: { publicName: 'Owner' } },
       { userId: 'local-2', designation: 'guest_account', isOwner: false },
       { userId: 'local-3', username: 'kid', isOwner: false },
-    ])).toEqual({
-      guest: { localUserId: 'local-2' },
-      owner: { localUserId: 'local-1', name: 'Brian' },
-    })
-  })
-
-  // Servers older than the isOwner flag only had the role
-  it('falls back to the legacy owner role, and to the username for a name', () => {
-    expect(summarizePublicUsers([{ userId: 'local-1', role: 'owner', username: 'admin' }]).owner)
-      .toEqual({ localUserId: 'local-1', name: 'admin' })
+    ])).toEqual({ guest: { localUserId: 'local-2' } })
   })
 
   it('reads a list without Guest as Guest being off', () => {
-    expect(summarizePublicUsers([{ userId: 'local-1', isOwner: false }])).toEqual({ guest: null, owner: undefined })
-    expect(summarizePublicUsers('nonsense')).toEqual({ guest: null, owner: undefined })
+    expect(summarizePublicUsers([{ userId: 'local-1', isOwner: false }])).toEqual({ guest: null })
+    expect(summarizePublicUsers('nonsense')).toEqual({ guest: null })
   })
 })
 

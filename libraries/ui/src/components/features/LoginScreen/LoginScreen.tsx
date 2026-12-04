@@ -39,7 +39,6 @@ type LoginScreenProps = {
   onLoginWithAnonymousAccountClick: () => void,
   onLoginWithLocalAccountClick?: (username: string, password: string) => void,
   cardinalSSOLoginButton: ReactNode,
-  ownerAccount: Record<string, unknown>,
   onContinueAsCurrentUserClick: () => void,
 }
 
@@ -47,7 +46,6 @@ type LoginScreenProps = {
  * Allows the user to choose an account to log into.
  */
 const LoginScreen = ({
-  //ownerAccount,
   overrideApp,
   cardinalSSOLoginButton,
   allowGuestAccount = true,

@@ -34,7 +34,6 @@ beforeEach(() => {
     currentUser: { userId: 'u1', username: 'brian', cardinalId: 'c1', cachedCloudUser: { publicName: 'Brian' } },
     pending: false,
     needsFirstTimeSetup: false,
-    ownerAccount: { publicName: 'Dana' },
     signInAsGuest: vi.fn(),
     signInWithPassword: vi.fn(() => null),
     continueAsCurrentUser: vi.fn(),
