@@ -24,6 +24,8 @@ export type ShelfProps = {
   aside?: ReactNode,
   // Which shelf this is, for tests: `continue-watching`, `recent-movies`, `episodes`.
   shelfId?: string,
+  // Shown in the heading's place, such as a show's season tabs; the title then names the rail for assistive technology only.
+  header?: ReactNode,
 }
 
 /*
@@ -56,7 +58,7 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
   card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
   that page it along. A rail that failed shows a Retry button and why instead.
 */
-export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId }: ShelfProps) => {
+export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, header }: ShelfProps) => {
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
@@ -126,7 +128,8 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId }
   return (
     <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs md:gap-s">
       <div className="flex min-w-0 items-center justify-between gap-s">
-        <h2 id={headingId} data-testid="shelf-title" className="m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text md:text-(length:--cb-type-heading-font-size)">{title}</h2>
+        {header}
+        <h2 id={headingId} data-testid="shelf-title" className={`m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text md:text-(length:--cb-type-heading-font-size) ${header ? 'sr-only' : ''}`}>{title}</h2>
         <span className="flex shrink-0 items-center gap-s">
           {aside}
           {arrows}
