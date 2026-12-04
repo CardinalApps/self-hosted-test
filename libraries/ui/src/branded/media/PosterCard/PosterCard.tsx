@@ -62,6 +62,22 @@ const endAt: Record<PosterShape, string> = {
   landscape: 'top-[2.5cqi] right-[2.5cqi]',
 }
 
+// Play sits in the face's bottom corner, off the middle, so a click on the card itself still opens it.
+const playAt: Record<PosterShape, string> = {
+  portrait: 'bottom-[5cqi] start-[5cqi]',
+  landscape: 'bottom-[3cqi] start-[3cqi]',
+}
+
+const playOverProgress: Record<PosterShape, string> = {
+  portrait: 'bottom-[13cqi] start-[5cqi]',
+  landscape: 'bottom-[8cqi] start-[3cqi]',
+}
+
+const playSize: Record<PosterShape, string> = {
+  portrait: 'size-[17cqi] text-[9cqi]',
+  landscape: 'size-[10cqi] text-[5.5cqi]',
+}
+
 const progressAt: Record<PosterShape, string> = {
   portrait: 'inset-x-[6.6cqi] bottom-[6.6cqi]',
   landscape: 'inset-x-[4cqi] bottom-[4cqi]',
@@ -171,11 +187,6 @@ export const PosterCard = ({
 
   const classes = `group relative flex min-w-0 flex-col rounded-card text-start no-underline outline-none`
   const card = {
-    'data-testid': 'poster-card',
-    'data-shape': shape,
-    'data-key': cardKey,
-    'data-watched': watched ? '' : undefined,
-    'data-progress': showProgress ? String(progress) : undefined,
     className: classes,
     onClick,
   }
@@ -192,7 +203,15 @@ export const PosterCard = ({
   }
 
   return (
-    <div data-slot="poster-card" className={`group/card relative min-w-0 ${className ?? ''}`}>
+    <div
+      data-slot="poster-card"
+      data-testid="poster-card"
+      data-shape={shape}
+      data-key={cardKey}
+      data-watched={watched ? '' : undefined}
+      data-progress={showProgress ? String(progress) : undefined}
+      className={`group/card relative min-w-0 ${className ?? ''}`}
+    >
       {element}
       {(onPlay || onOptions) && (
         <div className={`@container pointer-events-none absolute inset-x-0 top-0 ${aspect[shape]}`}>
@@ -202,7 +221,7 @@ export const PosterCard = ({
               onClick={onPlay}
               aria-label={t('poster-card.play', { title })}
               data-testid="poster-card-play"
-              className={`absolute inset-0 m-auto size-[22cqi] max-h-[40%] max-w-[40%] text-[10cqi] ${overButton}`}
+              className={`absolute ${showProgress ? playOverProgress[shape] : playAt[shape]} ${playSize[shape]} ${overButton}`}
             >
               <Icon icon={PlayIcon} />
             </button>

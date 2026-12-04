@@ -30,8 +30,8 @@ describe('PosterCard', () => {
     drawn(<PosterCard shape="landscape" title="Sintel" subtitle="2010" progress={0.42} cardKey="movie:7" to="/movies/7" />)
     const card = screen.getByTestId('poster-card')
 
-    expect(card.tagName).toBe('A')
-    expect(card.getAttribute('href')).toBe('/movies/7')
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/movies/7')
+    expect(card.contains(screen.getByRole('link'))).toBe(true)
     expect(card.dataset.shape).toBe('landscape')
     expect(card.dataset.key).toBe('movie:7')
     expect(card.dataset.progress).toBe('0.42')
@@ -55,7 +55,7 @@ describe('PosterCard', () => {
     expect(container.querySelector('[data-slot="title-card"]')).not.toBeNull()
   })
 
-  it('offers play and options beside the link, not inside it', () => {
+  it('offers play and options in the card, beside the link, not inside it', () => {
     const onPlay = vi.fn()
     const onOptions = vi.fn()
     drawn(<PosterCard shape="landscape" title="Sintel" to="/" onPlay={onPlay} onOptions={onOptions} />)
@@ -65,6 +65,8 @@ describe('PosterCard', () => {
 
     expect(onPlay).toHaveBeenCalledOnce()
     expect(onOptions).toHaveBeenCalledOnce()
-    expect(screen.getByTestId('poster-card').contains(screen.getByTestId('poster-card-play'))).toBe(false)
+    expect(screen.getByRole('link').contains(screen.getByTestId('poster-card-play'))).toBe(false)
+    expect(screen.getByTestId('poster-card').contains(screen.getByTestId('poster-card-play'))).toBe(true)
+    expect(screen.getByTestId('poster-card').contains(screen.getByTestId('poster-card-options'))).toBe(true)
   })
 })
