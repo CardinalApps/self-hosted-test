@@ -41,6 +41,21 @@ export const PlayerHost = () => {
 
   const close = usePlayerHistory(open, closeNow, () => anyPlayer(store.getState()) || !!pending.get())
 
+  /*
+    The app under the player is out of reach of Tab and screen readers while it's open. Declared
+    before the effect below, so the app is live again by the time focus goes back to it.
+  */
+  useEffect(() => {
+    if (!open || !root?.parentElement) {
+      return undefined
+    }
+
+    const under = [...root.parentElement.children].filter((el) => el !== root && !el.hasAttribute('inert'))
+    under.forEach((el) => el.setAttribute('inert', ''))
+
+    return () => under.forEach((el) => el.removeAttribute('inert'))
+  }, [open, root])
+
   // The page behind keeps its place and doesn't scroll under the player.
   useEffect(() => {
     if (!open) {
