@@ -95,14 +95,26 @@ const i18n: StringList = {
   "branded.user-menu.route": {
     "en": "Route",
   },
-  "branded.user-menu.route.this-server": {
-    "en": "This server",
+  "branded.user-menu.route.local": {
+    "en": "Local network",
   },
-  "branded.user-menu.route.direct": {
-    "en": "Direct",
+  "branded.user-menu.route.local-remote-access": {
+    "en": "Local network · Remote Access",
+  },
+  "branded.user-menu.route.remote-access": {
+    "en": "Remote Access · direct",
   },
   "branded.user-menu.route.relay": {
-    "en": "Remote Access relay",
+    "en": "Remote Access · relay",
+  },
+  "branded.user-menu.route.remote": {
+    "en": "Remote",
+  },
+  "branded.user-menu.cardinal-signed-in.title": {
+    "en": "Signed in as {name}",
+  },
+  "branded.user-menu.cardinal-signed-in.body": {
+    "en": "Your Cardinal account is signed in on this browser.",
   },
   "branded.user-menu.security": {
     "en": "Security",

@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Icon, CloudIcon, HardDrivesIcon, SignOutIcon, UserSwitchIcon } from '@cardinalapps/branding/icon'
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from '@cardinalapps/branding/menu'
+import { useToast } from '@cardinalapps/branding/toast'
 import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
 import { focusRing } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import useMediaServerConnection from '@cardinalapps/ui/src/hooks/useMediaServerConnection'
+import { useCardinalSignIn } from '@cardinalapps/ui/src/components/features/AppBase/useLoginForm'
+import useSSOLogin from '@cardinalapps/ui/src/components/interaction/SSOLogin/useSSOLogin'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
 import { cloudUserSelectors } from '@cardinalapps/ui/src/store/slices/cloudUser'
 import { mediaServerSelectors } from '@cardinalapps/ui/src/store/slices/mediaServer'
@@ -17,6 +20,7 @@ import loginStrings from '@cardinalapps/ui/src/components/features/LoginScreen/i
 
 import { version } from '../../../package.json'
 import strings from '../i18n'
+import { routeOf } from './UserMenuRoute'
 
 export type UserMenuProps = {
   // The server's name as the Cardinal-hosted build knows it; the self-hosted build asks the server.
@@ -44,6 +48,42 @@ const Line = ({ children, tone = 'soft', testId }: { children: ReactNode, tone?:
 const Name = ({ children, testId }: { children: ReactNode, testId?: string }) => (
   <p data-testid={testId} className="m-0 truncate px-s font-display type-heading text-text">{children}</p>
 )
+
+/*
+  Log in with Cardinal on the self-hosted build: the login page's popup, which signs this server in
+  as the Cardinal account's linked user. Call it where it stays mounted while the popup is open.
+*/
+export const useSelfHostedCardinalSignIn = (cardinalAppId: string) => {
+  const cardinal = useCardinalSignIn()
+  const sso = useSSOLogin({
+    appId: cardinalAppId,
+    instanceId: cardinal.popup.instanceId,
+    serverName: cardinal.popup.serverName,
+    invitationCode: cardinal.popup.invitationCode,
+    onSSOSuccess: cardinal.onSSOSuccess,
+  })
+
+  return sso.open
+}
+
+// "Signed in as <name>" when a Cardinal sign-in started from the menu lands, as the TV says it.
+const useCardinalWelcome = (signedIn: boolean, name: string | undefined) => {
+  const t = useStrings(strings)
+  const toast = useToast()
+  const was = useRef(signedIn)
+
+  useEffect(() => {
+    if (signedIn && !was.current && name) {
+      toast.add({
+        id: 'cardinal-signed-in',
+        tone: 'good',
+        title: t('branded.user-menu.cardinal-signed-in.title', { name }),
+        body: t('branded.user-menu.cardinal-signed-in.body'),
+      })
+    }
+    was.current = signedIn
+  }, [signedIn, name, t, toast])
+}
 
 /*
   The avatar and its menu: who is watching, on which server, over what connection, and the ways to
@@ -93,8 +133,9 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
 
   const url = origin ?? window.location.origin
   const secure = new URL(url, window.location.href).protocol === 'https:'
-  const route = kind === 'relay' ? t('branded.user-menu.route.relay')
-    : kind === 'direct' ? t('branded.user-menu.route.direct') : t('branded.user-menu.route.this-server')
+  const route = t(`branded.user-menu.route.${routeOf(url, kind)}`)
+
+  useCardinalWelcome(cloudSignedIn, cloudName)
 
   const logOut = async () => {
     setLoggingOut(true)
@@ -156,7 +197,7 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
         </Section>
         <MenuSeparator />
         <Section label={t('branded.user-menu.about')} data-testid="user-menu-about">
-          <Line testId="user-menu-about">{t('branded.user-menu.version', { version })}</Line>
+          <Line testId="user-menu-version">{t('branded.user-menu.version', { version })}</Line>
         </Section>
       </MenuContent>
     </Menu>

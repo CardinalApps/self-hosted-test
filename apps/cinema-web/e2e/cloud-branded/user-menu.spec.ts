@@ -57,8 +57,7 @@ test.describe('user menu', () => {
     await expect(page.getByTestId('user-menu-avatar')).toHaveCount(0)
   })
 
-  test.fixme('the menu shows the account, server, connection and about sections', async ({ page }) => {
-    // account lane: the sections are not built yet (F-093)
+  test('the menu shows the account, server, connection and about sections', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
 
@@ -68,9 +67,32 @@ test.describe('user menu', () => {
       await expect(page.getByTestId(section)).toBeVisible()
     }
     await expect(page.getByTestId('user-menu-connection')).toHaveAttribute('data-secure', 'true')
+    await expect(page.getByTestId('user-menu-connection')).toHaveAttribute('data-route', 'local')
+    await expect(page.getByTestId('user-menu-kiosk')).toHaveCount(0)
     await expect(page.getByTestId('user-menu-log-in-cardinal')).toBeVisible()
 
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('user-menu')).toHaveCount(0)
+  })
+
+  test('a kiosk server says so under its instance', async ({ page }) => {
+    await standInForDemo(page, { kioskMode: true })
+    await signInToDemo(page)
+
+    await page.getByTestId('user-menu-avatar').click()
+    await expect(page.getByTestId('user-menu-kiosk')).toBeVisible()
+  })
+
+  test('Log in with Cardinal opens the sign-in popup over the app', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('user-menu-avatar').click()
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.getByTestId('user-menu-log-in-cardinal').click(),
+    ])
+    expect(popup).toBeTruthy()
+    await expect(page.getByTestId('app-shell')).toBeVisible()
   })
 })

@@ -20,6 +20,7 @@ import strings from './i18n'
 import { CrashGuard } from './shell/Crash'
 import { ServerUnreachable, useReachability } from './shell/reachability'
 import useSelfHostedSession from './useSelfHostedSession'
+import { useSelfHostedCardinalSignIn } from './shell/UserMenu'
 
 const LOGIN = '/login'
 
@@ -30,6 +31,7 @@ const SelfHosted = () => {
   const location = useLocation()
   const dispatch = useAppDispatch()
   const session = useSelfHostedSession(CARDINAL_PUBLIC_APP_ID)
+  const cardinalSignIn = useSelfHostedCardinalSignIn(CARDINAL_PUBLIC_APP_ID)
   const reach = useReachability()
 
   const router = useMemo<RouterContextType>(() => ({
@@ -60,7 +62,7 @@ const SelfHosted = () => {
         <Route
           path="*"
           element={session.signedIn
-            ? <SignedIn onWhosWatching={() => navigate(LOGIN)} onLogOut={() => dispatch(mediaServerLogout())} />
+            ? <SignedIn onWhosWatching={() => navigate(LOGIN)} onCardinalSignIn={cardinalSignIn} onLogOut={() => dispatch(mediaServerLogout())} />
             : <Navigate to={LOGIN} replace />}
         />
       </Routes>
@@ -85,6 +87,7 @@ const CloudApp = () => {
       serverName={gate?.connection.serverName}
       onWhosWatching={() => (gate?.connection.demo ? gate.switchServer() : gate?.switchUser())}
       onSwitchServer={gate?.switchServer}
+      onCardinalSignIn={gate?.signIn}
       onLogOut={logOut}
     />
   )
