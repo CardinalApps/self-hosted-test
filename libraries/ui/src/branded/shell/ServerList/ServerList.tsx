@@ -177,7 +177,7 @@ export const CloudAccount = ({ name }: { name?: string }) => {
 
   return (
     <p className="m-0 inline-flex min-w-0 items-center gap-xs type-body-s text-text-soft" data-testid="cloud-gate-account">
-      <Avatar name={name} kind="cardinal" size="sm" label={null} />
+      <Avatar name={name} kind="cardinal" size="md" label={null} />
       <span className="truncate">{t('cloud-gate.list.signed-in-as', { name })}</span>
     </p>
   )
