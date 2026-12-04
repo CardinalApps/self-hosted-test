@@ -8,6 +8,7 @@ import useAppliedTheme from '../src/hooks/useAppliedTheme'
 import ProviderWrapper from './Provider'
 import { BrandedFrame, isBrandedStory } from './BrandedFrame'
 import { BrandProvider } from '../src/branded/shell/BrandProvider'
+import { Toasts } from '../src/branded/feedback/Toasts'
 import { BRANDS, type Brand } from '@cardinalapps/products/src/brands'
 
 import '../public/styles/global.css'
@@ -82,7 +83,9 @@ const preview: Preview = {
           <ProviderWrapper store={store}>
             <BrandedFrame>
               <BrandProvider brand={brand}>
-                <Story />
+                <Toasts>
+                  <Story />
+                </Toasts>
               </BrandProvider>
             </BrandedFrame>
           </ProviderWrapper>

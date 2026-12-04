@@ -5,6 +5,7 @@ import { BrandProvider } from '@cardinalapps/ui/shell/BrandProvider'
 import { BrandedCloudGate, useBrandedCloudGate } from '@cardinalapps/ui/shell/BrandedCloudGate'
 import { BrandedLogin } from '@cardinalapps/ui/shell/BrandedLogin'
 import { GateLoading } from '@cardinalapps/ui/shell/GateFrame'
+import { Toasts } from '@cardinalapps/ui/feedback/Toasts'
 import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import type { RouterContextType } from '@cardinalapps/ui/src/context/router'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
@@ -99,7 +100,9 @@ const Cloud = () => {
 
 const AppRoot = ({ cloud = false }: { cloud?: boolean }) => (
   <BrandProvider brand={appBrand('cinema')}>
-    {cloud ? <Cloud /> : <SelfHosted />}
+    <Toasts>
+      {cloud ? <Cloud /> : <SelfHosted />}
+    </Toasts>
   </BrandProvider>
 )
 
