@@ -86,24 +86,14 @@ test.describe('History', () => {
     await page.getByTestId('nav-tab-history').click()
 
     await page.locator('[data-entry-id="he-sintel"]').click()
-    await expect.poll(() => demo.to('/playback-queues', 'POST').length).toBe(1)
-    expect(demo.to('/cinema/videos', 'GET').at(-1)?.query.get('ids')).toBe('vid-mv-sintel-1')
-  })
-
-  test.fixme('a row opens the player at the entry\'s position', async ({ page }) => {
-    // player lane: the branded player isn't mounted yet
-    await standInForDemo(page)
-    await signInToDemo(page)
-    await page.getByTestId('nav-tab-history').click()
-
-    await page.locator('[data-entry-id="he-sintel"]').click()
     await expect(page.getByTestId('player')).toHaveAttribute('data-start-seconds', '322')
+    expect(demo.to('/playback-queues', 'POST')).toHaveLength(1)
   })
 
   test('a viewing with nothing to play opens its page instead', async ({ page }) => {
-    await standInForDemo(page, {
-      override: ({ path }) => path === '/api/v1/cinema/videos' ? { status: 200, body: [] } : undefined,
-    })
+    const demo = await standInForDemo(page)
+    const entry = demo.media.history.find((each) => each.playbackEntryId === 'he-stickman-2')
+    if (entry) delete entry.video
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
 

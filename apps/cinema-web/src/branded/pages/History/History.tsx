@@ -10,7 +10,6 @@ import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
-import { useLazyGetCinemaVideosQuery } from '@cardinalapps/ui/src/store/apis/videos'
 import {
   useDeleteCinemaHistoryEntriesMutation,
   useGetInfiniteCinemaHistoryInfiniteQuery,
@@ -18,9 +17,9 @@ import {
 import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
-import useCinemaPlayback from '../../../hooks/useCinemaPlayback'
 import * as routes from '../../../routes'
 import { formatTimecode } from '../../../utils/duration'
+import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { historyItem } from './historyItem'
 import type { HistoryItem } from './historyItem'
@@ -53,8 +52,7 @@ const History = () => {
   const top = useRef<HTMLDivElement>(null)
   const start = useRef<HTMLLIElement>(null)
   const end = useRef<HTMLLIElement>(null)
-  const play = useCinemaPlayback()
-  const [fetchVideos] = useLazyGetCinemaVideosQuery()
+  const play = usePlay()
   const [deleteEntries] = useDeleteCinemaHistoryEntriesMutation()
 
   const {
@@ -102,28 +100,16 @@ const History = () => {
       .join('  ·  ')
   }
 
-  // The TV's `forHistoryEntry`: from where it stopped unless it was finished; a viewing with nothing to play opens its page.
-  const onPlay = useCallback(async (item: HistoryItem) => {
-    const videos = item.videoId ? await fetchVideos({ ids: [item.videoId] }, true).unwrap().catch(() => null) : null
-    const part = videos?.find((video) => video.videoId === item.videoId)
-
-    if (part) {
-      void play([{
-        kind: item.kind,
-        part,
-        title: item.kind === 'episode' ? item.showTitle || titleOf(item) : titleOf(item),
-        subtitle: item.kind === 'episode' ? item.episodeLine : undefined,
-        resumeAtSeconds: item.watched ? 0 : item.positionSeconds,
-      }])
-      return
-    }
-
-    if (item.movieId) {
+  // The player resumes it unless it was finished; a viewing with no video to play opens its page instead.
+  const onPlay = useCallback((item: HistoryItem) => {
+    if (item.videoId) {
+      void play.historyEntry(item.entry)
+    } else if (item.movieId) {
       navigate(generatePath(routes.MOVIE, { id: item.movieId }))
     } else if (item.showId) {
       navigate(generatePath(routes.SHOW, { id: item.showId }))
     }
-  }, [fetchVideos, play, navigate, titleOf])
+  }, [play, navigate])
 
   const remove = (item: HistoryItem) => {
     setRemoving((was) => new Set(was).add(item.id))
@@ -238,7 +224,7 @@ const History = () => {
               facts={facts(item)}
               watchedLabel={t('history.watched')}
               optionsLabel={t('history.row-options', { title: titleOf(item) })}
-              onPlay={(each) => { void onPlay(each) }}
+              onPlay={onPlay}
               onOptions={openOptions}
               onFocus={onFocus}
             />

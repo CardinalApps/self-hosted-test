@@ -4,6 +4,7 @@ import type { CinemaHistoryEntry } from '@cardinalapps/ui/src/store/types/cinema
 export type HistoryArt = { url: string, letterbox: boolean }
 
 export type HistoryItem = {
+  entry: CinemaHistoryEntry,
   id: string,
   kind: 'movie' | 'episode',
   // `Show · S1E2 · Title`, or the movie's title; empty when the entry names neither.
@@ -17,9 +18,6 @@ export type HistoryItem = {
   positionSeconds: number,
   createdAt: string,
   videoId?: string,
-  // The show's title and the episode's code and title, for the player.
-  showTitle?: string,
-  episodeLine?: string,
   movieId?: string,
   showId?: string,
 }
@@ -36,6 +34,7 @@ export const episodeCode = (season?: number | null, number?: number | null, endN
 // One history entry as its row draws it, as the TV's `historyItem` builds it.
 export const historyItem = (entry: CinemaHistoryEntry): HistoryItem => {
   const common = {
+    entry,
     id: entry.playbackEntryId,
     progress: entry.progress ?? 0,
     watched: entry.completed === true,
@@ -63,8 +62,6 @@ export const historyItem = (entry: CinemaHistoryEntry): HistoryItem => {
       title: [show?.title, code, episode.title].filter(Boolean).join(' · ') || String(entry.video?.title ?? '').trim(),
       placeholder: code,
       art,
-      showTitle: show?.title ?? '',
-      episodeLine: [code, episode.title].filter(Boolean).join(' · '),
       showId: show?.tvShowId,
     }
   }
