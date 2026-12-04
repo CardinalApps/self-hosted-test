@@ -1,5 +1,5 @@
 import { Children, useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon'
 
@@ -114,6 +114,25 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
     }
   }
 
+  /*
+    The browser scrolls a focused card only partly into view, and the snap can pull it back out, so a
+    card that isn't wholly in view comes to the rail's start.
+  */
+  const onFocus = (event: FocusEvent<HTMLUListElement>) => {
+    const el = rail.current
+    const item = (event.target as HTMLElement).closest('li')
+    if (!el || item?.parentElement !== el) {
+      return
+    }
+    const padding = parseFloat(getComputedStyle(el).paddingLeft) || 0
+    const bounds = el.getBoundingClientRect()
+    const box = item.getBoundingClientRect()
+    if (box.left >= bounds.left + padding - 1 && box.right <= bounds.right - padding + 1) {
+      return
+    }
+    item.scrollIntoView({ block: 'nearest', inline: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
   const arrows = !retry && !(ends.start && ends.end) && (
     <span className="hidden items-center gap-2xs pointer-fine:flex">
       <Button intent="ghost" size="sm" aria-label={t('shelf.previous')} disabled={ends.start} onClick={() => page(-1)} data-testid="shelf-prev">
@@ -147,6 +166,7 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
             ref={rail}
             onScroll={measure}
             onKeyDown={onKeyDown}
+            onFocus={onFocus}
             aria-labelledby={headingId}
             aria-busy={loading || undefined}
             className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${columns[shape]} ${bleed}`}
