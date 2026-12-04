@@ -80,3 +80,6 @@ export const historyItem = (entry: CinemaHistoryEntry): HistoryItem => {
     movieId: movie?.movieId,
   }
 }
+
+// Between the facts on a row; a narrow row wraps here rather than inside a date
+export const FACT_SEPARATOR = '  ·  '

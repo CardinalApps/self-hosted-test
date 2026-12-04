@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { Fragment, memo, useState } from 'react'
 import type { Ref } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { Icon, CheckIcon, DotsThreeIcon } from '@cardinalapps/branding/icon'
@@ -7,6 +7,7 @@ import { TitleCard } from '@cardinalapps/ui/media/PosterCard'
 import { WatchProgress } from '@cardinalapps/ui/media/WatchProgress'
 import { focusRing, shadeBottom } from '@cardinalapps/ui/shell/Layout'
 
+import { FACT_SEPARATOR } from './historyItem'
 import type { HistoryItem } from './historyItem'
 
 const thumb = 'w-[6.5rem] md:w-[10rem] 2xl:w-[12rem]'
@@ -77,7 +78,14 @@ export const HistoryRow = memo(({ item, title, facts, watchedLabel, optionsLabel
       <Thumbnail item={item} title={title} watchedLabel={watchedLabel} />
       <span className="flex min-w-0 flex-col gap-2xs">
         <span className="line-clamp-2 font-text type-body font-semibold text-text md:line-clamp-1 md:text-(length:--cb-type-title-font-size) md:leading-[1.25]">{title}</span>
-        <span className="type-body-s text-text-soft md:truncate md:type-body md:whitespace-pre">{facts}</span>
+        <span className="type-body-s text-text-soft md:truncate md:type-body md:whitespace-pre">
+          {facts.split(FACT_SEPARATOR).map((fact, index) => (
+            <Fragment key={index}>
+              {index > 0 && FACT_SEPARATOR}
+              <span className="whitespace-nowrap">{fact}</span>
+            </Fragment>
+          ))}
+        </span>
       </span>
     </button>
     <Button

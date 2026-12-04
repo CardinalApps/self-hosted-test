@@ -21,7 +21,7 @@ import * as routes from '../../../routes'
 import { formatTimecode } from '../../../utils/duration'
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
-import { historyItem } from './historyItem'
+import { FACT_SEPARATOR, historyItem } from './historyItem'
 import type { HistoryItem } from './historyItem'
 import { HistoryRow, HistoryRowSkeleton } from './HistoryRow'
 import { whenOf } from './whenLabel'
@@ -97,7 +97,7 @@ const History = () => {
 
     return [day, item.watched ? t('history.watched') : t('history.stopped', { time: formatTimecode(item.positionSeconds) })]
       .filter(Boolean)
-      .join('  ·  ')
+      .join(FACT_SEPARATOR)
   }
 
   // The player resumes it unless it was finished; a viewing with no video to play opens its page instead.
