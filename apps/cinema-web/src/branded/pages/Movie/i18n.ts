@@ -1,8 +1,9 @@
 import type { StringList } from '@cardinalapps/ui/src/types/i18n'
 
 const i18n: StringList = {
-  "movie.title": {
-    "en": "Movie",
+  // As in "Couldn't load this movie".
+  "movie.what": {
+    "en": "this movie",
   },
 }
 

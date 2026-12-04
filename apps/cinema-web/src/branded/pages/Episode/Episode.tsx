@@ -1,13 +1,112 @@
+import { useCallback, useState } from 'react'
+import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Button } from '@cardinalapps/branding/button'
+import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
+import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
+import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
+import { useGetEpisodeQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
+import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
-import Placeholder from '../../shell/Placeholder'
+import * as routes from '../../../routes'
+import { airDate, duration, episodeCode, joinFacts } from '../../detail/format'
+import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
+import { useDetailPlayback } from '../../detail/playback'
+import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
+import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
 import strings from './i18n'
 
-// An episode, opened from its show: `routes.EPISODE`, `:id`.
+const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
+  const t = useStrings(strings)
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { t: detail, versionName, partsLabel, resumeLabel } = useDetailWords()
+  const openVersions = useVersionsSheet()
+  const { playVersion } = useDetailPlayback()
+  const [picked, setPicked] = useState<number | null>(null)
+
+  const show = episode.show ?? episode.season?.show
+  const showTitle = show?.title ?? ''
+  const versions = episode.versions ?? []
+  const versionIndex = picked !== null && picked < versions.length ? picked : resumeVersion(episode)
+  const version = versions[versionIndex]
+  const point = resumePoint(episode, versionIndex)
+  const code = episodeCode(episode.season?.number, episode.number, episode.endNumber)
+  const title = episode.title || t('episode.fallback', { number: episode.number ?? 0 })
+  const still = episode.artwork?.some((row) => row.kind === 'still')
+    ? tvArtworkUrl('episode', episode.tvEpisodeId, 'still', { size: 'medium_nocrop', version: artworkVersion(episode.artwork, 'still') })
+    : null
+
+  const play = useCallback((fromStart: boolean) => playVersion(version, {
+    kind: 'episode',
+    title: showTitle,
+    subtitle: [code, episode.title].filter(Boolean).join(' · '),
+    poster: still ?? undefined,
+    resume: fromStart ? null : episode.resume,
+  }), [playVersion, version, showTitle, code, episode, still])
+
+  usePlayOnArrival(true, useCallback(() => play(false), [play]))
+
+  const facts = joinFacts([
+    code,
+    airDate(episode.airDate),
+    duration(episode.runtimeSeconds ?? version?.durationSeconds),
+    version ? versionName(version) : null,
+    partsLabel(version),
+  ])
+
+  return (
+    <div data-testid="episode-page" data-episode-id={episode.tvEpisodeId} className={detailPage}>
+      <DetailBackdrop art={show?.tvShowId ? tvArtworkUrl('show', show.tvShowId, 'backdrop', 'large_nocrop') : null} paletteKey={showTitle || title} />
+      <DetailHead frame="still" art={<ArtFrame art={still} frame="still" title={showTitle || title} />}>
+        <Eyebrow>{showTitle}</Eyebrow>
+        <Title data-testid="episode-page-title">{title}</Title>
+        <Facts data-testid="episode-page-facts">{facts}</Facts>
+        <Body lines={5} gap="mt-m">{episode.overview}</Body>
+        <Actions>
+          {(point || !!version?.parts.length) && (
+            <Button intent="primary" size="lg" data-testid="episode-page-play" data-action={point ? 'resume' : 'play'} onClick={() => play(false)}>
+              {point ? resumeLabel(point) : detail('detail.play')}
+            </Button>
+          )}
+          {point && (
+            <Button intent="secondary" size="lg" data-testid="episode-page-start-over" onClick={() => play(true)}>{detail('detail.start-over')}</Button>
+          )}
+          {versions.length > 1 && (
+            <Button intent="secondary" size="lg" data-testid="episode-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
+              {detail('detail.versions')}
+            </Button>
+          )}
+          {params.get('from') !== 'show' && show?.tvShowId && (
+            <Button intent="secondary" size="lg" data-testid="episode-page-go-to-show" onClick={() => navigate(generatePath(routes.SHOW, { id: show.tvShowId }))}>
+              {t('episode.go-to-show')}
+            </Button>
+          )}
+        </Actions>
+        <Warning data-testid="episode-page-warning">{version && unplayable(version) ? detail('detail.unplayable') : undefined}</Warning>
+      </DetailHead>
+    </div>
+  )
+}
+
+// An episode, opened from its show: `routes.EPISODE`, `:id`. `?from=show` drops "Go to show"; `?play=1` plays it on arrival.
 const Episode = () => {
   const t = useStrings(strings)
+  const { id = '' } = useParams()
+  const loadError = useLoadError()
+  const { data: episode, error, isLoading, refetch } = useGetEpisodeQuery({ id })
 
-  return <Placeholder title={t('episode.title')} testId="page-episode" />
+  if (isLoading) {
+    return <StateView kind="loading" />
+  }
+
+  if (!episode || error) {
+    const e = loadError(error, t('episode.what'), { detail: true })
+    return <div className={gutter}><StateView kind="error" {...e} onRetry={e.retry ? refetch : undefined} /></div>
+  }
+
+  return <EpisodeView key={episode.tvEpisodeId} episode={episode} />
 }
 
 export default Episode
