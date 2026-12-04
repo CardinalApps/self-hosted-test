@@ -26,7 +26,7 @@ test.describe('player', () => {
 
     await page.mouse.move(200, 200)
     await expect(page.getByTestId('player-transport')).toBeVisible()
-    await expect(page.getByTestId('player-seek')).toHaveAttribute('role', 'slider')
+    await expect(page.getByTestId('player-seek').getByRole('slider')).toHaveCount(1)
     await page.getByTestId('player-play-pause').click()
     await expect(player).toHaveAttribute('data-status', 'paused')
 
