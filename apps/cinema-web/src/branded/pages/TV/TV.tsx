@@ -1,13 +1,12 @@
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import Placeholder from '../../shell/Placeholder'
+import { Library } from '../Library'
 import strings from './i18n'
 
-// The TV tab: the shows grid.
 const TV = () => {
   const t = useStrings(strings)
 
-  return <Placeholder title={t('tv.title')} testId="page-tv" />
+  return <Library kind="tv" title={t('tv.title')} />
 }
 
 export default TV
