@@ -13,3 +13,6 @@ export const CHANNELS = '/channels'
 export const PLAYLISTS = '/playlists'
 export const LIBRARIES = '/libraries'
 export const HISTORY = '/history'
+export const EPISODE = '/episodes/:id'
+// A link into the app from outside it: `?contentId=<id>&mediaType=movie|episode|series[&play=false]`.
+export const OPEN = '/open'

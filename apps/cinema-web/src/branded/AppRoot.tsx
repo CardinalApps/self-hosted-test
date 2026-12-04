@@ -17,6 +17,8 @@ import cloudUserLogout from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/
 import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from '../env'
 import SignedIn from './SignedIn'
 import strings from './i18n'
+import { CrashGuard } from './shell/Crash'
+import { ServerUnreachable, useReachability } from './shell/reachability'
 import useSelfHostedSession from './useSelfHostedSession'
 
 const LOGIN = '/login'
@@ -28,13 +30,19 @@ const SelfHosted = () => {
   const location = useLocation()
   const dispatch = useAppDispatch()
   const session = useSelfHostedSession(CARDINAL_PUBLIC_APP_ID)
+  const reach = useReachability()
 
   const router = useMemo<RouterContextType>(() => ({
     Router, Routes, Route, Navigate, Link, useParams, useLocation, navigate, location,
   }), [navigate, location])
 
   if (!session.ready) {
-    return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} />
+    return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} slow />
+  }
+
+  // Signed in, the shell shows this itself, so a server that goes away mid-session is caught there too.
+  if (reach.unreachable && !session.signedIn) {
+    return <ServerUnreachable checking={reach.checking} onRetry={() => { void reach.retry() }} />
   }
 
   return (
@@ -100,7 +108,9 @@ const Cloud = () => {
 const AppRoot = ({ cloud = false }: { cloud?: boolean }) => (
   <BrandProvider brand={appBrand('cinema')}>
     <Toasts>
-      {cloud ? <Cloud /> : <SelfHosted />}
+      <CrashGuard>
+        {cloud ? <Cloud /> : <SelfHosted />}
+      </CrashGuard>
     </Toasts>
   </BrandProvider>
 )

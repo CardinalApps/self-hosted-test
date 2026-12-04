@@ -106,7 +106,7 @@ export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, c
   }
 
   if (runtime.phase === 'resuming-connection') {
-    return <GateLoading app={frame} words={t('cloud-gate.list.loading-screen', { server: runtime.resume?.name ?? '' })} />
+    return <GateLoading app={frame} words={t('cloud-gate.list.loading-screen', { server: runtime.resume?.name ?? '' })} slow />
   }
 
   return (
