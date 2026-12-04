@@ -46,7 +46,6 @@ const SelfHosted = () => {
             <BrandedLogin
               appName={t('branded.app-name')}
               cardinalAppId={CARDINAL_PUBLIC_APP_ID}
-              adminUrl="/admin"
             />
           )}
         />

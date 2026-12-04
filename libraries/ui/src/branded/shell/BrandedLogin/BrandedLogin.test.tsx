@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -45,9 +45,11 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+const drawn = () => render(<Provider store={store}><Toasts><BrandedLogin appName="Cardinal Cinema" cardinalAppId="app-id" /></Toasts></Provider>)
+
 describe('BrandedLogin', () => {
   it('draws the login form\'s state and sends each choice back to it', () => {
-    render(<Provider store={store}><Toasts><BrandedLogin appName="Cardinal Cinema" cardinalAppId="app-id" adminUrl="/admin" /></Toasts></Provider>)
+    drawn()
 
     expect(screen.getByTestId('login-current-session').textContent).toContain('Brian')
     expect(screen.getByTestId('login-screen').textContent).not.toContain('Dana')
@@ -61,5 +63,13 @@ describe('BrandedLogin', () => {
     expect(form.current.logOut).toHaveBeenCalledOnce()
     expect(sso.current.open).toHaveBeenCalledOnce()
     expect(ssoOptions).toHaveBeenCalledWith(expect.objectContaining({ appId: 'app-id', instanceId: 'inst-1', onSSOSuccess: cardinal.onSSOSuccess }))
+  })
+
+  it('points a server that still needs setting up to its own Admin app', async () => {
+    form.current = { ...form.current, signedIn: false, needsFirstTimeSetup: true }
+    drawn()
+
+    await waitFor(() => expect(document.querySelector('[data-slot="toast-action"]')).toBeTruthy())
+    expect(document.querySelector<HTMLAnchorElement>('[data-slot="toast-action"]')!.href).toBe(`${window.location.origin}/admin`)
   })
 })
