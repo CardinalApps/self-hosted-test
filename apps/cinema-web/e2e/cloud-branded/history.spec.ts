@@ -143,6 +143,26 @@ test.describe('History', () => {
     await expect(page.getByTestId('history-row')).toHaveCount(6)
   })
 
+  test('a toast on a phone stays clear of the confirm sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.getByTestId('history-options').click()
+    await page.locator('[data-testid="options-sheet"][data-sheet="history"] [data-option="clear-all"]').click()
+    const confirm = page.locator('[data-testid="options-sheet"][data-sheet="clear-all"]')
+    await expect(confirm).toBeVisible()
+    await expect(page.locator('[data-slot="toast"]')).toBeVisible()
+
+    // Once both have settled, the toast's bottom edge is above the sheet's top edge
+    await expect.poll(async () => {
+      const toast = await page.locator('[data-slot="toast"]').boundingBox()
+      const sheet = await confirm.boundingBox()
+      return toast && sheet ? toast.y + toast.height <= sheet.y : false
+    }).toBe(true)
+  })
+
   test('an empty history says so', async ({ page }) => {
     await standInForDemo(page, {
       override: ({ path, method }) => path === '/api/v1/cinema/history' && method === 'GET' ? { status: 200, body: [[], 0] } : undefined,
