@@ -94,9 +94,9 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
 
   return (
     <div className="flex flex-col gap-s">
-      <div role="toolbar" aria-label={t('library.toolbar')} className="flex flex-wrap items-center gap-xs md:gap-s">
+      <div role="toolbar" aria-label={t('library.toolbar')} className="-mx-s -my-xs flex items-center gap-xs overflow-x-auto px-s py-xs [scrollbar-width:none] md:mx-0 md:my-0 md:flex-wrap md:gap-s md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
         {TOOLS[kind].map((id) => (
-          <span key={id} className="flex items-center gap-2xs">
+          <span key={id} className="flex shrink-0 items-center gap-2xs">
             <Button
               ref={id === 'search' ? searchButton : undefined}
               intent="secondary"

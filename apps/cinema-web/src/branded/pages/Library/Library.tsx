@@ -145,7 +145,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   }
 
   return (
-    <div data-testid="library-page" data-library={kind} className={`flex flex-col gap-s md:gap-m ${gutter}`}>
+    <div data-testid="library-page" data-library={kind} className={`flex flex-col gap-xs md:gap-s ${gutter}`}>
       <h1 id={headingId} className="sr-only">{title}</h1>
       <div ref={toolbar} className="flex flex-col gap-xs md:gap-s">
         <Toolbar kind={kind} filters={filters} genres={genres} unsortedCount={counts?.unsorted ?? -1} onChange={change} />
