@@ -94,8 +94,7 @@ test.describe('Watch Now', () => {
     await expect(state.getByTestId('state-view-retry')).toBeVisible()
   })
 
-  test.fixme('a movie card opens its page, and its play button plays it', async ({ page }) => {
-    // title lane: the movie page is not built yet; the card's part passes up to the URL check (F-043)
+  test('a movie card opens its page, and its play button plays it', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
@@ -110,8 +109,7 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-tears')
   })
 
-  test.fixme("a next-up card's options open its show", async ({ page }) => {
-    // title lane: the show page is not built yet; the card's part passes up to the URL check (F-043)
+  test("a next-up card's options open its show", async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
 

@@ -137,7 +137,7 @@ test.describe('Show and episode pages', () => {
     await expect(page.getByTestId('show-page-episode-detail')).toBeVisible()
 
     await episodes.locator('[data-key="episode:ep-sh-stickman-2-2"]').hover()
-    await episodes.locator('[data-key="episode:ep-sh-stickman-2-2"]').locator('..').getByTestId('poster-card-options').click()
+    await episodes.locator('[data-key="episode:ep-sh-stickman-2-2"]').getByTestId('poster-card-options').click()
     const sheet = page.locator('[data-testid="options-sheet"][data-sheet="episode"]')
     await expect(sheet).toBeVisible()
     expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['play-only', 'details'])
@@ -171,7 +171,7 @@ test.describe('Show and episode pages', () => {
     expect(queued(demo)[1]).toHaveLength(7)
     await closePlayer(page)
 
-    await episodes.locator('[data-key="episode:ep-sh-stickman-0-1"]').locator('..').getByTestId('poster-card-options').click()
+    await episodes.locator('[data-key="episode:ep-sh-stickman-0-1"]').getByTestId('poster-card-options').click()
     await page.locator('[data-testid="options-sheet"][data-sheet="episode"] [data-option="play-only"]').click()
     await expect.poll(() => queued(demo).length).toBe(3)
     expect(queued(demo)[2]).toEqual(['vid-ep-sh-stickman-0-1'])
@@ -201,7 +201,7 @@ test.describe('Show and episode pages', () => {
     await expect(page.getByTestId('show-page-seasons')).toHaveCount(0)
     await expect(page.getByTestId('show-page-season-heading')).toBeVisible()
     await expect(page.getByTestId('show-page-play')).toHaveAttribute('data-action', 'up-next')
-    const upNext = page.locator('[data-testid="shelf"][data-shelf="episodes"] [data-slot="poster-card"]').filter({ has: page.locator('[data-key="episode:ep-sh-lighthouse-1-3"]') })
+    const upNext = page.locator('[data-testid="shelf"][data-shelf="episodes"] [data-key="episode:ep-sh-lighthouse-1-3"]')
     await expect(upNext.getByTestId('poster-card-badge')).toBeVisible()
     await expect(page.locator('[data-key="episode:ep-sh-lighthouse-1-1"]')).toHaveAttribute('data-watched', /.*/)
   })
@@ -242,8 +242,7 @@ test.describe('Show and episode pages', () => {
     await expect(page.locator('[data-testid="shelf"][data-shelf="episodes"]')).toBeVisible()
   })
 
-  test.fixme('open a show from the TV grid', async ({ page }) => {
-    // browse lane: the TV library grid (F-040s)
+  test('open a show from the TV grid', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
 
