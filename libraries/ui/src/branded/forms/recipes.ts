@@ -12,3 +12,7 @@ export const ringWithin =
 // Square wherever a card is square and round wherever a card is rounded, as branding's tabs are:
 // any radius times infinity is wider than half the part, and zero times infinity is still zero.
 export const squareOrRound = 'rounded-[calc(infinity*var(--cb-radius-card))]'
+
+// The part reached on a bar: the accent, which Theater runs to amber across the part's own width, as
+// its television app's progress and seek fills do.
+export const fill = 'bg-primary theater:bg-linear-to-r theater:from-primary theater:to-accent-amber'
