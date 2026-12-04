@@ -1,14 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { store } from '../../../store'
+import { Toasts } from '../../feedback/Toasts'
 import { LoginScreen } from './LoginScreen'
 import type { LoginScreenProps } from './LoginScreen'
 import { signedInUser } from '../BrandedLogin'
 
-const screenWith = (overrides: Partial<LoginScreenProps> = {}) => {
-  const props: LoginScreenProps = {
+const propsWith = (overrides: Partial<LoginScreenProps> = {}): LoginScreenProps => ({
     app: { name: 'Cardinal Cinema' },
     serverName: 'Basement',
     usersState: 'loaded',
@@ -24,10 +24,17 @@ const screenWith = (overrides: Partial<LoginScreenProps> = {}) => {
     onLogOut: vi.fn(),
     onReload: vi.fn(),
     ...overrides,
-  }
-  render(<Provider store={store}><LoginScreen {...props} /></Provider>)
+})
+
+const drawn = (props: LoginScreenProps) => <Provider store={store}><Toasts><LoginScreen {...props} /></Toasts></Provider>
+
+const screenWith = (overrides: Partial<LoginScreenProps> = {}) => {
+  const props = propsWith(overrides)
+  render(drawn(props))
   return props
 }
+
+const toasts = () => [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
 
 afterEach(cleanup)
 
@@ -121,16 +128,48 @@ describe('LoginScreen', () => {
     expect(props.onLogOut).toHaveBeenCalledOnce()
   })
 
-  it('sends a server that is not set up to Admin, and offers no way in', () => {
-    screenWith({ needsFirstTimeSetup: true })
+  it('sends a server that is not set up to Admin in a toast, and offers no way in behind it', async () => {
+    screenWith({ needsFirstTimeSetup: true, adminUrl: 'http://basement:3090/admin', usersState: 'error' })
 
-    expect(screen.getByTestId('login-needs-setup')).toBeTruthy()
+    await waitFor(() => expect(toasts()).toHaveLength(1))
+    const link = toasts()[0].querySelector<HTMLAnchorElement>('[data-slot="toast-action"]')!
+    expect(link.href).toBe('http://basement:3090/admin')
+    expect(screen.getByTestId('login-lead').textContent).toContain('Basement')
     expect(screen.queryByTestId('login-with-guest-button')).toBeNull()
+    expect(screen.queryByTestId('login-with-local-account-button')).toBeNull()
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('tells of accounts that could not be loaded in one toast, with Reload, and again only on a new failure', async () => {
+    const props = propsWith({ usersState: 'error', guestAvailable: false })
+    const { rerender } = render(drawn(props))
+
+    await waitFor(() => expect(toasts()).toHaveLength(1))
+    rerender(drawn({ ...props }))
+    rerender(drawn({ ...props }))
+    expect(toasts()).toHaveLength(1)
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(screen.getByTestId('login-with-local-account-button')).toBeTruthy()
+
+    fireEvent.click(toasts()[0].querySelector('[data-slot="toast-action"]')!)
+    expect(props.onReload).toHaveBeenCalledOnce()
+    await waitFor(() => expect(toasts()).toHaveLength(0))
+
+    rerender(drawn({ ...props, usersState: 'loading' }))
+    expect(toasts()).toHaveLength(0)
+    rerender(drawn({ ...props, usersState: 'error' }))
+    await waitFor(() => expect(toasts()).toHaveLength(1))
+  })
+
+  it('raises no toast while the accounts load or once they have', async () => {
+    screenWith({ usersState: 'loading' })
+    await act(async () => {})
+
+    expect(toasts()).toHaveLength(0)
   })
 
   it.each([
     [{ usersState: 'loading' as const }, 'login-users-loading'],
-    [{ usersState: 'error' as const }, 'login-users-error'],
     [{ error: { kind: 'guest-unavailable' as const } }, 'login-with-guest-button-problem'],
     [{ error: { kind: 'refused' as const, status: 401 } }, 'login-problem'],
     [{ cardinal: { state: 'blocked' as const, onSignIn: vi.fn() } }, 'login-with-cardinal-button-problem'],

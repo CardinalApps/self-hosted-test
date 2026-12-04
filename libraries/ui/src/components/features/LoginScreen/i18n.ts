@@ -70,6 +70,12 @@ const i18n: StringList = {
   "login.lead.unnamed": {
     "en": "Choose how to sign in to this server.",
   },
+  "login.lead.setup": {
+    "en": "{server} isn't set up yet, so nobody can sign in.",
+  },
+  "login.lead.setup.unnamed": {
+    "en": "This server isn't set up yet, so nobody can sign in.",
+  },
   "login.users-loading": {
     "en": "Checking who can sign in...",
   },
@@ -98,10 +104,10 @@ const i18n: StringList = {
     "en": "Enter a username.",
   },
   "login.setup.title": {
-    "en": "This server isn't set up yet",
+    "en": "Finish setting up",
   },
   "login.setup.body": {
-    "en": "Its owner finishes setting it up in Cardinal Admin. Nobody can sign in until then.",
+    "en": "The server's owner sets it up in Cardinal Admin. Sign-in opens after that.",
   },
   "login.setup.action": {
     "en": "Open Cardinal Admin",

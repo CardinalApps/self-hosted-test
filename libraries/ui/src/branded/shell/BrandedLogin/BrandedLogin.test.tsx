@@ -3,6 +3,7 @@ import { Provider } from 'react-redux'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { store } from '../../../store'
+import { Toasts } from '../../feedback/Toasts'
 import type { LoginFormModel } from '../../../components/features/AppBase/useLoginForm'
 import type { SSOLoginModel } from '../../../components/interaction/SSOLogin/useSSOLogin'
 import { BrandedLogin } from './BrandedLogin'
@@ -46,7 +47,7 @@ afterEach(cleanup)
 
 describe('BrandedLogin', () => {
   it('draws the login form\'s state and sends each choice back to it', () => {
-    render(<Provider store={store}><BrandedLogin appName="Cardinal Cinema" cardinalAppId="app-id" adminUrl="/admin" /></Provider>)
+    render(<Provider store={store}><Toasts><BrandedLogin appName="Cardinal Cinema" cardinalAppId="app-id" adminUrl="/admin" /></Toasts></Provider>)
 
     expect(screen.getByTestId('login-current-session').textContent).toContain('Brian')
     expect(screen.getByTestId('login-screen').textContent).not.toContain('Dana')
