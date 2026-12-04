@@ -34,6 +34,8 @@ export type BrandedCloudGateControls = {
   switchServer: () => void,
   // Back to the server list, with Who's watching open on the server the app was on.
   switchUser: () => void,
+  // Sign in with Cardinal from inside the app, in a popup: the Cardinal account only, the server session stays.
+  signIn: () => void,
 }
 
 const BrandedCloudGateContext = createContext<BrandedCloudGateControls | null>(null)
@@ -98,7 +100,7 @@ export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, c
 
     return (
       <CloudGateContext.Provider value={{ connection, switchServer: runtime.switchServer }}>
-        <BrandedCloudGateContext.Provider value={{ connection, switchServer: runtime.switchServer, switchUser }}>
+        <BrandedCloudGateContext.Provider value={{ connection, switchServer: runtime.switchServer, switchUser, signIn: sso.open }}>
           {typeof children === 'function' ? children(connection) : children}
         </BrandedCloudGateContext.Provider>
       </CloudGateContext.Provider>
