@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 /*
   A link that asks for playback (`?play=1`, from `/open`) starts it once the page has what it
-  needs, then drops the parameter, so Back or a reload doesn't start it again. `play` answers
-  whether there was anything to play.
+  needs. The parameter goes first, so Back or a reload doesn't start it again, and so the player's
+  own history entry, pushed as it opens, isn't replaced.
 */
-export const usePlayOnArrival = (ready: boolean, play: () => boolean) => {
-  const [params, setParams] = useSearchParams()
+export const usePlayOnArrival = (ready: boolean, play: () => void) => {
+  const [params] = useSearchParams()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const asked = params.get('play') === '1'
   const done = useRef(false)
 
@@ -16,11 +18,10 @@ export const usePlayOnArrival = (ready: boolean, play: () => boolean) => {
       return
     }
     done.current = true
+    const rest = new URLSearchParams(params)
+    rest.delete('play')
+    const search = rest.toString()
+    navigate({ pathname, search: search ? `?${search}` : '' }, { replace: true })
     play()
-    setParams((current) => {
-      const next = new URLSearchParams(current)
-      next.delete('play')
-      return next
-    }, { replace: true })
-  }, [asked, ready, play, setParams])
+  }, [asked, ready, play, params, pathname, navigate])
 }

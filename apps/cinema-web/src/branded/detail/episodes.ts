@@ -1,7 +1,6 @@
 import type { TvEpisodeListItem, TvShowDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
-import { episodeCode } from './format'
-import { resumes } from './versions'
+import { resumes } from '../player'
 
 const SPECIALS = 0
 
@@ -100,43 +99,6 @@ export const primaryEpisode = (episodes: TvEpisodeListItem[]): Primary | null =>
   }
 
   return { index: first === -1 ? 0 : first, kind: 'start' }
-}
-
-export type RunItem = {
-  videoId: string,
-  title: string,
-  subtitle: string,
-  resumeAtSeconds?: number,
-}
-
-/*
-  A run of episodes from `from` to the end of the show. Specials are left out unless the run
-  starts on one; `only` plays just that episode.
-*/
-export const episodeRun = (episodes: TvEpisodeListItem[], from: number, showTitle: string, only = false): RunItem[] => {
-  if (from < 0 || from >= episodes.length) {
-    return []
-  }
-  const startsOnSpecial = isSpecial(episodes[from])
-  const items: RunItem[] = []
-
-  for (let index = from; index < episodes.length; index++) {
-    const episode = episodes[index]
-    const videoId = episode.videos?.[0]?.videoId
-    if (videoId && (index === from || startsOnSpecial || !isSpecial(episode))) {
-      items.push({
-        videoId,
-        title: showTitle,
-        subtitle: [episodeCode(episode.seasonNumber, episode.number, episode.endNumber), episode.title].filter(Boolean).join(' · '),
-        resumeAtSeconds: resumes(episode.progress) ? episode.progress.positionSeconds : undefined,
-      })
-    }
-    if (only) {
-      break
-    }
-  }
-
-  return items
 }
 
 /*

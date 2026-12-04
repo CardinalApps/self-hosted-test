@@ -14,9 +14,9 @@ import type { MovieDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import { duration, extraKind, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
-import { useDetailPlayback } from '../../detail/playback'
 import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
 import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
+import { usePlay } from '../../player'
 import strings from './i18n'
 
 const art = (movie: MovieDetail, kind: 'poster' | 'backdrop', size: 'medium_nocrop' | 'large_nocrop') => (
@@ -29,7 +29,7 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
   const words = useDetailWords()
   const { t, versionName, partsLabel, resumeLabel } = words
   const openVersions = useVersionsSheet()
-  const { playVersion, playExtra } = useDetailPlayback()
+  const play = usePlay()
   const [picked, setPicked] = useState<number | null>(null)
 
   const versions = movie.versions ?? []
@@ -38,15 +38,7 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
   const point = resumePoint(movie, versionIndex)
   const poster = art(movie, 'poster', 'medium_nocrop')
 
-  const play = useCallback((fromStart: boolean) => playVersion(version, {
-    kind: 'movie',
-    title: movie.title,
-    subtitle: movie.year ? String(movie.year) : undefined,
-    poster: poster ?? undefined,
-    resume: fromStart ? null : movie.resume,
-  }), [playVersion, version, movie, poster])
-
-  usePlayOnArrival(true, useCallback(() => play(false), [play]))
+  usePlayOnArrival(true, useCallback(() => { void play.movie(movie, { versionIndex }) }, [play, movie, versionIndex]))
 
   const facts = joinFacts([
     movie.year,
@@ -70,12 +62,12 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
         )}
         <Actions>
           {(point || !!version?.parts.length) && (
-            <Button intent="primary" size="lg" data-testid="movie-page-play" data-action={point ? 'resume' : 'play'} onClick={() => play(false)}>
+            <Button intent="primary" size="lg" data-testid="movie-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.movie(movie, { versionIndex }) }}>
               {point ? resumeLabel(point) : t('detail.play')}
             </Button>
           )}
           {point && (
-            <Button intent="secondary" size="lg" data-testid="movie-page-start-over" onClick={() => play(true)}>{t('detail.start-over')}</Button>
+            <Button intent="secondary" size="lg" data-testid="movie-page-start-over" onClick={() => { void play.movie(movie, { versionIndex, fromStart: true }) }}>{t('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
             <Button intent="secondary" size="lg" data-testid="movie-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
@@ -96,7 +88,7 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
               title={extra.extraTitle || extra.fileName}
               subtitle={joinFacts([extraKind(extra.extraType), duration(extra.video?.durationSeconds)]) || undefined}
               paletteKey={movie.title}
-              onClick={() => playExtra(extra, false)}
+              onClick={() => { void play.extra(extra) }}
             />
           ))}
         </Shelf>

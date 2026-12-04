@@ -15,11 +15,11 @@ import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/s
 import type { TvEpisodeListItem, TvShowDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
-import { episodeRun, primaryEpisode, rememberedSeason, rememberSeason, seasonsOf } from '../../detail/episodes'
+import { primaryEpisode, rememberedSeason, rememberSeason, seasonsOf } from '../../detail/episodes'
 import type { Primary, Season } from '../../detail/episodes'
-import { airDate, duration, episodeCode, extraKind, joinFacts } from '../../detail/format'
+import { airDate, duration, extraKind, joinFacts } from '../../detail/format'
+import { episodeCode, usePlay } from '../../player'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title } from '../../detail/kit'
-import { useDetailPlayback } from '../../detail/playback'
 import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
 import detailStrings from '../../detail/i18n'
 import strings from './i18n'
@@ -179,15 +179,21 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
   const t = useStrings(strings)
   const detail = useStrings(detailStrings)
   const loadError = useLoadError()
-  const { playRun, playExtra } = useDetailPlayback()
+  const play = usePlay()
   const { data, error, isLoading, isFetching, refetch } = useGetShowEpisodesQuery({ id: show.tvShowId, take: ALL_EPISODES, orderBy: 'number', order: 'ASC' })
 
   const episodes = useMemo(() => data?.[0] ?? [], [data])
   const seasons = useMemo(() => seasonsOf(episodes, show), [episodes, show])
   const primary = useMemo(() => primaryEpisode(episodes), [episodes])
 
-  const playFrom = useCallback((index: number, only: boolean) => playRun(episodeRun(episodes, index, show.title, only)), [playRun, episodes, show.title])
-  const playPrimary = useCallback(() => (primary ? playFrom(primary.index, false) : false), [primary, playFrom])
+  const playFrom = useCallback((index: number, only: boolean) => {
+    void play.episodeRun({ showId: show.tvShowId, showTitle: show.title, fromEpisodeId: episodes[index].tvEpisodeId, only, episodes })
+  }, [play, episodes, show])
+  const playPrimary = useCallback(() => {
+    if (primary) {
+      playFrom(primary.index, false)
+    }
+  }, [primary, playFrom])
 
   usePlayOnArrival(Boolean(data) || Boolean(error), playPrimary)
 
@@ -258,7 +264,7 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
               title={extra.extraTitle || extra.fileName}
               subtitle={joinFacts([extraKind(extra.extraType), duration(extra.video?.durationSeconds)]) || undefined}
               paletteKey={show.title}
-              onClick={() => playExtra(extra, true)}
+              onClick={() => { void play.extra(extra, { ofShow: true }) }}
             />
           ))}
         </Shelf>

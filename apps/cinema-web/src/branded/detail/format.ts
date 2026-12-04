@@ -16,13 +16,6 @@ export const duration = (seconds?: number | null): string => {
   return hours ? `${hours}h` : `${rest}m`
 }
 
-// `S1E2`, or `S1E2-E3` for a file that spans episodes.
-export const episodeCode = (season: number | null | undefined, number: number | null | undefined, endNumber?: number | null) => {
-  const code = `S${season ?? 0}E${number ?? 0}`
-
-  return endNumber != null && endNumber !== number ? `${code}-E${endNumber}` : code
-}
-
 // `Apr 6, 2014`, in the reader's locale. A date without a time is the day it names, wherever the reader is.
 export const airDate = (iso?: string | null): string => {
   if (!iso) {

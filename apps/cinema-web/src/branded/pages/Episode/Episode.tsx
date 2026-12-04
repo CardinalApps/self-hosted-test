@@ -10,11 +10,11 @@ import { useGetEpisodeQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
-import { airDate, duration, episodeCode, joinFacts } from '../../detail/format'
+import { airDate, duration, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
-import { useDetailPlayback } from '../../detail/playback'
 import { usePlayOnArrival } from '../../detail/usePlayOnArrival'
 import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
+import { episodeCode, usePlay } from '../../player'
 import strings from './i18n'
 
 const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
@@ -23,7 +23,7 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
   const [params] = useSearchParams()
   const { t: detail, versionName, partsLabel, resumeLabel } = useDetailWords()
   const openVersions = useVersionsSheet()
-  const { playVersion } = useDetailPlayback()
+  const play = usePlay()
   const [picked, setPicked] = useState<number | null>(null)
 
   const show = episode.show ?? episode.season?.show
@@ -38,15 +38,7 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
     ? tvArtworkUrl('episode', episode.tvEpisodeId, 'still', { size: 'medium_nocrop', version: artworkVersion(episode.artwork, 'still') })
     : null
 
-  const play = useCallback((fromStart: boolean) => playVersion(version, {
-    kind: 'episode',
-    title: showTitle,
-    subtitle: [code, episode.title].filter(Boolean).join(' · '),
-    poster: still ?? undefined,
-    resume: fromStart ? null : episode.resume,
-  }), [playVersion, version, showTitle, code, episode, still])
-
-  usePlayOnArrival(true, useCallback(() => play(false), [play]))
+  usePlayOnArrival(true, useCallback(() => { void play.episode(episode, { versionIndex }) }, [play, episode, versionIndex]))
 
   const facts = joinFacts([
     code,
@@ -66,12 +58,12 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
         <Body lines={5} gap="mt-m">{episode.overview}</Body>
         <Actions>
           {(point || !!version?.parts.length) && (
-            <Button intent="primary" size="lg" data-testid="episode-page-play" data-action={point ? 'resume' : 'play'} onClick={() => play(false)}>
+            <Button intent="primary" size="lg" data-testid="episode-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.episode(episode, { versionIndex }) }}>
               {point ? resumeLabel(point) : detail('detail.play')}
             </Button>
           )}
           {point && (
-            <Button intent="secondary" size="lg" data-testid="episode-page-start-over" onClick={() => play(true)}>{detail('detail.start-over')}</Button>
+            <Button intent="secondary" size="lg" data-testid="episode-page-start-over" onClick={() => { void play.episode(episode, { versionIndex, fromStart: true }) }}>{detail('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
             <Button intent="secondary" size="lg" data-testid="episode-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>

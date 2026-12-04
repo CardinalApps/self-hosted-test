@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 import { attributes, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { createMedia } from './fixtures/media'
 
+import type { Page } from '@playwright/test'
+
 import type { DemoStandIn } from './fixtures/demo'
 
 /*
@@ -13,6 +15,13 @@ import type { DemoStandIn } from './fixtures/demo'
 const queued = (demo: DemoStandIn) => demo.to('/playback-queues', 'POST').map((request) => (
   ((request.body as { staticItems?: { mediaId: string }[] }).staticItems ?? []).map((item) => item.mediaId)
 ))
+
+// Back out of the player the way a viewer would, to the page under it
+const closePlayer = async (page: Page) => {
+  await expect(page.getByTestId('player')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('player')).toHaveCount(0)
+}
 
 test.describe('Movie page', () => {
   test('a movie in progress offers Resume and Start over, its versions and its extras', async ({ page }) => {
@@ -49,6 +58,7 @@ test.describe('Movie page', () => {
 
     await page.getByTestId('movie-page-play').click()
     await expect.poll(() => queued(demo)).toEqual([['vid-mv-sintel-1']])
+    await closePlayer(page)
 
     await page.getByTestId('movie-page-versions').click()
     await page.locator('[data-testid="options-sheet"][data-sheet="versions"] [data-option="mv-sintel-v2"]').click()
@@ -152,12 +162,14 @@ test.describe('Show and episode pages', () => {
     await expect.poll(() => queued(demo)).toEqual([
       ['vid-ep-sh-stickman-1-3', 'vid-ep-sh-stickman-2-1', 'vid-ep-sh-stickman-2-2', 'vid-ep-sh-stickman-2-3'],
     ])
+    await closePlayer(page)
 
     await page.getByTestId('show-page-seasons').locator('[data-season="0"]').click()
     await episodes.locator('[data-key="episode:ep-sh-stickman-0-1"]').click()
     await expect.poll(() => queued(demo).length).toBe(2)
     expect(queued(demo)[1][0]).toBe('vid-ep-sh-stickman-0-1')
     expect(queued(demo)[1]).toHaveLength(7)
+    await closePlayer(page)
 
     await episodes.locator('[data-key="episode:ep-sh-stickman-0-1"]').locator('..').getByTestId('poster-card-options').click()
     await page.locator('[data-testid="options-sheet"][data-sheet="episode"] [data-option="play-only"]').click()
@@ -265,13 +277,15 @@ test.describe('deep links', () => {
     expect(queued(demo)[1]).toEqual(['vid-ep-sh-stickman-1-2'])
   })
 
-  test.fixme('?play=1 on a movie opens the player', async ({ page }) => {
-    // player lane: the player (F-120s)
+  test('?play=1 on a movie opens the player, and Back returns to the page', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-tears?play=1')
 
     await expect(page.getByTestId('player')).toHaveAttribute('data-video-id', 'vid-mv-tears-1')
+    await closePlayer(page)
+    await expect(page).toHaveURL(/\/movies\/mv-tears$/)
+    await expect(page.getByTestId('movie-page')).toBeVisible()
   })
 
   test.fixme('a link to a movie that does not exist explains itself in a toast', async ({ page }) => {

@@ -2,15 +2,11 @@ import { probeCanPlay } from '@cardinalapps/ui/src/components/features/VideoPlay
 import type { CinemaResumeState, CinemaVersion } from '@cardinalapps/ui/src/store/types/cinema'
 
 import { versionSourceShape } from '../../lib/cinemaSources'
+import { resumes } from '../player'
 
 type Resume = Pick<CinemaResumeState, 'videoId' | 'positionSeconds' | 'completed'> | null | undefined
 
 type Playable = { versions?: CinemaVersion[], resume?: Resume }
-
-// A resume record worth resuming: unfinished, and past the start.
-export const resumes = <R extends { positionSeconds: number, completed: boolean }>(resume: R | null | undefined): resume is R => (
-  !!resume && resume.completed !== true && (resume.positionSeconds ?? 0) > 0
-)
 
 // The version holding the resume point, else the first.
 export const resumeVersion = (detail: Playable): number => {
