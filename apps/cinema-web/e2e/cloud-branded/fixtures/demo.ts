@@ -1,0 +1,275 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect } from '@playwright/test'
+
+import { artworkSvg } from './art'
+import { createMedia, NO_ART } from './media'
+
+import type { Page, Request, Route } from '@playwright/test'
+import type { MediaFixture } from './media'
+
+/*
+  Stands in for the public demo Media Server, as demo.spec.ts does, with a Cinema library behind it.
+  Every request to the demo is answered here and recorded, so a journey can assert on what the app
+  asked for. Paths not handled answer 200 `{}` and are listed in `unhandled`.
+*/
+
+export const DEMO = 'https://media-server-demo.cardinalapps.io'
+
+const CLIP = readFileSync(join(__dirname, 'clip.webm'))
+
+export type DemoUser = { userId: string, username: string, roles: { role: string }[] }
+
+// A viewer who may play and delete history; `newcomer` has neither delete nor much else
+export const CINEMA_USER: DemoUser = { userId: 'everyone', username: 'everyone', roles: [{ role: 'cinema_user' }] }
+export const NEWCOMER: DemoUser = { userId: 'everyone', username: 'everyone', roles: [{ role: 'newcomer' }] }
+
+export type DemoRequest = {
+  method: string,
+  path: string,
+  query: URLSearchParams,
+  body: unknown,
+  cloudToken: boolean,
+}
+
+export type Reply = {
+  status: number,
+  body?: unknown,
+  contentType?: string,
+  raw?: Buffer | string,
+}
+
+export type DemoOptions = {
+  user?: DemoUser,
+  kioskMode?: boolean,
+  media?: MediaFixture,
+  // Answer a request before the stand-in does; return undefined to fall through
+  override?: (request: DemoRequest) => Reply | undefined,
+}
+
+const unsignedJwt = () => {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  return `${encode({ alg: 'none' })}.${encode({ uid: 'everyone', exp: Math.floor(Date.now() / 1000) + 900 })}.sig`
+}
+
+const corsHeaders = (request: Request) => ({
+  'access-control-allow-origin': request.headers().origin ?? '*',
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
+  'access-control-allow-methods': 'GET,HEAD,PUT,PATCH,POST,DELETE',
+})
+
+const fulfill = (route: Route, reply: Reply) => route.fulfill({
+  status: reply.status,
+  contentType: reply.contentType ?? 'application/json',
+  headers: corsHeaders(route.request()),
+  body: reply.raw ?? JSON.stringify(reply.body ?? {}),
+})
+
+const json = (body: unknown, status = 200): Reply => ({ status, body })
+
+const listOf = <T>(items: T[], query: URLSearchParams): Reply => {
+  const skip = Number(query.get('skip') ?? 0)
+  const take = Number(query.get('take') ?? items.length)
+  return json([items.slice(skip, skip + take), items.length])
+}
+
+const compare = (a: unknown, b: unknown) => (a ?? '') < (b ?? '') ? -1 : (a ?? '') > (b ?? '') ? 1 : 0
+
+const sorted = <T extends Record<string, unknown>>(items: T[], query: URLSearchParams, fallback: string) => {
+  const orderBy = query.get('orderBy') ?? fallback
+  const key = orderBy === 'title' ? 'sortTitle' : orderBy
+  const direction = (query.get('order') ?? 'ASC').toUpperCase() === 'DESC' ? -1 : 1
+  return [...items].sort((a, b) => compare(a[key], b[key]) * direction)
+}
+
+/*
+  Answers one demo request. Pulled out of the route handler so a test can reuse it inside an
+  override (say, to fail the first request and answer the retry normally).
+*/
+export const answer = (request: DemoRequest, media: MediaFixture, options: DemoOptions): Reply | null => {
+  const { path, query, method } = request
+  const user = options.user ?? CINEMA_USER
+  const api = path.replace(/^\/api\/v1/, '')
+  const match = (pattern: RegExp) => api.match(pattern)
+
+  if (api === '/instance') return json({ instanceId: 'demo-instance', serverName: 'demo', kioskMode: options.kioskMode ?? false })
+  if (api === '/users/public') return json([user])
+  if (api === '/auth/login') return json({ JWT: unsignedJwt(), scope: 'local', user }, 201)
+  if (api === '/auth/refresh') return json({}, 401)
+  if (api === '/auth/logout') return json({}, 201)
+  if (api.startsWith('/user')) return json(user)
+
+  if (api === '/cinema/counts') return json(media.counts())
+  if (api === '/cinema/genres') return listOf(media.genres(), query)
+  if (api === '/cinema/unsorted') return listOf(media.unsorted, query)
+
+  if (api === '/cinema/movies') {
+    let rows = media.movies
+    const genre = query.get('genre')
+    const watched = query.get('watched')
+    const q = query.get('q')?.toLowerCase()
+    if (genre) rows = rows.filter((movie) => movie.genres.some((each) => each.cinemaGenreId === genre))
+    if (q) rows = rows.filter((movie) => movie.title.toLowerCase().includes(q))
+    let list = rows.map(media.movieRow)
+    if (watched !== null) list = list.filter((movie) => movie.watched === (watched === 'true'))
+    return listOf(sorted(list, query, 'title'), query)
+  }
+
+  if (api === '/cinema/shows') {
+    let rows = media.shows
+    const genre = query.get('genre')
+    const q = query.get('q')?.toLowerCase()
+    if (genre) rows = rows.filter((show) => show.genres.some((each) => each.cinemaGenreId === genre))
+    if (q) rows = rows.filter((show) => show.title.toLowerCase().includes(q))
+    return listOf(sorted(rows.map(media.showRow), query, 'title'), query)
+  }
+
+  let found = match(/^\/cinema\/movie\/([^/]+)$/)
+  if (found) {
+    const movie = media.movies.find((each) => each.movieId === found?.[1])
+    return movie ? json(movie) : json({ message: 'Not found' }, 404)
+  }
+
+  found = match(/^\/cinema\/show\/([^/]+)\/episodes$/)
+  if (found) {
+    const season = query.get('season')
+    const rows = media.episodeRows
+      .filter((each) => each.tvEpisodeId.startsWith(`ep-${found?.[1]}-`))
+      .filter((each) => season === null || each.seasonNumber === Number(season))
+      .sort((a, b) => a.seasonNumber - b.seasonNumber || a.number - b.number)
+    return listOf(rows, query)
+  }
+
+  found = match(/^\/cinema\/show\/([^/]+)$/)
+  if (found) {
+    const show = media.shows.find((each) => each.tvShowId === found?.[1])
+    return show ? json(show) : json({ message: 'Not found' }, 404)
+  }
+
+  found = match(/^\/cinema\/episode\/([^/]+)$/)
+  if (found) {
+    const episode = media.episodes.find((each) => each.tvEpisodeId === found?.[1])
+    return episode ? json(episode) : json({ message: 'Not found' }, 404)
+  }
+
+  if (api === '/cinema/tv/recently-added') return listOf(media.recentlyAddedTv, query)
+  if (api === '/cinema/history/continue-watching') return listOf(media.continueWatching(), query)
+  if (api === '/cinema/history/next-up') return listOf(media.nextUp, query)
+
+  if (api === '/cinema/history') {
+    if (method === 'GET') {
+      const rows = [...media.history].sort((a, b) => compare(a.createdAt, b.createdAt) * ((query.get('order') ?? 'DESC') === 'ASC' ? 1 : -1))
+      return listOf(rows, query)
+    }
+    if (method === 'DELETE') {
+      const body = (request.body ?? {}) as { ids?: string[], all?: boolean }
+      const before = media.history.length
+      const keep = body.all ? [] : media.history.filter((entry) => !body.ids?.includes(entry.playbackEntryId))
+      media.history.splice(0, media.history.length, ...keep)
+      return json(before - keep.length)
+    }
+    if (method === 'PATCH') {
+      const body = request.body as { videoId: string, seconds: number }
+      return json({ playbackEntryId: `he-${body.videoId}`, positionSeconds: body.seconds, progress: 0, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    }
+  }
+
+  if (api === '/cinema/videos') {
+    const ids = (query.get('ids') ?? '').split(',').filter(Boolean)
+    return json(ids.map(media.videoContext).filter(Boolean))
+  }
+
+  if (api === '/playback-queues' && method === 'POST') {
+    const body = request.body as { staticItems?: { mediaId: string, mediaType: string }[] }
+    const queueId = `queue-${Date.now()}`
+    return json({
+      queueId,
+      items: (body.staticItems ?? []).map((item, position) => ({ queueItemId: `${queueId}-${position}`, mediaType: item.mediaType, mediaId: item.mediaId, position })),
+    }, 201)
+  }
+
+  if (match(/^\/cinema\/(movie|episode)\/stream\//)) return { status: 200, contentType: 'video/webm', raw: CLIP }
+  if (match(/^\/cinema\/subtitles\//)) return { status: 200, contentType: 'text/vtt', raw: 'WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nA subtitle line.\n' }
+
+  found = match(/^\/cinema\/(?:movie|tv\/(?:show|season|episode))\/([^/]+)\/artwork$/)
+  if (found) {
+    const ownerId = found[1]
+    if (NO_ART.has(ownerId)) return json({ message: 'Not found' }, 404)
+    const title = media.movies.find((each) => each.movieId === ownerId)?.title
+      ?? media.shows.find((each) => each.tvShowId === ownerId)?.title
+      ?? media.episodes.find((each) => each.tvEpisodeId === ownerId)?.title
+      ?? ''
+    return { status: 200, contentType: 'image/svg+xml', raw: artworkSvg(ownerId, query.get('kind') ?? 'poster', title) }
+  }
+
+  return null
+}
+
+export type DemoStandIn = {
+  requests: DemoRequest[],
+  unhandled: string[],
+  media: MediaFixture,
+  // The requests to one API path (without /api/v1), optionally of one method
+  to: (path: string, method?: string) => DemoRequest[],
+}
+
+export const standInForDemo = async (page: Page, options: DemoOptions = {}): Promise<DemoStandIn> => {
+  const media = options.media ?? createMedia()
+  const requests: DemoRequest[] = []
+  const unhandled: string[] = []
+
+  await page.route(`${DEMO}/**`, (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return fulfill(route, { status: 204 })
+
+    const url = new URL(request.url())
+    let body: unknown = null
+    try { body = request.postDataJSON() } catch { body = request.postData() }
+
+    const recorded: DemoRequest = {
+      method: request.method(),
+      path: url.pathname,
+      query: url.searchParams,
+      body,
+      cloudToken: 'cardinaltolkien' in request.headers(),
+    }
+    requests.push(recorded)
+
+    const reply = options.override?.(recorded) ?? answer(recorded, media, options)
+    if (!reply) unhandled.push(`${recorded.method} ${recorded.path}`)
+
+    return fulfill(route, reply ?? json({}))
+  })
+
+  return {
+    requests,
+    unhandled,
+    media,
+    to: (path, method) => requests.filter((each) => each.path === `/api/v1${path}` && (!method || each.method === method)),
+  }
+}
+
+// From the server list to the app on the demo, as the public account
+export const signInToDemo = async (page: Page) => {
+  await page.goto('/')
+  await expect(page.getByTestId('cloud-gate-demo-row')).toHaveAttribute('data-status', 'reachable', { timeout: 20_000 })
+  await page.getByTestId('cloud-gate-demo').click()
+  await expect(page.getByTestId('user-menu-avatar')).toBeVisible({ timeout: 20_000 })
+}
+
+/*
+  Moves the app to a path the way a link would, without reloading: a reload would restart the gate.
+  React Router's BrowserRouter follows popstate.
+*/
+export const openInApp = async (page: Page, path: string) => {
+  await page.evaluate((to) => {
+    window.history.pushState({}, '', to)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+}
+
+// The data-* attribute of every element with this test id, in document order
+export const attributes = (page: Page, testId: string, attribute: string) => (
+  page.getByTestId(testId).evaluateAll((nodes, name) => nodes.map((node) => node.getAttribute(name)), attribute)
+)
