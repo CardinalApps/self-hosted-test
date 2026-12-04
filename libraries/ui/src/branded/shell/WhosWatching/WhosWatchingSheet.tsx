@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@cardinalapps/branding/button'
-import { Icon, KeyIcon, XIcon } from '@cardinalapps/branding/icon'
+import { Icon, KeyIcon, UserIcon, XIcon } from '@cardinalapps/branding/icon'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@cardinalapps/branding/sheet'
 import { Spinner } from '@cardinalapps/branding/spinner'
 
@@ -11,6 +11,7 @@ import type { LocalCredentials, WhosWatchingCandidate } from '../../../component
 
 import { FailureAlert } from '../ServerList/FailureAlert'
 import { CredentialsForm } from './CredentialsForm'
+import { GlyphCircle } from './GlyphCircle'
 import { IdentityButton } from './IdentityButton'
 
 export type WhosWatchingSheetProps = {
@@ -151,6 +152,7 @@ export const WhosWatchingSheet = ({
                         <IdentityButton
                           data-testid="whos-watching-guest"
                           avatar={{ kind: 'guest' }}
+                          glyph={<GlyphCircle icon={UserIcon} filled />}
                           title={name}
                           badge={candidate.last ? t('cloud-gate.whos-watching.last') : undefined}
                           busy={busyWords(candidate, name)}
@@ -166,11 +168,7 @@ export const WhosWatchingSheet = ({
                         <IdentityButton
                           data-testid="whos-watching-sign-in"
                           avatar={{}}
-                          glyph={(
-                            <span className="grid size-[2em] shrink-0 place-items-center rounded-circle border-(length:--cb-rule-row) border-solid border-rule text-text" aria-hidden="true">
-                              <Icon icon={KeyIcon} />
-                            </span>
-                          )}
+                          glyph={<GlyphCircle icon={KeyIcon} />}
                           title={t('cloud-gate.whos-watching.sign-in')}
                           disabled={busy}
                           onClick={() => choose(candidate)}

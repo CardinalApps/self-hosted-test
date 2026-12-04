@@ -3,7 +3,7 @@ import { Alert } from '@cardinalapps/branding/alert'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Button } from '@cardinalapps/branding/button'
 import { Card } from '@cardinalapps/branding/card'
-import { ArrowSquareOutIcon, Icon, KeyIcon, SignOutIcon } from '@cardinalapps/branding/icon'
+import { ArrowSquareOutIcon, Icon, KeyIcon, SignOutIcon, UserIcon } from '@cardinalapps/branding/icon'
 import { Spinner } from '@cardinalapps/branding/spinner'
 import { Text } from '@cardinalapps/branding/text'
 import cardinalBadge from '@cardinalapps/branding/logos/cardinal-badge.svg'
@@ -14,7 +14,7 @@ import type { LoginCredentials, LoginFormError, LoginFormErrors } from '../../..
 
 import { GateFrame } from '../GateFrame'
 import type { CardinalSignInState } from '../ServerList'
-import { CredentialsForm, IdentityButton } from '../WhosWatching'
+import { CredentialsForm, GlyphCircle, IdentityButton } from '../WhosWatching'
 
 export type SignedInUser = { name: string, kind?: 'cardinal' | 'guest' }
 
@@ -243,11 +243,7 @@ export const LoginScreen = ({
                           avatarSize="lg"
                           data-testid="login-with-local-account-button"
                           avatar={{}}
-                          glyph={(
-                            <span className="grid size-[2em] shrink-0 place-items-center rounded-circle border-(length:--cb-rule-row) border-solid border-rule text-text" aria-hidden="true">
-                              <Icon icon={KeyIcon} />
-                            </span>
-                          )}
+                          glyph={<GlyphCircle icon={KeyIcon} />}
                           title={t('login.local-user')}
                           disabled={pending}
                           onClick={() => setForm(true)}
@@ -260,6 +256,7 @@ export const LoginScreen = ({
                           avatarSize="lg"
                           data-testid="login-with-guest-button"
                           avatar={{ kind: 'guest' }}
+                          glyph={<GlyphCircle icon={UserIcon} filled />}
                           title={t('guest-account.use')}
                           busy={busy('guest')}
                           disabled={pending}
