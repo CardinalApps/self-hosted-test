@@ -73,6 +73,14 @@ describe('LoginScreen', () => {
     expect(props.onPassword).toHaveBeenCalledWith({ username: 'dana', password: 'hunter2' })
   })
 
+  it('links to cardinalapps.io in a new tab', () => {
+    screenWith()
+
+    const link = screen.getByTestId('cardinal-site-link') as HTMLAnchorElement
+    expect(link.href).toBe('https://cardinalapps.io/')
+    expect(link.target).toBe('_blank')
+  })
+
   it('closes the local account form with Escape, back on the choice that opened it', () => {
     screenWith()
 

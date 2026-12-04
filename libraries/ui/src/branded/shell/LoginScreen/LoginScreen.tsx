@@ -12,7 +12,7 @@ import { useStrings } from '../../../hooks/useStrings'
 import loginStrings from '../../../components/features/LoginScreen/i18n'
 import type { LoginCredentials, LoginFormError, LoginFormErrors } from '../../../components/features/AppBase/useLoginForm'
 
-import { GateFrame } from '../GateFrame'
+import { CardinalSiteLink, GateFrame } from '../GateFrame'
 import type { CardinalSignInState } from '../ServerList'
 import { CredentialsForm, GlyphCircle, IdentityButton } from '../WhosWatching'
 
@@ -101,7 +101,7 @@ export const LoginScreen = ({
   const refused = error?.kind === 'refused'
 
   return (
-    <GateFrame app={app}>
+    <GateFrame app={app} footer={<CardinalSiteLink />}>
       <div className="flex flex-col gap-l" data-testid="login-screen">
         <header className="flex flex-col gap-xs">
           <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('login.title.whos-watching')}</Text>
