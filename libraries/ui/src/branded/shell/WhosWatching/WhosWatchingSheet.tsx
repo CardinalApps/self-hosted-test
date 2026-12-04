@@ -9,7 +9,7 @@ import cloudGateStrings from '../../../components/features/CloudGate/i18n'
 import type { GateFailure } from '../../../components/features/CloudGate/phase'
 import type { LocalCredentials, WhosWatchingCandidate } from '../../../components/features/CloudGate/whosWatching'
 
-import { FailureAlert } from '../ServerList/FailureAlert'
+import { FailureNote } from '../ServerList/FailureNote'
 import { CredentialsForm } from './CredentialsForm'
 import { GlyphCircle } from './GlyphCircle'
 import { IdentityButton } from './IdentityButton'
@@ -88,7 +88,7 @@ export const WhosWatchingSheet = ({
           </SheetClose>
         </SheetHeader>
 
-        {failure && !(form && refused) && <FailureAlert failure={failure} server={serverName} />}
+        {failure && !(form && refused) && <FailureNote failure={failure} server={serverName} />}
 
         {form
           ? (

@@ -10,7 +10,7 @@ import cloudGateStrings from '../../../components/features/CloudGate/i18n'
 import type { ServerRow as ServerRowModel } from '../../../components/features/CloudGate/serverList'
 import type { RememberedServerUser } from '../../../components/features/CloudGate/memory'
 
-import { FailureAlert } from './FailureAlert'
+import { FailureNote } from './FailureNote'
 import { ROW_STATUS_TONE } from './rowStatus'
 
 export type ServerRowProps = {
@@ -41,7 +41,8 @@ const useUserName = () => {
 /**
  * One Media Server on the list: its name, who hosts it and who watched there last, and how its live
  * check answered. The row is one button that opens the server; "Switch user" beside it opens Who's
- * watching. Connecting and failing are drawn on the row itself, never as a screen of their own.
+ * watching. Connecting and failing are drawn on the row itself, never as a screen of their own: a
+ * failure is a quiet note under it, and the row and its Switch user are the ways to try again.
  */
 export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
   const t = useStrings(cloudGateStrings)
@@ -49,7 +50,6 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
   const name = row.name.trim() || t('cloud-gate.row.unnamed')
   const busy = row.connection === 'dialing' || row.connection === 'signing-in'
   const failure = row.connection === 'failed' ? row.failure : undefined
-  const canChooseSomeoneElse = failure === 'unlinked' || failure === 'sign-in-refused'
 
   const meta = [
     row.hostedBy && t('cloud-gate.row.hosted-by', { owner: row.hostedBy }),
@@ -122,18 +122,7 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
       </div>
       {failure && (
         <div className="px-m pb-m">
-          <FailureAlert
-            failure={failure}
-            server={name}
-            actions={(
-              <>
-                {canChooseSomeoneElse && onSwitchUser
-                  ? <Button intent="secondary" size="sm" onClick={() => onSwitchUser(row)}>{t('cloud-gate.row.choose-someone')}</Button>
-                  : null}
-                <Button intent="secondary" size="sm" data-testid="cloud-gate-retry" onClick={() => onChoose(row)}>{t('cloud-gate.action.retry')}</Button>
-              </>
-            )}
-          />
+          <FailureNote failure={failure} server={name} />
         </div>
       )}
     </Card>

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Alert } from '@cardinalapps/branding/alert'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Button } from '@cardinalapps/branding/button'
 import { Card } from '@cardinalapps/branding/card'
@@ -13,6 +12,7 @@ import { useStrings } from '../../../hooks/useStrings'
 import cloudGateStrings from '../../../components/features/CloudGate/i18n'
 import type { ServerListSections, ServerRow as ServerRowModel } from '../../../components/features/CloudGate/serverList'
 
+import { useToastWhile } from '../../feedback/Toasts'
 import { ServerRow } from './ServerRow'
 
 export const HOST_YOUR_OWN_URL = 'https://cardinalapps.io/cardinal-media-server'
@@ -79,14 +79,9 @@ const SignInWithCardinal = ({ signIn }: { signIn: ServerListProps['signIn'] }) =
         )}
       </div>
       {(signIn.state === 'blocked' || signIn.state === 'failed') && (
-        <Alert
-          tone={signIn.state === 'blocked' ? 'warning' : 'bad'}
-          title={t(`cloud-gate.sso.${signIn.state}.title`)}
-          data-testid="cloud-gate-sso-problem"
-          actions={<Button intent="secondary" size="sm" onClick={signIn.onSignIn}>{t('cloud-gate.action.retry')}</Button>}
-        >
+        <p className="m-0 type-body-s text-status-bad" role="status" data-testid="cloud-gate-sso-problem">
           {t(`cloud-gate.sso.${signIn.state}.body`)}
-        </Alert>
+        </p>
       )}
     </div>
   )
@@ -109,11 +104,20 @@ const Rows = ({ rows, ...props }: { rows: ServerRowModel[] } & Pick<ServerListPr
  * The cloud gate's one screen: the Cardinal account's servers under My servers, and the public demo
  * under Public. Every way of not having the account's list (signed out, loading, Cardinal
  * unreachable, no servers) is a state of My servers, and Public stays usable through all of them.
+ * Cardinal being unreachable is also told once in a toast, with a way to try again.
  */
 export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitchUser, onRetryServers }: ServerListProps) => {
   const t = useStrings(cloudGateStrings)
   const { mine } = sections
   const rowProps = { onChoose, onSwitchUser, canSwitchUser }
+
+  useToastWhile(mine.state === 'cloud-unreachable', {
+    id: 'cloud-gate-cloud-unreachable',
+    tone: 'bad',
+    title: t('cloud-gate.cloud-unreachable.title'),
+    body: t('cloud-gate.cloud-unreachable.body'),
+    action: { label: t('cloud-gate.mine.retry'), onClick: onRetryServers },
+  })
 
   return (
     <div className="flex flex-col gap-l" data-testid="cloud-gate-list" data-mine={mine.state}>
@@ -136,14 +140,10 @@ export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitch
           </Card>
         )}
         {mine.state === 'cloud-unreachable' && (
-          <Alert
-            tone="bad"
-            title={t('cloud-gate.cloud-unreachable.title')}
-            data-testid="cloud-gate-cloud-unreachable"
-            actions={<Button intent="secondary" size="sm" onClick={onRetryServers}>{t('cloud-gate.mine.retry')}</Button>}
-          >
-            {t('cloud-gate.cloud-unreachable.body')}
-          </Alert>
+          <p className="m-0 type-body-s text-text-soft" data-testid="cloud-gate-cloud-unreachable">
+            {t('cloud-gate.mine.unreachable')}{' '}
+            <button type="button" onClick={onRetryServers} className="cursor-pointer border-0 bg-transparent p-0 text-text underline">{t('cloud-gate.mine.retry')}</button>
+          </p>
         )}
         {mine.state === 'empty' && (
           <Card className="gap-xs" data-testid="cloud-gate-no-servers">

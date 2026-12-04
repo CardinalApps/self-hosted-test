@@ -241,6 +241,9 @@ const i18n: StringList = {
   "cloud-gate.list.loading-screen": {
     "en": "Reconnecting to {server}...",
   },
+  "cloud-gate.mine.unreachable": {
+    "en": "Couldn't get your servers from Cardinal.",
+  },
   "cloud-gate.mine.retry": {
     "en": "Try again",
   },
@@ -265,23 +268,14 @@ const i18n: StringList = {
   "cloud-gate.row.unnamed": {
     "en": "Media Server",
   },
-  "cloud-gate.row.choose-someone": {
-    "en": "Choose someone else",
-  },
   "cloud-gate.row.status-label": {
     "en": "Status",
   },
   "cloud-gate.sso.open": {
     "en": "Finish signing in in the Cardinal window.",
   },
-  "cloud-gate.sso.blocked.title": {
-    "en": "The sign-in window was blocked",
-  },
   "cloud-gate.sso.blocked.body": {
     "en": "Your browser stopped the Cardinal sign-in window from opening. Allow pop-ups for this site, then try again.",
-  },
-  "cloud-gate.sso.failed.title": {
-    "en": "Couldn't start signing in",
   },
   "cloud-gate.sso.failed.body": {
     "en": "Cardinal didn't answer just now. Try again in a moment.",

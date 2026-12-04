@@ -90,6 +90,7 @@ describe('WhosWatchingSheet', () => {
     sheet({ failure: 'unlinked' })
 
     expect(screen.getByTestId('cloud-gate-failure').dataset.failure).toBe('unlinked')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('closes from its close button', () => {

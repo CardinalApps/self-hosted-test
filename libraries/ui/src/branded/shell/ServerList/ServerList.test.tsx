@@ -1,16 +1,19 @@
 import type { ReactElement } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { store } from '../../../store'
+import { Toasts } from '../../feedback/Toasts'
 import { ServerList } from './ServerList'
 import type { ServerListProps } from './ServerList'
 import { ServerRow } from './ServerRow'
 import { demoRow, sections, serverRow } from './fixtures'
 import type { MyServersState } from '../../../components/features/CloudGate/phase'
 
-const renderIn = (ui: ReactElement) => render(<Provider store={store}>{ui}</Provider>)
+const renderIn = (ui: ReactElement) => render(<Provider store={store}><Toasts>{ui}</Toasts></Provider>)
+
+const toasts = () => [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
 
 const list = (overrides: Partial<ServerListProps> = {}) => {
   const props: ServerListProps = {
@@ -56,22 +59,34 @@ describe('ServerList', () => {
     expect(screen.queryByTestId('cloud-gate-public')).toBeNull()
   })
 
-  it('asks Cardinal for the servers again from the unreachable state', () => {
+  it('tells of Cardinal being unreachable in a toast, and asks again from it or from the section', async () => {
     const props = list({ sections: sections('cloud-unreachable') })
 
+    await waitFor(() => expect(toasts()).toHaveLength(1))
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    fireEvent.click(toasts()[0].querySelector('[data-slot="toast-action"]')!)
     fireEvent.click(within(screen.getByTestId('cloud-gate-cloud-unreachable')).getByRole('button'))
 
-    expect(props.onRetryServers).toHaveBeenCalledOnce()
+    expect(props.onRetryServers).toHaveBeenCalledTimes(2)
   })
 
-  it('signs in with Cardinal from the signed-out state, and offers a retry when the window was blocked', () => {
+  it('raises no toast while the servers are listed', async () => {
+    list()
+    await waitFor(() => expect(screen.getByTestId('cloud-gate-list')).toBeTruthy())
+
+    expect(toasts()).toHaveLength(0)
+  })
+
+  it('notes a blocked Cardinal window quietly under Sign in with Cardinal, which tries again', () => {
     const props = list({ sections: sections('signed-out'), signIn: { state: 'blocked', onSignIn: vi.fn() } })
 
+    expect(screen.getByTestId('cloud-gate-sso-problem')).toBeTruthy()
+    expect(document.querySelector('[role="alert"]')).toBeNull()
     fireEvent.click(screen.getByTestId('cloud-gate-sign-in'))
-    fireEvent.click(within(screen.getByTestId('cloud-gate-sso-problem')).getByRole('button'))
 
-    expect(props.signIn.onSignIn).toHaveBeenCalledTimes(2)
+    expect(props.signIn.onSignIn).toHaveBeenCalledOnce()
   })
+
 })
 
 describe('ServerRow', () => {
@@ -104,19 +119,21 @@ describe('ServerRow', () => {
     expect((screen.getByTestId('cloud-gate-switch-user') as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('draws a failure on the row, whose retry chooses the row again', () => {
+  it('notes a failure quietly on the row, which is chosen again to retry', () => {
     const handlers = row({ connection: 'failed', failure: 'server-offline' })
 
     expect(screen.getByTestId('cloud-gate-failure').dataset.failure).toBe('server-offline')
-    fireEvent.click(screen.getByTestId('cloud-gate-retry'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(within(screen.getByTestId('cloud-gate-failure')).queryByRole('button')).toBeNull()
+    fireEvent.click(screen.getByTestId('cloud-gate-server'))
 
     expect(handlers.onChoose).toHaveBeenCalledOnce()
   })
 
-  it('offers someone else after a refused sign-in', () => {
+  it('leaves Switch user beside a refused sign-in, for someone else', () => {
     const handlers = row({ connection: 'failed', failure: 'sign-in-refused' })
 
-    fireEvent.click(within(screen.getByTestId('cloud-gate-failure')).getAllByRole('button')[0])
+    fireEvent.click(screen.getByTestId('cloud-gate-switch-user'))
 
     expect(handlers.onSwitchUser).toHaveBeenCalledOnce()
   })

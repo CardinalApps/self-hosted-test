@@ -3,6 +3,7 @@ import { Provider } from 'react-redux'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { store } from '../../../store'
+import { Toasts } from '../../feedback/Toasts'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import type { CloudGateRuntime } from '../../../components/features/CloudGate/useCloudGateRuntime'
 import type { ServerListModel } from '../../../components/features/CloudGate/useServerList'
@@ -55,7 +56,9 @@ afterEach(cleanup)
 
 const gate = (children: React.ReactNode = <p data-testid="the-app" />) => render(
   <Provider store={store}>
-    <BrandedCloudGate app={CardinalApp.CINEMA} appName="Cardinal Cinema" cardinalAppId="app-id">{children}</BrandedCloudGate>
+    <Toasts>
+      <BrandedCloudGate app={CardinalApp.CINEMA} appName="Cardinal Cinema" cardinalAppId="app-id">{children}</BrandedCloudGate>
+    </Toasts>
   </Provider>,
 )
 
