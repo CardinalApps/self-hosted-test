@@ -100,6 +100,33 @@ test('the options sheet is axe clean, opens on the keyboard and closes on Esc wi
   await expect(trigger).toBeFocused()
 })
 
+test('the player is axe clean and still, keeps Tab inside it, and gives focus back on Esc', async ({ page }) => {
+  await standInForDemo(page)
+  await signInToDemo(page)
+  const play = page.locator('[data-key="movie:mv-sintel"]').getByTestId('poster-card-play').first()
+  await play.focus()
+  await page.keyboard.press('Enter')
+
+  const player = page.getByTestId('player')
+  await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+  await page.keyboard.press('Space')
+  await expect(player).toHaveAttribute('data-status', 'paused')
+  await page.mouse.move(300, 300)
+  await expect(page.getByTestId('player-transport')).toBeVisible()
+
+  await expectClean(page)
+  await stillUnderReducedMotion(page)
+
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !document.activeElement?.closest('[data-slot="app-shell"]'))).toBe(true)
+  }
+
+  await page.keyboard.press('Escape')
+  await expect(player).toHaveCount(0)
+  await expect(play).toBeFocused()
+})
+
 test('the skip link takes the keyboard past the header to the page', async ({ page }) => {
   await standInForDemo(page)
   await signInToDemo(page)
