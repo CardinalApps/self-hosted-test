@@ -1,0 +1,160 @@
+import { Children, useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { Button } from '@cardinalapps/branding/button'
+import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon'
+
+import { useStrings } from '../../../hooks/useStrings'
+import { bleed } from '../../shell/Layout'
+import { PosterCardSkeleton } from '../PosterCard'
+import type { PosterShape } from '../PosterCard'
+
+import strings from './i18n'
+
+export type ShelfProps = {
+  title: string,
+  // The shape of the cards on it, which sets how many fit across.
+  shape: PosterShape,
+  // One element per card, usually a PosterCard.
+  children?: ReactNode,
+  // Its cards haven't come yet: skeleton cards stand in.
+  loading?: boolean,
+  // Its cards couldn't be loaded: a Retry button and why, in place of the cards.
+  retry?: { message: string, onRetry: () => void },
+  // Beside the heading, at the end: a "See all" link, a count.
+  aside?: ReactNode,
+  // Which shelf this is, for tests: `continue-watching`, `recent-movies`, `episodes`.
+  shelfId?: string,
+}
+
+/*
+  The column widths, as a share of the rail, for the cards visible at once: a part of the next card
+  always shows, so the rail reads as one that scrolls. At 1920 it's the TV's six posters or four stills.
+*/
+const columns: Record<PosterShape, string> = {
+  portrait: [
+    'auto-cols-[calc((100%-2*var(--cb-space-xs))/2.6)]',
+    'sm:auto-cols-[calc((100%-3*var(--cb-space-xs))/3.6)]',
+    'md:auto-cols-[calc((100%-4*var(--cb-space-s))/4.6)]',
+    'lg:auto-cols-[calc((100%-5*var(--cb-space-s))/5.5)]',
+    '2xl:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
+  ].join(' '),
+  landscape: [
+    'auto-cols-[calc((100%-var(--cb-space-xs))/1.25)]',
+    'sm:auto-cols-[calc((100%-2*var(--cb-space-xs))/2.3)]',
+    'md:auto-cols-[calc((100%-2*var(--cb-space-s))/2.5)]',
+    'lg:auto-cols-[calc((100%-3*var(--cb-space-s))/3.4)]',
+    '2xl:auto-cols-[calc((100%-3*var(--cb-space-s))/4)]',
+  ].join(' '),
+}
+
+const SKELETONS = 7
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/*
+  A horizontal rail of cards under a heading. It scrolls by touch, trackpad and wheel, snaps to a
+  card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
+  that page it along. A rail that failed shows a Retry button and why instead.
+*/
+export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId }: ShelfProps) => {
+  const t = useStrings(strings)
+  const headingId = useId()
+  const rail = useRef<HTMLUListElement>(null)
+  const [ends, setEnds] = useState({ start: true, end: true })
+
+  const measure = useCallback(() => {
+    const el = rail.current
+    if (!el) {
+      return
+    }
+    const start = el.scrollLeft <= 1
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+    setEnds((was) => (was.start === start && was.end === end ? was : { start, end }))
+  }, [])
+
+  useEffect(() => {
+    const el = rail.current
+    if (!el) {
+      return undefined
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(el)
+
+    return () => observer?.disconnect()
+  }, [measure, children, loading])
+
+  const page = (direction: 1 | -1) => {
+    const el = rail.current
+    if (!el) {
+      return
+    }
+    const padding = parseFloat(getComputedStyle(el).paddingLeft) || 0
+    el.scrollBy({ left: direction * (el.clientWidth - 2 * padding), behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  // Left and Right move focus along the rail, like the TV's remote; the browser scrolls it into view.
+  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return
+    }
+    const items = [...(rail.current?.children ?? [])] as HTMLElement[]
+    const at = items.findIndex((item) => item.contains(document.activeElement))
+    if (at < 0) {
+      return
+    }
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1
+    const next = items[at + step]?.querySelector<HTMLElement>('a, button, [tabindex]')
+    if (next) {
+      event.preventDefault()
+      next.focus()
+    }
+  }
+
+  const arrows = !retry && !(ends.start && ends.end) && (
+    <span className="hidden items-center gap-2xs pointer-fine:flex">
+      <Button intent="ghost" size="sm" aria-label={t('shelf.previous')} disabled={ends.start} onClick={() => page(-1)} data-testid="shelf-prev">
+        <Icon icon={CaretLeftIcon} className="rtl:-scale-x-100" />
+      </Button>
+      <Button intent="ghost" size="sm" aria-label={t('shelf.next')} disabled={ends.end} onClick={() => page(1)} data-testid="shelf-next">
+        <Icon icon={CaretRightIcon} className="rtl:-scale-x-100" />
+      </Button>
+    </span>
+  )
+
+  return (
+    <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs md:gap-s">
+      <div className="flex min-w-0 items-center justify-between gap-s">
+        <h2 id={headingId} data-testid="shelf-title" className="m-0 min-w-0 truncate type-heading text-text">{title}</h2>
+        <span className="flex shrink-0 items-center gap-s">
+          {aside}
+          {arrows}
+        </span>
+      </div>
+      {retry
+        ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-s" data-slot="shelf-retry">
+            <Button intent="primary" size="md" onClick={retry.onRetry} data-testid="shelf-retry">{t('shelf.retry')}</Button>
+            <p className="m-0 min-w-0 type-body text-text-soft">{retry.message}</p>
+          </div>
+        )
+        : (
+          <ul
+            ref={rail}
+            onScroll={measure}
+            onKeyDown={onKeyDown}
+            aria-labelledby={headingId}
+            aria-busy={loading || undefined}
+            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${columns[shape]} ${bleed}`}
+          >
+            {loading
+              ? Array.from({ length: SKELETONS }, (_, i) => (
+                <li key={i} className="snap-start"><PosterCardSkeleton shape={shape} /></li>
+              ))
+              : Children.map(children, (child) => child && <li className="min-w-0 snap-start">{child}</li>)}
+          </ul>
+        )}
+    </section>
+  )
+}
