@@ -12,13 +12,11 @@ import { useGetContinueWatchingQuery, useGetNextUpQuery } from '@cardinalapps/ui
 import { useGetRecentlyAddedTvQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { RecentlyAddedTvItem } from '@cardinalapps/ui/src/store/types/cinema'
 
-import useEpisodeRunPlayback from '../../../hooks/useEpisodeRunPlayback'
-import useHydratedPlayback from '../../../hooks/useHydratedPlayback'
 import * as routes from '../../../routes'
+import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { episodeCode, movieCard } from '../Library/cards'
 import type { Card } from '../Library/cards'
-import { usePlayMovie } from '../Library/play'
 import { continueWatching, SHELF_SIZE } from './continueWatching'
 import type { ContinueEntry } from './continueWatching'
 import strings from './i18n'
@@ -38,9 +36,7 @@ const WatchNow = () => {
   const t = useStrings(strings)
   const loadError = useLoadError()
   const navigate = useNavigate()
-  const playHydrated = useHydratedPlayback()
-  const playRun = useEpisodeRunPlayback()
-  const playMovie = usePlayMovie()
+  const play = usePlay()
 
   const counts = useGetCinemaCountsQuery(undefined, FRESH)
   const cw = useGetContinueWatchingQuery(LIST, FRESH)
@@ -97,7 +93,7 @@ const WatchNow = () => {
         <Shelf key="movies" shelfId="recent-movies" title={moviesTitle} shape="portrait" loading={!movies.isError && !movies.data} retry={movies.isError ? failed(moviesTitle, movies) : undefined}>
           {movieRows.map((movie) => {
             const card = movieCard(movie)
-            return <PosterCard key={card.cardKey} {...card} onPlay={() => { void playMovie(movie.movieId) }} />
+            return <PosterCard key={card.cardKey} {...card} onPlay={() => { void play.movieById(movie.movieId) }} />
           })}
         </Shelf>,
       )
@@ -134,7 +130,7 @@ const WatchNow = () => {
   function continueCard(item: ContinueEntry): Card {
     if (item.kind === 'next-up') {
       const { show, episode, seasonNumber } = item.entry
-      const play = () => { void playRun({ showId: show.tvShowId, fromEpisodeId: episode.tvEpisodeId, showTitle: show.title ?? '' }) }
+      const playIt = () => { void play.nextUp(item.entry) }
       return {
         cardKey: item.key,
         shape: 'landscape',
@@ -142,26 +138,16 @@ const WatchNow = () => {
         subtitle: code(seasonNumber, episode?.number, episode?.endNumber, episode?.title),
         art: episode?.tvEpisodeId ? tvArtworkUrl('episode', episode.tvEpisodeId, 'still', 'small_nocrop') : null,
         badge: t('watch-now.up-next'),
-        onClick: play,
-        onPlay: play,
+        onClick: playIt,
+        onPlay: playIt,
         onOptions: () => navigate(generatePath(routes.SHOW, { id: show.tvShowId })),
       }
     }
 
     const entry = item.entry
     const episode = entry.episode
-    const play = () => {
-      const videoId = entry.video?.videoId
-      if (!videoId) return
-      void playHydrated([{
-        videoId,
-        kind: episode ? 'episode' : 'movie',
-        title: episode ? episode.title || episode.season?.show?.title || '' : entry.movie?.title ?? entry.video?.file?.relativePath ?? '',
-        subtitle: episode ? episode.season?.show?.title : entry.movie?.year ? String(entry.movie.year) : undefined,
-        resumeAtSeconds: entry.completed ? 0 : entry.positionSeconds,
-      }])
-    }
-    const progress = { progress: entry.progress, onClick: play, onPlay: play }
+    const playIt = () => { void play.historyEntry(entry) }
+    const progress = { progress: entry.progress, onClick: playIt, onPlay: playIt }
 
     if (episode) {
       const show = episode.season?.show
@@ -211,7 +197,7 @@ const WatchNow = () => {
       art: item.poster ? tvArtworkUrl(item.poster.ownerType, item.poster.ownerId, 'poster', 'small_nocrop') : null,
       to: generatePath(routes.SHOW, { id: item.show.tvShowId }),
       onPlay: episodeId
-        ? () => { void playRun({ showId: item.show.tvShowId, fromEpisodeId: episodeId, showTitle: item.show.title ?? '', only: true }) }
+        ? () => { void play.episodeRun({ showId: item.show.tvShowId, fromEpisodeId: episodeId, showTitle: item.show.title ?? '', only: true }) }
         : undefined,
     }
   }

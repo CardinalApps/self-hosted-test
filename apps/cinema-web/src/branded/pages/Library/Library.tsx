@@ -9,13 +9,13 @@ import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { useGetCinemaCountsQuery, useGetCinemaGenresQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 
+import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { movieCard, showCard, unsortedCard } from './cards'
 import type { Card } from './cards'
 import { filtersFrom, isDefault, paramsFrom } from './config'
 import type { Filters, LibraryKind } from './config'
 import strings from './i18n'
-import { usePlayMovie, usePlayUnsorted } from './play'
 import { useLibraryList } from './useLibraryList'
 import type { Row } from './useLibraryList'
 import { useVisibleRange } from './useVisibleRange'
@@ -67,8 +67,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const [params, setParams] = useSearchParams()
   const filters = useMemo(() => filtersFrom(kind, params), [kind, params])
   const list = useLibraryList(kind, filters)
-  const playMovie = usePlayMovie()
-  const playUnsorted = usePlayUnsorted()
+  const play = usePlay()
   const { data: genreRows } = useGetCinemaGenresQuery({ take: 200, orderBy: 'name', order: 'ASC' })
   const { data: counts } = useGetCinemaCountsQuery(undefined, { skip: kind !== 'movies' })
   const genres = useMemo(() => (genreRows?.[0] ?? []).map((genre) => ({ id: genre.cinemaGenreId, name: genre.name })), [genreRows])
@@ -93,15 +92,15 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const cardOf = (row: Row): Card & { key: string } => {
     if (row.kind === 'movie') {
       const card = movieCard(row.movie)
-      return { ...card, key: card.cardKey, onPlay: () => { void playMovie(row.movie.movieId) } }
+      return { ...card, key: card.cardKey, onPlay: () => { void play.movieById(row.movie.movieId) } }
     }
     if (row.kind === 'show') {
       const card = showCard(row.show, (count) => (count === 1 ? t('library.show.episode') : t('library.show.episodes', { count: withCommas(count) })))
       return { ...card, key: card.cardKey }
     }
     const card = unsortedCard(row.video, t('library.unsorted.untitled'))
-    const play = () => { void playUnsorted(row.video) }
-    return { ...card, key: card.cardKey, onClick: play, onPlay: play }
+    const playIt = () => { void play.unsorted(row.video) }
+    return { ...card, key: card.cardKey, onClick: playIt, onPlay: playIt }
   }
 
   const statusText = t('library.status', { from: withCommas(range.from), to: withCommas(Math.max(range.from, range.to)), total: withCommas(list.total) })
