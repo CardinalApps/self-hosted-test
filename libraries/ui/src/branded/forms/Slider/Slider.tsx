@@ -1,7 +1,7 @@
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
-import { cn, ringWithin, squareOrRound } from '../recipes'
+import { cn, fill, ringWithin, squareOrRound } from '../recipes'
 
 export type SliderProps = {
   /** What the value is, in sentence case: "Volume", "Seek". It names the thumb for a screen reader. */
@@ -107,7 +107,7 @@ export const Slider = ({
           {buffered !== undefined && (
             <div data-slot="slider-buffered" aria-hidden="true" className="absolute inset-y-0 left-0 w-(--slider-buffered) bg-disabled" />
           )}
-          <SliderPrimitive.Indicator data-slot="slider-indicator" className="bg-primary data-disabled:bg-disabled" />
+          <SliderPrimitive.Indicator data-slot="slider-indicator" className={cn(fill, 'data-disabled:bg-none data-disabled:bg-disabled')} />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
