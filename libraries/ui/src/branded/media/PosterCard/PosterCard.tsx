@@ -115,8 +115,8 @@ export const TitleCard = ({ title, subtitle, shape, paletteKey, size = 'card' }:
 const overButton = [
   'pointer-events-auto flex cursor-pointer items-center justify-center rounded-circle border-0 bg-ground-low/80 text-text backdrop-blur-sm',
   'opacity-0 transition-opacity duration-fast ease-standard group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none',
-  'hover:bg-focus hover:text-ink-on-light',
-  `${focusRing} focus-visible:bg-focus focus-visible:text-ink-on-light`,
+  'hover:bg-focus hover:text-ground',
+  `${focusRing} focus-visible:bg-focus focus-visible:text-ground`,
 ].join(' ')
 
 /*

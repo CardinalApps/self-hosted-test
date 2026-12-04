@@ -80,19 +80,19 @@ export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': lab
             className={[
               'group flex min-h-[4rem] w-full cursor-pointer items-center gap-s rounded-card border-0 bg-transparent px-s py-xs text-start text-text-body',
               'transition-colors duration-fast ease-standard hover:bg-surface-hover',
-              'outline-none focus-visible:bg-focus focus-visible:text-ink-on-light',
+              'outline-none focus-visible:bg-focus focus-visible:text-ground',
               'disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent',
             ].join(' ')}
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-text type-body font-medium md:text-(length:--cb-type-title-font-size) md:leading-[1.25] group-focus-visible:font-semibold">{choice.label}</span>
-              {choice.detail && <span className="truncate type-body-s text-text-soft group-focus-visible:text-ink-on-light">{choice.detail}</span>}
+              {choice.detail && <span className="truncate type-body-s text-text-soft group-focus-visible:text-ground">{choice.detail}</span>}
             </span>
             {choice.aside && (
-              <span className={`shrink-0 type-body ${choice.asideTone ? asideTones[choice.asideTone] : 'text-text-soft'} group-focus-visible:text-ink-on-light`}>{choice.aside}</span>
+              <span className={`shrink-0 type-body ${choice.asideTone ? asideTones[choice.asideTone] : 'text-text-soft'} group-focus-visible:text-ground`}>{choice.aside}</span>
             )}
-            {checked && <Icon icon={CheckIcon} className="shrink-0 text-(length:--cb-type-heading-font-size) text-label group-focus-visible:text-ink-on-light" />}
-            {choice.chevron && <Icon icon={CaretRightIcon} className="shrink-0 text-text-soft group-focus-visible:text-ink-on-light rtl:-scale-x-100" />}
+            {checked && <Icon icon={CheckIcon} className="shrink-0 text-(length:--cb-type-heading-font-size) text-label group-focus-visible:text-ground" />}
+            {choice.chevron && <Icon icon={CaretRightIcon} className="shrink-0 text-text-soft group-focus-visible:text-ground rtl:-scale-x-100" />}
           </button>
         )
       })}
