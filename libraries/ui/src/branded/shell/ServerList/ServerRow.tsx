@@ -20,6 +20,14 @@ export type ServerRowProps = {
   onSwitchUser?: (row: ServerRowModel) => void,
 }
 
+// The server's glyph in a disc two and a half title ems across, so a row's height follows its type.
+// A phone leaves it out, for the width the name and its details need.
+const Glyph = ({ icon }: { icon: typeof HardDrivesIcon }) => (
+  <span className="grid size-[2.5em] shrink-0 place-items-center rounded-circle bg-surface-hover type-title text-text max-sm:hidden" aria-hidden="true">
+    <Icon icon={icon} />
+  </span>
+)
+
 const focusRing = 'outline-none focus-visible:outline-solid focus-visible:outline-(length:--cb-interaction-focus-width) focus-visible:-outline-offset-(length:--cb-interaction-focus-offset) focus-visible:outline-(color:--cb-interaction-focus-outline)'
 
 // What to call whoever watched here last.
@@ -39,10 +47,10 @@ const useUserName = () => {
 }
 
 /**
- * One Media Server on the list: its name, who hosts it and who watched there last, and how its live
- * check answered. The row is one button that opens the server; "Switch user" beside it opens Who's
- * watching. Connecting and failing are drawn on the row itself, never as a screen of their own: a
- * failure is a quiet note under it, and the row and its Switch user are the ways to try again.
+ * One Media Server on the list: its name, then how its live check answered and who watched there
+ * last. The row is one button that opens the server; "Switch user" beside it opens Who's watching.
+ * Connecting and failing are drawn on the row itself, never as a screen of their own: a failure is a
+ * quiet note under it, and the row and its Switch user are the ways to try again.
  */
 export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
   const t = useStrings(cloudGateStrings)
@@ -51,6 +59,7 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
   const busy = row.connection === 'dialing' || row.connection === 'signing-in'
   const failure = row.connection === 'failed' ? row.failure : undefined
 
+  const showsStatus = busy || !failure
   const meta = [
     row.hostedBy && t('cloud-gate.row.hosted-by', { owner: row.hostedBy }),
     row.lastUser && t('cloud-gate.row.user', { name: userName(row.lastUser) }),
@@ -74,34 +83,34 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
           data-testid={row.demo ? 'cloud-gate-demo' : 'cloud-gate-server'}
           onClick={() => onChoose(row)}
           aria-label={t('cloud-gate.row.open', { server: name })}
-          className={`grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-s gap-y-2xs border-0 bg-transparent p-s text-start sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-m text-text-body transition-(--cb-motion-properties) duration-fast ease-standard hover:bg-(--cb-interaction-hover-background) active:bg-(--cb-interaction-active-background) ${focusRing}`}
+          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-s border-0 bg-transparent p-s text-start sm:px-m text-text-body transition-(--cb-motion-properties) duration-fast ease-standard hover:bg-(--cb-interaction-hover-background) active:bg-(--cb-interaction-active-background) ${focusRing}`}
         >
-          <span className="row-span-2 grid size-[2.5em] shrink-0 place-items-center rounded-circle bg-surface-hover type-title text-text sm:row-span-1" aria-hidden="true">
-            <Icon icon={row.demo ? FilmSlateIcon : HardDrivesIcon} />
-          </span>
-          <span className="grid min-w-0 gap-2xs">
+          <Glyph icon={row.demo ? FilmSlateIcon : HardDrivesIcon} />
+          <span className="flex min-w-0 flex-1 flex-col gap-2xs">
             <span className="flex min-w-0 flex-wrap items-center gap-xs">
               <span className="min-w-0 wrap-break-word type-title text-text" data-testid="cloud-gate-row-name">{name}</span>
               {row.current && <Badge tone="label" data-testid="cloud-gate-row-current">{t('cloud-gate.row.current')}</Badge>}
               {row.demo && <Badge tone="neutral">{t('cloud-gate.row.demo')}</Badge>}
             </span>
-            {meta.length > 0 && (
-              <span className="flex min-w-0 flex-wrap gap-x-s type-body-s text-text-soft">
+            {(showsStatus || meta.length > 0) && (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-s gap-y-2xs type-body-s text-text-soft" data-testid="cloud-gate-row-details">
+                {showsStatus && (
+                  <span className="inline-flex min-w-0 items-center" data-testid="cloud-gate-row-status">
+                    {busy
+                      ? (
+                        <span className="inline-flex items-center gap-2xs text-status-busy" role="status">
+                          <Spinner label={null} />
+                          {row.connection === 'dialing'
+                            ? t('cloud-gate.connect.dialing', { server: name })
+                            : t('cloud-gate.connect.signing-in', { server: name })}
+                        </span>
+                      )
+                      : <Status tone={ROW_STATUS_TONE[row.status]}>{t.dynamic(`cloud-gate.row.status.${row.status}`, row.status)}</Status>}
+                  </span>
+                )}
                 {meta.map((line) => <span key={line as string} className="min-w-0 wrap-break-word">{line}</span>)}
               </span>
             )}
-          </span>
-          <span className="col-start-2 flex min-w-0 items-center type-body-s sm:col-start-3 sm:row-start-1 sm:justify-self-end" data-testid="cloud-gate-row-status">
-            {busy
-              ? (
-                <span className="inline-flex items-center gap-2xs text-status-busy" role="status">
-                  <Spinner label={null} />
-                  {row.connection === 'dialing'
-                    ? t('cloud-gate.connect.dialing', { server: name })
-                    : t('cloud-gate.connect.signing-in', { server: name })}
-                </span>
-              )
-              : !failure && <Status tone={ROW_STATUS_TONE[row.status]}>{t.dynamic(`cloud-gate.row.status.${row.status}`, row.status)}</Status>}
           </span>
         </button>
         {onSwitchUser && (
@@ -121,7 +130,8 @@ export const ServerRow = ({ row, onChoose, onSwitchUser }: ServerRowProps) => {
         )}
       </div>
       {failure && (
-        <div className="px-m pb-m">
+        <div className="flex gap-s px-s pb-s sm:px-m">
+          <span className="w-[2.5em] shrink-0 type-title max-sm:hidden" aria-hidden="true" />
           <FailureNote failure={failure} server={name} />
         </div>
       )}
