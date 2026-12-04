@@ -73,6 +73,17 @@ describe('LoginScreen', () => {
     expect(props.onPassword).toHaveBeenCalledWith({ username: 'dana', password: 'hunter2' })
   })
 
+  it('notes a failed try quietly under the choice that failed, with no banner', () => {
+    const props = screenWith()
+    fireEvent.click(screen.getByTestId('login-with-guest-button'))
+    expect(props.onGuest).toHaveBeenCalled()
+    cleanup()
+
+    screenWith({ error: { kind: 'refused', status: 403 } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByTestId('login-with-cardinal-button-problem')).toBeNull()
+  })
+
   it('links to cardinalapps.io in a new tab', () => {
     screenWith()
 
@@ -120,9 +131,9 @@ describe('LoginScreen', () => {
   it.each([
     [{ usersState: 'loading' as const }, 'login-users-loading'],
     [{ usersState: 'error' as const }, 'login-users-error'],
-    [{ error: { kind: 'guest-unavailable' as const } }, 'login-guest-unavailable'],
-    [{ error: { kind: 'refused' as const, status: 401 } }, 'login-refused'],
-    [{ cardinal: { state: 'blocked' as const, onSignIn: vi.fn() } }, 'login-sso-problem'],
+    [{ error: { kind: 'guest-unavailable' as const } }, 'login-with-guest-button-problem'],
+    [{ error: { kind: 'refused' as const, status: 401 } }, 'login-problem'],
+    [{ cardinal: { state: 'blocked' as const, onSignIn: vi.fn() } }, 'login-with-cardinal-button-problem'],
   ])('draws %o', (overrides, testId) => {
     screenWith(overrides)
 

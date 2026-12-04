@@ -89,16 +89,28 @@ export const LoginScreen = ({
     }
   }, [form])
 
-  // What was chosen is held only while it signs in; a refusal frees the list again.
-  useEffect(() => {
-    if (!pending && error) {
-      setChosen((current) => (current === 'local' ? current : undefined))
-    }
-  }, [pending, error])
 
   const currentName = currentUser?.kind === 'guest' ? t('guest-account.name') : currentUser?.name ?? ''
   const busy = (choice: Choice) => (pending && chosen === choice ? t('login.local-user.signing-in') : undefined)
   const refused = error?.kind === 'refused'
+  const failed: Choice | undefined = pending || !error ? undefined : error.kind === 'guest-unavailable' ? 'guest' : chosen
+  const problemFor = (choice: Choice): string | undefined => {
+    if (choice === 'cardinal' && (cardinal?.state === 'blocked' || cardinal?.state === 'failed')) {
+      return t(`login.row.sso-${cardinal.state}`)
+    }
+    if (failed !== choice) return undefined
+    return error?.kind === 'guest-unavailable' ? t('login.row.guest-off') : t('login.row.refused')
+  }
+  const shown = (choice: Choice) =>
+    choice === 'cardinal' ? Boolean(cardinal)
+      : choice === 'local' ? localAccountsAllowed
+        : guestAvailable && currentUser?.kind !== 'guest'
+  const strayProblem = form || !error || pending
+    ? undefined
+    : failed && shown(failed)
+      ? undefined
+      : error.kind === 'guest-unavailable' ? t('login.row.guest-off') : error.message || t('login.row.refused')
+  const announced = strayProblem ?? (['cardinal', 'local', 'guest'] as const).map(problemFor).find(Boolean)
 
   return (
     <GateFrame app={app} footer={<CardinalSiteLink />}>
@@ -174,26 +186,10 @@ export const LoginScreen = ({
                   {t('login.users-error.body')}
                 </Alert>
               )}
-              {error?.kind === 'guest-unavailable' && (
-                <Alert tone="warning" title={t('login.guest-unavailable.title')} data-testid="login-guest-unavailable">
-                  {t('login.guest-unavailable.body')}
-                </Alert>
+              {strayProblem && (
+                <p className="m-0 type-body-s text-status-bad" data-testid="login-problem">{strayProblem}</p>
               )}
-              {refused && !form && (
-                <Alert tone="bad" title={t('login.refused.title')} data-testid="login-refused">
-                  {error.message || t('login.refused.body')}
-                </Alert>
-              )}
-              {cardinal && (cardinal.state === 'blocked' || cardinal.state === 'failed') && (
-                <Alert
-                  tone={cardinal.state === 'blocked' ? 'warning' : 'bad'}
-                  title={t(`login.sso.${cardinal.state}.title`)}
-                  data-testid="login-sso-problem"
-                  actions={<Button intent="secondary" size="sm" onClick={cardinal.onSignIn}>{t('login.sso.retry')}</Button>}
-                >
-                  {t(`login.sso.${cardinal.state}.body`)}
-                </Alert>
-              )}
+              <p className="sr-only" aria-live="polite">{announced}</p>
 
               {form
                 ? (
@@ -208,7 +204,7 @@ export const LoginScreen = ({
                         back: t('login.back'),
                       }}
                       submitting={pending}
-                      error={refused ? error.message || t('login.refused.body') : undefined}
+                      error={refused && chosen === 'local' ? error.message || t('login.refused.body') : undefined}
                       onSubmit={(credentials) => {
                         setChosen('local')
                         onPassword(credentials)
@@ -228,6 +224,7 @@ export const LoginScreen = ({
                           glyph={<img src={cardinalBadge} alt="" width={40} height={40} className="size-[2em] shrink-0 rounded-circle" />}
                           title={t('login.sign-in-with-cardinal')}
                           detail={cardinal.state === 'open' ? t('login.sso.open') : undefined}
+                          problem={problemFor('cardinal')}
                           busy={busy('cardinal')}
                           disabled={pending}
                           onClick={() => {
@@ -245,6 +242,7 @@ export const LoginScreen = ({
                           avatar={{}}
                           glyph={<GlyphCircle icon={KeyIcon} />}
                           title={t('login.local-user')}
+                          problem={problemFor('local')}
                           disabled={pending}
                           onClick={() => setForm(true)}
                         />
@@ -258,6 +256,7 @@ export const LoginScreen = ({
                           avatar={{ kind: 'guest' }}
                           glyph={<GlyphCircle icon={UserIcon} filled />}
                           title={t('guest-account.use')}
+                          problem={problemFor('guest')}
                           busy={busy('guest')}
                           disabled={pending}
                           onClick={() => {

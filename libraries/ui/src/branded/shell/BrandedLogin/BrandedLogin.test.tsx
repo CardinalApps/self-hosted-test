@@ -50,7 +50,7 @@ describe('BrandedLogin', () => {
 
     expect(screen.getByTestId('login-current-session').textContent).toContain('Brian')
     expect(screen.getByTestId('login-screen').textContent).not.toContain('Dana')
-    expect(screen.getByTestId('login-sso-problem')).toBeTruthy()
+    expect(screen.getByTestId('login-with-cardinal-button-problem')).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('login-continue'))
     fireEvent.click(screen.getByTestId('login-log-out'))

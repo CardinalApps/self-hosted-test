@@ -121,6 +121,18 @@ const i18n: StringList = {
   "login.sso.open": {
     "en": "Finish signing in in the Cardinal window.",
   },
+  "login.row.guest-off": {
+    "en": "Guest is turned off on this server.",
+  },
+  "login.row.refused": {
+    "en": "That didn't work. Try again.",
+  },
+  "login.row.sso-blocked": {
+    "en": "Your browser blocked the sign-in window. Allow pop-ups, then try again.",
+  },
+  "login.row.sso-failed": {
+    "en": "Cardinal didn't answer. Try again in a moment.",
+  },
   "login.sso.retry": {
     "en": "Try again",
   },

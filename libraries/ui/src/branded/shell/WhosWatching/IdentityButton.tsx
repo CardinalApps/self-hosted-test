@@ -9,6 +9,8 @@ export type IdentityButtonProps = {
   avatar: { name?: string, kind?: AvatarKind },
   title: string,
   detail?: string,
+  // Why the last try with this one failed, in a quiet line under the title.
+  problem?: string,
   badge?: string,
   // Signing in as this one: the button is held, and says so.
   busy?: string,
@@ -34,7 +36,7 @@ const focusRing = 'outline-none focus-visible:outline-solid focus-visible:outlin
  * One way to sign in, as a wide button: an avatar, who it is and what it is, and an arrow onward.
  * Used for each person in Who's watching, and for each way in on the self-hosted login.
  */
-export const IdentityButton = ({ avatar, title, detail, badge, busy, disabled, onClick, glyph, avatarSize = 'md', ...props }: IdentityButtonProps) => (
+export const IdentityButton = ({ avatar, title, detail, problem, badge, busy, disabled, onClick, glyph, avatarSize = 'md', ...props }: IdentityButtonProps) => (
   <button
     type="button"
     onClick={onClick}
@@ -51,13 +53,15 @@ export const IdentityButton = ({ avatar, title, detail, badge, busy, disabled, o
         <span className="min-w-0 wrap-break-word type-body text-text">{title}</span>
         {badge && <Badge tone="label" className="max-w-full whitespace-normal">{badge}</Badge>}
       </span>
-      {(busy || detail) && (
-        <span className="min-w-0 truncate type-body-s text-text-soft">
-          {busy
-            ? <span className="inline-flex items-center gap-2xs text-status-busy"><Spinner label={null} />{busy}</span>
-            : detail}
-        </span>
-      )}
+      {busy
+        ? (
+          <span className="min-w-0 truncate type-body-s text-text-soft">
+            <span className="inline-flex items-center gap-2xs text-status-busy"><Spinner label={null} />{busy}</span>
+          </span>
+        )
+        : problem
+          ? <span className="min-w-0 wrap-break-word type-body-s text-status-bad" data-testid={props['data-testid'] && `${props['data-testid']}-problem`}>{problem}</span>
+          : detail && <span className="min-w-0 truncate type-body-s text-text-soft">{detail}</span>}
     </span>
     <Icon icon={CaretRightIcon} className="shrink-0 text-text-soft" />
   </button>
