@@ -144,7 +144,7 @@ export const PosterCard = ({
       {hasArt && art && (
         <img
           src={art}
-          alt={title}
+          alt={captions ? '' : title}
           loading="lazy"
           decoding="async"
           draggable={false}
