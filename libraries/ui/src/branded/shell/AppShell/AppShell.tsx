@@ -115,7 +115,7 @@ export const AppShell = ({ brand, aside, nav, navLabel, onReselect, chrome = tru
       <Backdrop fixed />
       {chrome && (
         <>
-          <a href={`#${MAIN}`} className={`sr-only z-30 rounded-card bg-surface-raised p-xs text-text focus:not-sr-only focus:fixed focus:start-s focus:top-s ${focusRing}`}>
+          <a href={`#${MAIN}`} className={`sr-only z-30 rounded-card bg-surface-raised p-xs text-text focus:not-sr-only focus:fixed focus:p-xs focus:start-s focus:top-s ${focusRing}`}>
             {t('app-shell.skip')}
           </a>
           <header
