@@ -51,13 +51,13 @@ const SignedIn = ({ serverName, onWhosWatching, onSwitchServer, onLogOut }: Sign
         {onSwitchServer && (
           <MenuItem data-testid="user-menu-switch-server" onClick={onSwitchServer}>
             <Icon icon={HardDrivesIcon} />
-            {menu('user-menu.switch-server')}
+            {t('branded.user-menu.switch-server')}
           </MenuItem>
         )}
         <MenuSeparator />
         <MenuItem data-testid="user-menu-log-out" onClick={onLogOut}>
           <Icon icon={SignOutIcon} />
-          {menu('user-menu.logout')}
+          {login('footer.log-out')}
         </MenuItem>
       </MenuContent>
     </Menu>

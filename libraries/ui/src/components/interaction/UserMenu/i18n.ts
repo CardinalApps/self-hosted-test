@@ -8,7 +8,7 @@ const i18n: StringList = {
     "en": "Switch User",
   },
   "user-menu.whos-watching": {
-    "en": "Who's watching",
+    "en": "Who's watching?",
   },
   "user-menu.switch-server": {
     "en": "Switch Server",

@@ -31,6 +31,9 @@ const i18n: StringList = {
   "login.title.new-session": {
     "en": "Switch Account",
   },
+  "login.title.switch-user": {
+    "en": "Switch user",
+  },
   "login.title.whos-watching": {
     "en": "Who's watching?",
   },

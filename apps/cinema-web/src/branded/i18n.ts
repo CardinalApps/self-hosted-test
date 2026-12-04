@@ -19,6 +19,9 @@ const i18n: StringList = {
   "branded.user-menu.label": {
     "en": "Account: {name}",
   },
+  "branded.user-menu.switch-server": {
+    "en": "Switch server",
+  },
   "branded.loading": {
     "en": "Loading...",
   },

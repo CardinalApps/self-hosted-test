@@ -172,7 +172,7 @@ export const LoginScreen = ({
         {!needsFirstTimeSetup && (
           <section className="flex flex-col gap-s" aria-labelledby="login-ways-in">
             <Text step="label" id="login-ways-in" render={<h2 className="m-0" />} className="text-label">
-              {currentUser ? t('login.title.new-session') : t('login.title.first-session')}
+              {currentUser ? t('login.title.switch-user') : t('login.title.first-session')}
             </Text>
 
             {usersState === 'loading' && (
