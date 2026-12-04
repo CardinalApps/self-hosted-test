@@ -185,7 +185,7 @@ export const PosterCard = ({
     </>
   )
 
-  const classes = `group relative flex min-w-0 flex-col rounded-card text-start no-underline outline-none`
+  const classes = `group relative flex w-full min-w-0 flex-col rounded-card text-start no-underline outline-none`
   const card = {
     className: classes,
     onClick,
