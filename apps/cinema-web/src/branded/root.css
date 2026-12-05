@@ -40,8 +40,9 @@
 
 /*
   A sheet is drawn over the toasts (above its scrim), and while one is open the toasts move to where
-  the sheet isn't: the top of a phone, the start side of a wider screen. Unlayered, to outrank the
-  toaster's own utilities.
+  the sheet isn't: the top of a phone, the start side of a wider screen. A popout is drawn over them
+  too, and on a phone, where it rises from the bottom, they move to the top. Unlayered, to outrank
+  the toaster's own utilities.
 */
 [data-slot="sheet"] {
   z-index: 20;
@@ -52,7 +53,8 @@ body:has([data-slot="sheet"]) [data-slot="toaster"] {
 }
 
 @media (width < 48rem) {
-  body:has([data-slot="sheet"]) [data-slot="toaster"] {
+  body:has([data-slot="sheet"]) [data-slot="toaster"],
+  body:has([data-slot="options-popout"]) [data-slot="toaster"] {
     top: 0;
     bottom: auto;
     translate: none;
