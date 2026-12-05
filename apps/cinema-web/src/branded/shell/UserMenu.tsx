@@ -34,7 +34,7 @@ export type UserMenuProps = {
 }
 
 const Section = ({ label, children, ...data }: { label: string, children: ReactNode, 'data-testid': string, 'data-route'?: string, 'data-secure'?: string }) => (
-  <MenuGroup label={label} {...data} className="flex flex-col gap-2xs px-xs py-2xs [&>[role=presentation]:first-child]:type-label [&>[role=presentation]:first-child]:text-label">
+  <MenuGroup label={label} {...data} className="flex flex-col gap-[calc(var(--cb-space-2xs)/2)] py-2xs [&>[role=presentation]:first-child]:type-label [&>[role=presentation]:first-child]:text-label">
     {children}
   </MenuGroup>
 )
@@ -46,7 +46,7 @@ const Line = ({ children, tone = 'soft', testId }: { children: ReactNode, tone?:
 }
 
 const Name = ({ children, testId }: { children: ReactNode, testId?: string }) => (
-  <p data-testid={testId} className="m-0 truncate px-s font-display type-heading text-text">{children}</p>
+  <p data-testid={testId} className="m-0 truncate px-s font-text type-body font-semibold text-text">{children}</p>
 )
 
 /*
@@ -153,9 +153,9 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
         aria-label={t('branded.user-menu.label', { name })}
         className={`cursor-pointer rounded-circle border-0 bg-transparent p-0 transition-[scale,box-shadow] duration-fast ease-standard hover:scale-110 focus-visible:scale-110 focus-visible:shadow-glow-focus data-popup-open:shadow-glow-focus motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100 ${focusRing}`}
       >
-        <Avatar name={name} kind={user?.kind} size="md" label={null} />
+        <Avatar name={name} kind={user?.kind} size="md" label={null} className="text-(length:--cb-type-title-font-size)" />
       </MenuTrigger>
-      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),30rem)] 2xl:w-[40rem]">
+      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),22.5rem)] [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s">
         <Section label={t('branded.user-menu.account')} data-testid="user-menu-account">
           <Name testId="user-menu-account-name">{accountName}</Name>
           {accountDetail && <Line>{accountDetail}</Line>}
