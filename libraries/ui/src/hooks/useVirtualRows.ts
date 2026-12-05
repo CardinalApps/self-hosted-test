@@ -113,7 +113,7 @@ export const useVirtualRows = <T>({ virtualViewName, data, itemsPerRow }: Virtua
 
 export type VirtualRows<T> = ReturnType<typeof useVirtualRows<T>>
 
-type VirtualPagingOptions = {
+export type VirtualPagingOptions = {
   isSuccess: boolean,
   hasNextPage: boolean,
   hasPreviousPage: boolean,

@@ -17,10 +17,12 @@ export type PosterGridProps = {
 }
 
 // The TV's six posters or four stills across at 1920, fewer as the screen narrows.
-const columns: Record<PosterShape, string> = {
+export const posterGridColumns: Record<PosterShape, string> = {
   portrait: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6',
   landscape: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
 }
+
+export const posterGridGaps = { x: 'gap-x-xs md:gap-x-s', y: 'gap-y-m md:gap-y-l' }
 
 const SKELETONS = 18
 
@@ -67,7 +69,7 @@ export const PosterGrid = ({ shape, children, loading, 'aria-labelledby': labell
       aria-label={label}
       aria-busy={loading || undefined}
       onKeyDown={onKeyDown}
-      className={`m-0 grid list-none gap-x-xs gap-y-m p-0 md:gap-x-s md:gap-y-l ${columns[shape]}`}
+      className={`m-0 grid list-none p-0 ${posterGridGaps.x} ${posterGridGaps.y} ${posterGridColumns[shape]}`}
     >
       {loading
         ? Array.from({ length: SKELETONS }, (_, i) => <li key={i}><PosterCardSkeleton shape={shape} /></li>)
