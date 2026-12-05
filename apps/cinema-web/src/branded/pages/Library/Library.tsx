@@ -1,64 +1,41 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilmSlateIcon, MagnifyingGlassIcon, TelevisionIcon } from '@cardinalapps/branding/icon'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { PosterGrid } from '@cardinalapps/ui/media/PosterGrid'
+import { VirtualGrid } from '@cardinalapps/ui/media/VirtualGrid'
 import type { PosterShape } from '@cardinalapps/ui/media/PosterCard'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
+import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { pageParamForView } from '@cardinalapps/ui/src/hooks/useVirtualRows'
+import { layoutActions, layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
 import { useGetCinemaCountsQuery, useGetCinemaGenresQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { movieCard, showCard, unsortedCard } from './cards'
 import type { Card } from './cards'
-import { filtersFrom, isDefault, paramsFrom } from './config'
+import { DEFAULT_FILTERS, filtersFrom, isDefault, PAGE_SIZE, paramsFrom } from './config'
 import type { Filters, LibraryKind } from './config'
 import strings from './i18n'
 import { useLibraryList } from './useLibraryList'
 import type { Row } from './useLibraryList'
-import { useVisibleRange } from './useVisibleRange'
+import { useScrolledPast } from './useScrolledPast'
 import { Toolbar } from './Toolbar'
 
 const withCommas = (n: number) => n.toLocaleString('en-US')
 
-const aspect: Record<PosterShape, string> = {
-  portrait: 'aspect-media-poster',
-  landscape: 'aspect-media-wide',
-}
-
-// Calls `onVisible` while it is near the screen: the edge of what's loaded, where the next page goes.
-const useNearScreen = (onVisible?: () => void) => {
-  const ref = useRef<HTMLSpanElement>(null)
-  const latest = useRef(onVisible)
-  latest.current = onVisible
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !onVisible || typeof IntersectionObserver === 'undefined') {
-      return undefined
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) latest.current?.()
-    }, { rootMargin: '800px 0px' })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [Boolean(onVisible)])
-
-  return ref
-}
-
-// An unloaded tile: the TV's plain glass, holding the grid's place until its page comes.
-const Placeholder = ({ shape, onVisible }: { shape: PosterShape, onVisible?: () => void }) => {
-  const ref = useNearScreen(onVisible)
-  return <span ref={ref} aria-hidden="true" data-slot="library-placeholder" className={`block rounded-card bg-glass ${aspect[shape]}`} />
-}
+// Where a library's grid is kept, per set of filters, for Back to return to.
+const viewName = (kind: LibraryKind, filters: Filters) => `cinema-library:${kind}?${new URLSearchParams(paramsFrom(filters)).toString()}`
 
 /*
   Movies or TV: the toolbar, "Showing a–b of N", and the library's cards in a grid that loads as it
-  scrolls. The filters live in the address, so Back returns to the same grid; the tab chosen again
-  starts it over.
+  scrolls, holding only the rows near the screen. The filters live in the address, and the grid's
+  place in the layout store, so Back returns to the same place in the same grid; the tab chosen
+  again starts it over.
 */
 export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) => {
   const t = useStrings(strings)
@@ -66,28 +43,45 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const headingId = useId()
   const [params, setParams] = useSearchParams()
   const filters = useMemo(() => filtersFrom(kind, params), [kind, params])
-  const list = useLibraryList(kind, filters)
+  const dispatch = useAppDispatch()
+  const name = viewName(kind, filters)
+  const { [name]: view } = useAppSelector(layoutSelectors.virtualViews)
+  // The page the query starts on, read once per grid: the view moves on as soon as the grid scrolls.
+  const [start, setStart] = useState({ name, param: pageParamForView(view, PAGE_SIZE) })
+  if (start.name !== name) {
+    setStart({ name, param: pageParamForView(view, PAGE_SIZE) })
+  }
+  const list = useLibraryList(kind, filters, start.param)
   const play = usePlay()
   const { data: genreRows } = useGetCinemaGenresQuery({ take: 200, orderBy: 'name', order: 'ASC' })
   const { data: counts } = useGetCinemaCountsQuery(undefined, { skip: kind !== 'movies' })
   const genres = useMemo(() => (genreRows?.[0] ?? []).map((genre) => ({ id: genre.cinemaGenreId, name: genre.name })), [genreRows])
   const toolbar = useRef<HTMLDivElement>(null)
-  const grid = useRef<HTMLDivElement>(null)
+  const [generation, setGeneration] = useState(0)
 
   const unsorted = filters.view === 'unsorted'
   const shape: PosterShape = unsorted ? 'landscape' : 'portrait'
   const ready = list.status === 'ready' && list.total > 0
-  const range = useVisibleRange(grid, toolbar, list.total, ready)
+  const scrolled = useScrolledPast(toolbar, ready)
+  const range = view?.total === list.total && view.end > 0 ? { from: view.start, to: view.end } : { from: 1, to: Math.min(list.total, PAGE_SIZE) }
 
   const change = (next: Filters) => {
+    dispatch(layoutActions.removeVirtualView(viewName(kind, next)))
     setParams(paramsFrom(next))
     window.scrollTo({ top: 0 })
   }
 
   useTabReselect(kind, () => {
+    dispatch(layoutActions.removeVirtualView(name))
+    dispatch(layoutActions.removeVirtualView(viewName(kind, DEFAULT_FILTERS)))
     setParams({})
-    list.retry()
+    setGeneration((n) => n + 1)
   })
+
+  // Once the filters are back to the default, so it's the default grid that starts over.
+  useEffect(() => {
+    if (generation) list.restart()
+  }, [generation])
 
   const cardOf = (row: Row): Card & { key: string } => {
     if (row.kind === 'movie') {
@@ -122,25 +116,20 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
       return <StateView kind="empty" icon={icon} title={t.dynamic(`library.empty.${key}.title`, '')} message={t.dynamic(`library.empty.${key}.message`, '')} />
     }
 
-    const end = list.offset + list.rows.length
-    const trailing = list.hasNext ? Math.min(list.total - end, 40) : 0
-    const tiles = [
-      ...Array.from({ length: list.offset }, (_, i) => (
-        <Placeholder key={`before-${i}`} shape={shape} onVisible={i === list.offset - 1 ? list.previous : undefined} />
-      )),
-      ...list.rows.map((row) => {
-        const { key, ...card } = cardOf(row)
-        return <PosterCard key={key} {...card} />
-      }),
-      ...Array.from({ length: trailing }, (_, i) => (
-        <Placeholder key={`after-${end + i}`} shape={shape} onVisible={i === 0 ? list.next : undefined} />
-      )),
-    ]
-
     return (
-      <div ref={grid}>
-        <PosterGrid shape={shape} aria-labelledby={headingId} data-testid="library-grid">{tiles}</PosterGrid>
-      </div>
+      <VirtualGrid
+        key={`${name}#${generation}`}
+        virtualViewName={name}
+        shape={shape}
+        data={list.data}
+        paging={list.paging}
+        aria-labelledby={headingId}
+        data-testid="library-grid"
+        renderItem={(row) => {
+          const { key, ...card } = cardOf(row)
+          return <PosterCard key={key} {...card} />
+        }}
+      />
     )
   }
 
@@ -152,6 +141,8 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
         <p
           data-testid="library-status"
           data-total={ready ? list.total : undefined}
+          data-from={ready ? range.from : undefined}
+          data-to={ready ? range.to : undefined}
           aria-live="polite"
           className={`m-0 min-h-[1.5em] type-body font-medium tracking-[0.02em] text-text-soft ${ready ? '' : 'invisible'}`}
         >
@@ -159,7 +150,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
         </p>
       </div>
       {body()}
-      {ready && range.scrolled && (
+      {ready && scrolled && (
         <p
           aria-hidden="true"
           data-testid="library-status-pill"
