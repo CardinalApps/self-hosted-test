@@ -1,19 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import clsx from 'clsx'
 import Loading from '../../../layout/Loading'
 
-import {
-  layoutActions,
-  layoutSelectors,
-} from '../../../../store/slices/layout'
 import useContextAwareLink from '../../../../hooks/useContextAwareLink'
 import { CardinalApp } from '../../../../lib/env/cardinal'
 import { AdminRoutes } from '../../../../lib/net/router'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
-import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import useElementSize from '../../../../hooks/useElementSize'
+import { useVirtualPaging, useVirtualRows } from '../../../../hooks/useVirtualRows'
 import { PaginationParams, RTKPage } from '../../../../store/types/api'
 import Card from '../../../layout/Card'
 import Icon from '../../../typography/Icon'
@@ -88,53 +84,27 @@ function VirtualLayout({
   ...props
 }: PropsWithChildren<VirtualProps>) {
   const indexingLink = useContextAwareLink(CardinalApp.ADMIN, AdminRoutes.indexing)
-  const dispatch = useAppDispatch()
   const libraries = useAppSelector(librarySelectors.current)
   const boxRef = useRef(null)
   const { width: boxWidth } = useElementSize(boxRef)
   const parentRef = useRef<HTMLDivElement>(null)
-  const { [virtualViewName]: virtualView } = useAppSelector(layoutSelectors.virtualViews)
-  const [initialOffset] = useState(virtualView?.offset || 0)
   const [itemsPerRow, setItemsPerRow] = useState(calcItemsPerRow(boxWidth, itemWidth))
 
-  const { pages = [], pageParams = [] } = data || {}
-  const cachedRTKData = pages.flatMap((res) => res[0])
-  const totalItems = pages?.[0]?.[1] || 0
-  const leadingPageParams = pageParams[pageParams.length - 1]
-  const trailingPageParams = pageParams[0]
-  const numRows = Math.ceil(totalItems / itemsPerRow)
-
-  /**
-   * Cache the virtual position for reinitialization on page reload.
-   */
-  const onVirtualChange = (startRow, endRow, offset) => {
-    const start = startRow - 1 <= 0 ? 1 : ((startRow - 1) * itemsPerRow) + 1
-    const end = Math.min(((endRow) * itemsPerRow), totalItems)
-    dispatch(layoutActions.setVirtualView({
-      name: virtualViewName,
-      value: {
-        start,
-        end,
-        offset,
-        total: totalItems,
-      },
-    }))
-  }
+  const rows = useVirtualRows({ virtualViewName, data, itemsPerRow })
+  const { cachedItems: cachedRTKData, totalItems, numRows } = rows
 
   /**
    * Gets the items for a single row.
    */
   const getRowItems = (rowIndex: number) => {
+    const rowItems = rows.getRowItems(rowIndex)
+
     // One item per row. Rows outside the cached data window render empty until their page loads
     if (itemsPerRow === 1) {
-      const rowData = cachedRTKData[rowIndex - trailingPageParams.skip]
-      return rowData ? getItem(rowData) : null
+      return rowItems[0] ? getItem(rowItems[0]) : null
     }
 
     // Multiple items per row
-    const startIndex = (rowIndex * itemsPerRow) - trailingPageParams.skip
-    const endIndex = Math.min(startIndex + itemsPerRow, cachedRTKData.length)
-    const rowItems = startIndex < 0 ? [] : cachedRTKData.slice(startIndex, endIndex)
     return rowItems.filter(Boolean).map((data) => getItem(data))
   }
 
@@ -146,68 +116,18 @@ function VirtualLayout({
     gap,
     paddingStart: 88,
     paddingEnd: 20,
-    onChange: (instance) => onVirtualChange(
-      instance?.range?.startIndex + 1,
-      instance?.range?.endIndex + 1,
-      instance.scrollOffset,
-    ),
+    onChange: rows.onChange,
   })
 
-  /**
-   * As the user scrolls, keep just enough query data in memory to render the
-   * virtual rows. This keeps only +1 page of overflow data in memory in each
-   * direction.
-   * 
-   * For the first load to work correctly, the RTK query must correctly
-   * reinitialize itself using its cached state.
-   */
-  useEffect(() => {
-    const virtualItems = [...rowVirtualizer.getVirtualItems()]
-    const firstItem = virtualItems[0]
-    const lastItem = virtualItems[virtualItems.length - 1]
-
-    if (!firstItem || virtualItems.length >= totalItems) {
-      return
-    }
-
-    const offset = 0
-    const nextPageTrigger = Math.floor((leadingPageParams.skip - offset) / itemsPerRow)
-    const prevPageTrigger = Math.floor((trailingPageParams.skip + offset) / itemsPerRow)
-
-    if (
-      lastItem.index > nextPageTrigger
-      && hasNextPage
-      && !isFetchingNextPage
-    ) {
-      fetchNextPage()
-    }
-
-    if (
-      firstItem.index < prevPageTrigger
-      && hasPreviousPage
-      && !isFetchingPreviousPage
-    ) {
-      fetchPreviousPage()
-    }
-  }, [
+  useVirtualPaging(rowVirtualizer, rows, {
+    isSuccess,
     hasNextPage,
     hasPreviousPage,
     fetchNextPage,
     fetchPreviousPage,
     isFetchingNextPage,
     isFetchingPreviousPage,
-    cachedRTKData.length,
-    rowVirtualizer.getVirtualItems(),
-  ])
-
-  /**
-   * Set initial offset after the RTK query has loaded.
-   */
-  useLayoutEffect(() => {
-    setTimeout(() => {
-      rowVirtualizer.scrollToOffset(initialOffset)
-    }, 20)
-  }, [isSuccess])
+  })
 
   /**
    * Update the items per row when the width is resized.
