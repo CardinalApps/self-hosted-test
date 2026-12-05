@@ -10,6 +10,8 @@ import { useStrings } from '../../../hooks/useStrings'
 import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
 import { useGetInstanceQuery } from '../../../store/apis/instance'
 
+import { enter, enterFade } from '../../shell/Motion'
+
 import strings from './i18n'
 
 // What a state view says, for tests: `data-state` on the view.
@@ -39,7 +41,7 @@ export const StateView = (props: StateViewProps) => {
 
   if (props.kind === 'loading') {
     return (
-      <div data-slot="state-view" data-testid="page-loading" className="flex min-h-[50vh] flex-1 items-center justify-center" role="status">
+      <div data-slot="state-view" data-testid="page-loading" className={`flex min-h-[50vh] flex-1 items-center justify-center ${enterFade}`} role="status">
         <Spinner label={props.label ?? t('state-view.loading')} className="text-(length:--cb-type-display-l-font-size)" />
       </div>
     )
@@ -47,7 +49,7 @@ export const StateView = (props: StateViewProps) => {
 
   if (props.kind === 'empty') {
     return (
-      <div data-slot="state-view" data-testid="state-view" data-state={props.state ?? 'empty'} className="flex flex-1 flex-col items-center justify-center">
+      <div data-slot="state-view" data-testid="state-view" data-state={props.state ?? 'empty'} className={`flex flex-1 flex-col items-center justify-center ${enter}`}>
         <EmptyState icon={props.icon} title={props.title} action={props.action}>{props.message}</EmptyState>
       </div>
     )
@@ -58,7 +60,7 @@ export const StateView = (props: StateViewProps) => {
       data-slot="state-view"
       data-testid="state-view"
       data-state={props.state ?? 'error'}
-      className="flex max-w-[81.25rem] flex-col items-start gap-xs pt-l md:pt-xl"
+      className={`flex max-w-[81.25rem] flex-col items-start gap-xs pt-l md:pt-xl ${enter}`}
       role="alert"
     >
       <Text step="display-m" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>

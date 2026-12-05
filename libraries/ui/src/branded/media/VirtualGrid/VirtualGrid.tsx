@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 
 import { useVirtualPaging, useVirtualRows } from '../../../hooks/useVirtualRows'
@@ -7,6 +7,7 @@ import type { InfinitePages, VirtualPagingOptions } from '../../../hooks/useVirt
 import { PosterCardSkeleton } from '../PosterCard'
 import type { PosterShape } from '../PosterCard'
 import { posterGridColumns, posterGridGaps } from '../PosterGrid'
+import { enter, staggerCols } from '../../shell/Motion'
 
 export type VirtualGridProps<T> = {
   // Where the grid's place is kept in the `layout` slice's virtual views, to come back to.
@@ -153,7 +154,7 @@ export function VirtualGrid<T>({
     return Array.from({ length: Math.min(columns, totalItems - first) }, (_, i) => {
       const index = first + i
       return (
-        <div key={index} role="listitem" aria-posinset={index + 1} aria-setsize={totalItems} data-item={index} className="min-w-0">
+        <div key={index} role="listitem" aria-posinset={index + 1} aria-setsize={totalItems} data-item={index} className={`min-w-0 ${enter}`}>
           {items[i] === undefined ? <PosterCardSkeleton shape={shape} /> : renderItem(items[i], index)}
         </div>
       )
@@ -183,9 +184,9 @@ export function VirtualGrid<T>({
           ref={virtualizer.measureElement}
           role="none"
           data-index={row.index}
-          className={`absolute inset-x-0 top-0 grid ${posterGridGaps.x} ${posterGridColumns[shape]}`}
-          // eslint-disable-next-line no-restricted-syntax -- runtime virtual geometry, not a token
-          style={{ transform: `translateY(${row.start - scrollMargin}px)` }}
+          className={`absolute inset-x-0 top-0 grid ${posterGridGaps.x} ${posterGridColumns[shape]} ${staggerCols}`}
+          // Runtime virtual geometry, not a token, and the row's step in an entrance.
+          style={{ transform: `translateY(${row.start - scrollMargin}px)`, '--enter-row': Math.min(row.index, 4) / 2 } as CSSProperties}
         >
           {cells(row.index)}
         </div>

@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 
 import { PosterCardSkeleton } from '../PosterCard'
 import type { PosterShape } from '../PosterCard'
+import { enter, staggerCols } from '../../shell/Motion'
 
 export type PosterGridProps = {
   shape: PosterShape,
@@ -72,11 +73,11 @@ export const PosterGrid = ({ shape, children, loading, 'aria-labelledby': labell
       aria-label={label}
       aria-busy={loading || undefined}
       onKeyDown={onKeyDown}
-      className={`m-0 grid list-none p-0 ${posterGridGaps.x} ${posterGridGaps.y} ${posterGridColumns[shape]}`}
+      className={`m-0 grid list-none p-0 ${posterGridGaps.x} ${posterGridGaps.y} ${posterGridColumns[shape]} ${staggerCols}`}
     >
       {loading
-        ? Array.from({ length: SKELETONS }, (_, i) => <li key={i}><PosterCardSkeleton shape={shape} /></li>)
-        : Children.map(children, (child) => child && <li className="min-w-0">{child}</li>)}
+        ? Array.from({ length: SKELETONS }, (_, i) => <li key={i} className={enter}><PosterCardSkeleton shape={shape} /></li>)
+        : Children.map(children, (child) => child && <li className={`min-w-0 ${enter}`}>{child}</li>)}
     </ul>
   )
 }

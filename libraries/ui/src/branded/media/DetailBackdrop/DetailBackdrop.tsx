@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { enterFade } from '../../shell/Motion'
 import { Backdrop } from '../Backdrop'
 import { paletteIndexFor, TITLE_CARD_FACES } from '../PosterCard/titleCard'
 
@@ -31,7 +32,7 @@ export const DetailBackdrop = ({ art, paletteKey, 'data-testid': testId = 'backd
       data-slot="detail-backdrop"
       data-testid={testId}
       data-art={showing ? 'loaded' : 'wash'}
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 aspect-media-wide overflow-hidden md:fixed md:inset-0 md:aspect-auto"
+      className={`pointer-events-none absolute inset-x-0 top-0 -z-10 aspect-media-wide overflow-hidden md:fixed md:inset-0 md:aspect-auto ${enterFade}`}
     >
       <Backdrop />
       <div
