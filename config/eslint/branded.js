@@ -32,7 +32,8 @@ export const config = [
       }],
       'no-restricted-syntax': ['error',
         {
-          selector: 'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression',
+          selector: 'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression, ' +
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > TSAsExpression > ObjectExpression',
           message: 'No inline style objects: the brand\'s tokens own colour, space, type and shape.',
         },
         {

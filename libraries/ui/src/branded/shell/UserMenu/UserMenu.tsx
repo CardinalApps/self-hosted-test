@@ -5,24 +5,26 @@ import { Avatar } from '@cardinalapps/branding/avatar'
 import { Icon, CloudIcon, HardDrivesIcon, SignOutIcon, UserSwitchIcon } from '@cardinalapps/branding/icon'
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from '@cardinalapps/branding/menu'
 import { useToast } from '@cardinalapps/branding/toast'
-import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
-import { focusRing } from '@cardinalapps/ui/shell/Layout'
-import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
-import useMediaServerConnection from '@cardinalapps/ui/src/hooks/useMediaServerConnection'
-import { useCardinalSignIn } from '@cardinalapps/ui/src/components/features/AppBase/useLoginForm'
-import useSSOLogin from '@cardinalapps/ui/src/components/interaction/SSOLogin/useSSOLogin'
-import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
-import { cloudUserSelectors } from '@cardinalapps/ui/src/store/slices/cloudUser'
-import { mediaServerSelectors } from '@cardinalapps/ui/src/store/slices/mediaServer'
-import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
-import userMenuStrings from '@cardinalapps/ui/src/components/interaction/UserMenu/i18n'
-import loginStrings from '@cardinalapps/ui/src/components/features/LoginScreen/i18n'
+import { useCardinalSignIn } from '../../../components/features/AppBase/useLoginForm'
+import loginStrings from '../../../components/features/LoginScreen/i18n'
+import useSSOLogin from '../../../components/interaction/SSOLogin/useSSOLogin'
+import userMenuStrings from '../../../components/interaction/UserMenu/i18n'
+import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
+import { useStrings } from '../../../hooks/useStrings'
+import { useGetInstanceQuery } from '../../../store/apis/instance'
+import { cloudUserSelectors } from '../../../store/slices/cloudUser'
+import { mediaServerSelectors } from '../../../store/slices/mediaServer'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 
-import { version } from '../../../package.json'
-import strings from '../i18n'
-import { routeOf } from './UserMenuRoute'
+import { signedInUser } from '../BrandedLogin'
+import { focusRing } from '../Layout'
+import strings from './i18n'
+import { routeOf } from './route'
 
 export type UserMenuProps = {
+  // The app's name and version, under About.
+  appName: string,
+  version: string,
   // The server's name as the Cardinal-hosted build knows it; the self-hosted build asks the server.
   serverName?: string,
   onWhosWatching: () => void,
@@ -31,6 +33,8 @@ export type UserMenuProps = {
   // Only where the app can sign in to Cardinal from here.
   onCardinalSignIn?: () => void,
   onLogOut: () => unknown,
+  // The app's own groups, between the account's actions and the server.
+  children?: ReactNode,
 }
 
 const Section = ({ label, children, ...data }: { label: string, children: ReactNode, 'data-testid': string, 'data-route'?: string, 'data-secure'?: string }) => (
@@ -77,8 +81,8 @@ const useCardinalWelcome = (signedIn: boolean, name: string | undefined) => {
       toast.add({
         id: 'cardinal-signed-in',
         tone: 'good',
-        title: t('branded.user-menu.cardinal-signed-in.title', { name }),
-        body: t('branded.user-menu.cardinal-signed-in.body'),
+        title: t('user-menu.cardinal-signed-in.title', { name }),
+        body: t('user-menu.cardinal-signed-in.body'),
       })
     }
     was.current = signedIn
@@ -89,7 +93,7 @@ const useCardinalWelcome = (signedIn: boolean, name: string | undefined) => {
   The avatar and its menu: who is watching, on which server, over what connection, and the ways to
   change each, in the TV's four sections.
 */
-const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn, onLogOut }: UserMenuProps) => {
+export const UserMenu = ({ appName, version, serverName, onWhosWatching, onSwitchServer, onCardinalSignIn, onLogOut, children }: UserMenuProps) => {
   const t = useStrings(strings)
   const menu = useStrings(userMenuStrings)
   const login = useStrings(loginStrings)
@@ -103,7 +107,7 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
   const [loggingOut, setLoggingOut] = useState(false)
 
   const guest = user?.kind === 'guest'
-  const onServer = guest ? t('branded.user-menu.guest') : user?.name ?? ''
+  const onServer = guest ? t('user-menu.guest') : user?.name ?? ''
   const name = guest ? login('guest-account.name') : user?.name ?? ''
   const cloudName = cloudUser.publicName
   const email = typeof cloudUser.pii?.email === 'string' ? cloudUser.pii.email : ''
@@ -112,28 +116,28 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
   let accountDetail: string
   if (cloudSignedIn && cloudName) {
     accountName = cloudName
-    accountDetail = !user ? t('branded.user-menu.connecting')
-      : user.kind === 'cardinal' ? t('branded.user-menu.cloud-here', { email })
-        : t('branded.user-menu.cloud-as', { email, name: onServer })
+    accountDetail = !user ? t('user-menu.connecting')
+      : user.kind === 'cardinal' ? t('user-menu.cloud-here', { email })
+        : t('user-menu.cloud-as', { email, name: onServer })
   } else if (!user) {
-    accountName = t('branded.user-menu.connecting')
+    accountName = t('user-menu.connecting')
     accountDetail = ''
   } else {
     accountName = onServer
-    accountDetail = user.kind === 'cardinal' ? t('branded.user-menu.local-cardinal')
-      : guest ? t('branded.user-menu.local-guest') : t('branded.user-menu.local-account')
+    accountDetail = user.kind === 'cardinal' ? t('user-menu.local-cardinal')
+      : guest ? t('user-menu.local-guest') : t('user-menu.local-account')
   }
 
-  let serverDetail = t('branded.user-menu.connecting')
+  let serverDetail = t('user-menu.connecting')
   if (health === 'error') {
-    serverDetail = t('branded.user-menu.not-responding')
+    serverDetail = t('user-menu.not-responding')
   } else if (instance?.instanceId) {
-    serverDetail = t('branded.user-menu.instance', { id: instance.instanceId })
+    serverDetail = t('user-menu.instance', { id: instance.instanceId })
   }
 
   const url = origin ?? window.location.origin
   const secure = new URL(url, window.location.href).protocol === 'https:'
-  const route = t(`branded.user-menu.route.${routeOf(url, kind)}`)
+  const route = t(`user-menu.route.${routeOf(url, kind)}`)
 
   useCardinalWelcome(cloudSignedIn, cloudName)
 
@@ -150,16 +154,16 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
     <Menu>
       <MenuTrigger
         data-testid="user-menu-avatar"
-        aria-label={t('branded.user-menu.label', { name })}
+        aria-label={t('user-menu.label', { name })}
         className={`cursor-pointer rounded-circle border-0 bg-transparent p-0 transition-[scale,box-shadow] duration-fast ease-standard hover:[box-shadow:var(--cb-interaction-hover-shadow)] focus-visible:scale-110 focus-visible:shadow-glow-focus data-popup-open:shadow-glow-focus motion-reduce:transition-none motion-reduce:focus-visible:scale-100 ${focusRing}`}
       >
         <Avatar name={name} kind={user?.kind} size="md" label={null} className="text-(length:--cb-type-title-font-size)" />
       </MenuTrigger>
-      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),22.5rem)] origin-(--transform-origin) transition-[opacity,scale] data-starting-style:scale-96 data-ending-style:scale-96 [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s">
-        <Section label={t('branded.user-menu.account')} data-testid="user-menu-account">
+      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),22.5rem)] origin-(--transform-origin) transition-[opacity,scale] data-starting-style:scale-96 data-ending-style:scale-96 [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s [&_[data-slot=menu-radio-item]]:py-2xs [&_[data-slot=menu-radio-item]]:type-body-s">
+        <Section label={t('user-menu.account')} data-testid="user-menu-account">
           <Name testId="user-menu-account-name">{accountName}</Name>
           {accountDetail && <Line>{accountDetail}</Line>}
-          {loggingOut && <Line testId="user-menu-busy">{t('branded.user-menu.logging-out')}</Line>}
+          {loggingOut && <Line testId="user-menu-busy">{t('user-menu.logging-out')}</Line>}
         </Section>
         <MenuItem data-testid="user-menu-whos-watching" onClick={onWhosWatching}>
           <Icon icon={UserSwitchIcon} />
@@ -168,40 +172,40 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
         {onCardinalSignIn && !cloudSignedIn && (
           <MenuItem data-testid="user-menu-log-in-cardinal" onClick={onCardinalSignIn}>
             <Icon icon={CloudIcon} />
-            {t('branded.user-menu.log-in-cardinal')}
+            {t('user-menu.log-in-cardinal')}
           </MenuItem>
         )}
         <MenuItem data-testid="user-menu-log-out" onClick={() => { void logOut() }} disabled={loggingOut}>
           <Icon icon={SignOutIcon} />
           {login('footer.log-out')}
         </MenuItem>
+        {children}
         <MenuSeparator />
-        <Section label={t('branded.user-menu.server')} data-testid="user-menu-server">
-          <Name testId="user-menu-server-name">{serverName || instance?.serverName || t('branded.user-menu.server-unnamed')}</Name>
+        <Section label={t('user-menu.server')} data-testid="user-menu-server">
+          <Name testId="user-menu-server-name">{serverName || instance?.serverName || t('user-menu.server-unnamed')}</Name>
           <Line testId="user-menu-server-detail">{serverDetail}</Line>
-          {instance?.kioskMode && <Line testId="user-menu-kiosk">{t('branded.user-menu.kiosk')}</Line>}
+          {instance?.kioskMode && <Line testId="user-menu-kiosk">{t('user-menu.kiosk')}</Line>}
         </Section>
         {onSwitchServer && (
           <MenuItem data-testid="user-menu-switch-server" onClick={onSwitchServer}>
             <Icon icon={HardDrivesIcon} />
-            {t('branded.user-menu.switch-server')}
+            {t('user-menu.switch-server')}
           </MenuItem>
         )}
         <MenuSeparator />
-        <Section label={t('branded.user-menu.connection')} data-testid="user-menu-connection" data-route={kind === 'relay' ? 'relay' : 'local'} data-secure={String(secure)}>
-          <Line tone="body" testId="user-menu-route"><span className="me-s">{t('branded.user-menu.route')}</span>{route}</Line>
+        <Section label={t('user-menu.connection')} data-testid="user-menu-connection" data-route={kind === 'relay' ? 'relay' : 'local'} data-secure={String(secure)}>
+          <Line tone="body" testId="user-menu-route"><span className="me-s">{t('user-menu.route')}</span>{route}</Line>
           <Line tone={secure ? 'good' : 'warning'} testId="user-menu-security">
-            <span className="me-s">{t('branded.user-menu.security')}</span>{secure ? t('branded.user-menu.secure') : t('branded.user-menu.not-secure')}
+            <span className="me-s">{t('user-menu.security')}</span>{secure ? t('user-menu.secure') : t('user-menu.not-secure')}
           </Line>
           <Line>{url}</Line>
         </Section>
         <MenuSeparator />
-        <Section label={t('branded.user-menu.about')} data-testid="user-menu-about">
-          <Line testId="user-menu-version">{t('branded.user-menu.version', { version })}</Line>
+        <Section label={t('user-menu.about')} data-testid="user-menu-about">
+          <Line testId="user-menu-version">{t('user-menu.version', { app: appName, version })}</Line>
         </Section>
       </MenuContent>
     </Menu>
   )
 }
 
-export default UserMenu

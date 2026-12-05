@@ -186,6 +186,7 @@ export function VirtualGrid<T>({
           data-index={row.index}
           className={`absolute inset-x-0 top-0 grid ${posterGridGaps.x} ${posterGridColumns[shape]} ${staggerCols}`}
           // Runtime virtual geometry, not a token, and the row's step in an entrance.
+          // eslint-disable-next-line no-restricted-syntax -- runtime virtual geometry, not a token
           style={{ transform: `translateY(${row.start - scrollMargin}px)`, '--enter-row': Math.min(row.index, 4) / 2 } as CSSProperties}
         >
           {cells(row.index)}

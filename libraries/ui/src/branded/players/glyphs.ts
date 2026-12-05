@@ -1,35 +1,10 @@
-import { forwardRef } from 'react'
-import type { Glyph } from '@cardinalapps/branding/icon'
+import { glyph } from '../shell/Glyphs/glyph'
 
 /*
   The player's glyphs that branding's icon set doesn't carry yet, drawn from Phosphor's own paths in
   the two weights the brands use, so `Icon` sizes and weights them like the rest. They move upstream
   into branding's `icon` entry, and these go.
 */
-type Paths = { regular: string, light: string }
-
-const glyph = (name: string, paths: Paths): Glyph => {
-  const Drawn = forwardRef<SVGSVGElement, Parameters<Glyph>[0]>(({ weight, size, color, mirrored, alt, ...props }, ref) => (
-    <svg
-      ref={ref}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 256 256"
-      width={size}
-      height={size}
-      fill={color ?? 'currentColor'}
-      transform={mirrored ? 'scale(-1, 1)' : undefined}
-      {...props}
-    >
-      {alt && <title>{alt}</title>}
-      <path d={weight === 'light' ? paths.light : paths.regular} />
-    </svg>
-  ))
-
-  Drawn.displayName = name
-
-  return Drawn as Glyph
-}
-
 export const CornersOutIcon = glyph('CornersOutIcon', {
   regular: 'M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z',
   light: 'M214,48V88a6,6,0,0,1-12,0V54H168a6,6,0,0,1,0-12h40A6,6,0,0,1,214,48ZM88,202H54V168a6,6,0,0,0-12,0v40a6,6,0,0,0,6,6H88a6,6,0,0,0,0-12Zm120-40a6,6,0,0,0-6,6v34H168a6,6,0,0,0,0,12h40a6,6,0,0,0,6-6V168A6,6,0,0,0,208,162ZM88,42H48a6,6,0,0,0-6,6V88a6,6,0,0,0,12,0V54H88a6,6,0,0,0,0-12Z',

@@ -12,6 +12,7 @@
     "./players/*": "./src/branded/players/*/index.ts",
     "./forms/*": "./src/branded/forms/*/index.ts",
     "./feedback/*": "./src/branded/feedback/*/index.ts",
+    "./appearance.css": "./src/branded/appearance.css",
     "./env": "./env.ts",
     "./package.json": "./package.json",
     "./public/*": "./public/*",

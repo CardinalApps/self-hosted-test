@@ -6,6 +6,8 @@ import { BrandedCloudGate, useBrandedCloudGate } from '@cardinalapps/ui/shell/Br
 import { BrandedLogin } from '@cardinalapps/ui/shell/BrandedLogin'
 import { GateLoading } from '@cardinalapps/ui/shell/GateFrame'
 import { Toasts } from '@cardinalapps/ui/feedback/Toasts'
+import { CrashGuard, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
+import { useSelfHostedCardinalSignIn } from '@cardinalapps/ui/shell/UserMenu'
 import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import type { RouterContextType } from '@cardinalapps/ui/src/context/router'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
@@ -17,10 +19,7 @@ import cloudUserLogout from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/
 import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from '../env'
 import SignedIn from './SignedIn'
 import strings from './i18n'
-import { CrashGuard } from './shell/Crash'
-import { ServerUnreachable, useReachability } from './shell/reachability'
 import useSelfHostedSession from './useSelfHostedSession'
-import { useSelfHostedCardinalSignIn } from './shell/UserMenu'
 
 const LOGIN = '/login'
 
@@ -108,10 +107,13 @@ const Cloud = () => {
   )
 }
 
+// Before the strings load: the crash screen names the app.
+const APP_NAME = strings['branded.app-name'].en
+
 const AppRoot = ({ cloud = false }: { cloud?: boolean }) => (
   <BrandProvider brand={appBrand('cinema')}>
     <Toasts>
-      <CrashGuard>
+      <CrashGuard appName={APP_NAME}>
         {cloud ? <Cloud /> : <SelfHosted />}
       </CrashGuard>
     </Toasts>

@@ -7,6 +7,9 @@ import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
 import { AppShell } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
 import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
+import { DevCrash, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
+import { UserMenu } from '@cardinalapps/ui/shell/UserMenu'
+import type { UserMenuProps } from '@cardinalapps/ui/shell/UserMenu'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import useMediaServerConnection from '@cardinalapps/ui/src/hooks/useMediaServerConnection'
@@ -15,19 +18,16 @@ import { appActions } from '@cardinalapps/ui/src/store/slices/app'
 import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 import loginStrings from '@cardinalapps/ui/src/components/features/LoginScreen/i18n'
 
+import { version } from '../../package.json'
 import * as routes from '../routes'
 import strings from './i18n'
 import { PAGES, RETIRED } from './pages'
-import { DevCrash } from './shell/Crash'
 import { announceReselect, TABS, tabAt } from './shell/navigation'
 import type { TabId } from './shell/navigation'
 import PlayerMount from './shell/PlayerMount'
-import { ServerUnreachable, useReachability } from './shell/reachability'
-import UserMenu from './shell/UserMenu'
-import type { UserMenuProps } from './shell/UserMenu'
 import Wordmark from './shell/Wordmark'
 
-export type SignedInProps = UserMenuProps
+export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children'>
 
 /*
   "Watching as Brian / On Basement." once per tab for each person and server, as the TV says it
@@ -127,7 +127,7 @@ const SignedIn = (props: SignedInProps) => {
         <AppShell
           data-testid="app-shell"
           brand={<Wordmark />}
-          aside={<UserMenu {...props} />}
+          aside={<UserMenu appName={t('branded.app-name')} version={version} {...props} />}
           nav={nav}
           navLabel={t('branded.nav.label')}
           onReselect={(id) => announceReselect(id as TabId)}

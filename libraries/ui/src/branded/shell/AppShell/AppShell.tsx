@@ -1,26 +1,17 @@
-import { useEffect, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@cardinalapps/branding/icon'
-import type { Glyph } from '@cardinalapps/branding/icon'
 
 import { useStrings } from '../../../hooks/useStrings'
 import { Backdrop } from '../../media/Backdrop'
 import { focusRing, gutter, pageTop } from '../Layout'
-
+import { SidebarShell } from './SidebarShell'
+import { reselect } from './nav'
+import type { NavItem } from './nav'
+import { MAIN, useScrolled } from './scroll'
 import strings from './i18n'
 
-export type NavItem = {
-  id: string,
-  label: string,
-  to: string,
-  // Shown in the phone's tab bar, above the label.
-  icon: Glyph,
-  // The page on screen is in this section.
-  active: boolean,
-  // The page on screen is this section's own page, not one opened from it.
-  atRoot: boolean,
-}
+export type { NavItem } from './nav'
 
 export type AppShellProps = {
   // The app's mark at the header's start.
@@ -34,24 +25,22 @@ export type AppShellProps = {
   onReselect?: (id: string) => void,
   // Off for a full-screen page: no header or navigation.
   chrome?: boolean,
+  /*
+    `tabs`, the TV's: the sections as a pill in the header, a tab bar on a phone. `sidebar`, a
+    desktop app's: the sections down the start side, a tab bar below `lg`, and room for a player.
+  */
+  layout?: 'tabs' | 'sidebar',
+  // Sidebar layout: the bar along the bottom of the window (the audio player).
+  player?: ReactNode,
+  // Sidebar layout: a column at the end side (the playback sidebar), shown while `sideOpen`.
+  side?: ReactNode,
+  sideOpen?: boolean,
+  // The column floats over the page, inset, instead of standing beside it.
+  sideFloating?: boolean,
+  // Names the column for assistive technology.
+  sideLabel?: string,
   children?: ReactNode,
   'data-testid'?: string,
-}
-
-const MAIN = 'app-shell-main'
-
-const useScrolled = () => {
-  const [scrolled, setScrolled] = useState(false)
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 0)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  return scrolled
 }
 
 /*
@@ -77,13 +66,7 @@ const Nav = ({ items, label, scrolled, onReselect }: { items: NavItem[], label: 
           <Link
             to={item.to}
             aria-current={item.active ? 'page' : undefined}
-            onClick={(event: MouseEvent) => {
-              if (item.atRoot) {
-                event.preventDefault()
-                window.scrollTo({ top: 0 })
-                onReselect?.(item.id)
-              }
-            }}
+            onClick={reselect(item, onReselect)}
             data-testid={`nav-tab-${item.id}`}
             className={[
               'flex flex-col items-center gap-[0.125rem] py-2xs font-text text-(length:--cb-type-label-font-size) font-medium no-underline',
@@ -111,7 +94,11 @@ const bar = 'box-content flex h-[3.25rem] items-center pt-s md:pt-m'
   scroll away with the page. The navigation alone stays, a step closer to the window's edge than it
   rests at.
 */
-export const AppShell = ({ brand, aside, nav, navLabel, onReselect, chrome = true, children, 'data-testid': testId }: AppShellProps) => {
+export const AppShell = (props: AppShellProps) => (
+  props.layout === 'sidebar' ? <SidebarShell {...props} /> : <TabsShell {...props} />
+)
+
+const TabsShell = ({ brand, aside, nav, navLabel, onReselect, chrome = true, children, 'data-testid': testId }: AppShellProps) => {
   const t = useStrings(strings)
   const scrolled = useScrolled()
 

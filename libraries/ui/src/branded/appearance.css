@@ -1,0 +1,92 @@
+/*
+  The user's appearance settings, over the brand. An app's root.css imports this after the branding
+  stylesheets; the branded shell's `useDocumentAppearance` writes the attributes it keys on to <html>.
+
+  This is a redwood-side override of Haus, kept here until it is judged and can move upstream into
+  branding's tokens. Views never branch on mode: they use the roles, and the roles move.
+*/
+
+/*
+  Haus after dark. Layers read apart: a warm near-black ground with each surface a visible step
+  lighter (about 7 to 8 L* apart), rules as translucent paper, and off-white text. Every text role
+  passes WCAG AA on every surface below, the accent included, which is lifted from the brand red so
+  that it does (soft text 5.2:1 and the accent 4.6:1 on a hovered row, the lowest pairings).
+*/
+/* Popups portal into <body> with their own `data-theme`, which re-declares the roles, so they're matched too. */
+:root[data-theme="haus"][data-mode="dark"],
+:root[data-mode="dark"] [data-theme="haus"] {
+  color-scheme: dark;
+
+  --cb-color-ground-low: #0a0908;
+  --cb-color-ground: #141312;
+  --cb-color-surface-raised: #242220;
+  --cb-color-surface-hover: #35322e;
+  --cb-color-rule: rgb(243 239 233 / 0.16);
+
+  --cb-color-text: #f3efe9;
+  --cb-color-text-body: #e4dfd8;
+  --cb-color-text-soft: #aaa49b;
+  --cb-color-label: #d9a54e;
+  --cb-color-disabled: #77716a;
+
+  --cb-color-accent: #ee7a6c;
+  --cb-color-on-accent: #141312;
+  --cb-color-focus: #f3efe9;
+  --cb-color-focus-on-accent: #141312;
+  --cb-color-depth: #0a0908;
+  --cb-color-depth-on-accent: #0a0908;
+
+  --cb-color-selection: #34507a;
+  --cb-color-selection-text: #f3efe9;
+  --cb-color-scrim: rgb(10 9 8 / 0.72);
+
+  --cb-color-status-bad: var(--cb-color-on-ink-status-bad);
+  --cb-color-status-busy: var(--cb-color-on-ink-status-busy);
+  --cb-color-status-good: var(--cb-color-on-ink-status-good);
+  --cb-color-status-info: var(--cb-color-on-ink-status-info);
+  --cb-color-status-warning: var(--cb-color-on-ink-status-warning);
+}
+
+/*
+  The accent the user picked, made readable on this mode's grounds by `useDocumentAppearance`, which
+  keeps it on <html> as `--user-accent` and the ink for text on it as `--user-on-accent`.
+*/
+:root[data-accent][data-theme="haus"],
+:root[data-accent] [data-theme="haus"] {
+  --cb-color-accent: var(--user-accent);
+  --cb-color-on-accent: var(--user-on-accent);
+}
+
+/*
+  Glass, while the `enable_glass` setting is on: a surface that content really scrolls beneath (the
+  header, the player bar, a floating sidebar) turns translucent over a blur. `glass-<role>` is that
+  surface's colour, solid when glass is off: `glass-ground`, `glass-surface-raised`. Nothing else in
+  the app is glass. A reader who asks the system for less transparency gets the solid surface.
+*/
+@utility glass-* {
+  --glass-color: --value(--color-*);
+  background-color: var(--glass-color);
+
+  :root[data-glass] & {
+    background-color: color-mix(in oklab, var(--glass-color) 74%, transparent);
+    backdrop-filter: blur(24px) saturate(1.4);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-glass] & {
+      background-color: var(--glass-color);
+      backdrop-filter: none;
+    }
+  }
+}
+
+/* For the rare style that differs with glass on (a rule that only shows over a blur): `glass:…`. */
+@custom-variant glass (&:where(:root[data-glass] *));
+
+/*
+  In the sidebar shell the player bar and a phone's tab bar take the bottom of the window. Toasts
+  rise above them; the shell keeps their heights on <html>.
+*/
+body:has([data-slot="app-shell"][data-layout="sidebar"]) [data-slot="toaster"] {
+  translate: 0 calc(-1 * (var(--shell-tabs, 0px) + var(--shell-player, 0px)));
+}

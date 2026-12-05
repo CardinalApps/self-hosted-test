@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { Backdrop } from '@cardinalapps/ui/media/Backdrop'
-import { gutter } from '@cardinalapps/ui/shell/Layout'
+
+import { Backdrop } from '../../media/Backdrop'
+import { gutter } from '../Layout'
 
 /*
   A screen that stands in for the whole app (the crash screen, a server that doesn't answer): the
   dim backdrop, the amber rule, and a column of words and buttons.
 */
-const ScreenMessage = ({ children, testId }: { children: ReactNode, testId: string }) => (
+export const ScreenMessage = ({ children, testId }: { children: ReactNode, testId: string }) => (
   <div data-testid={testId} className={`relative isolate flex min-h-dvh flex-col justify-center py-xl md:justify-start md:pt-[min(28vh,18.75rem)] ${gutter} 2xl:ps-[12rem]`}>
     <Backdrop tone="dim" fixed />
     <main className="flex max-w-[87.5rem] flex-col items-start gap-s">
@@ -16,4 +17,5 @@ const ScreenMessage = ({ children, testId }: { children: ReactNode, testId: stri
   </div>
 )
 
-export default ScreenMessage
+// The screen's one line of display type. The default is Theater's TV-sized step; a web app in Haus passes a smaller one.
+export const DEFAULT_TITLE = 'type-display-xl'

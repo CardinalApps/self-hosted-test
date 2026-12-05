@@ -1,11 +1,11 @@
 import { Component, useState } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { Button } from '@cardinalapps/branding/button'
-import { Text } from '@cardinalapps/branding/text'
-import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import strings from '../i18n'
-import ScreenMessage from './ScreenMessage'
+import { useStrings } from '../../../hooks/useStrings'
+
+import strings from './i18n'
+import { DEFAULT_TITLE, ScreenMessage } from './ScreenMessage'
 
 class Boundary extends Component<{ onCrash: () => void, children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -24,29 +24,36 @@ class Boundary extends Component<{ onCrash: () => void, children: ReactNode }, {
   }
 }
 
-const CrashScreen = ({ onRestart }: { onRestart: () => void }) => {
+const CrashScreen = ({ appName, titleClass, onRestart }: { appName: string, titleClass: string, onRestart: () => void }) => {
   const t = useStrings(strings)
 
   return (
     <ScreenMessage testId="crash-screen">
-      <Text step="display-xl" level={1} className="m-0 text-text">{t('branded.crash.title')}</Text>
-      <p className="m-0 font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-body">{t('branded.crash.message')}</p>
+      <h1 className={`m-0 text-text ${titleClass}`}>{t('crash.title')}</h1>
+      <p className="m-0 font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-body">{t('crash.message', { app: appName })}</p>
       <div className="mt-m flex">
-        <Button intent="primary" size="lg" autoFocus onClick={onRestart} data-testid="crash-restart">{t('branded.crash.restart')}</Button>
+        <Button intent="primary" size="lg" autoFocus onClick={onRestart} data-testid="crash-restart">{t('crash.restart')}</Button>
       </div>
     </ScreenMessage>
   )
 }
 
+export type CrashGuardProps = {
+  appName: string,
+  // The title's type step, as `type-*` utilities.
+  titleClass?: string,
+  children: ReactNode,
+}
+
 /*
   A render error anywhere below shows "Something went wrong" with Restart rather than a blank page.
-  Restart reloads the app, which reconnects and signs in again, as the TV's does.
+  Restart reloads the app, which reconnects and signs in again.
 */
-export const CrashGuard = ({ children }: { children: ReactNode }) => {
+export const CrashGuard = ({ appName, titleClass = DEFAULT_TITLE, children }: CrashGuardProps) => {
   const [crashed, setCrashed] = useState(false)
 
   if (crashed) {
-    return <CrashScreen onRestart={() => window.location.reload()} />
+    return <CrashScreen appName={appName} titleClass={titleClass} onRestart={() => window.location.reload()} />
   }
 
   return <Boundary onCrash={() => setCrashed(true)}>{children}</Boundary>
