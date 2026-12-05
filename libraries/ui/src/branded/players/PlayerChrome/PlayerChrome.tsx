@@ -115,7 +115,7 @@ export const PlayerChrome = ({
 
   return (
     <div data-slot="player-chrome" data-shown={shown || undefined} className="pointer-events-none absolute inset-0 flex flex-col justify-between">
-      <div className={cn('relative flex items-center px-s pt-s md:px-l md:pt-m', !shown && 'invisible')}>
+      <div className={cn('relative flex items-center px-s pt-s md:px-l md:pt-m', shown ? 'transition-opacity duration-base ease-standard motion-reduce:transition-none' : 'invisible opacity-0')}>
         <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[200%] bg-linear-to-b from-ground-low/70 to-transparent" />
         <ControlButton icon={ArrowLeftIcon} label={t('player.close')} onClick={onClose} data-testid="player-close" className="pointer-events-auto rtl:-scale-x-100" />
       </div>

@@ -151,7 +151,7 @@ export const PosterCard = ({
           draggable={false}
           onLoad={() => setLoaded(art)}
           onError={() => setFailed(art)}
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-slow ease-standard motion-reduce:transition-none ${loaded === art ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 size-full object-cover transition-[opacity,scale] duration-slow ease-standard motion-safe:group-hover/card:scale-103 motion-safe:group-focus-within/card:scale-103 motion-reduce:transition-none ${loaded === art ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-card border-solid border-(length:--cb-rule-row) border-rule" />

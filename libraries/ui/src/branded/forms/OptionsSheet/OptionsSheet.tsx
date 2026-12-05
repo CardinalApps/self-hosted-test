@@ -159,7 +159,9 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
             data-phone={phone ? '' : undefined}
             className={[
               'flex flex-col overflow-hidden rounded-card border-solid border-(length:--cb-rule-row) border-rule bg-surface-raised text-text [box-shadow:var(--cb-depth-raised-m)] outline-none',
-              'max-h-[min(34rem,var(--available-height))] transition-opacity duration-fast ease-standard data-starting-style:opacity-0 data-ending-style:opacity-0',
+              'max-h-[min(34rem,var(--available-height))] origin-(--transform-origin) transition-[opacity,scale] duration-fast ease-standard',
+              // Mounted already open, the popup gets no starting style from base-ui; the CSS one covers it.
+              'starting:scale-96 starting:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0',
               edge ? 'w-(--anchor-width)' : 'w-max min-w-[max(var(--anchor-width),16rem)] max-w-[min(26rem,var(--available-width))]',
             ].join(' ')}
           >
