@@ -133,7 +133,9 @@ export function VirtualGrid<T>({
       return
     }
     const rtl = getComputedStyle(container.current).direction === 'rtl' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-    const next = Number(cell.dataset.item) + (rtl ? -1 : 1) * step(columns)
+    // A key pressed before the last target's row mounted steps from that target, not from the stale focus.
+    const from = pendingFocus.current ?? Number(cell.dataset.item)
+    const next = from + (rtl ? -1 : 1) * step(columns)
     if (next < 0 || next >= totalItems) {
       return
     }
