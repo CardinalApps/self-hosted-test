@@ -10,8 +10,8 @@ export const gutter = 'px-s md:px-m lg:px-l 2xl:px-xl'
   The app header lies over the top of the page, so the page starts below it, a step clear of it.
   A page whose art runs up under the header (a detail page's backdrop) undoes it with `underHeader`.
 */
-export const pageTop = 'pt-[5.25rem] md:pt-[5.75rem]'
-export const underHeader = '-mt-[5.25rem] md:-mt-[5.75rem]'
+export const pageTop = 'pt-[6.25rem] md:pt-[8.875rem]'
+export const underHeader = '-mt-[6.25rem] md:-mt-[8.875rem]'
 
 // For a rail that scrolls edge to edge inside the gutter, and snaps its first item to the gutter's edge.
 export const bleed = '-mx-s px-s scroll-px-s md:-mx-m md:px-m md:scroll-px-m lg:-mx-l lg:px-l lg:scroll-px-l 2xl:-mx-xl 2xl:px-xl 2xl:scroll-px-xl'
