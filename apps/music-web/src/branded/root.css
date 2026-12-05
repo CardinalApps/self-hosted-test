@@ -1,0 +1,28 @@
+@import "tailwindcss" source(none);
+@import "@cardinalapps/branding/styles.css";
+@import "@cardinalapps/branding/tokens.css";
+@import "@cardinalapps/branding/fonts.css";
+@import "@cardinalapps/ui/appearance.css";
+@source ".";
+@source "../../../../libraries/ui/src/branded";
+
+@layer base {
+  body {
+    @apply bg-ground text-text-body type-body;
+  }
+}
+
+/*
+  Toasts rise from the end corner, as a popout grows from its control, and leave the same way.
+  Unlayered, to outrank the toaster's own utilities.
+*/
+[data-slot="toast"] {
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+}
+
+[data-slot="toast"][data-starting-style],
+[data-slot="toast"][data-ending-style] {
+  translate: 0 var(--cb-space-xs);
+  scale: 0.96;
+}

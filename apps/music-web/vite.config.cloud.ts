@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import type { Plugin } from "vite"
 
+import { branded } from './vite.branded'
+
 const here = path.dirname(fileURLToPath(import.meta.url))
 const uiRoot = path.resolve(here, '../../libraries/ui')
 const SELF_HOSTED_ENV = path.join(uiRoot, 'env.ts')
@@ -45,7 +47,7 @@ const cloudEntry = (): Plugin => ({
 })
 
 export default defineConfig({
-  plugins: [cloudEnv(), cloudEntry(), react()],
+  plugins: [cloudEnv(), cloudEntry(), react(), branded()],
   base: '/',
   /*
     This build is served at the root of its own domain, so nothing in the URL says which app it is.

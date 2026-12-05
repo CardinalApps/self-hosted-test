@@ -1,7 +1,15 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
-  ]
+  "extends": ["../../config/typescript/vite"],
+  "include": ["src"],
+  "compilerOptions": {
+    "paths": {
+      "@cardinalapps/access-control/*": ["../../libraries/access-control/*"],
+      "@cardinalapps/app-settings/*": ["../../libraries/app-settings/*"],
+      "@cardinalapps/products/*": ["../../libraries/products/*"],
+      "@cardinalapps/types/*": ["../../libraries/types/*"],
+      "@cardinalapps/ui/src/*": ["../../libraries/ui/src/*"],
+      "@cardinalapps/ui/public/*": ["../../libraries/ui/public/*"]
+    }
+  },
+  "references": [{ "path": "./tsconfig.node.json" }]
 }
