@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -6,13 +6,12 @@ import { AnimatePresence, motion } from 'framer-motion'
 import AnimatedGradient from '../../layout/AnimatedGradient'
 
 import { useAppSelector } from '../../../hooks/useAppSelector'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
-import { layoutSelectors, layoutActions } from '../../../store/slices/layout'
+import { layoutSelectors } from '../../../store/slices/layout'
 import { settingsSelectors } from '../../../store/slices/settings'
-import { modalSelectors } from '../../../store/slices/modal'
-import { getContrastTextColor } from '../../../lib/color/getContrastTextColor'
 
 import { PlaybackSidebarContext } from './context'
+import { useOpenOnLoad, usePlaybackSidebarEscape } from './hooks/usePlaybackSidebarState'
+import { playbackContrast } from './hooks/usePlaybackPalette'
 
 import './PlaybackSidebar.css'
 
@@ -41,40 +40,20 @@ const IDLE_GRADIENT: Record<string, { greys: string[], lightMin: number, lightMa
  * use a VideoPlayer, and so on.
  */
 const PlaybackSidebar = ({ contents }: PropsWithChildren<PlaybackSidebarProps>) => {
-  const dispatch = useAppDispatch()
   const open = useAppSelector(layoutSelectors.playbackSidebarOpen)
-  const modalIsOpen = useAppSelector(modalSelectors.isOpen)
   const { enable_glass, floating_playback_sidebar, theme, accent_color } = useAppSelector(settingsSelectors.current)
   const [glassColors, setGlassColors] = useState<string[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // If the sidebar is already open at first render (hydrated from the cached store), skip
-  // the slide-in so a reload lands it in place. Cleared after the first commit so a user
-  // toggle still animates.
-  const skipEnter = useRef(open)
-  useEffect(() => {
-    skipEnter.current = false
-  }, [])
+  const skipEnter = useOpenOnLoad(open)
 
   /*
-    Esc closes the sidebar, matching the settings panel. A modal or one of the sidebar's own
-    menus (rate, volume) takes the key first, so those close on the first press and the
-    sidebar on the next. The menu is matched by its trigger's `.open` class (the popover
-    element lingers through its exit animation), and scoped to inside the sidebar so the
-    header toggle — itself an always-"open" MenuButton while the sidebar is open — is ignored.
+    A modal or one of the sidebar's own menus (rate, volume) takes Esc first. The menu is matched
+    by its trigger's `.open` class (the popover element lingers through its exit animation), and
+    scoped to inside the sidebar so the header toggle, itself an always-"open" MenuButton while
+    the sidebar is open, is ignored.
   */
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-    const onEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !modalIsOpen && !document.querySelector('.playback-sidebar .menu-button button.open')) {
-        dispatch(layoutActions.setPlaybackSidebarOpen(false))
-      }
-    }
-    document.addEventListener('keydown', onEsc)
-    return () => document.removeEventListener('keydown', onEsc)
-  }, [open, modalIsOpen, dispatch])
+  usePlaybackSidebarEscape(open, () => !!document.querySelector('.playback-sidebar .menu-button button.open'))
 
   // Memoized so that contents can safely depend on it in an effect
   const publishGlassColors = useCallback((colors: string[]) => {
@@ -99,9 +78,7 @@ const PlaybackSidebar = ({ contents }: PropsWithChildren<PlaybackSidebarProps>) 
     The idle greys are drawn from the theme, so the theme's own text colors already suit
     them and nothing needs to be overridden.
   */
-  const contrast = enable_glass && !idle
-    ? getContrastTextColor(glassColors)
-    : undefined
+  const contrast = playbackContrast(glassColors, !!enable_glass)
 
   if (!contents) {
     return null

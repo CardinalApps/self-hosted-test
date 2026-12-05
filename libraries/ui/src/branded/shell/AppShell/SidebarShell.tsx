@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { Link } from 'react-router-dom'
-import { Icon } from '@cardinalapps/branding/icon'
+import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon'
 
 import { useStrings } from '../../../hooks/useStrings'
 import { focusRing, gutter } from '../Layout'
@@ -22,20 +22,20 @@ const SIDEBAR_FROM = '(width >= 64rem)'
 const useHeightVar = (el: RefObject<HTMLElement | null>, name: string, when?: string) => {
   useLayoutEffect(() => {
     const root = document.documentElement
-    const query = when ? window.matchMedia(when) : null
+    const query = when && typeof window.matchMedia === 'function' ? window.matchMedia(when) : null
     const measure = () => {
       const height = el.current && (!query || query.matches) ? el.current.offsetHeight : 0
       root.style.setProperty(name, `${height}px`)
     }
     measure()
-    const observer = new ResizeObserver(measure)
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     if (el.current) {
-      observer.observe(el.current)
+      observer?.observe(el.current)
     }
     query?.addEventListener('change', measure)
 
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       query?.removeEventListener('change', measure)
       root.style.removeProperty(name)
     }
@@ -53,36 +53,64 @@ const item = [
 ].join(' ')
 
 // `ruled`: a rule along the tab bar's top, which a player bar sitting on it already draws.
-const Sections = ({ items, label, onReselect, navRef, ruled }: { items: NavItem[], label: string, onReselect?: (id: string) => void, navRef: RefObject<HTMLElement | null>, ruled: boolean }) => (
-  <nav
-    ref={navRef}
-    aria-label={label}
-    data-testid="app-nav"
-    className={[
-      'fixed z-20',
-      'max-lg:inset-x-0 max-lg:bottom-0 max-lg:glass-ground max-lg:pb-[env(safe-area-inset-bottom)]',
-      ruled ? 'max-lg:border-x-0 max-lg:border-t-(length:--cb-rule-row) max-lg:border-b-0 max-lg:border-solid max-lg:border-rule' : '',
-      'lg:start-0 lg:top-(--shell-header) lg:bottom-(--shell-player,0px) lg:w-(--shell-sidebar) lg:overflow-y-auto lg:p-s',
-    ].join(' ')}
-  >
-    <ul className="m-0 grid list-none grid-flow-col auto-cols-fr p-0 lg:flex lg:flex-col">
-      {items.map((entry) => (
-        <li key={entry.id}>
-          <Link
-            to={entry.to}
-            aria-current={entry.active ? 'page' : undefined}
-            onClick={reselect(entry, onReselect)}
-            data-testid={`nav-tab-${entry.id}`}
-            className={`${item} ${entry.active ? 'text-text lg:bg-surface-hover lg:before:bg-text' : 'text-text-soft hover:text-text lg:text-text-body'}`}
-          >
-            <Icon icon={entry.icon} className="text-(length:--cb-type-title-font-size) lg:text-[1.25em]" />
-            {entry.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  </nav>
-)
+const Sections = ({ items, label, onReselect, navRef, ruled, collapsed, onToggle }: {
+  items: NavItem[],
+  label: string,
+  onReselect?: (id: string) => void,
+  navRef: RefObject<HTMLElement | null>,
+  ruled: boolean,
+  collapsed: boolean,
+  onToggle?: () => void,
+}) => {
+  const t = useStrings(strings)
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label={label}
+      data-testid="app-nav"
+      data-collapsed={collapsed || undefined}
+      className={[
+        'fixed z-20',
+        'max-lg:inset-x-0 max-lg:bottom-0 max-lg:glass-ground max-lg:pb-[env(safe-area-inset-bottom)]',
+        ruled ? 'max-lg:border-x-0 max-lg:border-t-(length:--cb-rule-row) max-lg:border-b-0 max-lg:border-solid max-lg:border-rule' : '',
+        'lg:start-0 lg:top-(--shell-header) lg:bottom-(--shell-player,0px) lg:flex lg:w-(--shell-sidebar) lg:flex-col lg:justify-between lg:overflow-y-auto lg:p-s',
+        collapsed ? 'lg:px-xs' : '',
+      ].join(' ')}
+    >
+      <ul className="m-0 grid list-none grid-flow-col auto-cols-fr p-0 lg:flex lg:flex-col">
+        {items.map((entry) => (
+          <li key={entry.id}>
+            <Link
+              to={entry.to}
+              aria-current={entry.active ? 'page' : undefined}
+              aria-label={collapsed ? entry.label : undefined}
+              title={collapsed ? entry.label : undefined}
+              onClick={reselect(entry, onReselect)}
+              data-testid={`nav-tab-${entry.id}`}
+              className={`${item} ${collapsed ? 'lg:justify-center lg:px-0' : ''} ${entry.active ? 'text-text lg:bg-surface-hover lg:before:bg-text' : 'text-text-soft hover:text-text lg:text-text-body'}`}
+            >
+              <Icon icon={entry.icon} className="text-(length:--cb-type-title-font-size) lg:text-[1.25em]" />
+              <span className={collapsed ? 'lg:sr-only' : ''}>{entry.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {onToggle && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? t('app-shell.nav.expand') : t('app-shell.nav.collapse')}
+          aria-expanded={!collapsed}
+          data-testid="app-nav-toggle"
+          className={`hidden size-[2.75rem] cursor-pointer items-center justify-center self-start border-0 bg-transparent p-0 text-(length:--cb-type-title-font-size) text-text-soft transition-colors duration-fast ease-standard hover:bg-surface-hover hover:text-text motion-reduce:transition-none lg:flex ${collapsed ? 'lg:self-center' : ''} ${focusRing}`}
+        >
+          <Icon icon={collapsed ? CaretRightIcon : CaretLeftIcon} />
+        </button>
+      )}
+    </nav>
+  )
+}
 
 /*
   A desktop app's frame, for an app you keep open (Music): the header across the top with the app's
@@ -103,6 +131,8 @@ export const SidebarShell = ({
   sideOpen = false,
   sideFloating = false,
   sideLabel,
+  navCollapsed = false,
+  onToggleNav,
   children,
   'data-testid': testId,
 }: AppShellProps) => {
@@ -122,7 +152,8 @@ export const SidebarShell = ({
       data-testid={testId}
       className={[
         'relative isolate flex min-h-dvh flex-col bg-ground text-text-body',
-        '[--shell-header:var(--cb-space-xl)] [--shell-sidebar:15rem] [--shell-side:22rem]',
+        '[--shell-header:var(--cb-space-xl)] [--shell-side:22rem]',
+        navCollapsed ? '[--shell-sidebar:4rem]' : '[--shell-sidebar:15rem]',
         '[--shell-bottom:calc(var(--shell-tabs,0px)+var(--shell-player,0px))]',
       ].join(' ')}
     >
@@ -142,10 +173,10 @@ export const SidebarShell = ({
               'lg:ps-0',
             ].join(' ')}
           >
-            <div className="flex min-w-0 flex-1 items-center lg:w-(--shell-sidebar) lg:flex-none lg:ps-[calc(var(--cb-space-s)+var(--cb-space-xs))]">{brand}</div>
-            <div className="flex flex-1 items-center justify-end gap-xs">{aside}</div>
+            <div className={`@container flex min-w-0 flex-1 items-center lg:ps-[calc(var(--cb-space-s)+var(--cb-space-xs))] ${navCollapsed ? '' : 'lg:w-(--shell-sidebar) lg:flex-none'}`}>{brand}</div>
+            <div className="ms-auto flex flex-none items-center justify-end gap-2xs md:gap-xs">{aside}</div>
           </header>
-          <Sections items={nav} label={navLabel} onReselect={onReselect} navRef={navRef} ruled={!player} />
+          <Sections items={nav} label={navLabel} onReselect={onReselect} navRef={navRef} ruled={!player} collapsed={navCollapsed} onToggle={onToggleNav} />
         </>
       )}
       <main

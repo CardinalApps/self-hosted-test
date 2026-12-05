@@ -92,6 +92,26 @@ const i18n: StringList = {
   "branded.what.history": {
     "en": "your history",
   },
+  // ── Shell (lane i) ──
+  "branded.appearance.theme": {
+    "en": "Theme",
+  },
+  "branded.appearance.glass": {
+    "en": "Glass",
+  },
+  "branded.menu.settings": {
+    "en": "Settings",
+  },
+  "branded.menu.switch-user": {
+    "en": "Switch user",
+  },
+  "branded.kiosk": {
+    "en": "This server is a demo: names are generated, every track plays one of five short royalty-free songs, artist images come from Wikimedia Commons, and most admin features are off.",
+  },
+  "branded.not-found.home": {
+    "en": "Go to Listen Now",
+  },
+  // ── end shell ──
 }
 
 export default i18n

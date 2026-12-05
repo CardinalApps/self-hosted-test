@@ -39,6 +39,10 @@ export type AppShellProps = {
   sideFloating?: boolean,
   // Names the column for assistive technology.
   sideLabel?: string,
+  // Sidebar layout: the sections as a narrow column of glyphs.
+  navCollapsed?: boolean,
+  // Sidebar layout: a button at the column's foot that collapses and expands it.
+  onToggleNav?: () => void,
   children?: ReactNode,
   'data-testid'?: string,
 }

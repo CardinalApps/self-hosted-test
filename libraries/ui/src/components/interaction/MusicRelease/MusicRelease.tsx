@@ -7,6 +7,8 @@ import { RouterContext } from '../../../context/router'
 import { useReleaseCover } from '../../../hooks/useReleaseCover'
 import { MusicTrackType } from '../../../store/apis/musicTracks'
 
+import { orderReleaseTracks, releaseCoverSize } from './releaseCard'
+
 import './MusicRelease.css'
 
 type MusicReleaseProps = {
@@ -44,9 +46,7 @@ const MusicRelease = ({
   const [showInner, setShowInner] = useState<boolean>()
   const [tracksInOrder, setTracksInOrder] = useState(tracks)
   const trackIdsInRelease = tracksInOrder.map((track) => track.musicTrackId).filter((track) => !!track)
-  const coverThumbnailSize = Math.max(Number(coverSize?.width) || 0, Number(coverSize?.height) || 0) > 160
-    ? 'medium_nocrop'
-    : 'small_nocrop'
+  const coverThumbnailSize = releaseCoverSize(Math.max(Number(coverSize?.width) || 0, Number(coverSize?.height) || 0))
   const [coverSrc, { coverIsLoading }] = useReleaseCover(hasArtwork ? releaseId : null, coverThumbnailSize)
 
   const getArtwork = () => {
@@ -60,9 +60,7 @@ const MusicRelease = ({
     if (!tracks.length) {
       return
     }
-    const ordered = [...tracks]
-    ordered.sort((a, b) => a?.trackNumber > b?.trackNumber ? 1 : -1)
-    setTracksInOrder(ordered)
+    setTracksInOrder(orderReleaseTracks(tracks))
   }, [tracks])
 
   return (

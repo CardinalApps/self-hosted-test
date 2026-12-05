@@ -6,8 +6,11 @@ import { ArrowClockwiseIcon, FilmSlateIcon, HouseIcon, TelevisionIcon } from '@c
 import { PosterCard } from '../../media/PosterCard'
 import { fakeArt, titles } from '../../media/PosterCard/fixtures'
 import { Shelf } from '../../media/Shelf'
+import { QueueIcon } from '../Glyphs'
 import { gutter } from '../Layout'
+import { UserMenu } from '../UserMenu'
 import { AppShell } from './AppShell'
+import { HeaderButton, LibraryMenu } from './header'
 
 const nav = (active: string) => [
   { id: 'watch-now', label: 'Watch Now', to: '/', icon: HouseIcon },
@@ -46,3 +49,31 @@ export default meta
 export const WatchNow: StoryObj<typeof meta> = { args: { active: 'watch-now' } }
 
 export const Movies: StoryObj<typeof meta> = { args: { active: 'movies' } }
+
+const SidebarFrame = ({ collapsed, menuOpen }: { collapsed: boolean, menuOpen: boolean }) => (
+  <AppShell
+    layout="sidebar"
+    brand={<span className="font-wordmark text-(length:--cb-type-wordmark-font-size) text-text">Cardinal Music</span>}
+    aside={(
+      <>
+        <LibraryMenu />
+        <HeaderButton icon={QueueIcon} label="Show the queue" aria-pressed={false} />
+        <UserMenu layout="quiet" appName="Cardinal Music" version="1.0.0" switchUserLabel="Switch user" onWhosWatching={() => {}} defaultOpen={menuOpen} />
+      </>
+    )}
+    nav={nav('watch-now')}
+    navLabel="Sections"
+    navCollapsed={collapsed}
+    onToggleNav={() => {}}
+  >
+    <div className={`flex flex-col gap-l ${gutter}`}>
+      <p className="m-0 type-body">A page.</p>
+    </div>
+  </AppShell>
+)
+
+export const Sidebar: StoryObj<typeof SidebarFrame> = { render: () => <SidebarFrame collapsed={false} menuOpen={false} /> }
+
+export const SidebarCollapsed: StoryObj<typeof SidebarFrame> = { render: () => <SidebarFrame collapsed menuOpen={false} /> }
+
+export const QuietUserMenu: StoryObj<typeof SidebarFrame> = { render: () => <SidebarFrame collapsed={false} menuOpen /> }

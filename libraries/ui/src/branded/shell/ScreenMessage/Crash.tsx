@@ -3,9 +3,22 @@ import type { ErrorInfo, ReactNode } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 
 import { useStrings } from '../../../hooks/useStrings'
+import clearCachedStore from '../../../store/utils/clearCachedStore'
+
+import { gutter } from '../Layout'
 
 import strings from './i18n'
 import { DEFAULT_TITLE, ScreenMessage } from './ScreenMessage'
+
+/*
+  Restart forgets the cached store before it reloads, as the legacy crash screen's Reset did: a
+  tab that kept one build's state into the next is the likeliest cause, and the tokens are kept
+  apart from it, so the user stays signed in.
+*/
+const restart = () => {
+  clearCachedStore()
+  window.location.reload()
+}
 
 class Boundary extends Component<{ onCrash: () => void, children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -53,16 +66,44 @@ export const CrashGuard = ({ appName, titleClass = DEFAULT_TITLE, children }: Cr
   const [crashed, setCrashed] = useState(false)
 
   if (crashed) {
-    return <CrashScreen appName={appName} titleClass={titleClass} onRestart={() => window.location.reload()} />
+    return <CrashScreen appName={appName} titleClass={titleClass} onRestart={restart} />
   }
 
   return <Boundary onCrash={() => setCrashed(true)}>{children}</Boundary>
 }
 
-// `?crash=1` in development throws while rendering, to see the crash screen.
-export const DevCrash = () => {
-  if (import.meta.hot && new URLSearchParams(window.location.search).get('crash') === '1') {
-    throw new Error('crash=1')
+/*
+  Round one page: a render error in it shows "Something went wrong" with Restart in the page's
+  place, and the header, the sections and the player keep going. A new `resetKey` (the address)
+  tries the page again.
+*/
+export const PageCrashGuard = ({ appName, resetKey, children }: { appName: string, resetKey: string, children: ReactNode }) => {
+  const t = useStrings(strings)
+  const [crashedAt, setCrashedAt] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+
+  if (crashedAt !== undefined && crashedAt !== resetKey) {
+    setCrashedAt(undefined)
+    setAttempt(attempt + 1)
+  }
+
+  if (crashedAt === resetKey) {
+    return (
+      <div data-testid="page-crash" role="alert" className={`flex flex-1 flex-col items-start gap-xs pt-xl ${gutter}`}>
+        <h1 className="m-0 type-heading text-text">{t('crash.title')}</h1>
+        <p className="m-0 max-w-[60ch] type-body text-text-body">{t('crash.message', { app: appName })}</p>
+        <Button intent="primary" size="md" onClick={restart} className="mt-xs" data-testid="crash-restart">{t('crash.restart')}</Button>
+      </div>
+    )
+  }
+
+  return <Boundary key={attempt} onCrash={() => setCrashedAt(resetKey)}>{children}</Boundary>
+}
+
+// `?crash=1` in development throws while rendering, to see the crash screen; `?crash=page`, one page's.
+export const DevCrash = ({ at = '1' }: { at?: string }) => {
+  if (import.meta.hot && new URLSearchParams(window.location.search).get('crash') === at) {
+    throw new Error(`crash=${at}`)
   }
 
   return null

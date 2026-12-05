@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect, type PropsWithChildren } from 'react'
+import { useContext, type PropsWithChildren } from 'react'
 import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
@@ -6,12 +6,11 @@ import MusicPlaybackButton from '../MusicPlaybackButton'
 import Ratings from '../Ratings'
 
 import { settingsSelectors } from '../../../store/slices/settings'
-import { audioSelectors } from '../../../store/slices/music'
-import play from '../../../store/slices/music/thunks/play'
 import { RouterContext } from '../../../context/router'
 import { useReleaseCover } from '../../../hooks/useReleaseCover'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
-import { useSetRatingMutation, useDeleteRatingMutation } from '../../../store/apis/ratings'
+
+import { useTrackPlayback } from './useTrackPlayback'
+import { useTrackRating } from './useTrackRating'
 
 import i18n from './i18n'
 
@@ -61,49 +60,11 @@ const MusicTrack = ({
   musicTrackIds,
   onPlayClick,
 }: PropsWithChildren<MusicTrackProps>) => {
-  const dispatch = useAppDispatch()
   const { Link } = useContext(RouterContext)
-  const { lang, max_rating: maxRatingSetting } = useSelector(settingsSelectors.current)
-  const maxRating = (maxRatingSetting as number) ?? 1
-  const playing = useSelector(audioSelectors.playing)
+  const { lang } = useSelector(settingsSelectors.current)
   const [artwork] = useReleaseCover(hasArtwork ? releaseId : null)
-
-  const [localRating, setLocalRating] = useState<number | null>(rating ?? null)
-  const [setRating] = useSetRatingMutation()
-  const [deleteRating] = useDeleteRatingMutation()
-
-  useEffect(() => {
-    setLocalRating(rating ?? null)
-  }, [rating])
-
-  const handleDoubleClick = (e) => {
-    if (
-      !playing.length
-      && !e.target.matches('button')
-      && !e.target.closest('button')
-      && !e.target.matches('.music-playback-button')
-      && !e.target.closest('.music-playback-button')
-    ) {
-      const idsToQueue = musicTrackIds?.length ? musicTrackIds : [musicTrackId]
-      dispatch(play({
-        trackIds: [musicTrackId, ...idsToQueue.filter((id) => id !== musicTrackId)],
-      }))
-    }
-  }
-
-  const handleRatingChange = async (newRating: number | null) => {
-    if (!musicTrackId) return
-    const previousRating = localRating
-    if (newRating === null) {
-      setLocalRating(null)
-      const { error } = await deleteRating({ mediaType: 'music_track', mediaId: musicTrackId })
-      if (error) setLocalRating(previousRating)
-    } else {
-      setLocalRating(newRating)
-      const { error } = await setRating({ mediaType: 'music_track', mediaId: musicTrackId, rating: newRating })
-      if (error) setLocalRating(previousRating)
-    }
-  }
+  const { onDoubleClick: handleDoubleClick } = useTrackPlayback({ ids: musicTrackIds, idToPlay: musicTrackId })
+  const { rating: localRating, change: handleRatingChange, maxRating } = useTrackRating(musicTrackId, rating)
 
   return (
     <div className={clsx('music-track', glass && 'glass')} onDoubleClick={handleDoubleClick}>

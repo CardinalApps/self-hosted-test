@@ -94,6 +94,69 @@ const i18n: StringList = {
   "user-menu.logging-out": {
     "en": "Logging out…",
   },
+  "user-menu.about-server": {
+    "en": "About this server",
+  },
+  "user-menu.quiet.local": {
+    "en": "Local account",
+  },
+  "user-menu.quiet.guest": {
+    "en": "Guest Account",
+  },
+  "user-menu.quiet.cardinal": {
+    "en": "Cardinal account",
+  },
+  "user-menu.quiet.cloud-here": {
+    "en": "Cardinal account · {tier}",
+  },
+  "user-menu.quiet.cloud-as": {
+    "en": "As {name} on this server · {tier}",
+  },
+  "user-menu.quiet.route": {
+    "en": "{route} · {security}",
+  },
+  "user-menu.quiet.cloud-on": {
+    "en": "Cardinal: connected",
+  },
+  "user-menu.quiet.cloud-off": {
+    "en": "Cardinal: not connected",
+  },
+  "user-menu.tier.free": {
+    "en": "Free",
+  },
+  "user-menu.tier.early_adopter": {
+    "en": "Early Adopter",
+  },
+  "user-menu.tier.starter": {
+    "en": "Starter",
+  },
+  "user-menu.tier.pro": {
+    "en": "Pro",
+  },
+  "user-menu.tier.ultimate": {
+    "en": "Ultimate",
+  },
+  "user-menu.my-account": {
+    "en": "My Cardinal account",
+  },
+  "user-menu.apps": {
+    "en": "Apps",
+  },
+  "user-menu.cardinal": {
+    "en": "Cardinal",
+  },
+  "user-menu.docs": {
+    "en": "Docs",
+  },
+  "user-menu.news": {
+    "en": "News",
+  },
+  "user-menu.community": {
+    "en": "Community",
+  },
+  "user-menu.status": {
+    "en": "Status",
+  },
 }
 
 export default i18n

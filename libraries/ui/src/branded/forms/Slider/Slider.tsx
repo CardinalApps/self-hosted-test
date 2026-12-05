@@ -28,6 +28,14 @@ export type SliderProps = {
    */
   preview?: (value: number) => ReactNode,
   disabled?: boolean,
+  /**
+   * `thin`: a hairline track in a quiet shade of the text, for a slider that sits in a bar and
+   * mustn't shout, such as a music player's: its thumb shows only while the pointer is over it,
+   * it is dragged or it has focus.
+   */
+  variant?: 'default' | 'thin',
+  /** `ink`: the part reached in the text's colour, for a setting such as volume, where red would say "playing". */
+  tone?: 'accent' | 'ink',
   className?: string,
   'data-testid'?: string,
 }
@@ -50,6 +58,8 @@ export const Slider = ({
   preview,
   onValueChange,
   onValueCommitted,
+  variant = 'default',
+  tone = 'accent',
   className,
   'data-testid': testId,
   ...props
@@ -84,7 +94,7 @@ export const Slider = ({
       thumbAlignment="edge"
       onValueChange={onValueChange && ((value) => onValueChange(value as number))}
       onValueCommitted={onValueCommitted && ((value) => onValueCommitted(value as number))}
-      className={cn('w-full touch-none select-none', className)}
+      className={cn('group/slider w-full touch-none select-none', className)}
       {...props}
     >
       <SliderPrimitive.Control
@@ -98,23 +108,30 @@ export const Slider = ({
           ref={track}
           data-slot="slider-track"
           className={cn(
-            'relative h-2xs w-full overflow-hidden rounded-progress bg-glass-strong',
-            'border-solid border-(length:--cb-rule-row) border-rule',
-            // Haus's ink rule is as thick as Theater's hairline is thin: outside the track, it leaves the fill its full height.
-            'haus:box-content',
+            'relative w-full overflow-hidden rounded-progress',
+            variant === 'thin'
+              ? 'h-[0.25rem] bg-text/15'
+              : [
+                  'h-2xs bg-glass-strong border-solid border-(length:--cb-rule-row) border-rule',
+                  // Haus's ink rule is as thick as Theater's hairline is thin: outside the track, it leaves the fill its full height.
+                  'haus:box-content',
+                ],
           )}
         >
           {buffered !== undefined && (
-            <div data-slot="slider-buffered" aria-hidden="true" className="absolute inset-y-0 left-0 w-(--slider-buffered) bg-disabled" />
+            <div data-slot="slider-buffered" aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-(--slider-buffered)', variant === 'thin' ? 'bg-text/20' : 'bg-disabled')} />
           )}
-          <SliderPrimitive.Indicator data-slot="slider-indicator" className={cn(fill, 'data-disabled:bg-none data-disabled:bg-disabled')} />
+          <SliderPrimitive.Indicator data-slot="slider-indicator" className={cn(tone === 'ink' ? 'bg-text' : fill, 'data-disabled:bg-none data-disabled:bg-disabled')} />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           getAriaLabel={() => label}
           getAriaValueText={valueText && ((_formatted, value) => valueText(value))}
           className={cn(
-            'size-s bg-text',
+            variant === 'thin'
+              ? 'size-xs opacity-0 group-hover/slider:opacity-100 group-data-dragging/slider:opacity-100 has-[:focus-visible]:opacity-100'
+              : 'size-s',
+            'bg-text',
             squareOrRound,
             '[transition-property:var(--cb-motion-properties)] duration-fast ease-standard',
             ringWithin,

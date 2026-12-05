@@ -3,6 +3,8 @@ import clsx from 'clsx'
 
 import Card from '../Card'
 
+import { beadSizes } from './beadSizes'
+
 import './Beads.css'
 
 export type BeadItem = {
@@ -48,23 +50,12 @@ const Beads = ({
 }: BeadsProps) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
-  const values = beads
-    .map((bead) => bead.size === undefined ? bead.value : undefined)
-    .filter((value): value is number => typeof value === 'number' && value > 0)
-  const minValue = values.length ? Math.min(...values) : 0
-  const maxValue = values.length ? Math.max(...values) : 0
-
-  const sizeFor = (bead: BeadItem) => {
-    if (typeof bead.size === 'number') return bead.size
-    if (typeof bead.value !== 'number' || bead.value <= 0 || minValue === maxValue) return size
-    const scale = (bead.value - minValue) / (maxValue - minValue)
-    return size + size * (maxSizeRatio - 1) * scale
-  }
+  const sizes = beadSizes(beads, size, maxSizeRatio)
 
   return (
     <div className={clsx('beads', className)} style={{ gap: spacing }}>
       {beads.map((bead, index) => {
-        const beadSize = sizeFor(bead)
+        const beadSize = sizes[index]
         const beadColor = bead.color ?? color
 
         return (

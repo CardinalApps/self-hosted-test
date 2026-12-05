@@ -62,3 +62,9 @@ const Scrubber = () => {
 export const VideoScrubber: Story = { render: () => <Scrubber /> }
 
 export const BufferedToTheEnd: Story = { args: { label: 'Seek', max: RUNTIME, defaultValue: 4000, buffered: RUNTIME } }
+
+/** A music player's seek bar: a hairline track whose thumb shows on hover, focus and drag. */
+export const Thin: Story = { args: { label: 'Seek', variant: 'thin', max: 246, defaultValue: 80, buffered: 140, preview: clock } }
+
+/** The player's volume: thin, and in ink rather than the accent, which marks what is playing. */
+export const ThinInk: Story = { args: { variant: 'thin', tone: 'ink', defaultValue: 70 } }

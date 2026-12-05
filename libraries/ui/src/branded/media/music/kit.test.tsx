@@ -1,0 +1,104 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Provider } from 'react-redux'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { store } from '../../../store'
+import { audioSelectors } from '../../../store/slices/music'
+import { ratingForStars, ratingStars, starFill } from '../../../components/interaction/MusicTrack/useTrackRating'
+import { releaseCardPlayIds, releaseCoverSize } from '../../../components/interaction/MusicRelease/releaseCard'
+import { beadSizes } from '../../../components/layout/Beads/beadSizes'
+import { blockShadeSteps } from '../../../components/interaction/DiskMap/useDiskMapSweep'
+import { fakePages, fakeTracks, StoryPlayers } from './fixtures'
+import { TrackRow } from './TrackRow'
+import { VirtualList } from './VirtualList'
+
+afterEach(cleanup)
+
+describe('rating stars', () => {
+  it('rounds up to a half so any rating shows', () => {
+    expect(ratingStars(null, 5)).toBe(0)
+    expect(ratingStars(0.2, 5)).toBe(1)
+    expect(ratingStars(0.21, 5)).toBe(1.5)
+    expect(ratingStars(1, 1)).toBe(1)
+    expect(ratingStars(0.6, 1)).toBe(0.5)
+  })
+
+  it('clears when the rating held is pressed again', () => {
+    expect(ratingForStars(3, 0.6, 5)).toBeNull()
+    expect(ratingForStars(4, 0.6, 5)).toBe(0.8)
+    expect(ratingForStars(1, null, 1)).toBe(1)
+    expect(ratingForStars(1, 1, 1)).toBeNull()
+  })
+
+  it('fills whole and half stars', () => {
+    expect([1, 2, 3].map((star) => starFill(1.5, star))).toEqual(['full', 'half', 'empty'])
+  })
+})
+
+describe('lifted helpers', () => {
+  it('plays a release in track-number order', () => {
+    expect(releaseCardPlayIds([{ musicTrackId: 'b', trackNumber: 2 }, { musicTrackId: 'a', trackNumber: 1 }, { trackNumber: 3 }])).toEqual(['a', 'b'])
+    expect(releaseCoverSize(220)).toBe('medium_nocrop')
+    expect(releaseCoverSize(160)).toBe('small_nocrop')
+  })
+
+  it('sizes beads against the row', () => {
+    expect(beadSizes([{ value: 1 }, { value: 3 }, { value: 0 }], 10, 3)).toEqual([10, 30, 10])
+    expect(beadSizes([{ value: 2 }, { value: 2 }], 10, 3)).toEqual([10, 10])
+  })
+
+  it('walks the shade steps per group', () => {
+    expect(blockShadeSteps([{ groupId: 'a' }, { groupId: 'a' }, { groupId: 'b' }, { groupId: 'a' }])).toEqual([0, 1, 0, 2])
+  })
+})
+
+const renderWithStore = (ui: React.ReactElement) => render(<Provider store={store}><MemoryRouter>{ui}</MemoryRouter></Provider>)
+
+describe('TrackRow', () => {
+  it('shows the playing track and pauses it', async () => {
+    renderWithStore(
+      <StoryPlayers players={[{ id: 'test-player', trackId: 't1', state: 'playing' }]}>
+        <TrackRow trackId="t1" title="Teardrop" art={null} />
+      </StoryPlayers>,
+    )
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+    const row = screen.getByTestId('track-row')
+    expect(row.dataset.status).toBe('playing')
+    expect(row.getAttribute('aria-current')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause Teardrop' }))
+    expect(audioSelectors.players(store.getState())['test-player'].state).toBe('paused')
+  })
+
+  it('is inert when unavailable', () => {
+    renderWithStore(<TrackRow trackId="t2" title="Archangel" unavailable art={null} />)
+
+    expect(screen.getByRole('button', { name: 'Play Archangel' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.queryByTestId('track-rating')).toBeNull()
+  })
+})
+
+describe('VirtualList', () => {
+  const noop = () => {}
+  const paging = { isSuccess: true, hasNextPage: true, hasPreviousPage: false, fetchNextPage: noop, fetchPreviousPage: noop, isFetchingNextPage: false, isFetchingPreviousPage: false }
+
+  it('renders a window of a long list and placeholders outside the cached pages', () => {
+    renderWithStore(
+      <VirtualList
+        virtualViewName="test:virtual-list"
+        data={fakePages(fakeTracks, 24000, [0], 40)}
+        paging={paging}
+        aria-label="Tracks"
+        placeholder={<div data-testid="placeholder" />}
+        renderItem={(track) => <div data-testid="row">{track.title}</div>}
+      />,
+    )
+
+    const list = screen.getByRole('list', { name: 'Tracks' })
+    expect(list.dataset.total).toBe('24000')
+    expect(screen.getAllByRole('listitem').length).toBeLessThan(100)
+    expect(screen.getAllByRole('listitem')[0].getAttribute('aria-setsize')).toBe('24000')
+  })
+})

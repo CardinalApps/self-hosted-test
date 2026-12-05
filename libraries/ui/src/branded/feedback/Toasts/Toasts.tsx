@@ -7,14 +7,18 @@ import { useStrings } from '../../../hooks/useStrings'
 
 import strings from './i18n'
 
-// The app's toasts, raised anywhere below with `useToast` or `useToastWhile`. Once, round the app.
+/*
+  The app's toasts, raised anywhere below with `useToast` or `useToastWhile`. Once, round the app.
+  They stand above whatever the shell keeps along the bottom (a tab bar, a player bar), which it
+  measures into `--shell-tabs` and `--shell-player`, and over everything else.
+*/
 export const Toasts = ({ children }: { children?: ReactNode }) => {
   const t = useStrings(strings)
 
   return (
     <ToastProvider>
       {children}
-      <Toaster dismissLabel={t('toasts.dismiss')} />
+      <Toaster dismissLabel={t('toasts.dismiss')} className="bottom-[calc(var(--shell-tabs,0px)+var(--shell-player,0px))] z-30" />
     </ToastProvider>
   )
 }
