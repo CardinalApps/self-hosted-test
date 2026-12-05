@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { attributes, NEWCOMER, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
-  History journeys (Fire TV §3.7): rows newest first, the options sheets, removing one entry, clearing
+  History journeys (Fire TV §3.7): rows newest first, the options popout, removing one entry, clearing
   everything, and a row playing.
 */
 
@@ -30,6 +30,31 @@ test.describe('History', () => {
     await expect.poll(() => demo.to('/cinema/history', 'GET').some((r) => r.query.get('order') === 'ASC')).toBe(true)
     await expect(page.getByTestId('history-caption')).toHaveAttribute('data-order', 'asc')
     await expect.poll(() => attributes(page, 'history-row', 'data-entry-id')).toEqual([...NEWEST_FIRST].reverse())
+  })
+
+  test('Sort order opens in place of the options, anchored to Options, and Back returns', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    const trigger = page.getByTestId('history-options')
+    await trigger.click()
+    const popout = page.getByTestId('options-sheet')
+    await expect(popout).toHaveAttribute('data-sheet', 'history')
+    const [anchor, box] = await Promise.all([trigger.boundingBox(), popout.boundingBox()])
+    expect(anchor && box && box.y >= anchor.y + anchor.height).toBe(true)
+
+    await popout.locator('[data-option="sort-order"]').click()
+    await expect(popout).toHaveAttribute('data-sheet', 'sort-order')
+    await expect(popout.locator('[data-option="desc"]')).toBeFocused()
+    await page.getByTestId('options-sheet-back').click()
+    await expect(popout).toHaveAttribute('data-sheet', 'history')
+    await popout.locator('[data-option="sort-order"]').click()
+    await page.keyboard.press('ArrowLeft')
+    await expect(popout).toHaveAttribute('data-sheet', 'history')
+
+    await trigger.click()
+    await expect(popout).toHaveCount(0)
   })
 
   test('removes one entry from its row', async ({ page }) => {
@@ -128,7 +153,7 @@ test.describe('History', () => {
     await expect(page.getByTestId('history-row')).toHaveCount(6)
   })
 
-  test('the confirm sheet closes on Escape without clearing', async ({ page }) => {
+  test('the confirm closes on Escape without clearing, and focus goes back to Options', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
     await page.getByTestId('nav-tab-history').click()
@@ -139,11 +164,12 @@ test.describe('History', () => {
     await expect(confirm).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(confirm).toHaveCount(0)
+    await expect(page.getByTestId('history-options')).toBeFocused()
     expect(demo.to('/cinema/history', 'DELETE')).toHaveLength(0)
     await expect(page.getByTestId('history-row')).toHaveCount(6)
   })
 
-  test('a toast on a phone stays clear of the confirm sheet', async ({ page }) => {
+  test('a toast on a phone stays clear of the confirm', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await standInForDemo(page)
     await signInToDemo(page)

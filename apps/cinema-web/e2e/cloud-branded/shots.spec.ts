@@ -265,6 +265,15 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'hist-sort-order',
+    go: async (page) => {
+      await tab(page, 'history')
+      await openSheet(page, 'history-options', 'history')
+      await sheet(page, 'history').locator('[data-option="sort-order"]').click()
+      await expect(sheet(page, 'sort-order')).toBeVisible()
+    },
+  },
+  {
     name: 'hist-clear-confirm',
     go: async (page) => {
       await tab(page, 'history')
@@ -383,7 +392,7 @@ test.describe('review screenshots', () => {
           await page.addStyleTag({ content: '[data-slot="toaster"] { visibility: hidden !important; }' })
         }
         await shot.go?.(page)
-        // Let art load and sheets finish sliding in
+        // Let art load and popouts finish fading in
         await page.waitForTimeout(900)
         await page.screenshot({ path: `${OUT}/${shot.name}-${width}.png`, fullPage: shot.fullPage ?? false })
         await context.close()

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
-  Player journeys (Fire TV §5): play, resume from Continue Watching, Up Next, the Options sheet, and
+  Player journeys (Fire TV §5): play, resume from Continue Watching, Up Next, the Options popout, and
   closing saves progress. The stand-in serves fixtures/clip.webm (30 s, VP8) for every stream.
 */
 
@@ -84,7 +84,51 @@ test.describe('player', () => {
     await expect(player).toHaveAttribute('data-status', 'paused')
   })
 
-  test('the Options sheet lists audio, subtitles, chapters and version', async ({ page }) => {
+  test('Options opens over the video by its button, Subtitles in its place, and Esc gives focus back', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies/mv-sintel')
+    await page.getByTestId('movie-page-start-over').click()
+
+    await page.mouse.move(300, 300)
+    const button = page.getByTestId('player-options')
+    await button.click()
+    const popout = page.locator('[data-slot="player-layer"]').getByTestId('options-sheet')
+    await expect(popout).toHaveAttribute('data-sheet', 'player')
+    const [anchor, box] = await Promise.all([button.boundingBox(), popout.boundingBox()])
+    expect(anchor && box && box.y + box.height <= anchor.y).toBe(true)
+
+    await popout.locator('[data-option="subtitles"]').click()
+    await expect(popout).toHaveAttribute('data-sheet', 'player-subtitles')
+    await page.getByTestId('options-sheet-back').click()
+    await expect(popout).toHaveAttribute('data-sheet', 'player')
+
+    await page.keyboard.press('Escape')
+    await expect(popout).toHaveCount(0)
+    await expect(button).toBeFocused()
+    await expect(page.getByTestId('player')).toBeVisible()
+  })
+
+  test('Options still opens inside the player in full screen', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies/mv-sintel')
+    await page.getByTestId('movie-page-start-over').click()
+
+    await page.mouse.move(300, 300)
+    await page.getByTestId('player-fullscreen').click()
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
+    await page.mouse.move(310, 310)
+    await page.getByTestId('player-options').click()
+    const popout = page.getByTestId('options-sheet')
+    await expect(popout).toBeVisible()
+    expect(await popout.evaluate((node) => !!document.fullscreenElement?.contains(node))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(popout).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
+  })
+
+  test('the Options popout lists audio, subtitles, chapters and version', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/movies/mv-sintel')

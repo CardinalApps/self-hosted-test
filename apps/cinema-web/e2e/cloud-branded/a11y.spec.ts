@@ -85,7 +85,7 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('the options sheet is axe clean, opens on the keyboard and closes on Esc with focus back', async ({ page }) => {
+test('the options popout is axe clean, opens on the keyboard and closes on Esc with focus back', async ({ page }) => {
   await standInForDemo(page)
   await signInToDemo(page)
   await openInApp(page, '/history')
