@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 
-const headerBottom = () => document.querySelector('[data-slot="app-header"]')?.getBoundingClientRect().bottom ?? 0
+const headerBottom = () => document.querySelector('[data-slot="app-pinned"]')?.getBoundingClientRect().bottom ?? 0
 
-// Whether `el` has scrolled up under the pinned header.
+// Whether `el` has scrolled up under the pinned navigation.
 export const useScrolledPast = (el: RefObject<HTMLElement | null>, active: boolean) => {
   const [scrolled, setScrolled] = useState(false)
 

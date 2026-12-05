@@ -57,16 +57,17 @@ const useScrolled = () => {
 /*
   The TV's tab slider as the page navigation. From tablet width up it's a glass pill in the header
   with a lighter thumb on the section on screen, and the focus colour on a focused tab; the thumb
-  slides between sections where the browser can anchor it. On a phone the same links are a tab bar
-  along the bottom, in reach of a thumb, with an icon over each label.
+  slides between sections where the browser can anchor it. Once the page is scrolled the pill stays
+  at the top of the window and casts a shadow on what passes under it. On a phone the same links are
+  a tab bar along the bottom, in reach of a thumb, with an icon over each label.
 */
-const Nav = ({ items, label, onReselect }: { items: NavItem[], label: string, onReselect?: (id: string) => void }) => (
+const Nav = ({ items, label, scrolled, onReselect }: { items: NavItem[], label: string, scrolled: boolean, onReselect?: (id: string) => void }) => (
   <nav
     aria-label={label}
     data-testid="app-nav"
-    className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-x-0 max-md:border-t-(length:--cb-rule-row) max-md:border-b-0 max-md:border-solid max-md:border-rule max-md:bg-ground-low/92 max-md:pb-[env(safe-area-inset-bottom)] max-md:backdrop-blur-md"
+    className="pointer-events-auto max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-x-0 max-md:border-t-(length:--cb-rule-row) max-md:border-b-0 max-md:border-solid max-md:border-rule max-md:bg-ground-low/92 max-md:pb-[env(safe-area-inset-bottom)] max-md:backdrop-blur-md"
   >
-    <ul className="relative m-0 grid list-none grid-flow-col auto-cols-fr p-0 md:flex md:rounded-[calc(infinity*1px)] md:border-solid md:border-(length:--cb-rule-row) md:border-rule md:bg-glass-strong md:p-[calc(var(--cb-space-2xs)/2)]">
+    <ul className={`relative m-0 grid list-none grid-flow-col auto-cols-fr p-0 md:flex md:rounded-[calc(infinity*1px)] md:border-solid md:border-(length:--cb-rule-row) md:border-rule md:p-[calc(var(--cb-space-2xs)/2)] md:backdrop-blur-md md:transition-[background-color,box-shadow] md:duration-base md:ease-standard motion-reduce:transition-none ${scrolled ? 'md:bg-surface-raised/92 md:shadow-raised-m' : 'md:bg-glass-strong'}`}>
       <li
         aria-hidden="true"
         className="pointer-events-none absolute hidden rounded-[calc(infinity*1px)] bg-text/14 transition-[left,width] duration-fast ease-standard [position-anchor:--app-nav-active] [left:anchor(left)] [top:anchor(top)] [width:anchor-size(width)] [height:anchor-size(height)] motion-reduce:transition-none md:supports-[anchor-name:--a]:block"
@@ -101,10 +102,14 @@ const Nav = ({ items, label, onReselect }: { items: NavItem[], label: string, on
   </nav>
 )
 
+// The header's row: the mark, the navigation and the user menu share its height, so they line up.
+const bar = 'box-content flex h-[3.25rem] items-center pt-s md:pt-m'
+
 /*
-  The signed-in app's frame: the brand's ground and glow, a header pinned over the top of the page
-  with the app's mark, its sections and the user menu, and the page below it. Once the page is
-  scrolled the header takes a surface of its own, so what passes under it doesn't show through.
+  The signed-in app's frame: the brand's ground and glow, a header across the top of the page with
+  the app's mark, its sections and the user menu, and the page below it. The mark and the user menu
+  scroll away with the page. The navigation alone stays, a step closer to the window's edge than it
+  rests at.
 */
 export const AppShell = ({ brand, aside, nav, navLabel, onReselect, chrome = true, children, 'data-testid': testId }: AppShellProps) => {
   const t = useStrings(strings)
@@ -118,14 +123,14 @@ export const AppShell = ({ brand, aside, nav, navLabel, onReselect, chrome = tru
           <a href={`#${MAIN}`} className={`sr-only z-30 rounded-card bg-surface-raised p-xs text-text focus:not-sr-only focus:fixed focus:p-xs focus:start-s focus:top-s ${focusRing}`}>
             {t('app-shell.skip')}
           </a>
-          <header
-            data-slot="app-header"
-            data-scrolled={scrolled || undefined}
-            className={`fixed inset-x-0 top-0 z-10 grid grid-cols-[1fr_auto] items-center gap-s py-2xs transition-[background-color,backdrop-filter] duration-base ease-standard md:grid-cols-[1fr_auto_1fr] md:py-xs ${scrolled ? 'bg-ground-low/88 backdrop-blur-md' : ''} ${gutter}`}
-          >
-            <div className="flex min-w-0 items-center">{brand}</div>
-            <Nav items={nav} label={navLabel} onReselect={onReselect} />
-            <div className="flex items-center justify-end">{aside}</div>
+          <header className="contents">
+            <div data-slot="app-header" className={`absolute start-0 top-0 z-10 min-w-0 ${bar} ${gutter}`}>{brand}</div>
+            <div className="z-10 md:sticky md:top-[calc(var(--cb-space-xs)-var(--cb-space-m))] md:h-0">
+              <div data-slot="app-pinned" data-scrolled={scrolled || undefined} className={`pointer-events-none md:justify-center ${bar} max-md:h-0 max-md:pt-0`}>
+                <Nav items={nav} label={navLabel} scrolled={scrolled} onReselect={onReselect} />
+              </div>
+            </div>
+            <div className={`absolute end-0 top-0 z-10 ${bar} ${gutter}`}>{aside}</div>
           </header>
         </>
       )}

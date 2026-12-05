@@ -32,8 +32,8 @@ const steps: Record<string, (columns: number) => number> = {
   ArrowDown: (n) => n,
 }
 
-// The pinned header covers the top of the window, so a row scrolled up to meet the keyboard stops under it.
-const headerBottom = () => Math.max(document.querySelector('[data-slot="app-header"]')?.getBoundingClientRect().bottom ?? 0, 0)
+// The pinned navigation covers the top of the window, so a row scrolled up to meet the keyboard stops under it.
+const headerBottom = () => Math.max(document.querySelector('[data-slot="app-pinned"]')?.getBoundingClientRect().bottom ?? 0, 0)
 
 /*
   PosterGrid's rows for a library of any length: only the rows near the screen are in the page, and

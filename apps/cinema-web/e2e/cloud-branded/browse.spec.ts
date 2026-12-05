@@ -287,6 +287,26 @@ test.describe('Movies and TV', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY)
   })
 
+  test('the navigation stays at the top of a scrolled page, and the mark and user menu scroll away', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toBeVisible()
+    const resting = (await page.getByTestId('app-nav').boundingBox())!.y
+
+    await page.mouse.wheel(0, 1200)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600)
+
+    await expect(page.getByTestId('app-nav')).toBeInViewport()
+    await expect(page.getByTestId('app-wordmark')).not.toBeInViewport()
+    await expect(page.getByTestId('user-menu-avatar')).not.toBeInViewport()
+    const pinned = (await page.getByTestId('app-nav').boundingBox())!.y
+    expect(pinned).toBeGreaterThanOrEqual(0)
+    expect(pinned).toBeLessThan(resting)
+  })
+
   test('choosing the tab again starts a scrolled grid over from the top', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const demo = await standInForDemo(page, { media: manyMovies() })
