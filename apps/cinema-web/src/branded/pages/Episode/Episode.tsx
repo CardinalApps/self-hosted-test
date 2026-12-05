@@ -4,6 +4,7 @@ import { Button } from '@cardinalapps/branding/button'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { Entrance } from '@cardinalapps/ui/shell/Motion'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetEpisodeQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
@@ -100,16 +101,20 @@ const Episode = () => {
   }
   usePlayOnArrival(arrival)
 
-  if (isLoading) {
-    return <StateView kind="loading" />
+  const content = () => {
+    if (isLoading) {
+      return <StateView kind="loading" />
+    }
+
+    if (!episode || error) {
+      const e = loadError(error, t('episode.what'), { detail: true })
+      return <div className={gutter}><StateView kind="error" {...e} onRetry={e.retry ? refetch : undefined} /></div>
+    }
+
+    return <EpisodeView key={episode.tvEpisodeId} episode={episode} />
   }
 
-  if (!episode || error) {
-    const e = loadError(error, t('episode.what'), { detail: true })
-    return <div className={gutter}><StateView kind="error" {...e} onRetry={e.retry ? refetch : undefined} /></div>
-  }
-
-  return <EpisodeView key={episode.tvEpisodeId} episode={episode} />
+  return <Entrance ready={!isLoading} resetKey={id}>{content()}</Entrance>
 }
 
 export default Episode

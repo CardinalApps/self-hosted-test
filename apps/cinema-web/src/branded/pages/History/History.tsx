@@ -8,6 +8,7 @@ import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
 import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { Entrance, enter } from '@cardinalapps/ui/shell/Motion'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
@@ -208,7 +209,7 @@ const History = () => {
   } else {
     body = (
       <>
-        <div className="flex min-h-[2.5rem] items-center justify-between gap-s">
+        <div className={`flex min-h-[2.5rem] items-center justify-between gap-s ${enter}`}>
           <p data-testid="history-caption" data-total={total} data-order={order.toLowerCase()} className="m-0 truncate whitespace-pre type-body font-semibold text-text-body">
             {total === 1 ? t('history.count.one') : t('history.count.other', { count: total })}
             {'  ·  '}
@@ -219,7 +220,7 @@ const History = () => {
             {t('history.options')}
           </Button>
         </div>
-        <ul className="m-0 flex flex-col gap-xs p-0 md:gap-s">
+        <ul className={`m-0 flex flex-col gap-xs p-0 md:gap-s ${enter} [--enter-row:0.5]`}>
           {hasPreviousPage && <HistoryRowSkeleton ref={start} />}
           {shown.map((item) => (
             <HistoryRow
@@ -241,10 +242,12 @@ const History = () => {
   }
 
   return (
-    <div ref={top} data-testid="history-page" className={`flex flex-1 flex-col gap-s pb-xl ${gutter}`}>
-      <h1 className="sr-only">{t('history.title')}</h1>
-      {body}
-    </div>
+    <Entrance ready={!!data || isError}>
+      <div ref={top} data-testid="history-page" className={`flex flex-1 flex-col gap-s pb-xl ${gutter}`}>
+        <h1 className="sr-only">{t('history.title')}</h1>
+        {body}
+      </div>
+    </Entrance>
   )
 }
 

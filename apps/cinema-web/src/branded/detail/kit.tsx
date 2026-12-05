@@ -5,6 +5,7 @@ import { TitleCard } from '@cardinalapps/ui/media/PosterCard'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
 import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { enter, staggerRows } from '@cardinalapps/ui/shell/Motion'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import type { CinemaVersion } from '@cardinalapps/ui/src/store/types/cinema'
 
@@ -48,13 +49,13 @@ const columns: Record<Frame, string> = {
 */
 export const DetailHead = ({ frame, art, children }: { frame: Frame, art: ReactNode, children: ReactNode }) => (
   <div className={`grid items-start gap-m md:gap-l ${columns[frame]}`}>
-    <div className={frame === 'poster' ? 'w-[45%] md:w-auto' : ''}>{art}</div>
-    <div className="flex min-w-0 flex-col">{children}</div>
+    <div className={`${frame === 'poster' ? 'w-[45%] md:w-auto' : ''} ${enter}`}>{art}</div>
+    <div className={`flex min-w-0 flex-col ${enter} [--enter-col:0.5]`}>{children}</div>
   </div>
 )
 
-// A title page's column: the head, then its rows.
-export const detailPage = `flex flex-col gap-xl pb-l ${gutter}`
+// A title page's column: the head, then its rows. The backdrop comes first, then the art, the words and the rows below.
+export const detailPage = `flex flex-col gap-xl pb-l ${gutter} ${staggerRows}`
 
 export const Eyebrow = ({ children }: { children?: string }) => (
   children ? <p className="m-0 mb-2xs font-text type-body-s font-bold tracking-[0.08em] uppercase text-text-soft">{children}</p> : null

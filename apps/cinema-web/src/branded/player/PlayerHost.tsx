@@ -103,7 +103,7 @@ export const PlayerHost = () => {
   }
 
   return (
-    <div ref={setRoot} tabIndex={-1} data-slot="player-layer" className="fixed inset-0 z-40 overflow-hidden bg-ground-low text-text outline-none select-none">
+    <div ref={setRoot} tabIndex={-1} data-slot="player-layer" className="fixed inset-0 z-40 overflow-hidden bg-ground-low text-text outline-none select-none transition-[opacity,scale] duration-base ease-standard starting:scale-98 starting:opacity-0">
       {waiting
         ? (
           <div role="dialog" aria-modal="true" aria-label={waiting.title || undefined} data-testid="player" data-status={waiting.phase === 'failed' ? 'error' : 'loading'} className="absolute inset-0">

@@ -155,7 +155,7 @@ const UserMenu = ({ serverName, onWhosWatching, onSwitchServer, onCardinalSignIn
       >
         <Avatar name={name} kind={user?.kind} size="md" label={null} className="text-(length:--cb-type-title-font-size)" />
       </MenuTrigger>
-      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),22.5rem)] [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s">
+      <MenuContent align="end" data-testid="user-menu" className="w-[min(calc(100vw-2*var(--cb-space-s)),22.5rem)] origin-(--transform-origin) transition-[opacity,scale] data-starting-style:scale-96 data-ending-style:scale-96 [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s">
         <Section label={t('branded.user-menu.account')} data-testid="user-menu-account">
           <Name testId="user-menu-account-name">{accountName}</Name>
           {accountDetail && <Line>{accountDetail}</Line>}

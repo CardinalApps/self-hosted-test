@@ -7,6 +7,7 @@ import { PosterGrid } from '@cardinalapps/ui/media/PosterGrid'
 import { VirtualGrid } from '@cardinalapps/ui/media/VirtualGrid'
 import type { PosterShape } from '@cardinalapps/ui/media/PosterCard'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { Entrance, enter } from '@cardinalapps/ui/shell/Motion'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
@@ -134,31 +135,33 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   }
 
   return (
-    <div data-testid="library-page" data-library={kind} className={`flex flex-col gap-xs md:gap-s ${gutter}`}>
-      <h1 id={headingId} className="sr-only">{title}</h1>
-      <div ref={toolbar} className="flex flex-col gap-xs md:gap-s">
-        <Toolbar kind={kind} filters={filters} genres={genres} unsortedCount={counts?.unsorted ?? -1} onChange={change} />
-        <p
-          data-testid="library-status"
-          data-total={ready ? list.total : undefined}
-          data-from={ready ? range.from : undefined}
-          data-to={ready ? range.to : undefined}
-          aria-live="polite"
-          className={`m-0 min-h-[1.5em] type-body font-medium tracking-[0.02em] text-text-soft ${ready ? '' : 'invisible'}`}
-        >
-          {ready ? statusText : ''}
-        </p>
+    <Entrance ready={list.status !== 'loading'} resetKey={name}>
+      <div data-testid="library-page" data-library={kind} className={`flex flex-col gap-xs md:gap-s ${gutter}`}>
+        <h1 id={headingId} className="sr-only">{title}</h1>
+        <div ref={toolbar} className={`flex flex-col gap-xs md:gap-s ${enter}`}>
+          <Toolbar kind={kind} filters={filters} genres={genres} unsortedCount={counts?.unsorted ?? -1} onChange={change} />
+          <p
+            data-testid="library-status"
+            data-total={ready ? list.total : undefined}
+            data-from={ready ? range.from : undefined}
+            data-to={ready ? range.to : undefined}
+            aria-live="polite"
+            className={`m-0 min-h-[1.5em] type-body font-medium tracking-[0.02em] text-text-soft ${ready ? '' : 'invisible'}`}
+          >
+            {ready ? statusText : ''}
+          </p>
+        </div>
+        {body()}
+        {ready && scrolled && (
+          <p
+            aria-hidden="true"
+            data-testid="library-status-pill"
+            className="fixed top-[4rem] left-1/2 z-10 m-0 -translate-x-1/2 rounded-[calc(infinity*1px)] border-solid border-(length:--cb-rule-row) border-rule bg-ground-low/94 px-s py-2xs type-body-s font-medium whitespace-nowrap text-text-body shadow-raised-s transition-opacity duration-fast ease-standard starting:opacity-0 md:top-[4.875rem]"
+          >
+            {statusText}
+          </p>
+        )}
       </div>
-      {body()}
-      {ready && scrolled && (
-        <p
-          aria-hidden="true"
-          data-testid="library-status-pill"
-          className="fixed top-[4rem] left-1/2 z-10 m-0 -translate-x-1/2 rounded-[calc(infinity*1px)] border-solid border-(length:--cb-rule-row) border-rule bg-ground-low/94 px-s py-2xs type-body-s font-medium whitespace-nowrap text-text-body shadow-raised-s md:top-[4.875rem]"
-        >
-          {statusText}
-        </p>
-      )}
-    </div>
+    </Entrance>
   )
 }

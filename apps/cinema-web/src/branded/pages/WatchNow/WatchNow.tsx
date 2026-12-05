@@ -5,6 +5,7 @@ import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { Entrance, staggerRows } from '@cardinalapps/ui/shell/Motion'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { movieArtworkUrl, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetCinemaCountsQuery, useGetMoviesQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
@@ -118,7 +119,7 @@ const WatchNow = () => {
       return <StateView kind="empty" icon={FilmSlateIcon} title={t('watch-now.empty.title')} message={t('watch-now.empty.message')} />
     }
 
-    return <div className="flex flex-col gap-l md:gap-xl">{shelves}</div>
+    return <div className={`flex flex-col gap-l md:gap-xl ${staggerRows}`}>{shelves}</div>
   }
 
   const code = (season: number | null | undefined, number: number | null | undefined, endNumber?: number | null, title?: string) => {
@@ -203,10 +204,12 @@ const WatchNow = () => {
   }
 
   return (
-    <div data-testid="watch-now-page" className={`flex flex-1 flex-col ${gutter}`}>
-      <h1 className="sr-only">{t('watch-now.title')}</h1>
-      {body()}
-    </div>
+    <Entrance ready={shown.current}>
+      <div data-testid="watch-now-page" className={`flex flex-1 flex-col ${gutter}`}>
+        <h1 className="sr-only">{t('watch-now.title')}</h1>
+        {body()}
+      </div>
+    </Entrance>
   )
 }
 

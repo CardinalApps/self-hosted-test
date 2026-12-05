@@ -7,6 +7,7 @@ import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
+import { Entrance } from '@cardinalapps/ui/shell/Motion'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, movieArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
@@ -115,16 +116,20 @@ const Movie = () => {
   }
   usePlayOnArrival(arrival)
 
-  if (isLoading) {
-    return <StateView kind="loading" />
+  const content = () => {
+    if (isLoading) {
+      return <StateView kind="loading" />
+    }
+
+    if (!movie || error) {
+      const e = loadError(error, t('movie.what'), { detail: true })
+      return <div className={gutter}><StateView kind="error" {...e} onRetry={e.retry ? refetch : undefined} /></div>
+    }
+
+    return <MovieView key={movie.movieId} movie={movie} />
   }
 
-  if (!movie || error) {
-    const e = loadError(error, t('movie.what'), { detail: true })
-    return <div className={gutter}><StateView kind="error" {...e} onRetry={e.retry ? refetch : undefined} /></div>
-  }
-
-  return <MovieView key={movie.movieId} movie={movie} />
+  return <Entrance ready={!isLoading} resetKey={id}>{content()}</Entrance>
 }
 
 export default Movie

@@ -60,3 +60,18 @@ body:has([data-slot="sheet"]) [data-slot="toaster"] {
     translate: none;
   }
 }
+
+/*
+  A toast rises a little and grows into place from the toaster's corner, as a popout does from the
+  control that opened it, and leaves the same way.
+*/
+[data-slot="toast"] {
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+}
+
+[data-slot="toast"][data-starting-style],
+[data-slot="toast"][data-ending-style] {
+  translate: 0 var(--cb-space-xs);
+  scale: 0.96;
+}
