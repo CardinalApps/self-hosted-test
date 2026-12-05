@@ -1,15 +1,13 @@
-import { useContext, useEffect } from 'react'
+import { useContext } from 'react'
 import type { PropsWithChildren, ReactNode } from 'react'
-import { useSelector } from 'react-redux'
 
 import AppLogin from './AppLogin'
 import AppScaffold from './AppScaffold'
 import type { SidebarOptions } from './AppScaffold'
 
-import { settingsSelectors } from '../../../store/slices/settings'
-
 import { routes } from './routes'
 import { RouterContext, RouterContextType } from '../../../context/router'
+import useStartPage from './useStartPage'
 
 type AppPrivateProps = {
   header: ReactNode,
@@ -37,16 +35,7 @@ function AppPrivate({
   playbackSidebar,
 }: PropsWithChildren<AppPrivateProps>) {
   const { Routes, Route, navigate } = useContext<RouterContextType>(RouterContext)
-  const { startPage } = useSelector(settingsSelectors.current)
-
-  /**
-   * Automatically redirect to the user's custom start page.
-   */
-  useEffect(() => {
-    if (startPage && !window.location.href.includes(startPage as string)) {
-      navigate(startPage as string)
-    }
-  }, [])
+  useStartPage(navigate)
 
   return (
     <Routes>

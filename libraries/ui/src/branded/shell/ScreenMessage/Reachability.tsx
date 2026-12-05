@@ -12,7 +12,7 @@ import { mediaServerSelectors } from '../../../store/slices/mediaServer'
 import healthCheck from '../../../store/slices/mediaServer/thunks/healthCheck'
 
 import strings from './i18n'
-import { DEFAULT_TITLE, ScreenMessage } from './ScreenMessage'
+import { ScreenMessage, ScreenTitle } from './ScreenMessage'
 
 // Any request to the server that got no answer at all, as opposed to an answer that was an error.
 const selectUnanswered = (state: RootState) => Object.values(state[baseMediaServerApi.reducerPath].queries)
@@ -51,12 +51,12 @@ export type ServerUnreachableProps = {
   onRetry: () => void,
   // Only where there is another server to go to: the Cardinal-hosted build.
   onSwitchServer?: () => void,
-  // The title's type step, as `type-*` utilities.
+  // The title's type step, as `type-*` utilities; Theater's display step when left out.
   titleClass?: string,
 }
 
 // Over the whole app while the server doesn't answer: what was tried, Retry and Switch server.
-export const ServerUnreachable = ({ serverName, checking, onRetry, onSwitchServer, titleClass = DEFAULT_TITLE }: ServerUnreachableProps) => {
+export const ServerUnreachable = ({ serverName, checking, onRetry, onSwitchServer, titleClass }: ServerUnreachableProps) => {
   const t = useStrings(strings)
   const { origin } = useMediaServerConnection()
   const { data: instance } = useGetInstanceQuery()
@@ -65,7 +65,7 @@ export const ServerUnreachable = ({ serverName, checking, onRetry, onSwitchServe
 
   return (
     <ScreenMessage testId="server-unreachable">
-      <h1 className={`m-0 text-text ${titleClass}`}>{t('unreachable.title', { name })}</h1>
+      <ScreenTitle className={titleClass}>{t('unreachable.title', { name })}</ScreenTitle>
       <p className="m-0 max-w-[60ch] font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-body">{t('unreachable.message')}</p>
       <p className="m-0 type-body text-text-soft">{t('unreachable.tried', { url })}</p>
       <div className="mt-s flex flex-wrap gap-s">

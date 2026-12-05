@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import type { CSSProperties, MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { useHref, useNavigate } from 'react-router-dom'
 import { Skeleton } from '@cardinalapps/branding/skeleton'
 
@@ -26,7 +26,7 @@ export type DiskMapProps = {
   loading?: boolean,
   // Sweeps the blocks in on mount, as a disk scan does. On by default; reduced motion skips it.
   animate?: boolean,
-  // Lights one group and dims the rest, for something hovered outside the map.
+  // Outlines one group and dims the rest, for something hovered outside the map.
   activeGroupId?: string,
   // Where a block opens, by groupId: an app route.
   groupLinks?: Record<string, string>,
@@ -53,13 +53,7 @@ const PLACEHOLDER_BLOCKS: DiskMapBlock[] = Array.from({ length: 30 }, (_, index)
   bytes: 10 + ((index * 3) % 7),
 }))
 
-const box = (rect: DiskMapRect, delay?: number): CSSProperties => ({
-  left: `${rect.x * 100}%`,
-  top: `${rect.y * 100}%`,
-  width: `${rect.width * 100}%`,
-  height: `${rect.height * 100}%`,
-  ...(delay !== undefined ? { transitionDelay: `${delay}ms` } : {}),
-})
+const percent = (share: number) => `${share * 100}%`
 
 const blockClass = 'absolute box-border border-solid border-0 border-e border-b border-transparent bg-clip-padding'
 
@@ -120,8 +114,8 @@ export const DiskMap = ({
             <span
               key={rect.blockIndex}
               className={`${blockClass} ${kioskMode ? 'bg-rule' : ''}`}
-              // Runtime layout geometry, not a token.
-              style={box(rect)}
+              // eslint-disable-next-line no-restricted-syntax -- runtime layout geometry, not a token
+              style={{ left: percent(rect.x), top: percent(rect.y), width: percent(rect.width), height: percent(rect.height) }}
             >
               {!kioskMode && <Skeleton className="block size-full" />}
             </span>
@@ -178,11 +172,18 @@ export const DiskMap = ({
                       block.lossless ? 'bg-[image:repeating-linear-gradient(45deg,color-mix(in_oklab,var(--cb-color-ground)_28%,transparent)_0_1px,transparent_1px_3px)]' : '',
                       'transition-[opacity,filter] duration-fast ease-standard motion-reduce:transition-none',
                       sweeping ? 'starting:opacity-0 duration-slow' : '',
-                      hovered === rect.blockIndex || lit ? 'brightness-[1.15]' : SHADES[shades[rect.blockIndex]],
+                      hovered === rect.blockIndex ? 'brightness-[1.15]' : SHADES[shades[rect.blockIndex]],
+                      lit ? 'outline-solid outline-(length:--cb-rule-row) outline-offset-[calc(var(--cb-rule-row)*-1)] outline-text' : '',
                       dimmed ? 'opacity-35' : '',
                     ].join(' ')}
-                    // Runtime layout geometry and its sweep delay, not tokens.
-                    style={box(rect, sweeping ? (rect.blockIndex / rects.length) * 500 : undefined)}
+                    // eslint-disable-next-line no-restricted-syntax -- runtime layout geometry and its sweep delay, not tokens
+                    style={{
+                      left: percent(rect.x),
+                      top: percent(rect.y),
+                      width: percent(rect.width),
+                      height: percent(rect.height),
+                      transitionDelay: sweeping ? `${(rect.blockIndex / rects.length) * 500}ms` : undefined,
+                    }}
                   />
                 )
               })}

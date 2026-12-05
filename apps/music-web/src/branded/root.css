@@ -26,3 +26,8 @@
   translate: 0 var(--cb-space-xs);
   scale: 0.96;
 }
+
+/* A page's h1 takes focus on arriving at the page (shell/usePageAnnouncement), to be read out rather than ringed. */
+main h1[tabindex="-1"]:focus {
+  outline: none;
+}

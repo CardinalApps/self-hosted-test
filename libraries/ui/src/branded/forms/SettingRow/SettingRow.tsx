@@ -45,7 +45,7 @@ export type SettingRowProps = {
 
 /**
  * One setting: its name, an optional line of help under it, and its control at the end of the row
- * (or under the name, `stacked`). For an on/off setting use `Switch`, which is already this row.
+ * (or under the name, `stacked`, and always under it on a phone, so every row reads the same). For an on/off setting use `Switch`, which is already this row.
  */
 export const SettingRow = ({ label, help, children, stacked = false, disabled = false, className, 'data-testid': testId }: SettingRowProps) => {
   const labelId = useId()
@@ -55,9 +55,9 @@ export const SettingRow = ({ label, help, children, stacked = false, disabled = 
     <div
       data-slot="setting-row"
       data-testid={testId}
-      className={cn('flex gap-xs', stacked ? 'flex-col' : 'flex-wrap items-center justify-between gap-x-s', className)}
+      className={cn('flex flex-col gap-xs', !stacked && 'sm:flex-row sm:items-center sm:justify-between sm:gap-x-m', className)}
     >
-      <span className="flex min-w-0 flex-col gap-2xs">
+      <span className="flex min-w-0 flex-1 flex-col gap-2xs">
         <span id={labelId} className={cn('type-body', disabled ? 'text-disabled' : 'text-text')}>{label}</span>
         {help && <span id={helpId} className="type-body-s text-text-soft">{help}</span>}
       </span>

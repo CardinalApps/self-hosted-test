@@ -76,9 +76,21 @@ export const useDocumentAppearance = () => {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.setAttribute('data-mode', mode)
+    // What the page's first-paint script put on <html> until the app drew (see the app's index.html).
+    root.style.removeProperty('background-color')
+    root.style.removeProperty('color-scheme')
 
     return () => root.removeAttribute('data-mode')
   }, [mode])
+
+  // The browser's chrome (a phone's status bar, a tab strip) in this mode's ground.
+  useLayoutEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    const ground = meta && resolveRole('ground')
+    if (ground) {
+      meta.setAttribute('content', `rgb(${ground.join(' ')})`)
+    }
+  }, [mode, customSheet])
 
   useLayoutEffect(() => {
     const root = document.documentElement

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Text } from '@cardinalapps/branding/text'
 
 import { Backdrop } from '../../media/Backdrop'
 import { gutter } from '../Layout'
@@ -17,5 +18,12 @@ export const ScreenMessage = ({ children, testId }: { children: ReactNode, testI
   </div>
 )
 
-// The screen's one line of display type. The default is Theater's TV-sized step; a web app in Haus passes a smaller one.
-export const DEFAULT_TITLE = 'type-display-xl'
+/*
+  The screen's one line of display type: Theater's TV-sized step, or, where a web app in Haus passes
+  its own `type-*` utilities as `className`, those.
+*/
+export const ScreenTitle = ({ className, children }: { className?: string, children: ReactNode }) => (
+  className
+    ? <h1 className={`m-0 text-text ${className}`}>{children}</h1>
+    : <Text step="display-xl" level={1} className="m-0 text-text">{children}</Text>
+)

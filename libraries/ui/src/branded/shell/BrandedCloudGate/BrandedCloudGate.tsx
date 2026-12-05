@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { demoServesApp } from '@cardinalapps/topology/src/media-server/demo'
 
 import { useStrings } from '../../../hooks/useStrings'
 import cloudGateStrings from '../../../components/features/CloudGate/i18n'
@@ -143,6 +144,7 @@ export const BrandedCloudGate = ({ app, appName, appMark, heading = 'whos-watchi
         }}
         canSwitchUser={canSwitchUser}
         onRetryServers={runtime.loadServers}
+        demo={demoServesApp(app)}
       />
       {list.whosWatchingFor && (
         <ConnectedWhosWatching

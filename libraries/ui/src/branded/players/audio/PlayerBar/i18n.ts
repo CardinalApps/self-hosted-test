@@ -76,6 +76,21 @@ const i18n = {
   "player-bar.players.position": {
     "en": "Player {index} of {count}",
   },
+  "player-bar.open": {
+    "en": "{title}, show queue",
+  },
+  "player-bar.close": {
+    "en": "{title}, hide queue",
+  },
+  "player-bar.announce.track": {
+    "en": "{title} by {artists}",
+  },
+  "player-bar.announce.playing": {
+    "en": "Playing",
+  },
+  "player-bar.announce.paused": {
+    "en": "Paused",
+  },
   "player-bar.no-artwork": {
     "en": "No artwork",
   },

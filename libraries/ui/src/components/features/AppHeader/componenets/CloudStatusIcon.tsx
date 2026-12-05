@@ -1,57 +1,29 @@
-import { useSelector } from 'react-redux'
-
 import { useStrings } from '../../../../hooks/useStrings'
-import { mediaServerUserSelectors } from '../../../../store/slices/mediaServerUser'
-import { cloudUserSelectors } from '../../../../store/slices/cloudUser'
 import MenuButton from '../../../interaction/MenuButton'
 import Icon from '../../../typography/Icon'
 
 import ConnectionPath, { useConnectionPath } from './ConnectionPath'
+import useConnectionStatus, { STATUS_DOTS } from './useConnectionStatus'
+import type { ConnectionStatus } from './useConnectionStatus'
 
 import i18n from '../i18n'
 
 import './CloudStatusIcon.css'
 
-const STATUS_DOTS = {
-  connected: 'connected',
-  loading: 'loading',
-  not_connected: 'not-connected',
-} as const
-
 const CloudStatusIcon = () => {
-  const mediaServerStatusLoading = useSelector(mediaServerUserSelectors.loading)
-  const mediaServerStatusConnected = useSelector(mediaServerUserSelectors.loggedIn)
-  const currentMediaServerUser = useSelector(mediaServerUserSelectors.current)
-  const cloudUserLoading = useSelector(cloudUserSelectors.loading)
-  const cloudServicesConnected = useSelector(cloudUserSelectors.loggedIn)
   const t = useStrings(i18n)
   const { path } = useConnectionPath()
+  const { mediaServer, cloud, guest } = useConnectionStatus()
 
-  const getMediaServerStatus = () => {
-    if (mediaServerStatusConnected) {
-      return STATUS_DOTS.connected
-    }
-    if (mediaServerStatusLoading) {
-      return STATUS_DOTS.loading
-    }
-    return STATUS_DOTS.not_connected
-  }
+  const getMediaServerStatus = () => mediaServer
 
-  const getCloudStatus = () => {
-    if (cloudServicesConnected) {
-      return STATUS_DOTS.connected
-    }
-    if (cloudUserLoading) {
-      return STATUS_DOTS.loading
-    }
-    return STATUS_DOTS.not_connected
-  }
+  const getCloudStatus = () => cloud
 
   // Both status getters return a STATUS_DOTS value, so every key they compose is one the list declares
-  const dotLabel = (status: (typeof STATUS_DOTS)[keyof typeof STATUS_DOTS]) => t(`cloud-status-icon.dots.${status}`)
+  const dotLabel = (status: ConnectionStatus) => t(`cloud-status-icon.dots.${status}`)
 
   const cloudLabel = () => (
-    currentMediaServerUser?.designation === 'guest_account'
+    guest
       ? t('cloud-status-icon.guest-account')
       : dotLabel(getCloudStatus())
   )

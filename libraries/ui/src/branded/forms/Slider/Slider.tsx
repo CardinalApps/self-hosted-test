@@ -27,9 +27,11 @@ export type SliderProps = {
    * `valueText` for the value the keys reach.
    */
   preview?: (value: number) => ReactNode,
+  /** The value under the pointer while it is over the slider, and null once it leaves: for a caller that shows it in place of a `preview`. */
+  onHover?: (value: number | null) => void,
   disabled?: boolean,
   /**
-   * `thin`: a hairline track in a quiet shade of the text, for a slider that sits in a bar and
+   * `thin`: a hairline track in a mid shade of the text (3:1 on the grounds), for a slider that sits in a bar and
    * mustn't shout, such as a music player's: its thumb shows only while the pointer is over it,
    * it is dragged or it has focus.
    */
@@ -56,6 +58,7 @@ export const Slider = ({
   buffered,
   valueText,
   preview,
+  onHover,
   onValueChange,
   onValueCommitted,
   variant = 'default',
@@ -78,11 +81,18 @@ export const Slider = ({
 
   const hover = (event: PointerEvent<HTMLDivElement>) => {
     const node = control.current
-    if (!preview || !node || props.disabled) return
+    if ((!preview && !onHover) || !node || props.disabled || event.pointerType === 'touch') return
     const rect = node.getBoundingClientRect()
     const ratio = rect.width > 0 ? clamp((event.clientX - rect.left) / rect.width) : 0
+    const value = min + ratio * (max - min)
     node.style.setProperty('--slider-hover', `${ratio * 100}%`)
-    setHovered(min + ratio * (max - min))
+    setHovered(value)
+    onHover?.(value)
+  }
+
+  const leave = () => {
+    setHovered(null)
+    onHover?.(null)
   }
 
   return (
@@ -101,8 +111,12 @@ export const Slider = ({
         ref={control}
         data-slot="slider-control"
         onPointerMove={hover}
-        onPointerLeave={() => setHovered(null)}
-        className="relative flex h-s w-full cursor-pointer items-center data-disabled:cursor-not-allowed"
+        onPointerLeave={leave}
+        className={cn(
+          'relative flex h-[1.5rem] w-full cursor-pointer items-center data-disabled:cursor-not-allowed',
+          // A fingertip's 44px reach, most of it beyond the box, so the layout and the track hardly grow.
+          'pointer-coarse:h-[2rem] pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-[0.375rem]',
+        )}
       >
         <SliderPrimitive.Track
           ref={track}
@@ -110,7 +124,7 @@ export const Slider = ({
           className={cn(
             'relative w-full overflow-hidden rounded-progress',
             variant === 'thin'
-              ? 'h-[0.25rem] bg-text/15'
+              ? 'h-[0.25rem] bg-text/50'
               : [
                   'h-2xs bg-glass-strong border-solid border-(length:--cb-rule-row) border-rule',
                   // Haus's ink rule is as thick as Theater's hairline is thin: outside the track, it leaves the fill its full height.
@@ -119,7 +133,7 @@ export const Slider = ({
           )}
         >
           {buffered !== undefined && (
-            <div data-slot="slider-buffered" aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-(--slider-buffered)', variant === 'thin' ? 'bg-text/20' : 'bg-disabled')} />
+            <div data-slot="slider-buffered" aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-(--slider-buffered)', variant === 'thin' ? 'bg-text/75' : 'bg-disabled')} />
           )}
           <SliderPrimitive.Indicator data-slot="slider-indicator" className={cn(tone === 'ink' ? 'bg-text' : fill, 'data-disabled:bg-none data-disabled:bg-disabled')} />
         </SliderPrimitive.Track>

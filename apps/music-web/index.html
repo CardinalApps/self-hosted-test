@@ -12,6 +12,43 @@
     <link rel="mask-icon" href="/favicon/safari-pinned-tab.svg" color="#5bbad5">
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#000000" />
+    <script>
+      /*
+        The branded build's first paint in the listener's mode. Before the app's script has run there
+        is nothing on screen but <html>, so a dark-mode listener would see a white page until React
+        draws. This reads the mode from the store the app cached in localStorage (the key is
+        store/utils/getStorageKey's; the theme setting is `light`, `dark` or `custom:<id>`, whose
+        custom theme names its base), puts it on <html> as `data-mode` (which appearance.css keys the
+        dark roles on), and colours the page and the browser's chrome with that mode's ground. The app
+        takes over from the settings when it starts (useDocumentAppearance). Vite fills in
+        VITE_BRANDED, so the legacy build skips it.
+      */
+      (function () {
+        if ('%VITE_BRANDED%' !== '1') {
+          return
+        }
+        var ground = { light: '#ffffff', dark: '#141312' }
+        var mode = 'light'
+        try {
+          var key = location.pathname.indexOf('/music') === 0 ? '@cardinalapps/music' : '@cardinalapps/webapp'
+          var cached = JSON.parse(localStorage.getItem(key) || 'null') || {}
+          var current = ((cached.state || cached).settings || {}).current || {}
+          var theme = current.theme
+          var themes = Array.isArray(current.custom_themes) ? current.custom_themes : []
+          for (var i = 0; i < themes.length; i++) {
+            if (themes[i] && 'custom:' + themes[i].id === theme) {
+              theme = themes[i].base
+            }
+          }
+          mode = theme === 'dark' ? 'dark' : 'light'
+        } catch (e) {}
+        var root = document.documentElement
+        root.setAttribute('data-mode', mode)
+        root.style.colorScheme = mode
+        root.style.backgroundColor = ground[mode]
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', ground[mode])
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

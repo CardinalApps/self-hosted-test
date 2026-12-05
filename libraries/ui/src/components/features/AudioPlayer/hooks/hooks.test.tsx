@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { configureStore } from '@reduxjs/toolkit'
 import { act, renderHook } from '@testing-library/react'
 import { Provider } from 'react-redux'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import mediaServerUserSlice, { mediaServerUserActions } from '../../../../store/slices/mediaServerUser'
 import audioSlice, { audioActions } from '../../../../store/slices/music'
 import type { Player } from '../../../../store/slices/music'
 import { usePlayerPaging } from './usePlayerPaging'
-import { useSharedVisiblePlayer } from './useSharedVisiblePlayer'
+import { resetSharedVisiblePlayer, useSharedVisiblePlayer } from './useSharedVisiblePlayer'
 import { useVolumeControl, volumeLevel } from './useVolumeControl'
 
 const player = (id: string, state: string, at: number): Player => ({
@@ -24,7 +25,7 @@ const player = (id: string, state: string, at: number): Player => ({
 
 const setup = (players: Player[]) => {
   const store = configureStore({
-    reducer: { audio: audioSlice.reducer },
+    reducer: { audio: audioSlice.reducer, mediaServerUser: mediaServerUserSlice.reducer },
     preloadedState: { audio: { players: Object.fromEntries(players.map((p) => [p.id, p])) } },
   })
   const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>
@@ -76,6 +77,8 @@ describe('usePlayerPaging', () => {
 })
 
 describe('useSharedVisiblePlayer', () => {
+  beforeEach(resetSharedVisiblePlayer)
+
   it('shows the newest playing player, and one switch shows in every view', () => {
     const { store, wrapper } = setup([player('old', 'playing', 1), player('new', 'paused', 2)])
     const { result } = renderHook(() => [useSharedVisiblePlayer(), useSharedVisiblePlayer()] as const, { wrapper })
@@ -90,5 +93,22 @@ describe('useSharedVisiblePlayer', () => {
     })
     expect(result.current[0][0]).toBe('old')
     expect(result.current[1][0]).toBe('old')
+  })
+
+  it('starts over for the next person to sign in', () => {
+    const { store, wrapper } = setup([player('a', 'paused', 1), player('b', 'paused', 2)])
+    act(() => {
+      store.dispatch(mediaServerUserActions.setCurrent({ userId: 'one' }))
+    })
+    const { result } = renderHook(() => useSharedVisiblePlayer(), { wrapper })
+    expect(result.current[0]).toBe('b')
+
+    act(() => result.current[1]('a'))
+    expect(result.current[0]).toBe('a')
+
+    act(() => {
+      store.dispatch(mediaServerUserActions.setCurrent({ userId: 'two' }))
+    })
+    expect(result.current[0]).toBe('b')
   })
 })

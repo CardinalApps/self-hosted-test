@@ -1,22 +1,14 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useState } from 'react'
 import clsx from 'clsx'
 
 import { settingsSelectors } from '../../../../store/slices/settings'
-import { indexingSelectors, SSEIndexingUpdate } from '../../../../store/slices/indexing'
-import { mediaServerSelectors } from '../../../../store/slices/mediaServer'
-import { useGetJobsQuery } from '../../../../store/apis/jobs'
-//import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
-import { indexingActions } from '../../../../store/slices/indexing'
 
 import { formatWithCommas } from '../../../../lib/formatting/number'
 import { CardinalApp } from '../../../../lib/env/cardinal'
 
-import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import useContextAwareLink from '../../../../hooks/useContextAwareLink'
 import type { ContextAwareLink } from '../../../../hooks/useContextAwareLink'
-import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
-import useHasCapability from '../../../../hooks/useHasCapability'
 
 import Popout from '../../../layout/Popout'
 import Icon from '../../../typography/Icon'
@@ -24,69 +16,27 @@ import Icon from '../../../typography/Icon'
 import i18n from '../i18n'
 import globalI18n from '../../../../i18n/global'
 import { RouterContext } from '../../../../context/router'
+import useServerActivity from './useServerActivity'
 
 /**
  * Activity icon.
  */
 const ActivityIcon = () => {
-  const dispatch = useAppDispatch()
   const [isOpen, setIsOpen] = useState(false)
   const { Link } = useContext(RouterContext)
   const { lang, open_apps_in_new_tab } = useAppSelector(settingsSelectors.current)
-  const userCanReadIndexing = useHasCapability('Indexing.Read')
-  const userCanReadJobs = useHasCapability('Jobs.Read')
-  const indexingServiceState = useAppSelector(indexingSelectors.serverState)
-  const numFilesFound = useAppSelector(indexingSelectors.filesFound)
-  const numFilesIndexed = useAppSelector(indexingSelectors.filesIndexed)
-  const numFilesSkipped = useAppSelector(indexingSelectors.filesSkipped)
-  const numFilesErrored = useAppSelector(indexingSelectors.filesErrored)
   const contextAwareIndexingLink = useContextAwareLink(CardinalApp.ADMIN, '/indexing')
   const contextAwareJobsLink = useContextAwareLink(CardinalApp.ADMIN, '/jobs')
-  const latestEvent = useAppSelector(mediaServerSelectors.latestEvent)
-
   const {
-    data: activeJobsResponse,
-    // isLoading: activeJobsLoading,
-    // isError: activeJobsError,
-    refetch: refetchActiveJobs,
-  } = useGetJobsQuery(
-    { take: 9999, skip: 0, status: ['preparing', 'paused', 'running', 'in_queue'], order: 'ASC' },
-    { skip: !userCanReadJobs },
-  )
-  const [activeJobs] = activeJobsResponse || []
-
-  const indexingIsActive = indexingServiceState === 'paused' || indexingServiceState === 'indexing'
-  const jobIsActive = !!activeJobs?.length
-  const somethingIsActive = indexingIsActive || jobIsActive
-
-  /**
-   * Refetch data when jobs trigger events on the server.
-   */
-  useEffect(() => {
-    if (userCanReadJobs) {
-      switch (latestEvent?.type) {
-        case 'sse/job.preparing':
-        case 'sse/job.started':
-        case 'sse/job.resume':
-        case 'sse/job.completed':
-          refetchActiveJobs()
-          break
-      }
-    }
-  }, [latestEvent])
-
-  /**
-   * Fetch the current indexing state on page load.
-   */
-  useEffect(() => {
-    mediaServerAPI('/index/state')
-      .then((res) => {
-        dispatch(indexingActions.setServerState(res as SSEIndexingUpdate))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
+    userCanReadIndexing,
+    userCanReadJobs,
+    indexingIsActive,
+    activeJobs,
+    jobIsActive,
+    somethingIsActive,
+    filesDone,
+    filesFound,
+  } = useServerActivity()
 
   /**
    * Create a context aware link to one of the admin app's pages.
@@ -151,7 +101,7 @@ const ActivityIcon = () => {
             {indexingLink(
               <>
                 <span className="name">{i18n['activity.indexing.name'][lang]}</span>
-                <span className="status">{formatWithCommas(numFilesIndexed + numFilesErrored + numFilesSkipped) + '/' + formatWithCommas(numFilesFound)}</span>
+                <span className="status">{formatWithCommas(filesDone) + '/' + formatWithCommas(filesFound)}</span>
               </>,
             )}
           </div>

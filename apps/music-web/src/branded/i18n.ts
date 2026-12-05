@@ -36,10 +36,10 @@ const i18n: StringList = {
     "en": "Playlists",
   },
   "branded.queue.show": {
-    "en": "Show the queue",
+    "en": "Show queue",
   },
   "branded.queue.hide": {
-    "en": "Hide the queue",
+    "en": "Hide queue",
   },
   "branded.queue.label": {
     "en": "Playback",

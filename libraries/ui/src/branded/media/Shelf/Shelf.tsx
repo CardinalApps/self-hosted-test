@@ -31,6 +31,10 @@ export type ShelfProps = {
   children?: ReactNode,
   // Its cards haven't come yet: skeleton cards stand in.
   loading?: boolean,
+  // What stands in for one item while loading, where the shape's own skeleton card isn't it (a column of rows).
+  skeleton?: ReactNode,
+  // How many stand in, when the caller knows better than a rail's worth.
+  skeletons?: number,
   // Its cards couldn't be loaded: a Retry button and why, in place of the cards.
   retry?: { message: string, onRetry: () => void },
   // Beside the heading, at the end: a "See all" link, a count.
@@ -89,7 +93,9 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
   card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
   that page it along, and a mouse can drag it. A rail that failed shows a Retry button and why instead.
 */
-export const Shelf = ({ title, shape, columns, focus = 'first', children, loading, retry, aside, shelfId, header, resetKey }: ShelfProps) => {
+export const Shelf = ({
+  title, shape, columns, focus = 'first', children, loading, skeleton, skeletons = SKELETONS, retry, aside, shelfId, header, resetKey,
+}: ShelfProps) => {
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
@@ -212,9 +218,9 @@ export const Shelf = ({ title, shape, columns, focus = 'first', children, loadin
             className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${grab} ${staggerCols} ${columns ?? shapeColumns[shape]} ${bleed}`}
           >
             {loading
-              ? Array.from({ length: SKELETONS }, (_, i) => (
+              ? Array.from({ length: skeletons }, (_, i) => (
                 <li key={i} className={`snap-start ${enter}`}>
-                  {shape === 'square' ? <Skeleton className="block aspect-media-square w-full" /> : <PosterCardSkeleton shape={shape} />}
+                  {skeleton ?? (shape === 'square' ? <Skeleton className="block aspect-media-square w-full" /> : <PosterCardSkeleton shape={shape} />)}
                 </li>
               ))
               : Children.map(children, (child) => child && <li className={`min-w-0 snap-start ${enter}`}>{child}</li>)}

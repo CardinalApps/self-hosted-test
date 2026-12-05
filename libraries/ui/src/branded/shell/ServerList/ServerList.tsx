@@ -32,6 +32,8 @@ export type ServerListProps = {
   onSwitchUser: (row: ServerRowModel) => void,
   canSwitchUser: (row: ServerRowModel) => boolean,
   onRetryServers: () => void,
+  // Whether the app has a public demo; without one, the lead names only the account's servers.
+  demo?: boolean,
 }
 
 const Section = ({ id, title, children }: { id: string, title: string, children: ReactNode }) => (
@@ -107,7 +109,7 @@ const Rows = ({ rows, ...props }: { rows: ServerRowModel[] } & Pick<ServerListPr
  * unreachable, no servers) is a state of My servers, and Public stays usable through all of them.
  * Cardinal being unreachable is also told once in a toast, with a way to try again.
  */
-export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitchUser, onRetryServers }: ServerListProps) => {
+export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitchUser, onRetryServers, demo = true }: ServerListProps) => {
   const t = useStrings(cloudGateStrings)
   const own = useStrings(strings)
   const { mine } = sections
@@ -126,7 +128,7 @@ export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitch
       <header className="flex flex-col gap-xs">
         <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('cloud-gate.list.title')}</Text>
         <p className="m-0 type-body text-text-soft" data-testid="cloud-gate-lead">
-          {sections.public.rows.length > 0 ? t('cloud-gate.list.lead') : own('server-list.lead.no-demo')}
+          {demo ? t('cloud-gate.list.lead') : own('server-list.lead.no-demo')}
         </p>
       </header>
 

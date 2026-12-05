@@ -1,19 +1,12 @@
-import { useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@cardinalapps/branding/popover'
 
+import useServerActivity from '../../../../components/features/AppHeader/componenets/useServerActivity'
 import globalStrings from '../../../../i18n/global'
-import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import useContextAwareLink from '../../../../hooks/useContextAwareLink'
-import useHasCapability from '../../../../hooks/useHasCapability'
 import { useStrings } from '../../../../hooks/useStrings'
 import { CardinalApp } from '../../../../lib/env/cardinal'
 import { formatWithCommas } from '../../../../lib/formatting/number'
-import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
-import { useGetJobsQuery } from '../../../../store/apis/jobs'
-import { indexingActions, indexingSelectors } from '../../../../store/slices/indexing'
-import type { SSEIndexingUpdate } from '../../../../store/slices/indexing'
-import { mediaServerSelectors } from '../../../../store/slices/mediaServer'
 import { settingsSelectors } from '../../../../store/slices/settings'
 
 import { LightningIcon } from '../../Glyphs'
@@ -21,55 +14,18 @@ import { focusRing } from '../../Layout'
 import { HeaderButton } from './HeaderButton'
 import strings from './i18n'
 
-const ACTIVE_JOBS = { take: 9999, skip: 0, status: ['preparing', 'paused', 'running', 'in_queue'], order: 'ASC' } as const
-
 /*
-  What the server is busy with, as the legacy header's activity icon read it: indexing progress
-  (with Indexing.Read) and the running jobs (with Jobs.Read), refetched when a job's event arrives.
+  What the server is busy with, as the legacy header's activity icon reads it (`useServerActivity`):
+  indexing progress, with Indexing.Read, and the running jobs, with Jobs.Read.
 */
 export const useActivity = () => {
-  const dispatch = useAppDispatch()
-  const canReadIndexing = useHasCapability('Indexing.Read')
-  const canReadJobs = useHasCapability('Jobs.Read')
-  const state = useSelector(indexingSelectors.serverState)
-  const found = useSelector(indexingSelectors.filesFound)
-  const indexed = useSelector(indexingSelectors.filesIndexed)
-  const skipped = useSelector(indexingSelectors.filesSkipped)
-  const errored = useSelector(indexingSelectors.filesErrored)
-  const latestEvent = useSelector(mediaServerSelectors.latestEvent)
-  const { data, refetch } = useGetJobsQuery({ ...ACTIVE_JOBS, status: [...ACTIVE_JOBS.status] }, { skip: !canReadJobs })
-  const [jobs] = data ?? []
-
-  useEffect(() => {
-    if (!canReadJobs) {
-      return
-    }
-    switch (latestEvent?.type) {
-      case 'sse/job.preparing':
-      case 'sse/job.started':
-      case 'sse/job.resume':
-      case 'sse/job.completed':
-        void refetch()
-        break
-    }
-  }, [latestEvent])
-
-  useEffect(() => {
-    mediaServerAPI('/index/state')
-      .then((res) => {
-        dispatch(indexingActions.setServerState(res as SSEIndexingUpdate))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
-
-  const indexing = canReadIndexing && (state === 'paused' || state === 'indexing')
-    ? { done: formatWithCommas(indexed + errored + skipped), of: formatWithCommas(found) }
+  const activity = useServerActivity()
+  const indexing = activity.userCanReadIndexing && activity.indexingIsActive
+    ? { done: formatWithCommas(activity.filesDone), of: formatWithCommas(activity.filesFound) }
     : null
-  const running = canReadJobs ? jobs ?? [] : []
+  const jobs = activity.userCanReadJobs ? activity.activeJobs ?? [] : []
 
-  return { indexing, jobs: running, active: Boolean(indexing) || running.length > 0 }
+  return { indexing, jobs, active: Boolean(indexing) || jobs.length > 0 }
 }
 
 const row = 'flex items-baseline justify-between gap-m py-2xs type-body-s text-text no-underline'

@@ -17,7 +17,7 @@ export type DynamicQueueActionOptions = {
 }
 
 /**
- * The logic of DynamicQueueActionButton: start a dynamic queue (a brand-new server queue on every
+ * A dynamic queue button's logic, for both builds: start a dynamic queue (a brand-new server queue on every
  * press, optionally seeded by a release or artist), and whether this button is having its party:
  * a player of this queue type and seed is playing or loading, and this button was the last to
  * claim it. The party's gradient is kept per queue in `layout.actionButtons`, as legacy keeps it.
@@ -51,7 +51,7 @@ export const useDynamicQueueAction = ({ type, seedType, seedId, buttonId }: Dyna
     }))
   }
 
-  // What a press does: the legacy button starts the queue, then its wrapper claims the party.
+  // What a press does: start the queue, then claim the party.
   const press = () => {
     start()
     claim()

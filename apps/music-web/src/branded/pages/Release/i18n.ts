@@ -4,6 +4,9 @@ const i18n: StringList = {
   "release.what": {
     "en": "this release",
   },
+  "release.back": {
+    "en": "Releases",
+  },
   "release.untitled": {
     "en": "Untitled release",
   },

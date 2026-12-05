@@ -14,7 +14,7 @@ import {
   useReleasesWithFavorites,
 } from '../../../pages/ListenNow/items/useListenNowData'
 import { useArtistSpotlight } from '../../../pages/ListenNow/items/useSpotlights'
-import { useHasIndexedMusic } from '../../hooks/useHasIndexedMusic'
+import { useHasIndexedMusic } from '../../../hooks/useHasIndexedMusic'
 import appStrings from '../../i18n'
 import { DnaIcon, LeafIcon, PlantIcon, ShuffleIcon } from './glyphs'
 import { Lazy } from './Lazy'
@@ -43,39 +43,47 @@ const MostPlayed = () => {
   const t = useStrings(strings)
   const { items, isLoading } = useMostPlayedTracks()
 
-  return <TrackShelf title={t('listen-now.most-played')} shelfId="most-played" tracks={items} isLoading={isLoading} />
+  return <TrackShelf title={t('listen-now.most-played')} shelfId="most-played" tracks={items} isLoading={isLoading} empty={t('listen-now.most-played.empty')} />
 }
 
 const Favorites = () => {
   const t = useStrings(strings)
   const { items, isLoading } = useFavoriteTracks()
 
-  return <TrackShelf title={t('listen-now.favorites')} shelfId="favorite-tracks" tracks={items} isLoading={isLoading} />
+  return <TrackShelf title={t('listen-now.favorites')} shelfId="favorite-tracks" tracks={items} isLoading={isLoading} empty={t('listen-now.favorites.empty')} />
 }
 
 const HotTracks = () => {
   const t = useStrings(strings)
   const { items, isLoading } = useHotTracks()
-  const note = <p className="m-0 hidden min-w-0 truncate type-body-s text-text-soft md:block">{t('listen-now.hot-tracks.note')}</p>
-
-  return <TrackShelf title={t('listen-now.hot-tracks')} shelfId="hot-tracks" tracks={items} isLoading={isLoading} aside={note} />
+  return (
+    <TrackShelf
+      title={t('listen-now.hot-tracks')}
+      shelfId="hot-tracks"
+      tracks={items}
+      isLoading={isLoading}
+      empty={t('listen-now.hot-tracks.empty')}
+      hint={t('listen-now.hot-tracks.note')}
+      skeletonRows={1}
+    />
+  )
 }
 
 const NewestReleases = () => {
   const t = useStrings(strings)
   const { items, isLoading } = useNewestReleases()
 
-  return <ReleaseShelf title={t('listen-now.newest-releases')} shelfId="newest-releases" releases={items} isLoading={isLoading} />
+  return <ReleaseShelf title={t('listen-now.newest-releases')} shelfId="newest-releases" releases={items} isLoading={isLoading} empty={t('listen-now.newest-releases.empty')} withArtists={false} />
 }
 
 const ReleasesWithFavorites = () => {
   const t = useStrings(strings)
   const { items, isLoading } = useReleasesWithFavorites()
 
-  return <ReleaseShelf title={t('listen-now.releases-with-favorites')} shelfId="releases-with-favorites" releases={items} isLoading={isLoading} />
+  return <ReleaseShelf title={t('listen-now.releases-with-favorites')} shelfId="releases-with-favorites" releases={items} isLoading={isLoading} empty={t('listen-now.releases-with-favorites.empty')} />
 }
 
-const pair = 'grid gap-l md:grid-cols-2 md:gap-m lg:gap-l'
+const pair = 'grid gap-l xl:grid-cols-2 xl:gap-l'
 
 /*
   The first page: four mixes, today's artist pick as the one lead, then the shelves in the legacy
@@ -98,19 +106,20 @@ const ListenNow = () => {
     }
 
     return (
-      <div className={`flex flex-col gap-l md:gap-xl ${staggerRows}`}>
+      // Clipped so the rails, which bleed into the page's gutter, end at the page's measure.
+      <div className={`flex flex-col gap-l overflow-x-clip [overflow-clip-margin:var(--cb-space-2xs)] md:gap-xl ${staggerRows}`}>
         <Mixes />
         <ArtistSpotlightLead data={lead} />
-        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.most-played')} />}><MostPlayed /></Lazy>
-        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.favorites')} />}><Favorites /></Lazy>
-        <Lazy placeholder={<ReleaseShelf title={t('listen-now.newest-releases')} shelfId="newest-releases" releases={[]} isLoading />}><NewestReleases /></Lazy>
-        <Lazy placeholder={<ReleaseShelf title={t('listen-now.releases-with-favorites')} shelfId="releases-with-favorites" releases={[]} isLoading />}><ReleasesWithFavorites /></Lazy>
+        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.most-played')} shelfId="most-played" />}><MostPlayed /></Lazy>
+        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.favorites')} shelfId="favorite-tracks" />}><Favorites /></Lazy>
+        <Lazy placeholder={<ReleaseShelf title={t('listen-now.newest-releases')} shelfId="newest-releases" releases={[]} isLoading empty="" withArtists={false} />}><NewestReleases /></Lazy>
+        <Lazy placeholder={<ReleaseShelf title={t('listen-now.releases-with-favorites')} shelfId="releases-with-favorites" releases={[]} isLoading empty="" />}><ReleasesWithFavorites /></Lazy>
         <Lazy placeholder={<NewestArtistsSkeleton />}><NewestArtists /></Lazy>
         <div className={pair}>
           <Lazy placeholder={<PickSkeleton />}><ReleaseSpotlight position={0} /></Lazy>
           <Lazy placeholder={<PickSkeleton />}><ReleaseSpotlight position={1} /></Lazy>
         </div>
-        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.hot-tracks')} />}><HotTracks /></Lazy>
+        <Lazy placeholder={<TrackShelfSkeleton title={t('listen-now.hot-tracks')} shelfId="hot-tracks" rows={1} />}><HotTracks /></Lazy>
         <div className={pair}>
           <Lazy placeholder={<PickSkeleton />}><TrackSpotlight position={0} /></Lazy>
           <Lazy placeholder={<PickSkeleton />}><TrackSpotlight position={1} /></Lazy>

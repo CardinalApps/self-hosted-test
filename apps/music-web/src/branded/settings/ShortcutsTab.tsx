@@ -13,7 +13,7 @@ import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import { shortcutKeycaps } from '@cardinalapps/ui/src/lib/shortcuts/keycaps'
 
 import strings from './i18n'
-import { ConfirmDelete, iconButton, MoreMenu, RenameDialog } from './parts'
+import { ConfirmDelete, iconButton, MoreMenu, onRowReveal, RenameDialog } from './parts'
 
 // A shortcut drawn as the keys it is pressed on, named the way this platform labels them.
 const Keys = ({ keys }: { keys: string }) => (
@@ -21,7 +21,7 @@ const Keys = ({ keys }: { keys: string }) => (
     {shortcutKeycaps(keys).map((cap, index) => (
       <kbd
         key={`${cap.token}-${index}`}
-        className="inline-flex min-w-[1.75rem] items-center justify-center border-solid border-(length:--cb-rule-row) border-rule px-[0.375rem] font-text type-body-s text-text"
+        className="inline-flex min-w-[1.5rem] items-center justify-center bg-surface-hover px-[0.375rem] font-text type-body-s text-text-body"
       >
         {cap.label}
       </kbd>
@@ -85,7 +85,7 @@ const ShortcutsTab = () => {
           const action = actionName(binding.action)
 
           return (
-            <li key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-xs md:grid-cols-[10rem_minmax(0,1fr)_auto]" data-testid={`shortcut-row-${index}`}>
+            <li key={index} className="group/row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-xs md:grid-cols-[10rem_minmax(0,1fr)_auto]" data-testid={`shortcut-row-${index}`}>
               <button
                 type="button"
                 ref={recording ? recorder.recordingButton : undefined}
@@ -112,7 +112,7 @@ const ShortcutsTab = () => {
               />
               <button
                 type="button"
-                className={`col-start-2 row-start-1 md:col-start-3 ${iconButton}`}
+                className={`col-start-2 row-start-1 md:col-start-3 ${iconButton} ${onRowReveal}`}
                 aria-label={t('settings.shortcuts.remove', { action })}
                 onClick={() => recorder.removeShortcut(index)}
                 data-testid={`shortcut-remove-${index}`}

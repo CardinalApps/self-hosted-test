@@ -9,8 +9,11 @@ import { ratingForStars, ratingStars, starFill } from '../../../components/inter
 import { releaseCardPlayIds, releaseCoverSize } from '../../../components/interaction/MusicRelease/releaseCard'
 import { beadSizes } from '../../../components/layout/Beads/beadSizes'
 import { blockShadeSteps } from '../../../components/interaction/DiskMap/useDiskMapSweep'
+import { Shelf } from '../Shelf'
 import { fakePages, fakeTracks, StoryPlayers } from './fixtures'
-import { TrackRow } from './TrackRow'
+import { PlayToggle } from './playback'
+import type { PlayToggleProps } from './playback'
+import { TrackRow, TrackRowSkeleton } from './TrackRow'
 import { VirtualList } from './VirtualList'
 
 afterEach(cleanup)
@@ -79,6 +82,43 @@ describe('TrackRow', () => {
     expect(screen.queryByTestId('track-rating')).toBeNull()
   })
 
+  it('stays focused and ignores presses while loading', async () => {
+    renderWithStore(
+      <StoryPlayers players={[{ id: 'loading-player', trackId: 't5', state: 'loading' }]}>
+        <TrackRow trackId="t5" title="Angel" art={null} />
+      </StoryPlayers>,
+    )
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+    const button = screen.getByRole('button', { name: 'Loading Angel' })
+    button.focus()
+    fireEvent.click(button)
+
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(button)
+    expect(audioSelectors.players(store.getState())['loading-player']).toBeDefined()
+  })
+
+  it('names the favorite button after its track', () => {
+    renderWithStore(<TrackRow trackId="t6" title="Mezzanine" art={null} />)
+
+    expect(screen.getByRole('button', { name: 'Favorite Mezzanine' })).toBeTruthy()
+  })
+
+  it('shows no play count for a track never played', () => {
+    const { container } = renderWithStore(
+      <>
+        <TrackRow trackId="t7" title="Never" plays={0} art={null} />
+        <TrackRow trackId="t8" title="Twice" plays={2} art={null} />
+      </>,
+    )
+    const [never, twice] = [...container.querySelectorAll('[data-slot="track-row"]')]
+
+    expect(never.textContent).not.toContain('0')
+    expect(twice.textContent).toContain('2 plays')
+  })
+
   it('keeps every cell when a duration is unknown, so columns line up', () => {
     const { container } = renderWithStore(
       <>
@@ -89,6 +129,43 @@ describe('TrackRow', () => {
     const [known, unknown] = [...container.querySelectorAll('[data-slot="track-row"]')]
 
     expect(unknown.children.length).toBe(known.children.length)
+  })
+})
+
+describe('PlayToggle on a touch screen', () => {
+  const idle = { status: 'idle', toggle: () => {} } as unknown as PlayToggleProps['playback']
+  const layers = (props: Partial<PlayToggleProps>) => {
+    const { container } = renderWithStore(<PlayToggle playback={idle} title="Dummy" reveal="" conceal="" {...props} />)
+    return {
+      icon: container.querySelector('[data-slot="play-toggle-icon"]')?.className ?? '',
+      rest: container.querySelector('[data-slot="play-toggle-rest"]')?.className ?? '',
+    }
+  }
+
+  it('shows Play over a cover, which has nothing else at rest', () => {
+    const { icon, rest } = layers({})
+
+    expect(icon).toContain('pointer-coarse:opacity-100')
+    expect(rest).toContain('pointer-coarse:opacity-0')
+  })
+
+  it('keeps a row\'s number', () => {
+    expect(layers({ rest: <span>3</span> }).icon).not.toContain('pointer-coarse')
+    expect(layers({ touch: 'rest' }).icon).not.toContain('pointer-coarse')
+  })
+
+  it('keeps the level bars of what is playing', () => {
+    const paused = { status: 'paused', toggle: () => {} } as unknown as PlayToggleProps['playback']
+
+    expect(layers({ playback: paused }).icon).not.toContain('pointer-coarse')
+  })
+})
+
+describe('Shelf', () => {
+  it('stands the caller\'s skeleton in while loading', () => {
+    renderWithStore(<Shelf title="Hot" shape="square" loading skeletons={2} skeleton={<TrackRowSkeleton />} />)
+
+    expect(document.querySelectorAll('[data-slot="track-row-skeleton"]').length).toBe(2)
   })
 })
 
@@ -112,5 +189,25 @@ describe('VirtualList', () => {
     expect(list.dataset.total).toBe('24000')
     expect(screen.getAllByRole('listitem').length).toBeLessThan(100)
     expect(screen.getAllByRole('listitem')[0].getAttribute('aria-setsize')).toBe('24000')
+  })
+
+  it('leaves Home and End inert inside the list', () => {
+    renderWithStore(
+      <VirtualList
+        virtualViewName="test:virtual-list-keys"
+        data={fakePages(fakeTracks, 24000, [0], 40)}
+        paging={paging}
+        aria-label="Tracks"
+        placeholder={<div />}
+        renderItem={(track) => <button type="button">{track.title}</button>}
+      />,
+    )
+    const [first] = screen.getAllByRole('listitem')
+    const button = first.querySelector('button') as HTMLButtonElement
+    button.focus()
+
+    expect(fireEvent.keyDown(button, { key: 'End' })).toBe(false)
+    expect(fireEvent.keyDown(button, { key: 'Home' })).toBe(false)
+    expect(document.activeElement).toBe(button)
   })
 })

@@ -166,7 +166,12 @@ export const collectionRows = (artist: MusicArtistType | undefined, fmt: ArtistF
 }
 
 // What the current user has done with the artist.
-export const listeningRows = (artist: MusicArtistType | undefined, tracks: MetaTrack[], fmt: ArtistFormat): MetaRow[] => {
+export const listeningRows = (
+  artist: MusicArtistType | undefined,
+  tracks: MetaTrack[],
+  fmt: ArtistFormat,
+  formatDate: (value: string | null | undefined) => string | null = formatMetaDate,
+): MetaRow[] => {
   const summary = artist?.summary
   const listening = summary?.listening
 
@@ -180,9 +185,9 @@ export const listeningRows = (artist: MusicArtistType | undefined, tracks: MetaT
     },
     { labelKey: 'music-artist.meta.favorites', value: listening ? String(listening.favorites) : null },
     { labelKey: 'music-artist.meta.most-played', value: mostPlayed(tracks, fmt) },
-    { labelKey: 'music-artist.meta.first-played', value: formatMetaDate(listening?.firstPlayedAt) },
-    { labelKey: 'music-artist.meta.last-played', value: formatMetaDate(listening?.lastPlayedAt) },
-    { labelKey: 'music-artist.meta.added', value: formatMetaDate(artist?.createdAt as string | undefined) },
+    { labelKey: 'music-artist.meta.first-played', value: formatDate(listening?.firstPlayedAt) },
+    { labelKey: 'music-artist.meta.last-played', value: formatDate(listening?.lastPlayedAt) },
+    { labelKey: 'music-artist.meta.added', value: formatDate(artist?.createdAt as string | undefined) },
   ]
 }
 

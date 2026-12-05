@@ -11,6 +11,7 @@ import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
 import { useGetInstanceQuery } from '../../../store/apis/instance'
 
 import { enter, enterFade } from '../../shell/Motion'
+import { usePageError } from '../Toasts/pageErrors'
 
 import strings from './i18n'
 
@@ -24,6 +25,8 @@ type Words = {
   level?: 1 | 2,
   // `data-state`; by default `empty` or `error`, from `kind`.
   state?: StateKind,
+  // An error's HTTP status (0 when nothing answered): the failed request's toast is left out while this says it.
+  status?: number,
 }
 
 export type StateViewProps =
@@ -38,6 +41,7 @@ export type StateViewProps =
 */
 export const StateView = (props: StateViewProps) => {
   const t = useStrings(strings)
+  usePageError(props.kind === 'error' ? props.status : undefined)
 
   if (props.kind === 'loading') {
     return (
@@ -78,6 +82,7 @@ export type LoadError = {
   // Whether trying again could help: not for a refusal.
   retry: boolean,
   state: StateKind,
+  status: number,
 }
 
 const statusOf = (error: unknown): number => {
@@ -108,17 +113,18 @@ export const useLoadError = () => {
         message: server ? t('state-view.forbidden.message', { server, what }) : t('state-view.forbidden.message-unnamed', { what }),
         retry: false,
         state: 'forbidden',
+        status,
       }
     }
 
     if (status <= 0) {
-      return { title: t('state-view.failed', { what }), message: t('state-view.unreachable', { host }), retry: true, state: 'unreachable' }
+      return { title: t('state-view.failed', { what }), message: t('state-view.unreachable', { host }), retry: true, state: 'unreachable', status }
     }
 
     if (status === 404 && detail) {
-      return { title: t('state-view.failed', { what }), message: t('state-view.not-found'), retry: true, state: 'not-found' }
+      return { title: t('state-view.failed', { what }), message: t('state-view.not-found'), retry: true, state: 'not-found', status }
     }
 
-    return { title: t('state-view.failed', { what }), message: t('state-view.answered', { status }), retry: true, state: 'error' }
+    return { title: t('state-view.failed', { what }), message: t('state-view.answered', { status }), retry: true, state: 'error', status }
   }, [t, host, server])
 }

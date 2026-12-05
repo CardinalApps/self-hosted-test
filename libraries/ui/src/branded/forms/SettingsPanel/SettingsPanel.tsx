@@ -1,9 +1,10 @@
-import { Fragment, useSyncExternalStore } from 'react'
+import { Fragment, useRef, useSyncExternalStore } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import { Dialog } from '@base-ui/react/dialog'
 import { Tabs } from '@base-ui/react/tabs'
-import { Icon, CaretDownIcon, WarningIcon, XIcon } from '@cardinalapps/branding/icon'
+import { Icon, WarningIcon, XIcon } from '@cardinalapps/branding/icon'
 import { Spinner } from '@cardinalapps/branding/spinner'
 
 import { useStrings } from '../../../hooks/useStrings'
@@ -54,12 +55,20 @@ const iconButton = cn(
   ring,
 )
 
+// One quiet handle for the three heights, in place of a pair of chevrons.
+const grabber = cn(
+  'group mx-auto mt-2xs flex h-[1.5rem] w-[4rem] cursor-pointer items-center justify-center border-0 bg-transparent p-0',
+  ring,
+)
+
+const tabbable = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 const tab = cn(
   'relative flex shrink-0 cursor-pointer items-center border-0 bg-transparent text-start whitespace-nowrap no-underline',
   'type-body text-text-soft hover:text-text data-active:text-text',
   'transition-colors duration-fast ease-standard motion-reduce:transition-none',
   // A phone's row of tabs: the chosen one underlined in ink.
-  'max-md:px-xs max-md:py-xs max-md:after:absolute max-md:after:inset-x-xs max-md:after:bottom-0 max-md:after:h-(--cb-rule-row) max-md:data-active:after:bg-text',
+  'max-md:px-xs max-md:py-2xs max-md:after:absolute max-md:after:inset-x-xs max-md:after:bottom-0 max-md:after:h-(--cb-rule-row) max-md:data-active:after:bg-text',
   // A column of tabs: the chosen one on the hover surface with an ink rule at its start, as the app's sections are.
   'md:w-full md:px-xs md:py-xs md:hover:bg-surface-hover md:data-active:bg-surface-hover',
   'md:before:absolute md:before:inset-y-0 md:before:start-0 md:before:w-(--cb-rule-row) md:data-active:before:bg-text',
@@ -70,8 +79,10 @@ const tab = cn(
 /**
  * The settings panel: a sheet that rises from the bottom of the window with the settings in tabs.
  * It rests at one of three heights (nearly the whole window, half, or just its header) so the app
- * stays in view while a setting changes it. At the highest stop the app behind is dimmed and can't
- * be clicked. Esc closes it, after anything open inside it. It opens on the tab it was last on.
+ * stays in view while a setting changes it; its handle moves it between them (a press goes to the
+ * next, Up and Down step). At the highest stop the app behind is dimmed and can't be clicked, and
+ * Tab stays inside the panel. Esc closes it, after anything open inside it. It opens on the tab it
+ * was last on, with focus on that tab.
  *
  * Mount it once at the app's root; it opens from the layout slice (`setSettingsPanelOpen`), which
  * the user menu and the open-settings shortcut set.
@@ -84,6 +95,33 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
   const syncError = useSelector(settingsSelectors.syncError)
   const isWide = useWide()
   useSyncOnOpen(open && drawing)
+  const activeTab = useRef<HTMLButtonElement>(null)
+
+  // While the scrim blocks the app, Tab wraps around inside the panel.
+  const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || stop !== 0) {
+      return
+    }
+    const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(tabbable)]
+      .filter((el) => el.tabIndex >= 0 && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0)
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+
+  const cycle = () => step(stop === 2 ? -2 : 1)
+  const onGrabberKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      step(event.key === 'ArrowUp' ? -1 : 1)
+    }
+  }
 
   if (!drawing) {
     return null
@@ -106,6 +144,8 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
           )}
         />
         <Dialog.Popup
+          initialFocus={activeTab}
+          onKeyDown={trapTab}
           data-testid={testId}
           data-stop={stop}
           className={cn(
@@ -116,23 +156,27 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
             'data-starting-style:translate-y-full data-ending-style:translate-y-full',
           )}
         >
-          <header className="flex shrink-0 items-center gap-xs ps-s pe-2xs pt-2xs md:ps-m">
+          <button
+            type="button"
+            className={grabber}
+            aria-label={t('settings-panel.height', { height: t.dynamic(`settings-panel.height.${stop}`, String(stop)) })}
+            onClick={cycle}
+            onKeyDown={onGrabberKey}
+            data-testid="settings-panel-grabber"
+          >
+            <span aria-hidden className="block h-[0.25rem] w-[2.25rem] rounded-circle bg-rule transition-colors duration-fast ease-standard group-hover:bg-text-soft motion-reduce:transition-none" />
+          </button>
+          <div className="flex shrink-0 items-center gap-xs ps-s pe-2xs md:ps-m">
             <Dialog.Title className="m-0 min-w-0 flex-1 truncate type-title text-text">{title}</Dialog.Title>
             <span className="flex size-[2.75rem] items-center justify-center text-text-soft" data-testid="settings-sync">
               {syncError
                 ? <Icon icon={WarningIcon} className="text-status-warning" aria-label={t('settings-panel.sync-error')} role="img" />
                 : syncing && <Spinner label={t('settings-panel.syncing')} />}
             </span>
-            <button type="button" className={iconButton} aria-label={t('settings-panel.expand')} data-testid="settings-panel-expand" disabled={stop === 0} onClick={() => step(-1)}>
-              <Icon icon={CaretDownIcon} className="rotate-180" />
-            </button>
-            <button type="button" className={iconButton} aria-label={t('settings-panel.collapse')} data-testid="settings-panel-collapse" disabled={stop === 2} onClick={() => step(1)}>
-              <Icon icon={CaretDownIcon} />
-            </button>
             <Dialog.Close className={iconButton} aria-label={t('settings-panel.close')} data-testid="settings-panel-close">
               <Icon icon={XIcon} />
             </Dialog.Close>
-          </header>
+          </div>
           <Tabs.Root
             value={active}
             onValueChange={(value: number) => setTab(value)}
@@ -143,8 +187,8 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
               aria-label={title}
               activateOnFocus
               className={cn(
-                'flex shrink-0 gap-2xs overflow-x-auto px-xs pb-2xs [scrollbar-width:none]',
-                'md:w-[14rem] md:flex-col md:gap-0 md:overflow-x-visible md:overflow-y-auto md:ps-s md:pe-0 md:pt-s md:pb-m',
+                'flex shrink-0 flex-wrap gap-x-2xs px-xs pb-2xs',
+                'md:w-[14rem] md:flex-col md:flex-nowrap md:gap-0 md:overflow-y-auto md:ps-s md:pe-0 md:pt-s md:pb-m',
               )}
             >
               {tabs.map((entry, index) => (
@@ -152,7 +196,7 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
                   {entry.section && (
                     <span aria-hidden className={cn('hidden px-xs pb-2xs type-label text-label md:block', index > 0 && 'md:pt-m')}>{entry.section}</span>
                   )}
-                  <Tabs.Tab value={index} className={tab} data-testid={`settings-tab-${entry.id}`}>{entry.name}</Tabs.Tab>
+                  <Tabs.Tab value={index} ref={index === active ? activeTab : undefined} className={tab} data-testid={`settings-tab-${entry.id}`}>{entry.name}</Tabs.Tab>
                 </Fragment>
               ))}
             </Tabs.List>

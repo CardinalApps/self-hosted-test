@@ -2,13 +2,12 @@ import { Fragment, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '@cardinalapps/branding/icon'
 import { Skeleton } from '@cardinalapps/branding/skeleton'
-import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
-import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { ArtworkWash } from '@cardinalapps/ui/media/ArtworkColor'
 import { TrackRow, TrackRowSkeleton } from '@cardinalapps/ui/media/music'
 import { VinylRecordIcon } from '@cardinalapps/ui/shell/Glyphs'
 import { focusRing } from '@cardinalapps/ui/shell/Layout'
-import { Page, pageTitle } from '@cardinalapps/ui/shell/Page'
+import { Page } from '@cardinalapps/ui/shell/Page'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { useCoverColors } from '@cardinalapps/ui/src/hooks/useCoverColors'
@@ -22,6 +21,10 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { discQueue, tracksByDisc } from '../../../pages/Release/releaseDiscs'
 import { releaseFacts, runtimeParts } from '../../../pages/Release/releaseMeta'
+import { formatShortDate } from '../../../utils/date'
+import { BackLink } from '../shared/BackLink'
+import { ErrorState } from '../shared/ErrorState'
+import { heroTitle } from '../shared/heroTitle'
 import strings from './i18n'
 import { PlayActions } from './PlayActions'
 
@@ -63,7 +66,7 @@ const Release = () => {
 
   const hasArtwork = !!data?.thumbnails?.length
   const [coverSrc] = useReleaseCover(hasArtwork ? releaseId : null, 'medium_nocrop')
-  const [wash] = useCoverColors(coverSrc)
+  const coverColors = useCoverColors(coverSrc, 6)
 
   const discs = useMemo(() => tracksByDisc(data?.tracks as MusicTrackType[]), [data?.tracks])
   const orderedTracks = useMemo(() => discs.flat(), [discs])
@@ -73,9 +76,14 @@ const Release = () => {
     return <Page title="" showTitle={false} data-testid="release-page"><Loading /></Page>
   }
 
+  const back = <BackLink to={appUrl('releases')} label={t('release.back')} data-testid="release-back" />
+
   if (error || !data) {
-    const e = loadError(error, t('release.what'), { detail: true })
-    return <StateView kind="error" level={1} {...e} onRetry={e.retry ? () => { void refetch() } : undefined} />
+    return (
+      <Page title={t('release.what')} showTitle={false} data-testid="release-page">
+        <ErrorState error={loadError(error, t('release.what'), { detail: true })} onRetry={() => { void refetch() }} way={back} />
+      </Page>
+    )
   }
 
   const title = data.title || t('release.untitled')
@@ -105,18 +113,19 @@ const Release = () => {
     ['discs', t('release.facts.discs'), facts.discs > 1 ? String(facts.discs) : null],
     ['quality', t('release.facts.quality'), quality || null],
     ['country', t('release.facts.country'), facts.country ? countryName(String(facts.country), lang) : null],
-    ['added', t('release.facts.added'), facts.addedAt ? facts.addedAt.toLocaleDateString(lang) : null],
+    ['added', t('release.facts.added'), facts.addedAt ? formatShortDate(facts.addedAt, lang) : null],
   ]
 
   return (
     <div className="relative isolate" data-testid="release-page" data-release-id={releaseId}>
-      <ArtworkWash color={wash} />
+      <ArtworkWash color={coverColors} />
       <Page title={title} showTitle={false}>
+        <div className="-mb-s flex flex-col items-center gap-s md:items-start">{back}</div>
         <header className="flex flex-col items-center gap-m text-center md:flex-row md:items-end md:gap-l md:text-start">
           <Cover src={hasArtwork ? coverSrc : null} title={title} />
           <div className="flex min-w-0 flex-col items-center gap-s md:items-start">
             <div className="flex min-w-0 flex-col gap-2xs">
-              <h1 data-testid="page-title" className={pageTitle}>{title}</h1>
+              <h1 data-testid="page-title" title={title} className={heroTitle(title)}>{title}</h1>
               {artists.length > 0 && (
                 <p data-testid="release-artists" className="m-0 type-title text-text-body">
                   {artists.map((artist, index) => (
@@ -138,7 +147,7 @@ const Release = () => {
         <section aria-label={t('release.tracks.label')} data-testid="release-tracks" className="flex flex-col gap-m">
           {discs.map((disc, discIndex) => (
             <div key={`disc-${discIndex}`} data-testid="release-disc" className="flex flex-col">
-              {discCount > 1 && <h2 className="m-0 px-xs pb-2xs type-label text-label">{t('release.disc', { num: discIndex + 1 })}</h2>}
+              {discCount > 1 && <h2 className="m-0 pb-2xs type-label text-label">{t('release.disc', { num: discIndex + 1 })}</h2>}
               <ol className="m-0 list-none p-0">
                 {disc.map((track, trackIndex) => (
                   <li key={track.id}>
@@ -173,10 +182,4 @@ const Release = () => {
   )
 }
 
-const ReleasePage = () => (
-  <OptionsSheetProvider>
-    <Release />
-  </OptionsSheetProvider>
-)
-
-export default ReleasePage
+export default Release

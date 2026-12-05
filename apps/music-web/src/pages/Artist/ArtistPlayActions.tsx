@@ -1,15 +1,11 @@
 import { useSelector } from 'react-redux'
 
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
-import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useVisiblePlayer } from '@cardinalapps/ui/src/hooks/useVisiblePlayer'
-import { audioSelectors } from '@cardinalapps/ui/src/store/slices/music'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import play from '@cardinalapps/ui/src/store/slices/music/thunks/play'
-import { useExtendQueueMutation } from '@cardinalapps/ui/src/store/apis/playbackQueues'
 
 import DynamicQueueActionButton from '../../components/DynamicQueueActionButton'
+import { useQueueVerbs } from '../../hooks/useQueueVerbs'
 
 import { artistPlayModes, type ArtistPlayModeKey } from './artistPlayModes'
 import type { DiscographyEntry } from './discography'
@@ -31,11 +27,9 @@ function ArtistPlayActions({
   artistId,
   discography,
 }: ArtistPlayActionsProps) {
-  const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current)
-  const players = useAppSelector(audioSelectors.players)
   const [visiblePlayer] = useVisiblePlayer()
-  const [extendQueue] = useExtendQueueMutation()
+  const verbs = useQueueVerbs(visiblePlayer)
 
   const t = (key: keyof typeof i18n) => i18n[key][lang]
 
@@ -50,28 +44,11 @@ function ArtistPlayActions({
 
   const modes = artistPlayModes(discography).map((mode) => ({ ...mode, ...presentation[mode.key] }))
 
-  const handlePlay = (getIds: () => string[]) => {
-    const ids = getIds()
-    if (ids.length) {
-      dispatch(play({ trackIds: ids }))
-    }
-  }
+  const handlePlay = (getIds: () => string[]) => verbs.play(getIds())
 
-  /*
-    The queue verbs target the queue behind the visible player. With nothing playing they
-    fall back to starting playback, which is what "play next" means on an idle app anyway.
-  */
-  const handleQueueChoice = (getIds: () => string[], insert: 'next' | 'end') => {
-    const ids = getIds()
-    if (!ids.length) return
-
-    const activeQueueId = visiblePlayer ? players?.[visiblePlayer]?.queue?.queueId : undefined
-    if (activeQueueId) {
-      extendQueue({ queueId: activeQueueId, trackIds: ids, insert })
-    } else {
-      dispatch(play({ trackIds: ids }))
-    }
-  }
+  const handleQueueChoice = (getIds: () => string[], insert: 'next' | 'end') => (
+    insert === 'next' ? verbs.playNext(getIds()) : verbs.addToQueue(getIds())
+  )
 
   return (
     <div className="artist-play-actions">

@@ -32,7 +32,7 @@ const i18n: StringList = {
     "en": "Rating",
   },
   "music-kit.rating.favorite": {
-    "en": "Favorite",
+    "en": "Favorite {title}",
   },
   "music-kit.rating.unfavorite": {
     "en": "Remove from favorites",

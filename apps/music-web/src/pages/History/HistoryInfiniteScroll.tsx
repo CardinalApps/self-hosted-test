@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { MusicHistoryEntryType } from '@cardinalapps/ui/src/store/apis/musicHistory'
-import { useGetMusicTracksQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
+import { useHasIndexedMusic } from '../../hooks/useHasIndexedMusic'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layouts/Virtual'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
@@ -47,14 +47,7 @@ function MusicHistoryInfiniteScroll({
    * history empty state would be a dead end. Fall back to the app-wide
    * "index your media" one instead.
    */
-  const {
-    data: tracksData,
-    isSuccess: tracksIsSuccess,
-  } = useGetMusicTracksQuery({
-    take: 1,
-  })
-
-  const hasIndexedMusic = !!(Array.isArray(tracksData) ? tracksData[0] : []).length
+  const { hasIndexedMusic, known: tracksIsSuccess } = useHasIndexedMusic()
 
   const getItem = (historyEntry: MusicHistoryEntryType) => {
     const musicRelease = historyEntry.track?.release

@@ -23,7 +23,8 @@ export type VisualizerOptions = {
 
 /**
  * Drives a WebGL2 canvas as an audio visualizer: the renderer for the variant, sized to the
- * canvas's physical pixels, animating to the media element's audio. The legacy `Visualizer` and
+ * canvas's physical pixels, animating to the media element's audio (or, under reduced motion,
+ * holding still once warmed up). The legacy `Visualizer` and
  * the branded one both draw their canvas with it. Returns the ref for the canvas.
  */
 export default function useVisualizer({ variant, mediaElement, onReady, onError }: VisualizerOptions): RefObject<HTMLCanvasElement | null> {
@@ -77,8 +78,11 @@ export default function useVisualizer({ variant, mediaElement, onReady, onError 
     let warmth = 0
     let ready = false
 
+    /* With reduced motion asked for, the canvas warms up and then holds that frame. */
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+
     const loop = (now: DOMHighResTimeStamp) => {
-      raf = requestAnimationFrame(loop)
+      raf = ready && reducedMotion?.matches ? 0 : requestAnimationFrame(loop)
       /* clamp dt so a background-tab gap doesn't slingshot the envelopes and trails */
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
@@ -105,11 +109,19 @@ export default function useVisualizer({ variant, mediaElement, onReady, onError 
       renderer.resize(size.w, size.h)
       raf = requestAnimationFrame(loop)
     }
+    const onMotionChange = () => {
+      if (!reducedMotion?.matches && raf === 0) {
+        last = performance.now()
+        raf = requestAnimationFrame(loop)
+      }
+    }
     canvas.addEventListener('webglcontextlost', onLost)
     canvas.addEventListener('webglcontextrestored', onRestored)
+    reducedMotion?.addEventListener('change', onMotionChange)
 
     return () => {
       cancelAnimationFrame(raf)
+      reducedMotion?.removeEventListener('change', onMotionChange)
       ro.disconnect()
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)

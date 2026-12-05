@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
 import { MotionConfig, Reorder, useDragControls } from 'framer-motion'
 import { Icon } from '@cardinalapps/branding/icon'
@@ -10,6 +10,7 @@ import { useStrings } from '../../../../hooks/useStrings'
 import { useGetMusicTrackQuery } from '../../../../store/apis/musicTracks'
 import { audioActions } from '../../../../store/slices/music'
 import type { QueueItem } from '../../../../store/slices/music'
+import { announce } from '../Announcer'
 import strings from '../PlaybackSidebar/i18n'
 import { GripIcon } from './grip'
 import { TRACK_LINE_HEIGHT, TrackLine } from './TrackLine'
@@ -20,10 +21,11 @@ type RowProps = {
   active: boolean,
   onDragStart: () => void,
   onDragEnd: (item: QueueItem) => void,
-  onMove: (item: QueueItem, delta: -1 | 1) => void,
+  onMove: (item: QueueItem, delta: -1 | 1, title?: string) => void,
+  onJump: () => void,
 }
 
-const Row = ({ item, playerId, active, onDragStart, onDragEnd, onMove }: RowProps) => {
+const Row = ({ item, playerId, active, onDragStart, onDragEnd, onMove, onJump }: RowProps) => {
   const dispatch = useAppDispatch()
   const dragControls = useDragControls()
   const [dragging, setDragging] = useState(false)
@@ -41,7 +43,7 @@ const Row = ({ item, playerId, active, onDragStart, onDragEnd, onMove }: RowProp
   const moveByKey = (event: KeyboardEvent) => {
     if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault()
-      onMove(item, event.key === 'ArrowUp' ? -1 : 1)
+      onMove(item, event.key === 'ArrowUp' ? -1 : 1, track?.title)
     }
   }
 
@@ -74,7 +76,10 @@ const Row = ({ item, playerId, active, onDragStart, onDragEnd, onMove }: RowProp
             releaseId={track?.release?.id}
             duration={track?.duration as number | undefined}
             // A queued track is already in this player's queue, so playing it moves the playhead there.
-            onPlay={() => dispatch(audioActions.playQueueItem({ playerId, queueItem: item, now: Date.now() }))}
+            onPlay={() => {
+              onJump()
+              dispatch(audioActions.playQueueItem({ playerId, queueItem: item, now: Date.now() }))
+            }}
             end={(
               <span data-slot="queue-grip" aria-hidden="true" className="hidden size-[2rem] shrink-0 cursor-grab touch-none place-items-center text-text-soft pointer-coarse:grid">
                 <Icon icon={GripIcon} />
@@ -107,6 +112,35 @@ export const Queue = ({ playerId, queueId, currentQueueItemId, scrollRef }: Queu
   const listRef = useRef<HTMLOListElement>(null)
   const { items, setItems, isDragging, onDragStart, onDragEnd, moveBy } = useQueueReorder({ queueId, currentQueueItemId })
   const isActive = useActiveRows(scrollRef, listRef, items.length, { rowHeight: TRACK_LINE_HEIGHT })
+  // A row played from the keyboard leaves the queue with the focus: the new first row takes it.
+  const refocus = useRef(false)
+
+  const jump = () => {
+    refocus.current = !!listRef.current?.contains(document.activeElement)
+  }
+
+  useEffect(() => {
+    if (!refocus.current || !items.length) {
+      return
+    }
+    const active = document.activeElement
+    if (listRef.current?.contains(active)) {
+      return
+    }
+    refocus.current = false
+    if (!active || active === document.body) {
+      listRef.current?.querySelector<HTMLElement>('[data-testid="track-line-play"]')?.focus({ preventScroll: true })
+    }
+  }, [items, currentQueueItemId])
+
+  const move = (item: QueueItem, delta: -1 | 1, title?: string) => {
+    const from = items.findIndex((candidate) => candidate.queueItemId === item.queueItemId)
+    const to = from + delta
+    moveBy(item, delta)
+    if (from !== -1 && to >= 0 && to < items.length) {
+      announce(t('playback-sidebar.moved', { title: title ?? '', position: to + 1, count: items.length }))
+    }
+  }
 
   if (!items.length) {
     return null
@@ -134,7 +168,8 @@ export const Queue = ({ playerId, queueId, currentQueueItemId, scrollRef }: Queu
               active={isActive(index)}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
-              onMove={moveBy}
+              onMove={move}
+              onJump={jump}
             />
           ))}
         </Reorder.Group>

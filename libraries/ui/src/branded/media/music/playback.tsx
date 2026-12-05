@@ -50,6 +50,11 @@ export type PlayToggleProps = {
   reveal: string,
   // The opposite of `reveal`, for the rest and the level bars.
   conceal: string,
+  /*
+    What a touch screen, which has no hover, shows at rest: Play (`play`, the default when there is
+    no `rest`, as over a cover) or the `rest` (a row's number or cover).
+  */
+  touch?: 'play' | 'rest',
   className?: string,
   'data-testid'?: string,
 }
@@ -57,12 +62,17 @@ export type PlayToggleProps = {
 /*
   The play and pause of a track row or a release cover. At rest it shows `rest`, or level bars
   while this plays (accent) or is paused (soft); on hover or focus, Play or Pause. Loading shows a
-  spinner throughout.
+  spinner throughout, and the button stays focusable but ignores presses: a disabled button would
+  drop the keyboard's focus.
 */
-export const PlayToggle = ({ playback, title, disabled, rest, reveal, conceal, className, 'data-testid': testId }: PlayToggleProps) => {
+export const PlayToggle = ({
+  playback, title, disabled, rest, reveal, conceal, touch, className, 'data-testid': testId,
+}: PlayToggleProps) => {
   const t = useStrings(strings)
   const { status } = playback
   const current = status === 'playing' || status === 'paused'
+  const loading = status === 'loading'
+  const touchPlay = !current && (touch ?? (rest == null ? 'play' : 'rest')) === 'play'
 
   let label = t('music-kit.play', { title })
   if (status === 'playing') {
@@ -76,23 +86,24 @@ export const PlayToggle = ({ playback, title, disabled, rest, reveal, conceal, c
   return (
     <button
       type="button"
-      onClick={playback.toggle}
-      disabled={disabled || status === 'loading'}
+      onClick={loading ? undefined : playback.toggle}
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-label={label}
       data-status={status}
       data-testid={testId}
-      className={`relative cursor-pointer border-0 bg-transparent p-0 text-text disabled:cursor-default ${focusRing} ${className ?? ''}`}
+      className={`relative cursor-pointer border-0 bg-transparent p-0 text-text disabled:cursor-default aria-disabled:cursor-default ${focusRing} ${className ?? ''}`}
     >
-      {status === 'loading' && (
+      {loading && (
         <span className={layer}><Spinner label={null} className="size-[1em]" /></span>
       )}
-      {status !== 'loading' && (
+      {!loading && (
         <>
-          <span aria-hidden="true" className={`${layer} ${disabled ? '' : conceal}`}>
+          <span aria-hidden="true" data-slot="play-toggle-rest" className={`${layer} ${disabled ? '' : conceal} ${!disabled && touchPlay ? 'pointer-coarse:opacity-0' : ''}`}>
             {current ? <LevelBars moving={status === 'playing'} className={status === 'playing' ? 'text-primary' : 'text-text-soft'} /> : rest}
           </span>
           {!disabled && (
-            <span aria-hidden="true" className={`${layer} opacity-0 ${reveal}`}>
+            <span aria-hidden="true" data-slot="play-toggle-icon" className={`${layer} opacity-0 ${reveal} ${touchPlay ? 'pointer-coarse:opacity-100' : ''}`}>
               <Icon icon={status === 'playing' ? PauseIcon : PlayIcon} />
             </span>
           )}

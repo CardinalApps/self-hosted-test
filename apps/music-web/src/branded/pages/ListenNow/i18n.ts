@@ -35,6 +35,21 @@ const i18n: StringList = {
   "listen-now.hot-tracks.note": {
     "en": "Two plays with ≥90% playthrough in a week makes a track hot.",
   },
+  "listen-now.most-played.empty": {
+    "en": "Tracks you play appear here.",
+  },
+  "listen-now.favorites.empty": {
+    "en": "Tracks you favorite appear here.",
+  },
+  "listen-now.hot-tracks.empty": {
+    "en": "Tracks you play again and again this week appear here.",
+  },
+  "listen-now.newest-releases.empty": {
+    "en": "Releases appear here as your music is indexed.",
+  },
+  "listen-now.releases-with-favorites.empty": {
+    "en": "Releases with a favorite track appear here.",
+  },
   "listen-now.newest-releases": {
     "en": "Newest Releases",
   },

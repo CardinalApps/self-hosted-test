@@ -11,10 +11,16 @@ import type { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks
 
 import { useTracksInfiniteQuery } from '../../../pages/Tracks/useTracksInfiniteQuery'
 import { ListToolbar } from '../../lists/ListToolbar'
-import { MUSIC_LISTS, useMusicInfiniteList } from '../../hooks/useMusicInfiniteList'
+import { MUSIC_LISTS, useMusicInfiniteList, useReportTotal } from '../../hooks/useMusicInfiniteList'
 import strings from './i18n'
 
 const LOADING_ROWS = 12
+
+const Loading = () => (
+  <div aria-hidden="true" data-testid="tracks-loading">
+    {Array.from({ length: LOADING_ROWS }, (_, i) => <TrackRowSkeleton key={i} />)}
+  </div>
+)
 
 const renderTrack = (track: MusicTrackType) => {
   const artist = track.artists?.[0] as { name?: string, musicArtistId?: string } | undefined
@@ -34,6 +40,32 @@ const renderTrack = (track: MusicTrackType) => {
   )
 }
 
+const TracksList = ({ labelledBy, onTotal }: { labelledBy: string, onTotal: (total: number) => void }) => {
+  const t = useStrings(strings)
+  const query = useTracksInfiniteQuery(MUSIC_LISTS.tracks.virtualViewName, MUSIC_LISTS.tracks.toolbarName)
+  useReportTotal(onTotal, query)
+
+  if (query.isSuccess && !query.data?.pages?.[0]?.[1]) {
+    return <EmptyState icon={MusicNoteIcon} title={t('tracks.empty.title')} data-testid="tracks-empty">{t('tracks.empty.message')}</EmptyState>
+  }
+
+  if (query.isLoading) {
+    return <Loading />
+  }
+
+  return (
+    <VirtualList
+      virtualViewName={MUSIC_LISTS.tracks.virtualViewName}
+      data={query.data}
+      paging={query}
+      placeholder={<TrackRowSkeleton />}
+      renderItem={renderTrack}
+      aria-labelledby={labelledBy}
+      data-testid="tracks-list"
+    />
+  )
+}
+
 /*
   Every track in the chosen libraries, one line each, in the order the legacy Tracks toolbar keeps.
   Play plays the track alone, as the legacy row does.
@@ -41,9 +73,7 @@ const renderTrack = (track: MusicTrackType) => {
 const Tracks = () => {
   const t = useStrings(strings)
   const titleId = useId()
-  const { toolbar, query, defaults, virtualViewName } = useMusicInfiniteList('tracks', useTracksInfiniteQuery)
-  const total = query.data?.pages?.[0]?.[1]
-  const empty = query.isSuccess && !total
+  const list = useMusicInfiniteList('tracks')
 
   return (
     <Page
@@ -51,30 +81,14 @@ const Tracks = () => {
       data-testid="tracks-page"
       actions={(
         <ListToolbar
-          toolbar={toolbar}
-          defaults={defaults}
-          count={total ? t(total === 1 ? 'tracks.count.one' : 'tracks.count.other', { num: formatWithCommas(total) }) : undefined}
+          toolbar={list.toolbar}
+          defaults={list.defaults}
+          count={list.total ? t(list.total === 1 ? 'tracks.count.one' : 'tracks.count.other', { num: formatWithCommas(list.total) }) : undefined}
           orderBy={MUSIC_LISTS.tracks.orderBy.map((id) => ({ id, label: t.dynamic(`tracks.order-by.${id}`, id) }))}
         />
       )}
     >
-      {empty && <EmptyState icon={MusicNoteIcon} title={t('tracks.empty.title')} data-testid="tracks-empty">{t('tracks.empty.message')}</EmptyState>}
-      {query.isLoading && (
-        <div aria-hidden="true" data-testid="tracks-loading">
-          {Array.from({ length: LOADING_ROWS }, (_, i) => <TrackRowSkeleton key={i} />)}
-        </div>
-      )}
-      {!empty && !query.isLoading && (
-        <VirtualList
-          virtualViewName={virtualViewName}
-          data={query.data}
-          paging={query}
-          placeholder={<TrackRowSkeleton />}
-          renderItem={renderTrack}
-          aria-labelledby={titleId}
-          data-testid="tracks-list"
-        />
-      )}
+      {list.ready ? <TracksList key={list.listKey} labelledBy={titleId} onTotal={list.onTotal} /> : <Loading />}
     </Page>
   )
 }

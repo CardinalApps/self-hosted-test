@@ -17,7 +17,7 @@ import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 
 import strings from './i18n'
-import { ConfirmDelete, iconButton, MoreMenu, RenameDialog } from './parts'
+import { ConfirmDelete, iconButton, MoreMenu, onRowReveal, RenameDialog } from './parts'
 
 type TokenKind = 'color' | 'alpha' | 'length' | 'font'
 
@@ -148,21 +148,22 @@ const TokenRow = ({ token, value, base, overridden, onSet, onReset }: {
   const label = t.dynamic(`settings.theme.token.${token.name}`, token.name)
   const shown = value ?? base
 
-  const reset = (
-    <button
-      type="button"
-      className={iconButton}
-      aria-label={t('settings.theme.reset-token', { name: label })}
-      disabled={!overridden}
-      onClick={onReset}
-      data-testid={`theme-token-reset${token.name}`}
-    >
-      <Icon icon={ArrowClockwiseIcon} />
-    </button>
-  )
+  const reset = overridden
+    ? (
+      <button
+        type="button"
+        className={`${iconButton} ${onRowReveal}`}
+        aria-label={t('settings.theme.reset-token', { name: label })}
+        onClick={onReset}
+        data-testid={`theme-token-reset${token.name}`}
+      >
+        <Icon icon={ArrowClockwiseIcon} />
+      </button>
+    )
+    : <span aria-hidden className="size-[2.75rem] shrink-0" />
 
   return (
-    <SettingRow label={label} data-testid={`theme-token${token.name}`}>
+    <SettingRow label={label} className="group/row" data-testid={`theme-token${token.name}`}>
       {({ labelId }) => (
         <span className="flex items-center gap-2xs">
           {token.kind === 'font' && (

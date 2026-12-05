@@ -145,13 +145,16 @@ export const SidebarShell = ({
   const t = useStrings(strings)
   const scrolled = useScrolled()
   const navRef = useRef<HTMLElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
   const playerRef = useRef<HTMLDivElement>(null)
+  useHeightVar(headerRef, '--shell-top')
   useHeightVar(navRef, '--shell-tabs', `not ${SIDEBAR_FROM}`)
   const playerHeight = useHeightVar(playerRef, '--shell-player')
   // A column already open when the app loads is in place at once; opened later, it fades in.
   const sideOnLoad = useOpenOnLoad(sideOpen)
 
   const docked = chrome && sideOpen && !sideFloating
+  const floating = chrome && sideOpen && sideFloating
 
   return (
     <div
@@ -171,6 +174,7 @@ export const SidebarShell = ({
             {t('app-shell.skip')}
           </a>
           <header
+            ref={headerRef}
             data-slot="app-header"
             data-scrolled={scrolled || undefined}
             className={[
@@ -178,7 +182,7 @@ export const SidebarShell = ({
               'border-x-0 border-t-0 border-b-(length:--cb-rule-row) border-solid transition-[border-color] duration-base ease-standard motion-reduce:transition-none',
               scrolled ? 'border-divider' : 'border-transparent',
               gutter,
-              'lg:ps-0',
+              'lg:ps-0 2xl:ps-0',
             ].join(' ')}
           >
             <div className={`@container flex min-w-0 flex-1 items-center lg:ps-[calc(var(--cb-space-s)+var(--cb-space-xs))] ${navCollapsed ? '' : 'lg:w-(--shell-sidebar) lg:flex-none'}`}>{brand}</div>
@@ -194,6 +198,7 @@ export const SidebarShell = ({
           'isolate flex flex-1 flex-col outline-none',
           chrome ? 'pt-(--shell-header) pb-(--shell-bottom) lg:ps-(--shell-sidebar)' : '',
           docked ? 'lg:pe-(--shell-side)' : '',
+          floating ? 'lg:pe-[calc(var(--shell-side)+var(--cb-space-s))]' : '',
         ].join(' ')}
       >
         {children}

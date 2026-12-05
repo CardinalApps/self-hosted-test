@@ -8,6 +8,7 @@ Every hook accepts `playerId` as optional and is inert without it, so call them 
 ```ts
 // Which player the views show. Same rule as legacy useVisiblePlayer (newest added; newest playing wins),
 // but ONE value for the whole app: bar, sidebar and pages agree, and a switch made in one shows in all.
+// It starts over when the signed-in local user changes (sign-out, switch user).
 useSharedVisiblePlayer(): [playerId: string | undefined, setVisible: (playerId: string) => void]
 
 // The player, its track (useGetMusicTrackQuery) and the transport state to show.

@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
-import { TrackGhost, TrackRow, TrackRowSkeleton } from '@cardinalapps/ui/media/music'
+import { TrackRow, TrackRowSkeleton } from '@cardinalapps/ui/media/music'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import chunk from '@cardinalapps/ui/src/lib/array/chunk'
 import type { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 
+import { EmptyShelf } from './EmptyShelf'
 import { shelfLabel, trackColumns } from './shelf'
 
 // Rows per column, as the legacy shelves page them.
@@ -41,14 +41,20 @@ const TrackColumn = ({ tracks }: { tracks: MusicTrackType[] }) => {
   )
 }
 
-// A shelf's place while it loads: its heading and one column of skeleton rows.
-export const TrackShelfSkeleton = ({ title }: { title: string }) => (
-  <section aria-busy="true" className="flex min-w-0 flex-col gap-xs" data-testid="shelf-loading">
-    <div className="flex min-h-[2rem] items-center"><h2 className={shelfLabel}>{title}</h2></div>
-    <div className="flex flex-col">
-      {Array.from({ length: ROWS }, (_, i) => <TrackRowSkeleton key={i} />)}
-    </div>
-  </section>
+const label = (title: string, hint?: string) => <span aria-hidden="true" title={hint} className={shelfLabel}>{title}</span>
+
+// A shelf's place while it loads, laid out as the loaded shelf is: its heading and columns of rows.
+export const TrackShelfSkeleton = ({ title, shelfId, rows = ROWS }: { title: string, shelfId: string, rows?: number }) => (
+  <Shelf
+    title={title}
+    shape="square"
+    columns={trackColumns}
+    shelfId={shelfId}
+    header={label(title)}
+    loading
+    skeletons={2}
+    skeleton={<div className="flex flex-col">{Array.from({ length: rows }, (_, i) => <TrackRowSkeleton key={i} />)}</div>}
+  />
 )
 
 export type TrackShelfProps = {
@@ -56,28 +62,22 @@ export type TrackShelfProps = {
   shelfId: string,
   tracks: MusicTrackType[],
   isLoading: boolean,
-  aside?: ReactNode,
+  // The one line an empty shelf shows.
+  empty: string,
+  // What the label means, on hover: Hot Tracks' rule.
+  hint?: string,
+  // Rows in a loading column, as many as the loaded shelf is likely to show.
+  skeletonRows?: number,
 }
 
-/*
-  Forty tracks in columns of four that scroll sideways. With none, a ghost row holds the shelf's
-  place, as legacy's does.
-*/
-export const TrackShelf = ({ title, shelfId, tracks, isLoading, aside }: TrackShelfProps) => {
+// Forty tracks in columns of four that scroll sideways; with none, one quiet line.
+export const TrackShelf = ({ title, shelfId, tracks, isLoading, empty, hint, skeletonRows }: TrackShelfProps) => {
   if (isLoading) {
-    return <TrackShelfSkeleton title={title} />
+    return <TrackShelfSkeleton title={title} shelfId={shelfId} rows={skeletonRows} />
   }
 
   if (!tracks.length) {
-    return (
-      <section data-testid="shelf" data-shelf={shelfId} className="flex min-w-0 flex-col gap-xs">
-        <div className="flex min-h-[2rem] items-center justify-between gap-s">
-          <h2 className={shelfLabel}>{title}</h2>
-          {aside}
-        </div>
-        <TrackGhost />
-      </section>
-    )
+    return <EmptyShelf title={title} shelfId={shelfId} hint={hint}>{empty}</EmptyShelf>
   }
 
   return (
@@ -87,8 +87,7 @@ export const TrackShelf = ({ title, shelfId, tracks, isLoading, aside }: TrackSh
       columns={trackColumns}
       focus="same"
       shelfId={shelfId}
-      header={<span aria-hidden="true" className={shelfLabel}>{title}</span>}
-      aside={aside}
+      header={label(title, hint)}
     >
       {chunk(tracks, ROWS).map((column, i) => <TrackColumn key={i} tracks={column} />)}
     </Shelf>

@@ -3,13 +3,14 @@ import type { MouseEvent } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { DotsThreeIcon, Icon, PlayIcon } from '@cardinalapps/branding/icon'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
+import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
 import { artistPlayModes } from '../../../pages/Artist/artistPlayModes'
 import type { ArtistPlayMode, ArtistPlayModeKey } from '../../../pages/Artist/artistPlayModes'
 import type { DiscographyEntry } from '../../../pages/Artist/discography'
-import { useDynamicQueueAction } from '../../hooks/useDynamicQueueAction'
-import { useQueueVerbs } from '../../hooks/useQueueVerbs'
+import { useDynamicQueueAction } from '../../../hooks/useDynamicQueueAction'
+import { useQueueVerbs } from '../../../hooks/useQueueVerbs'
 
 import strings from './i18n'
 
@@ -39,7 +40,8 @@ type PlayModesProps = {
 export const PlayModes = ({ artistId, name, discography }: PlayModesProps) => {
   const t = useStrings(strings)
   const openSheet = useOptionsSheet()
-  const verbs = useQueueVerbs()
+  const [visiblePlayer] = useSharedVisiblePlayer()
+  const verbs = useQueueVerbs(visiblePlayer)
   const modes = useMemo(() => artistPlayModes(discography), [discography])
   const byKey = Object.fromEntries(modes.map((mode) => [mode.key, mode])) as Record<ArtistPlayModeKey, ArtistPlayMode>
   const mixes = {

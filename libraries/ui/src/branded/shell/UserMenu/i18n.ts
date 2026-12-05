@@ -40,6 +40,15 @@ const i18n: StringList = {
   "user-menu.log-in-cardinal": {
     "en": "Log in with Cardinal",
   },
+  "user-menu.sign-in-cardinal": {
+    "en": "Sign in with Cardinal",
+  },
+  "user-menu.label-attention": {
+    "en": "{label}. {issues}",
+  },
+  "user-menu.service-status": {
+    "en": "{service}: {status}",
+  },
   "user-menu.switch-server": {
     "en": "Switch server",
   },

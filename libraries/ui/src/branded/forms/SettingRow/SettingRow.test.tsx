@@ -39,13 +39,29 @@ describe('NumberField', () => {
     expect(onCommit).toHaveBeenCalledWith(9000)
   })
 
-  it('steps with its buttons', () => {
+  it('steps with its buttons, and hands the number on when focus leaves the field', () => {
     const onCommit = vi.fn()
     render(<Provider store={store}><NumberField value={1} min={1} max={10} onCommit={onCommit} /></Provider>)
 
     fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
+    expect(onCommit).not.toHaveBeenCalled()
 
+    fireEvent.focusOut(screen.getByRole('textbox'))
     expect(onCommit).toHaveBeenCalledWith(2)
+  })
+
+  it('never commits on a key alone, and Esc puts the saved value back', () => {
+    const onCommit = vi.fn()
+    render(<Provider store={store}><NumberField value={8000} min={250} max={30000} onCommit={onCommit} /></Provider>)
+    const input = screen.getByRole('textbox')
+
+    fireEvent.change(input, { target: { value: '30000' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+    const fresh = screen.getByRole('textbox') as HTMLInputElement
+    fireEvent.focusOut(fresh)
+
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(fresh.value).toBe('8000')
   })
 })
 

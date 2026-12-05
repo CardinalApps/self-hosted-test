@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Icon } from '@cardinalapps/branding/icon'
 
@@ -24,19 +24,45 @@ export type TrackLineProps = {
   end?: ReactNode,
 }
 
+/*
+  A neutral tile until the cover is in, then the cover fading in over it; the note only once the
+  release turns out to have none. No glyph flashes while a row's track or cover is on its way.
+*/
 const Cover = ({ releaseId }: { releaseId?: string | number }) => {
-  const [src] = useReleaseCover(releaseId ?? (null as unknown as string))
+  const [src, { coverIsLoading }] = useReleaseCover(releaseId ?? (null as unknown as string))
   const [failed, setFailed] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<string | null>(null)
+  const img = useRef<HTMLImageElement>(null)
 
-  if (!src || failed === src) {
+  useLayoutEffect(() => {
+    if (src && img.current?.complete && img.current.naturalWidth > 0) {
+      setLoaded(src)
+    }
+  }, [src])
+
+  if (releaseId !== undefined && !coverIsLoading && (!src || failed === src)) {
     return (
-      <span className="grid size-full place-items-center bg-ground-low text-text-soft">
+      <span className="grid size-full place-items-center text-text-soft">
         <Icon icon={MusicNoteIcon} />
       </span>
     )
   }
 
-  return <img src={src} alt="" draggable={false} onError={() => setFailed(src)} className="size-full object-cover" />
+  if (!src) {
+    return null
+  }
+
+  return (
+    <img
+      ref={img}
+      src={src}
+      alt=""
+      draggable={false}
+      onLoad={() => setLoaded(src)}
+      onError={() => setFailed(src)}
+      className={`size-full object-cover transition-opacity duration-fast ease-standard motion-reduce:transition-none ${loaded === src ? 'opacity-100' : 'opacity-0'}`}
+    />
+  )
 }
 
 /*
@@ -57,7 +83,7 @@ export const TrackLine = ({ trackId, title, artist, releaseId, duration, onPlay,
       onDoubleClick={playback.onDoubleClick}
       className="group/row flex h-[3rem] items-center gap-xs px-s transition-colors duration-fast ease-standard hover:bg-surface-hover motion-reduce:transition-none"
     >
-      <span className="relative grid size-[2.25rem] shrink-0 place-items-center bg-ground-low">
+      <span className="relative grid size-[2.25rem] shrink-0 place-items-center bg-surface-hover">
         <span className={`absolute inset-0 overflow-hidden transition-opacity duration-fast ease-standard motion-reduce:transition-none ${current ? 'opacity-25' : 'group-hover/row:opacity-25 group-has-[button:focus-visible]/row:opacity-25'}`}>
           <Cover releaseId={releaseId} />
         </span>

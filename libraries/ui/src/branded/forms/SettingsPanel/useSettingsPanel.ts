@@ -40,7 +40,7 @@ export const useSettingsPanelState = (tabCount: number) => {
     stop,
     tab,
     setTab: useCallback((index: number) => dispatch(layoutActions.setSettingsPanelActiveTabIndex(index)), [dispatch]),
-    step: useCallback((by: -1 | 1) => {
+    step: useCallback((by: number) => {
       const next = Math.min(PANEL_STOPS.length - 1, Math.max(0, stop + by))
       dispatch(layoutActions.setSettingsPanelTop(PANEL_STOPS[next]))
     }, [dispatch, stop]),

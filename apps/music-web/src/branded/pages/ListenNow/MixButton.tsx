@@ -5,7 +5,7 @@ import { LevelBars } from '@cardinalapps/ui/media/music'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import type { DynamicQueueType, QueueSeedMediaType } from '@cardinalapps/ui/src/store/apis/playbackQueues'
 
-import { useDynamicQueueAction } from '../../hooks/useDynamicQueueAction'
+import { useDynamicQueueAction } from '../../../hooks/useDynamicQueueAction'
 import strings from './i18n'
 
 export type MixButtonProps = {

@@ -6,6 +6,8 @@ import { Icon, CaretDownIcon, CloudIcon, HardDrivesIcon, SignOutIcon, UserCircle
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLinkItem, MenuSeparator, MenuTrigger } from '@cardinalapps/branding/menu'
 import { useToast } from '@cardinalapps/branding/toast'
 import { useCardinalSignIn } from '../../../components/features/AppBase/useLoginForm'
+import headerStrings from '../../../components/features/AppHeader/i18n'
+import useConnectionStatus from '../../../components/features/AppHeader/componenets/useConnectionStatus'
 import loginStrings from '../../../components/features/LoginScreen/i18n'
 import appMenuStrings from '../../../components/interaction/AppMenu/i18n'
 import useSSOLogin from '../../../components/interaction/SSOLogin/useSSOLogin'
@@ -15,13 +17,13 @@ import { useStrings } from '../../../hooks/useStrings'
 import { CardinalApp } from '../../../lib/env/cardinal'
 import { getOtherAppUrl } from '../../../lib/net/otherAppUrl'
 import { useGetInstanceQuery } from '../../../store/apis/instance'
+import { appSelectors } from '../../../store/slices/app'
 import { cloudUserSelectors } from '../../../store/slices/cloudUser'
 import { mediaServerSelectors } from '../../../store/slices/mediaServer'
 import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { settingsSelectors } from '../../../store/slices/settings'
 
 import { signedInUser } from '../BrandedLogin'
-import { BookOpenIcon, ChatsCircleIcon, NewspaperIcon } from '../Glyphs'
 import { focusRing } from '../Layout'
 import strings from './i18n'
 import { routeOf } from './route'
@@ -110,6 +112,29 @@ const useCardinalWelcome = (signedIn: boolean, name: string | undefined) => {
   }, [signedIn, name, t, toast])
 }
 
+/*
+  The header's legacy status dots, kept out of sight while all is well: a status that isn't, in
+  words ("Cardinal Cloud: Not connected"). The Media Server account counts once it has been asked
+  for; the Cardinal account only where it is expected (a local account linked to one, or the
+  Cardinal-hosted build), since most self-hosted accounts never sign in to Cardinal.
+*/
+const useConnectionTrouble = () => {
+  const header = useStrings(headerStrings)
+  const t = useStrings(strings)
+  const status = useConnectionStatus()
+  const cloudHosted = useSelector(appSelectors.cloudHosted)
+  const trouble: string[] = []
+
+  if (status.mediaServer === 'not-connected') {
+    trouble.push(t('user-menu.service-status', { service: header('cloud-status-icon.media-server.title'), status: header('cloud-status-icon.dots.not-connected') }))
+  }
+  if (status.cloud === 'not-connected' && !status.guest && (status.linked || cloudHosted)) {
+    trouble.push(t('user-menu.service-status', { service: header('cloud-status-icon.cloud-services.title'), status: header('cloud-status-icon.dots.not-connected') }))
+  }
+
+  return trouble
+}
+
 const OTHER_APPS = [CardinalApp.ADMIN, CardinalApp.MUSIC, CardinalApp.PHOTOS, CardinalApp.CINEMA] as const
 
 // Cardinal's other apps on this server, as the legacy header's app grid offered them.
@@ -160,6 +185,8 @@ export const UserMenu = ({
   const [loggingOut, setLoggingOut] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const quiet = layout === 'quiet'
+  const trouble = useConnectionTrouble()
+  const attention = quiet && trouble.length > 0
 
   const guest = user?.kind === 'guest'
   const onServer = guest ? t('user-menu.guest') : user?.name ?? ''
@@ -223,7 +250,7 @@ export const UserMenu = ({
   const cardinalSignIn = onCardinalSignIn && !cloudSignedIn && (
     <MenuItem data-testid="user-menu-log-in-cardinal" onClick={onCardinalSignIn}>
       <Icon icon={CloudIcon} />
-      {t('user-menu.log-in-cardinal')}
+      {quiet ? t('user-menu.sign-in-cardinal') : t('user-menu.log-in-cardinal')}
     </MenuItem>
   )
   const logOutItem = onLogOut && (
@@ -244,12 +271,16 @@ export const UserMenu = ({
     <Menu defaultOpen={defaultOpen} onOpenChange={(open) => { if (!open) setAboutOpen(false) }}>
       <MenuTrigger
         data-testid="user-menu-avatar"
-        aria-label={t('user-menu.label', { name })}
+        aria-label={attention ? t('user-menu.label-attention', { label: t('user-menu.label', { name }), issues: trouble.join('. ') }) : t('user-menu.label', { name })}
+        data-attention={attention || undefined}
         className={quiet
-          ? `flex size-[2.75rem] cursor-pointer items-center justify-center rounded-circle border-0 bg-transparent p-0 transition-colors duration-fast ease-standard hover:bg-surface-hover data-popup-open:bg-surface-hover motion-reduce:transition-none ${focusRing}`
+          ? `relative flex size-[2.75rem] cursor-pointer items-center justify-center rounded-circle border-0 bg-transparent p-0 transition-colors duration-fast ease-standard hover:bg-surface-hover data-popup-open:bg-surface-hover motion-reduce:transition-none ${focusRing}`
           : `cursor-pointer rounded-circle border-0 bg-transparent p-0 transition-[scale,box-shadow] duration-fast ease-standard hover:[box-shadow:var(--cb-interaction-hover-shadow)] focus-visible:scale-110 focus-visible:shadow-glow-focus data-popup-open:shadow-glow-focus motion-reduce:transition-none motion-reduce:focus-visible:scale-100 ${focusRing}`}
       >
         <Avatar name={name} kind={user?.kind} size={quiet ? 'sm' : 'md'} label={null} className={quiet ? 'text-(length:--cb-type-body-font-size)' : 'text-(length:--cb-type-title-font-size)'} />
+        {attention && (
+          <span aria-hidden="true" data-testid="user-menu-attention" className="absolute end-[0.375rem] top-[0.375rem] size-[0.625rem] rounded-circle border-solid border-2 border-ground bg-status-warning" />
+        )}
       </MenuTrigger>
       {quiet
         ? (
@@ -257,8 +288,13 @@ export const UserMenu = ({
             align="end"
             data-testid="user-menu"
             data-layout="quiet"
-            className="w-[min(calc(100vw-2*var(--cb-space-s)),20rem)] [&_[data-slot=menu-item][data-highlighted]]:bg-surface-hover [&_[data-slot=menu-item][data-highlighted]]:text-text [&_[data-slot=menu-radio-item][data-highlighted]]:bg-surface-hover [&_[data-slot=menu-radio-item][data-highlighted]]:text-text transition-[opacity,translate] data-starting-style:-translate-y-2xs data-ending-style:-translate-y-2xs motion-reduce:transition-none [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s [&_[data-slot=menu-radio-item]]:py-2xs [&_[data-slot=menu-radio-item]]:type-body-s"
+            className="w-[min(calc(100vw-2*var(--cb-space-s)),20rem)] max-md:[&_[data-slot=menu-item]]:min-h-[2.75rem] max-md:[&_[data-slot=menu-radio-item]]:min-h-[2.75rem] [&_[data-slot=menu-item][data-highlighted]]:bg-surface-hover [&_[data-slot=menu-item][data-highlighted]]:text-text [&_[data-slot=menu-radio-item][data-highlighted]]:bg-surface-hover [&_[data-slot=menu-radio-item][data-highlighted]]:text-text transition-[opacity,translate] data-starting-style:-translate-y-2xs data-ending-style:-translate-y-2xs motion-reduce:transition-none [&_[data-slot=menu-item]]:py-2xs [&_[data-slot=menu-item]]:type-body-s [&_[data-slot=menu-radio-item]]:py-2xs [&_[data-slot=menu-radio-item]]:type-body-s"
           >
+            {attention && (
+              <div data-testid="user-menu-trouble" className="flex flex-col gap-[calc(var(--cb-space-2xs)/2)] pt-2xs pb-xs">
+                {trouble.map((line) => <Line key={line} tone="warning">{line}</Line>)}
+              </div>
+            )}
             <div data-testid="user-menu-account" className="flex flex-col gap-[calc(var(--cb-space-2xs)/2)] pt-2xs pb-xs">
               <Name testId="user-menu-account-name">{accountName}</Name>
               {accountDetail && <Line testId="user-menu-account-detail">{accountDetail}</Line>}
@@ -316,15 +352,12 @@ export const UserMenu = ({
             )}
             <MenuGroup label={t('user-menu.cardinal')} data-testid="user-menu-links" className="flex flex-row flex-wrap items-center px-xs [&>:first-child]:sr-only">
               <MenuLinkItem href="https://help.cardinalapps.io" target="_blank" className={footLink} data-testid="user-menu-docs">
-                <Icon icon={BookOpenIcon} />
                 {t('user-menu.docs')}
               </MenuLinkItem>
               <MenuLinkItem href="https://cardinalapps.io/news" target="_blank" className={footLink} data-testid="user-menu-news">
-                <Icon icon={NewspaperIcon} />
                 {t('user-menu.news')}
               </MenuLinkItem>
               <MenuLinkItem href="https://itsasmall.world/c/cardinal-media-server" target="_blank" className={footLink} data-testid="user-menu-community">
-                <Icon icon={ChatsCircleIcon} />
                 {t('user-menu.community')}
               </MenuLinkItem>
               {linked && (

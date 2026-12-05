@@ -18,7 +18,9 @@
   (3.3:1 on a raised surface) stays well apart from soft text.
 */
 /* Popups portal into <body> with their own `data-theme`, which re-declares the roles, so they're matched too. */
+/* Without a `data-theme` yet (the first paint, before the brand provider runs) the page is Haus. */
 :root[data-theme="haus"][data-mode="dark"],
+:root:not([data-theme])[data-mode="dark"],
 :root[data-mode="dark"] [data-theme="haus"] {
   color-scheme: dark;
 
@@ -108,8 +110,8 @@
   background-color: var(--glass-color);
 
   :root[data-glass] & {
-    background-color: var(--user-glass-tint, color-mix(in oklab, var(--glass-color) 74%, transparent));
-    backdrop-filter: blur(var(--user-glass-blur, 24px)) saturate(1.4);
+    background-color: var(--user-glass-tint, color-mix(in oklab, var(--glass-color) 90%, transparent));
+    backdrop-filter: blur(var(--user-glass-blur, 24px));
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -129,6 +131,15 @@
 */
 body:has([data-slot="app-shell"][data-layout="sidebar"]) [data-slot="toaster"] {
   translate: 0 calc(-1 * (var(--shell-tabs, 0px) + var(--shell-player, 0px)));
+}
+
+/*
+  The window scrolls under the header and over the player bar and tab bar, so whatever takes focus
+  (or is scrolled to) stops clear of them, by their measured heights and a step of room.
+*/
+html:has([data-slot="app-shell"][data-layout="sidebar"]) {
+  scroll-padding-top: calc(var(--shell-top, 0px) + var(--cb-space-s));
+  scroll-padding-bottom: calc(var(--shell-tabs, 0px) + var(--shell-player, 0px) + var(--cb-space-s));
 }
 
 /*
@@ -173,8 +184,16 @@ body:has([data-slot="app-shell"][data-layout="sidebar"]) [data-slot="toaster"] {
   z-index: var(--layer-dialog);
 }
 
-[data-base-ui-portal]:has(> * > :is([data-slot="menu-content"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="popover-content"], [data-slot="tooltip-content"])) {
-  position: relative;
+/*
+  A popup's positioner is placed from its portal's corner, and the popup takes focus before it is
+  placed. A portal left in the flow sits at the end of <body>, so opening a menu from the keyboard
+  scrolled the page to the end of the document. Pinned to the viewport's top, with no height to
+  cover anything, the portal keeps the popup in view from its first frame.
+*/
+[data-base-ui-portal]:has(> * > :is([data-slot="menu-content"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="popover-content"], [data-slot="tooltip-content"], [data-slot="options-popout"], [data-slot="context-menu"])) {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 0;
   z-index: var(--layer-popup);
 }
 

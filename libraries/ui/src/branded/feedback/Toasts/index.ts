@@ -1,2 +1,3 @@
 export { Toasts, useToastWhile } from './Toasts'
-export { ToastQueueBridge, toBrandToast } from './ToastQueueBridge'
+export { httpFailure, ToastQueueBridge, toBrandToast } from './ToastQueueBridge'
+export { pageShowsError, usePageError } from './pageErrors'

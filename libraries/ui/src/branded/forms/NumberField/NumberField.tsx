@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FocusEvent } from 'react'
 import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
 import { Icon, PlusIcon } from '@cardinalapps/branding/icon'
 
@@ -12,7 +13,7 @@ export type NumberFieldProps = {
   min?: number,
   max?: number,
   step?: number,
-  // Called once a new number is settled on: on a step, on Enter, or when the field loses focus.
+  // Called once a new number is settled on: on Enter, or when focus leaves the field.
   onCommit: (value: number) => void,
   // The unit after the number, for reading only ("ms").
   unit?: string,
@@ -33,9 +34,10 @@ const stepper = cn(
 const Minus = () => <span aria-hidden className="block h-px w-[0.8em] bg-current" />
 
 /**
- * A whole number between bounds, typed or stepped with − and +. The arrow keys step it too. The
- * value is handed on only once it settles, clamped to the bounds, so typing "8000" makes one
- * change, not four.
+ * A whole number between bounds, typed or stepped with − and +, the arrow keys, Home and End. Those
+ * only change what the field shows: the value is handed on, clamped to the bounds, on Enter or when
+ * focus leaves the field, and Esc puts back the saved value. A setting that reaches a server is
+ * never changed by a stray key.
  */
 export const NumberField = ({
   value,
@@ -51,45 +53,80 @@ export const NumberField = ({
 }: NumberFieldProps) => {
   const t = useStrings(strings)
   const [draft, setDraft] = useState<number | null>(value)
+  const latest = useRef(draft)
+  latest.current = draft
+  // Esc starts the field afresh from the saved value, dropping whatever was typed into it.
+  const [generation, setGeneration] = useState(0)
+  const input = useRef<HTMLInputElement>(null)
+  const refocus = useRef(false)
+
+  useEffect(() => {
+    if (refocus.current) {
+      refocus.current = false
+      input.current?.focus()
+    }
+  }, [generation])
 
   useEffect(() => setDraft(value), [value])
 
-  const commit = (next: number | null) => {
+  const clamp = (next: number) => Math.min(Math.max(next, min ?? -Infinity), max ?? Infinity)
+
+  const commit = () => {
+    const next = latest.current
     if (next === null || Number.isNaN(next)) {
       setDraft(value)
       return
     }
-    if (next !== value) {
-      onCommit(next)
+    const settled = clamp(next)
+    setDraft(settled)
+    if (settled !== value) {
+      onCommit(settled)
+    }
+  }
+
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      commit()
     }
   }
 
   return (
     <NumberFieldPrimitive.Root
+      key={generation}
       value={draft}
       min={min}
       max={max}
       step={step}
       disabled={disabled}
-      onValueChange={(next) => setDraft(next)}
-      onValueCommitted={commit}
+      onValueChange={(next) => {
+        latest.current = next
+        setDraft(next)
+      }}
       format={{ useGrouping: false }}
       className="flex items-center gap-xs"
     >
       <NumberFieldPrimitive.Group
         data-slot="number-field"
+        onBlur={onBlur}
         className="flex h-[2.75rem] items-stretch border-solid border-(length:--cb-rule-row) border-rule rounded-card bg-glass"
       >
         <NumberFieldPrimitive.Decrement className={stepper} aria-label={t('number-field.decrease')}>
           <Minus />
         </NumberFieldPrimitive.Decrement>
         <NumberFieldPrimitive.Input
+          ref={input}
           data-testid={testId}
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
-              commit(draft)
+              commit()
+            } else if (event.key === 'Escape' && (latest.current !== value || event.currentTarget.value !== String(value))) {
+              event.stopPropagation()
+              latest.current = value
+              refocus.current = true
+              setDraft(value)
+              setGeneration((n) => n + 1)
             }
           }}
           className={cn(
@@ -103,7 +140,7 @@ export const NumberField = ({
           <Icon icon={PlusIcon} />
         </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>
-      {unit && <span aria-hidden className="type-body-s text-text-soft">{unit}</span>}
+      <span aria-hidden className="w-[3ch] type-body-s text-text-soft">{unit}</span>
     </NumberFieldPrimitive.Root>
   )
 }

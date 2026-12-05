@@ -81,8 +81,9 @@ const spaceS = () => {
 /*
   The TV's options menu on the web: a popout under the control that opened it, with a title and the
   options to choose from, or a two-button question. On a phone the same popout rises from the
-  bottom edge at full width, where a thumb reaches it and a long list has room. Esc, a press
-  outside or a pick closes it, and focus goes back to the control.
+  bottom edge at full width, where a thumb reaches it and a long list has room. Tab stays inside
+  it; Esc, a press outside or a pick closes it, and focus goes back to the control. It rests on
+  the brand's resting depth: none in Haus, a soft shadow in Theater.
 */
 export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container, ...spec }: OptionsSheetProps) => {
   const t = useStrings(strings)
@@ -124,6 +125,7 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
   return (
     <Popover.Root
       open={open}
+      modal="trap-focus"
       onOpenChange={(next, details) => {
         if (next) {
           return
@@ -158,7 +160,7 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
             data-slot="options-popout"
             data-phone={phone ? '' : undefined}
             className={[
-              'flex flex-col overflow-hidden rounded-card border-solid border-(length:--cb-rule-row) border-rule bg-surface-raised text-text [box-shadow:var(--cb-depth-raised-m)] outline-none',
+              'flex flex-col overflow-hidden rounded-card border-solid border-(length:--cb-rule-row) border-rule bg-surface-raised text-text [box-shadow:var(--cb-depth-rest-m)] outline-none',
               'max-h-[min(34rem,var(--available-height))] origin-(--transform-origin) transition-[opacity,scale] duration-fast ease-standard',
               // Mounted already open, the popup gets no starting style from base-ui; the CSS one covers it.
               'starting:scale-96 starting:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0',
@@ -183,6 +185,7 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
               : (
                 <OptionsBody spec={spec as OptionsSpec} initial={initial} onBack={onBack} backLabel={t('options-sheet.back')} onPick={pick} />
               )}
+            <Popover.Close tabIndex={-1} className="sr-only" data-testid="options-sheet-close">{t('options-sheet.close')}</Popover.Close>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

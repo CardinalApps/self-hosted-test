@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
@@ -6,7 +6,7 @@ import { Icon, GearSixIcon, LockSimpleIcon } from '@cardinalapps/branding/icon'
 import { MenuItem } from '@cardinalapps/branding/menu'
 import type { MediaServerCapability } from '@cardinalapps/access-control/src'
 import { EmptyState } from '@cardinalapps/ui/feedback/EmptyState'
-import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
+import { useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
 import { useOpenSettingsPanel } from '@cardinalapps/ui/forms/SettingsPanel'
 import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
@@ -19,6 +19,7 @@ import { pageArrival } from '@cardinalapps/ui/shell/Page'
 import { DevCrash, PageCrashGuard, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
 import { UserMenu } from '@cardinalapps/ui/shell/UserMenu'
 import type { UserMenuProps } from '@cardinalapps/ui/shell/UserMenu'
+import useStartPage from '@cardinalapps/ui/src/components/features/AppBase/useStartPage'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
@@ -27,7 +28,6 @@ import { shortcutActions } from '@cardinalapps/ui/src/store/constants/actions'
 import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
 import { SIDEBAR_MODE } from '@cardinalapps/ui/src/store/slices/layout/constants'
 import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
-import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { version } from '../../package.json'
 import strings from './i18n'
@@ -35,22 +35,12 @@ import { PAGES } from './pages'
 import { SettingsLayer } from './settings'
 import AppearanceRow from './shell/AppearanceRow'
 import { SECTIONS, sectionAt } from './shell/navigation'
+import PageSkeleton from './shell/PageSkeleton'
 import { screenTitle } from './shell/type'
+import usePageAnnouncement from './shell/usePageAnnouncement'
 import Wordmark from './shell/Wordmark'
 
 export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children' | 'layout' | 'actions' | 'about' | 'switchUserLabel'>
-
-// The legacy start page: on arriving signed in, go to the page the `startPage` setting names.
-const useStartPage = () => {
-  const navigate = useNavigate()
-  const { startPage } = useSelector(settingsSelectors.current) as { startPage?: string }
-
-  useEffect(() => {
-    if (startPage && !window.location.href.includes(startPage)) {
-      navigate(startPage)
-    }
-  }, [])
-}
 
 /*
   A page the account's roles don't allow, as the legacy page frame refused it: what can't be used,
@@ -82,9 +72,9 @@ const Pages = () => {
   const { pathname } = useLocation()
 
   return (
-    <PageCrashGuard resetKey={pathname} appName={t('branded.app-name')}>
+    <PageCrashGuard resetKey={pathname} appName={t('branded.app-name')} clearStore>
       <DevCrash at="page" />
-      <Suspense fallback={<StateView kind="loading" />}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           {PAGES.map(({ path, Page, capability, what }) => (
             <Route
@@ -137,6 +127,7 @@ const useLibrariesHere = () => {
 const SignedIn = (props: SignedInProps) => {
   const t = useStrings(strings)
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const reach = useReachability()
   const localUser = useSelector(mediaServerUserSelectors.current)
@@ -145,7 +136,8 @@ const SignedIn = (props: SignedInProps) => {
   const side = usePlaybackSidebarState()
   const libraries = useLibrariesHere()
   const openSettings = useOpenSettingsPanel()
-  useStartPage()
+  useStartPage(navigate)
+  usePageAnnouncement(t('branded.app-name'))
 
   const at = sectionAt(pathname)
   const nav: NavItem[] = SECTIONS.map((section) => ({

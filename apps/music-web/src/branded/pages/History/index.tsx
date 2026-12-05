@@ -20,8 +20,8 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { useHistoryInfiniteQuery } from '../../../pages/History/useHistoryInfiniteQuery'
 import { ListToolbar } from '../../lists/ListToolbar'
-import { useHasIndexedMusic } from '../../hooks/useHasIndexedMusic'
-import { useMusicInfiniteList } from '../../hooks/useMusicInfiniteList'
+import { useHasIndexedMusic } from '../../../hooks/useHasIndexedMusic'
+import { MUSIC_LISTS, useMusicInfiniteList, useReportTotal } from '../../hooks/useMusicInfiniteList'
 import strings from './i18n'
 
 const LOADING_ROWS = 12
@@ -45,7 +45,7 @@ const Cover = ({ coverId }: { coverId?: number }) => {
   One play: the track's cover, its title (to its release) and artist, and quietly at the end how
   much of it was heard, when, and by whom.
 */
-const HistoryRow = memo(({ entry }: { entry: MusicHistoryEntryType }) => {
+const HistoryRow = memo(({ entry, showUser }: { entry: MusicHistoryEntryType, showUser: boolean }) => {
   const t = useStrings(strings)
   const { lang } = useAppSelector(settingsSelectors.current)
   const { track, user } = entry
@@ -88,14 +88,27 @@ const HistoryRow = memo(({ entry }: { entry: MusicHistoryEntryType }) => {
         {ago}
       </time>
 
-      <Avatar name={who} kind={user?.cardinalId ? 'cardinal' : 'guest'} size="sm" label={who || null} title={who} className="hidden border-text-soft text-text-soft md:inline-grid" />
+      {showUser && <Avatar name={who} kind={user?.cardinalId ? 'cardinal' : 'guest'} size="sm" label={who || null} title={who} className="hidden border-text-soft text-text-soft md:inline-grid" />}
     </div>
   )
 })
 
 HistoryRow.displayName = 'HistoryRow'
 
-const renderEntry = (entry: MusicHistoryEntryType) => <HistoryRow entry={entry} />
+const userOf = (entry: MusicHistoryEntryType) => entry.user?.userId ?? entry.user?.username
+
+/*
+  Who played each track matters only once more than one person has: a server with one listener
+  shows no avatars. Once a second listener appears in the loaded plays, the avatars stay.
+*/
+const useSeveralListeners = (pages: [MusicHistoryEntryType[], number][] | undefined) => {
+  const [several, setSeveral] = useState(false)
+  const users = new Set((pages ?? []).flatMap(([entries]) => entries.map(userOf)))
+  if (!several && users.size > 1) {
+    setSeveral(true)
+  }
+  return several
+}
 
 const HistoryRowSkeleton = () => (
   <div aria-hidden="true" className="flex h-[3rem] items-center gap-s px-xs">
@@ -106,18 +119,49 @@ const HistoryRowSkeleton = () => (
   </div>
 )
 
+const Loading = () => (
+  <div aria-hidden="true" data-testid="history-loading">
+    {Array.from({ length: LOADING_ROWS }, (_, i) => <HistoryRowSkeleton key={i} />)}
+  </div>
+)
+
+const HistoryList = ({ labelledBy, onTotal }: { labelledBy: string, onTotal: (total: number) => void }) => {
+  const t = useStrings(strings)
+  const query = useHistoryInfiniteQuery(MUSIC_LISTS.history.virtualViewName, MUSIC_LISTS.history.toolbarName)
+  const { hasIndexedMusic, known } = useHasIndexedMusic()
+  useReportTotal(onTotal, query)
+  const showUser = useSeveralListeners(query.data?.pages)
+
+  if (query.isLoading || !known) {
+    return <Loading />
+  }
+
+  if (query.isSuccess && !query.data?.pages?.[0]?.[1]) {
+    return hasIndexedMusic
+      ? <EmptyState icon={ClockCounterClockwiseIcon} title={t('history.empty.title')} data-testid="history-empty">{t('history.empty.message')}</EmptyState>
+      : <EmptyState icon={MusicNoteIcon} title={t('history.no-music.title')} data-testid="history-no-music">{t('history.no-music.message')}</EmptyState>
+  }
+
+  return (
+    <VirtualList
+      virtualViewName={MUSIC_LISTS.history.virtualViewName}
+      data={query.data}
+      paging={query}
+      placeholder={<HistoryRowSkeleton />}
+      renderItem={(entry) => <HistoryRow entry={entry} showUser={showUser} />}
+      aria-labelledby={labelledBy}
+      data-testid="history-list"
+    />
+  )
+}
+
 /*
-  What this server has played, newest first unless reversed, one line per play. The legacy page's
-  toolbar was a direction toggle and Reset, and that is all this one has.
+  What this server has played, newest first unless reversed, one line per play.
 */
 const History = () => {
   const t = useStrings(strings)
   const titleId = useId()
-  const { toolbar, query, defaults, virtualViewName } = useMusicInfiniteList('history', useHistoryInfiniteQuery)
-  const { hasIndexedMusic, known } = useHasIndexedMusic()
-  const total = query.data?.pages?.[0]?.[1]
-  const loading = query.isLoading || !known
-  const empty = !loading && query.isSuccess && !total
+  const list = useMusicInfiniteList('history')
 
   return (
     <Page
@@ -125,34 +169,14 @@ const History = () => {
       data-testid="history-page"
       actions={(
         <ListToolbar
-          toolbar={toolbar}
-          defaults={defaults}
-          count={total ? t(total === 1 ? 'history.count.one' : 'history.count.other', { num: formatWithCommas(total) }) : undefined}
+          toolbar={list.toolbar}
+          defaults={list.defaults}
+          count={list.total ? t(list.total === 1 ? 'history.count.one' : 'history.count.other', { num: formatWithCommas(list.total) }) : undefined}
           directions={{ ASC: t('history.order.asc'), DESC: t('history.order.desc') }}
         />
       )}
     >
-      {empty && (
-        hasIndexedMusic
-          ? <EmptyState icon={ClockCounterClockwiseIcon} title={t('history.empty.title')} data-testid="history-empty">{t('history.empty.message')}</EmptyState>
-          : <EmptyState icon={MusicNoteIcon} title={t('history.no-music.title')} data-testid="history-no-music">{t('history.no-music.message')}</EmptyState>
-      )}
-      {loading && (
-        <div aria-hidden="true" data-testid="history-loading">
-          {Array.from({ length: LOADING_ROWS }, (_, i) => <HistoryRowSkeleton key={i} />)}
-        </div>
-      )}
-      {!empty && !loading && (
-        <VirtualList
-          virtualViewName={virtualViewName}
-          data={query.data}
-          paging={query}
-          placeholder={<HistoryRowSkeleton />}
-          renderItem={renderEntry}
-          aria-labelledby={titleId}
-          data-testid="history-list"
-        />
-      )}
+      {list.ready ? <HistoryList key={list.listKey} labelledBy={titleId} onTotal={list.onTotal} /> : <Loading />}
     </Page>
   )
 }

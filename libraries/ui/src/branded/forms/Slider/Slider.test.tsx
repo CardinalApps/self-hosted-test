@@ -62,6 +62,19 @@ describe('Slider', () => {
     expect(screen.queryByText('at 25')).toBeNull()
   })
 
+  it('hands the value under the pointer to onHover, and null when it leaves', () => {
+    const onHover = vi.fn()
+    const { container } = render(<Slider label="Seek" max={100} defaultValue={0} onHover={onHover} />)
+    const control = container.querySelector<HTMLElement>('[data-slot="slider-control"]')!
+    control.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 20, right: 200, bottom: 20, x: 0, y: 0, toJSON: () => ({}) })
+
+    fireEvent.pointerMove(control, { clientX: 100 })
+    expect(onHover).toHaveBeenLastCalledWith(50)
+
+    fireEvent.pointerLeave(control)
+    expect(onHover).toHaveBeenLastCalledWith(null)
+  })
+
   it('takes no focus or input while disabled', () => {
     render(<Slider label="Volume" defaultValue={40} disabled />)
 

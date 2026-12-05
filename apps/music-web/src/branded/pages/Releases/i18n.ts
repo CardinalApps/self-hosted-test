@@ -7,8 +7,11 @@ const i18n: StringList = {
   "releases.what": {
     "en": "the releases",
   },
-  "releases.count": {
-    "en": "{from}–{to} of {total}",
+  "releases.count.one": {
+    "en": "{num} release",
+  },
+  "releases.count.other": {
+    "en": "{num} releases",
   },
   "releases.order-by.title": {
     "en": "Title",

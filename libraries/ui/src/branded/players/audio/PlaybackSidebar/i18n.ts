@@ -31,6 +31,12 @@ const i18n: StringList = {
   "playback-sidebar.move": {
     "en": "Drag to reorder, or press Alt with the up or down arrow.",
   },
+  "playback-sidebar.close": {
+    "en": "Hide queue",
+  },
+  "playback-sidebar.moved": {
+    "en": "{title}, now {position} of {count}",
+  },
   "playback-sidebar.players": {
     "en": "Players",
   },

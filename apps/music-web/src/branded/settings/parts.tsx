@@ -12,6 +12,12 @@ import strings from './i18n'
 
 export const iconButton = `flex size-[2.75rem] shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-(length:--cb-type-title-font-size) text-text-soft transition-colors duration-fast ease-standard hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent motion-reduce:transition-none ${focusRing}`
 
+/*
+  A row's secondary action (reset, remove): out of sight at rest, shown while the row is hovered
+  or holds focus, and always on a touch screen. It stays in the tab order throughout.
+*/
+export const onRowReveal = 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-fast ease-standard motion-reduce:transition-none'
+
 export type MoreAction = {
   id: string,
   label: string,

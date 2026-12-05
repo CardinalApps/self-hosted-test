@@ -1,14 +1,9 @@
 import clsx from 'clsx'
 
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
-import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
-import { audioSelectors, Player } from '@cardinalapps/ui/src/store/slices/music'
-import { PLAYBACK_STATE } from '@cardinalapps/ui/src/store/slices/music/constants'
-import { layoutActions, layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
 import { DynamicQueueType, QueueSeedMediaType } from '@cardinalapps/ui/src/store/apis/playbackQueues'
-import play from '@cardinalapps/ui/src/store/slices/music/thunks/play'
-import { randomHexColor } from '@cardinalapps/ui/src/lib/color/randomHexColor'
+
+import { useDynamicQueueAction } from '../../hooks/useDynamicQueueAction'
 
 type DynamicQueueActionButtonProps = {
   seedMediaType?: QueueSeedMediaType,
@@ -38,52 +33,12 @@ function DynamicQueueActionButton({
   labelAs,
   disabled = false,
 }: DynamicQueueActionButtonProps) {
-  const dispatch = useAppDispatch()
-  const players = useAppSelector(audioSelectors.players)
-  const buttonName = buttonId ?? dynamicQueueType
-  // Two buttons can resolve to the identical queue (same type + seed), so the party animation
-  // is stored per queue, not per button; whichever button last started it owns the party.
-  const queueKey = `${dynamicQueueType}:${seedMediaId ?? ''}`
-  const { [queueKey]: storedActionButton } = useAppSelector(layoutSelectors.actionButtons)
-
-  /*
-    Party while a player of this queue type, with this same seed, is going. The
-    queue rides along in the player state, so this survives navigation and stays
-    scoped to the release or artist it was started from. A seedless button
-    parties only for seedless queues of its type.
-  */
-  const partyTime = !!Object.values(players).find((player: Player) => (
-    player.queue?.dynamicType === dynamicQueueType
-    && (player.queue?.seedMediaId ?? null) === (seedMediaId ?? null)
-    && (player.state === PLAYBACK_STATE.PLAYING || player.state === PLAYBACK_STATE.LOADING)
-  ))
-  const isPartyTime = partyTime
-    && !!storedActionButton?.gradientAnimation
-    && storedActionButton?.activeButtonId === buttonName
-
-  /**
-   * Create an action button animation on click, claiming this queue's party for this button.
-   */
-  const handleActionButtonClick = () => {
-    const randomGradient = [
-      randomHexColor(),
-      randomHexColor(),
-      randomHexColor(),
-      randomHexColor(),
-      randomHexColor(),
-      randomHexColor(),
-    ]
-    const animation = `linear-gradient(-45deg, ${randomGradient.join(',')})`
-    dispatch(layoutActions.setActionButton({ buttonName: queueKey, button: { gradientAnimation: animation, activeButtonId: buttonName } }))
-  }
-
-  const handleStart = () => {
-    dispatch(play({
-      queueType: 'dynamic',
-      dynamicQueueType,
-      ...(seedMediaType && seedMediaId ? { seedMediaType, seedMediaId } : {}),
-    }))
-  }
+  const { start, claim, isPartyTime, gradient } = useDynamicQueueAction({
+    type: dynamicQueueType,
+    seedType: seedMediaType,
+    seedId: seedMediaId,
+    buttonId,
+  })
 
   return (
     <Button
@@ -95,15 +50,15 @@ function DynamicQueueActionButton({
           className={clsx('party-room', isPartyTime)}
           style={
             isPartyTime
-              ? { backgroundImage: storedActionButton?.gradientAnimation }
+              ? { backgroundImage: gradient }
               : undefined
           }
         />
       )}
       icon={icon}
       textAs={labelAs}
-      onClick={handleStart}
-      onActionButtonClick={handleActionButtonClick}
+      onClick={start}
+      onActionButtonClick={claim}
     >
       {label}
     </Button>

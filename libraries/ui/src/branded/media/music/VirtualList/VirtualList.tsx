@@ -29,6 +29,14 @@ const steps: Record<string, (page: number) => number> = {
   PageDown: (page) => page,
 }
 
+/*
+  Home and End would scroll the window to an end of the list whose pages aren't loaded; the paging
+  walks there a page at a time, so the rows stay placeholders for seconds (Home) or for good (End)
+  and the focused row unmounts. Legacy's lists had no Home or End either, so from inside the list
+  they do nothing.
+*/
+const inert = new Set(['Home', 'End'])
+
 const edge = (selector: string, side: 'top' | 'bottom', fallback: number) => {
   const rect = document.querySelector(selector)?.getBoundingClientRect()
   return rect ? rect[side] : fallback
@@ -47,7 +55,8 @@ const focusable = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1
   screen are in the page, and the query keeps a page either side of them, as VirtualGrid does and
   with the same hooks, so a saved place and paging behave as the legacy lists do. The page scrolls,
   not the list. Every row is the placeholder's height. Up and Down move focus row to row, keeping
-  to the same control (the play button, a link); Page Up and Page Down move a screenful.
+  to the same control (the play button, a link); Page Up and Page Down move a screenful; Home and
+  End do nothing.
 */
 export function VirtualList<T>({
   virtualViewName, data, paging, renderItem, placeholder, overscan = 8,
@@ -132,6 +141,10 @@ export function VirtualList<T>({
     const step = steps[event.key]
     const active = document.activeElement as HTMLElement | null
     const cell = active?.closest<HTMLElement>('[data-item]')
+    if (inert.has(event.key) && cell && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault()
+      return
+    }
     if (!step || !cell || !container.current?.contains(cell) || event.altKey || event.metaKey || event.ctrlKey) {
       return
     }

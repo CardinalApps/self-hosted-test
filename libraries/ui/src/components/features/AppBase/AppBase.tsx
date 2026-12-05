@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { RouterContext, RouterContextType } from '../../../context/router'
 import clsx from 'clsx'
 
@@ -25,21 +24,17 @@ import type { SidebarOptions } from './AppScaffold'
 import DevTools from './DevTools'
 
 import { layoutSelectors } from '../../../store/slices/layout'
-import { mediaServerSelectors } from '../../../store/slices/mediaServer'
 import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
-import { toastActions } from '../../../store/slices/toast'
 import { settingsSelectors } from '../../../store/slices/settings'
 
 import useAppliedTheme from '../../../hooks/useAppliedTheme'
 import useCanLogIntoApp from '../../../hooks/useCanLogIntoApp'
 
 import { CardinalApp } from '../../../lib/env/cardinal'
-import { escapeHtml } from '../../../lib/formatting/text'
 
 import { routes } from './routes'
 import useAppRuntime from './useAppRuntime'
-
-import i18n from './i18n'
+import useHealthErrorToast from './useHealthErrorToast'
 
 import './AppBase.css'
 
@@ -95,7 +90,6 @@ function AppBase({
   privateScaffoldRoutes,
   ssoButton,
 }: AppBaseProps) {
-  const dispatch = useAppDispatch()
   const { navigate, location } = router
   const appRef = useRef(null)
   const sidebarMode = useSelector(layoutSelectors.sidebarMode)
@@ -106,15 +100,14 @@ function AppBase({
   // skip the slide-in animation. Cleared after the first commit so subsequent
   // opens animate normally.
   const skipSettingsPanelEnter = useRef(settingsPanelOpen)
-  const latestHealthResponse = useSelector(mediaServerSelectors.latestHealthResponse)
   const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   const canLoginToApp = useCanLogIntoApp(app)
   const {
-    lang,
     enable_custom_context_menu,
     developer_mode = initialDeveloperMode,
-  } = useSelector(settingsSelectors.current) as unknown as { lang: string, [key: string]: unknown }
+  } = useSelector(settingsSelectors.current) as unknown as { [key: string]: unknown }
   const { resolvedBaseTheme } = useAppliedTheme(appRef)
+  const onHealthError = useHealthErrorToast()
   const { tokenReady, health } = useAppRuntime({
     app,
     cardinalAppId,
@@ -123,15 +116,7 @@ function AppBase({
     version,
     location,
     onMediaServerRequiresFirstTimeSetup,
-    onHealthError: () => {
-      dispatch(toastActions.addToQueue({
-        type: 'danger',
-        title: i18n['health.network-error.title'][lang],
-        trustedHtmlBody: i18n['health.network-error.body'][lang]
-          .replace('{error}', () => latestHealthResponse?.response ? `<p>${escapeHtml(latestHealthResponse.response)}</p>` : ''),
-        ttl: 5000,
-      }))
-    },
+    onHealthError,
   })
 
   const defaultHeader = (

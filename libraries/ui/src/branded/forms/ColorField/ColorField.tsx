@@ -18,9 +18,11 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 
 const isColor = (value: string) => typeof CSS !== 'undefined' && CSS.supports('color', value)
 
+// The typed value: quiet text at rest, a field once hovered or focused. One width for every colour, so a column of them lines up.
 const field = cn(
-  'h-[2.75rem] w-[11ch] min-w-0 border-solid border-(length:--cb-rule-row) border-rule rounded-card bg-glass px-xs',
+  'h-[2.75rem] w-[14ch] min-w-0 border-0 border-b-(length:--cb-rule-row) border-solid border-transparent bg-transparent px-2xs',
   'type-body-s text-text [font-variant-numeric:tabular-nums]',
+  'hover:border-rule focus-visible:border-text transition-colors duration-fast ease-standard motion-reduce:transition-none',
   ring,
   'data-invalid:border-status-bad',
 )
@@ -50,7 +52,7 @@ export const ColorField = ({ value, onCommit, alpha = false, 'aria-labelledby': 
   return (
     <span data-slot="color-field" className="flex items-center gap-2xs">
       <ArtworkColor color={safeColor(value)} className="contents">
-        <label className="relative flex size-[2.75rem] shrink-0 cursor-pointer border-solid border-(length:--cb-rule-row) border-rule bg-(--artwork,transparent) has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-(length:--cb-interaction-focus-width) has-[:focus-visible]:outline-offset-(length:--cb-interaction-focus-offset) has-[:focus-visible]:outline-(color:--cb-interaction-focus-outline)">
+        <label className="relative flex size-[2rem] shrink-0 cursor-pointer border-solid border-(length:--cb-rule-row) border-rule bg-(--artwork,transparent) has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-(length:--cb-interaction-focus-width) has-[:focus-visible]:outline-offset-(length:--cb-interaction-focus-offset) has-[:focus-visible]:outline-(color:--cb-interaction-focus-outline)">
           {!alpha && (
             <input
               type="color"
@@ -80,7 +82,7 @@ export const ColorField = ({ value, onCommit, alpha = false, 'aria-labelledby': 
           }
         }}
         data-testid={testId}
-        className={cn(field, alpha && 'w-[16ch]')}
+        className={field}
       />
     </span>
   )

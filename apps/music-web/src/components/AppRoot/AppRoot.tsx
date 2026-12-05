@@ -19,8 +19,8 @@ import CardinalMusicSSOButton from '../CardinalMusicSSOButton'
 
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import { CARDINAL_PUBLIC_APP_ID } from '../../env'
+import { topLevelContextMenuItems } from '../../constants/contextMenu'
 
-import i18n from './i18n.json'
 
 import '@cardinalapps/ui/public/styles/global.css'
 import '../../styles/app.css'
@@ -64,17 +64,7 @@ function AppRoot({
       cardinalAppId={cardinalAppId}
       ssoButton={<CardinalMusicSSOButton appId={cardinalAppId} />}
       onMediaServerRequiresFirstTimeSetup={() => window.location.href = adminUrl ?? window.location.origin + '/admin'}
-      topLevelContextMenuItems={[
-        {
-          groupName: i18n['app.context-menu-group-name']['en'],
-          items: [
-            {
-              render: () => <span>{i18n['app.context-menu.settings']['en']}</span>,
-              onClick: () => console.log('Settings clicked'),
-            },
-          ],
-        },
-      ]}
+      topLevelContextMenuItems={topLevelContextMenuItems}
       sidebarOptions={{
         overflow: false,
         navigation: <Nav />,

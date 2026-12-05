@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { Skeleton } from '@cardinalapps/branding/skeleton'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { ReleaseCard } from '@cardinalapps/ui/media/music'
@@ -6,28 +6,19 @@ import { PosterGrid } from '@cardinalapps/ui/media/PosterGrid'
 import { VirtualGrid } from '@cardinalapps/ui/media/VirtualGrid'
 import { VinylRecordIcon } from '@cardinalapps/ui/shell/Glyphs'
 import { Page } from '@cardinalapps/ui/shell/Page'
-import { useToolbarState } from '@cardinalapps/ui/src/components/interaction/Toolbar/useToolbarState'
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
-import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { formatWithCommas } from '@cardinalapps/ui/src/lib/formatting/number'
-import { layoutActions, layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
 import type { MusicReleaseType } from '@cardinalapps/ui/src/store/apis/musicReleases'
 import type { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 
 import { useReleasesInfiniteQuery } from '../../../pages/Releases/useReleasesInfiniteQuery'
 import { ListToolbar } from '../../lists/ListToolbar'
+import { ErrorState } from '../shared/ErrorState'
+import { MUSIC_LISTS, useMusicInfiniteList, useReportTotal } from '../../hooks/useMusicInfiniteList'
 import strings from './i18n'
 
-// The legacy page's toolbar and view names, so a saved sort and place carry across builds.
-const TOOLBAR_NAME = 'music-releases-toolbar'
-const VIEW_NAME = 'releases-page'
-
-// The legacy toolbar's starting values: its order item's default and its order-by item's `initialValue`.
-const DEFAULTS = { order: 'ASC', orderBy: 'title' }
-const ORDER_BY = ['title', 'createdAt']
+const { virtualViewName: VIEW_NAME, toolbarName: TOOLBAR_NAME } = MUSIC_LISTS.releases
 
 /*
   A card's place while its page loads, as tall as a card: the list endpoint sends no artist, so a
@@ -41,32 +32,20 @@ const CardSkeleton = () => (
   </span>
 )
 
-// "1–24 of 2,885", from the saved view the grid keeps up to date, as the legacy toolbar counted.
-const Count = () => {
-  const t = useStrings(strings)
-  const view = useAppSelector((state) => layoutSelectors.virtualViews(state)?.[VIEW_NAME])
-
-  if (!view?.start || !view?.end || !view?.total) {
-    return null
-  }
-
-  return <>{t('releases.count', { from: formatWithCommas(view.start), to: formatWithCommas(view.end), total: formatWithCommas(view.total) })}</>
-}
-
 /*
   The grid itself, over the legacy page's query, which starts on the page that holds the saved
   view's first card, read as it mounts.
 */
-const ReleasesGrid = ({ labelledBy }: { labelledBy: string }) => {
+const ReleasesGrid = ({ labelledBy, onTotal }: { labelledBy: string, onTotal: (total: number) => void }) => {
   const t = useStrings(strings)
   const appUrl = useAppUrl()
   const loadError = useLoadError()
   const query = useReleasesInfiniteQuery(VIEW_NAME, TOOLBAR_NAME)
   const total = query.data?.pages?.[0]?.[1] ?? 0
+  useReportTotal(onTotal, query)
 
   if (query.isError && !query.data) {
-    const error = loadError(query.error, t('releases.what'))
-    return <StateView kind="error" level={2} {...error} onRetry={error.retry ? () => { void query.refetch() } : undefined} />
+    return <ErrorState level={2} error={loadError(query.error, t('releases.what'))} onRetry={() => { void query.refetch() }} />
   }
 
   if (query.isSuccess && total === 0) {
@@ -109,26 +88,8 @@ const ReleasesGrid = ({ labelledBy }: { labelledBy: string }) => {
 */
 const Releases = () => {
   const t = useStrings(strings)
-  const dispatch = useAppDispatch()
   const headingId = useId()
-  const toolbar = useToolbarState({ name: TOOLBAR_NAME, defaults: DEFAULTS, virtualViewName: VIEW_NAME })
-  const libraries = useAppSelector(librarySelectors.current)
-  const values = { ...DEFAULTS, ...toolbar.values }
-  const listKey = `${values.orderBy}:${values.order}|${(libraries ?? []).join(',')}`
-
-  /*
-    A new sort or library choice is a new list, which starts at its top. The old grid goes at once
-    (it would otherwise page the old list back to its top), and the new one mounts only once the
-    old place is forgotten, so it has none to restore.
-  */
-  const [gridKey, setGridKey] = useState(listKey)
-  useEffect(() => {
-    if (gridKey !== listKey) {
-      dispatch(layoutActions.removeVirtualView(VIEW_NAME))
-      window.scrollTo({ top: 0 })
-      setGridKey(listKey)
-    }
-  }, [listKey])
+  const list = useMusicInfiniteList('releases')
 
   return (
     <Page
@@ -136,16 +97,16 @@ const Releases = () => {
       data-testid="releases-page"
       actions={(
         <ListToolbar
-          toolbar={toolbar}
-          defaults={DEFAULTS}
-          count={<Count />}
-          orderBy={ORDER_BY.map((id) => ({ id, label: t.dynamic(`releases.order-by.${id}`, id) }))}
+          toolbar={list.toolbar}
+          defaults={list.defaults}
+          count={list.total ? t(list.total === 1 ? 'releases.count.one' : 'releases.count.other', { num: formatWithCommas(list.total) }) : undefined}
+          orderBy={MUSIC_LISTS.releases.orderBy.map((id) => ({ id, label: t.dynamic(`releases.order-by.${id}`, id) }))}
           data-testid="releases-toolbar"
         />
       )}
     >
-      {gridKey === listKey
-        ? <ReleasesGrid key={gridKey} labelledBy={headingId} />
+      {list.ready
+        ? <ReleasesGrid key={list.listKey} labelledBy={headingId} onTotal={list.onTotal} />
         : <PosterGrid shape="square" loading placeholder={<CardSkeleton />} aria-labelledby={headingId} />}
     </Page>
   )

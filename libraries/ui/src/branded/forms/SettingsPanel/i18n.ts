@@ -4,11 +4,17 @@ const i18n: StringList = {
   "settings-panel.close": {
     "en": "Close settings",
   },
-  "settings-panel.expand": {
-    "en": "Raise the panel",
+  "settings-panel.height": {
+    "en": "Panel height: {height}",
   },
-  "settings-panel.collapse": {
-    "en": "Lower the panel",
+  "settings-panel.height.0": {
+    "en": "full",
+  },
+  "settings-panel.height.1": {
+    "en": "half",
+  },
+  "settings-panel.height.2": {
+    "en": "lowered",
   },
   "settings-panel.syncing": {
     "en": "Saving",

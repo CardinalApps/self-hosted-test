@@ -22,14 +22,11 @@ const i18n: StringList = {
   "list-toolbar.order.desc": {
     "en": "Descending",
   },
-  "list-toolbar.order.toggle": {
-    "en": "{direction}. Reverse the order",
+  "list-toolbar.order.label": {
+    "en": "Order: {direction}",
   },
   "list-toolbar.reset": {
     "en": "Reset",
-  },
-  "list-toolbar.reset.label": {
-    "en": "Reset the order",
   },
 }
 

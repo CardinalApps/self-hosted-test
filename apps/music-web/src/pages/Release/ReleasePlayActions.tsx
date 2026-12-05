@@ -1,15 +1,12 @@
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useVisiblePlayer } from '@cardinalapps/ui/src/hooks/useVisiblePlayer'
-import { audioSelectors } from '@cardinalapps/ui/src/store/slices/music'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import play from '@cardinalapps/ui/src/store/slices/music/thunks/play'
 import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
-import { useExtendQueueMutation } from '@cardinalapps/ui/src/store/apis/playbackQueues'
-import { isFavorite } from '@cardinalapps/ui/src/lib/media/ratings'
 
 import DynamicQueueActionButton from '../../components/DynamicQueueActionButton'
+import { useQueueVerbs } from '../../hooks/useQueueVerbs'
+import { releasePlayModes, type ReleasePlayModeKey } from './releasePlayModes'
 import { useReleaseResume } from './useReleaseResume'
 
 import i18n from './i18n.json'
@@ -17,19 +14,6 @@ import i18n from './i18n.json'
 type ReleasePlayActionsProps = {
   releaseId: string,
   orderedTracks: MusicTrackType[],
-}
-
-// The public track ID used for playback
-const trackId = (track: MusicTrackType) => track?.musicTrackId ?? String(track?.id ?? '')
-
-// Fisher-Yates
-const shuffle = (ids: string[]) => {
-  const shuffled = [...ids]
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
-  }
-  return shuffled
 }
 
 /**
@@ -41,91 +25,28 @@ function ReleasePlayActions({
   releaseId,
   orderedTracks,
 }: ReleasePlayActionsProps) {
-  const dispatch = useAppDispatch()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const players = useAppSelector(audioSelectors.players)
   const [visiblePlayer] = useVisiblePlayer()
-  const [extendQueue] = useExtendQueueMutation()
-
-  const orderedIds = orderedTracks.map(trackId)
-  const favoriteIds = orderedTracks.filter((track) => isFavorite(track?.rating)).map(trackId)
-  const unheardIds = orderedTracks.filter((track) => !Number(track?.playCount)).map(trackId)
-  const topTrackIds = [...orderedTracks]
-    .sort((a, b) => (
-      (Number(b?.playCount) || 0) - (Number(a?.playCount) || 0)
-      || (Number(b?.rating) || 0) - (Number(a?.rating) || 0)
-    ))
-    .map(trackId)
+  const verbs = useQueueVerbs(visiblePlayer)
 
   const resumeIds = useReleaseResume(releaseId, orderedTracks)
 
-  const modes = [
-    {
-      key: 'play',
-      label: i18n['music-release.play-actions.play'][lang],
-      icon: 'fas fa-play',
-      ids: orderedIds,
-      getIds: () => orderedIds,
-    },
-    {
-      key: 'shuffle',
-      label: i18n['music-release.play-actions.shuffle'][lang],
-      icon: 'fas fa-random',
-      ids: orderedIds,
-      getIds: () => shuffle(orderedIds),
-    },
-    {
-      key: 'favorites',
-      label: i18n['music-release.play-actions.favorites'][lang],
-      icon: 'fas fa-star',
-      ids: favoriteIds,
-      getIds: () => favoriteIds,
-    },
-    {
-      key: 'unheard',
-      label: i18n['music-release.play-actions.unheard'][lang],
-      icon: 'fas fa-seedling',
-      ids: unheardIds,
-      getIds: () => unheardIds,
-    },
-    {
-      key: 'top-tracks',
-      label: i18n['music-release.play-actions.top-tracks'][lang],
-      icon: 'fas fa-trophy',
-      ids: topTrackIds,
-      getIds: () => topTrackIds,
-    },
-    {
-      key: 'resume',
-      label: i18n['music-release.play-actions.resume'][lang],
-      icon: 'fas fa-history',
-      ids: resumeIds,
-      getIds: () => resumeIds,
-    },
-  ]
-
-  const handlePlay = (getIds: () => string[]) => {
-    const ids = getIds()
-    if (ids.length) {
-      dispatch(play({ trackIds: ids }))
-    }
+  const presentation: Record<ReleasePlayModeKey, { label: string, icon: string }> = {
+    'play': { label: i18n['music-release.play-actions.play'][lang], icon: 'fas fa-play' },
+    'shuffle': { label: i18n['music-release.play-actions.shuffle'][lang], icon: 'fas fa-random' },
+    'favorites': { label: i18n['music-release.play-actions.favorites'][lang], icon: 'fas fa-star' },
+    'unheard': { label: i18n['music-release.play-actions.unheard'][lang], icon: 'fas fa-seedling' },
+    'top-tracks': { label: i18n['music-release.play-actions.top-tracks'][lang], icon: 'fas fa-trophy' },
+    'resume': { label: i18n['music-release.play-actions.resume'][lang], icon: 'fas fa-history' },
   }
 
-  /*
-    The queue verbs target the queue behind the visible player. With nothing playing they
-    fall back to starting playback, which is what "play next" means on an idle app anyway.
-  */
-  const handleQueueChoice = (getIds: () => string[], insert: 'next' | 'end') => {
-    const ids = getIds()
-    if (!ids.length) return
+  const modes = releasePlayModes(orderedTracks, resumeIds).map((mode) => ({ ...mode, ...presentation[mode.key] }))
 
-    const activeQueueId = visiblePlayer ? players?.[visiblePlayer]?.queue?.queueId : undefined
-    if (activeQueueId) {
-      extendQueue({ queueId: activeQueueId, trackIds: ids, insert })
-    } else {
-      dispatch(play({ trackIds: ids }))
-    }
-  }
+  const handlePlay = (getIds: () => string[]) => verbs.play(getIds())
+
+  const handleQueueChoice = (getIds: () => string[], insert: 'next' | 'end') => (
+    insert === 'next' ? verbs.playNext(getIds()) : verbs.addToQueue(getIds())
+  )
 
   return (
     <div className="release-play-actions">

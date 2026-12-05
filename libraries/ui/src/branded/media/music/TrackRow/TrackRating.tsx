@@ -14,13 +14,22 @@ export type TrackRatingProps = {
   trackId: string,
   title: string,
   rating?: number | null,
-  // Shown at rest, else only when the row is hovered or focused (and always on touch).
   className?: string,
-  // Classes that hide the control while nothing is rated, until the row is hovered or focused.
-  concealUnrated?: string,
+  /*
+    In a track row: while nothing is rated the control waits for the row to be hovered or focused
+    (a tap on the row focuses it), and on a phone it takes no room until then, so the title has it.
+  */
+  inRow?: boolean,
   // Keeps the control's room in the row but shows nothing, for a track that can't be played.
   disabled?: boolean,
 }
+
+const waitForRow = (display: 'grid' | 'inline-flex') => [
+  'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100',
+  display === 'grid'
+    ? 'max-md:hidden max-md:group-hover/row:grid max-md:group-focus-within/row:grid'
+    : 'max-md:hidden max-md:group-hover/row:inline-flex max-md:group-focus-within/row:inline-flex',
+].join(' ')
 
 const HalfStar = ({ fill }: { fill: 'full' | 'half' | 'empty' }) => (
   <span className="relative inline-grid size-[1em] place-items-center">
@@ -38,7 +47,7 @@ const HalfStar = ({ fill }: { fill: 'full' | 'half' | 'empty' }) => (
   picks stars straight on the row, previewing as it moves; a keyboard or a touch opens a short list
   of ratings instead. Pressing the rating already held clears it.
 */
-export const TrackRating = ({ trackId, title, rating: given, className, concealUnrated = '', disabled }: TrackRatingProps) => {
+export const TrackRating = ({ trackId, title, rating: given, className, inRow, disabled }: TrackRatingProps) => {
   const t = useStrings(strings)
   const { rating, change, maxRating, halfRatings } = useTrackRating(trackId, given)
   const [preview, setPreview] = useState<number | null>(null)
@@ -48,7 +57,7 @@ export const TrackRating = ({ trackId, title, rating: given, className, concealU
   const rated = rating !== null
 
   if (disabled) {
-    return <span aria-hidden="true" className={`invisible ${maxRating <= 1 ? 'w-[2rem]' : 'w-[2rem] pointer-fine:md:w-[7.5rem]'} ${className ?? ''}`} />
+    return <span aria-hidden="true" className={`invisible max-md:hidden ${maxRating <= 1 ? 'w-[2rem]' : 'w-[2rem] pointer-fine:md:w-[7.5rem]'} ${className ?? ''}`} />
   }
 
   if (maxRating <= 1) {
@@ -57,11 +66,11 @@ export const TrackRating = ({ trackId, title, rating: given, className, concealU
       <button
         type="button"
         aria-pressed={favorite}
-        aria-label={t('music-kit.rating.favorite')}
+        aria-label={t('music-kit.rating.favorite', { title })}
         data-testid="track-rating"
         data-rating={rating ?? undefined}
         onClick={() => change(ratingForStars(1, rating, 1))}
-        className={`grid size-[2rem] cursor-pointer place-items-center border-0 bg-transparent p-0 text-text-soft hover:text-text ${focusRing} ${rated ? 'text-text' : concealUnrated} ${className ?? ''}`}
+        className={`grid size-[2rem] cursor-pointer place-items-center border-0 bg-transparent p-0 text-text-soft hover:text-text ${focusRing} ${rated ? 'text-text' : (inRow ? waitForRow('grid') : '')} ${className ?? ''}`}
       >
         <HalfStar fill={starFill(shown, 1)} />
       </button>
@@ -84,7 +93,7 @@ export const TrackRating = ({ trackId, title, rating: given, className, concealU
   const display = preview ?? shown
 
   return (
-    <span data-testid="track-rating" data-rating={rating ?? undefined} className={`inline-flex items-center justify-end pointer-fine:md:w-[7.5rem] ${rated ? '' : concealUnrated} ${className ?? ''}`}>
+    <span data-testid="track-rating" data-rating={rating ?? undefined} className={`inline-flex items-center justify-end pointer-fine:md:w-[7.5rem] ${rated || !inRow ? '' : waitForRow('inline-flex')} ${className ?? ''}`}>
       <span
         aria-hidden="true"
         data-slot="rating-stars"

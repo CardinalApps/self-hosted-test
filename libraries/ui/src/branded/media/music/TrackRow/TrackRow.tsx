@@ -45,10 +45,9 @@ export type TrackRowProps = {
   'data-testid'?: string,
 }
 
-const reveal = 'group-hover/row:opacity-100 group-focus-within/row:opacity-100 pointer-coarse:opacity-100'
+const reveal = 'group-hover/row:opacity-100 group-focus-within/row:opacity-100'
 const revealPlay = 'group-hover/row:opacity-100 group-has-[button:focus-visible]/row:opacity-100'
 const concealRest = 'group-hover/row:opacity-0 group-has-[button:focus-visible]/row:opacity-0'
-const concealUnrated = 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 pointer-coarse:opacity-100'
 
 const Cover = ({ coverId, art }: { coverId?: string | number | null, art?: string | null }) => {
   const [fetched] = useReleaseCover(art === undefined && coverId ? coverId : null)
@@ -68,8 +67,9 @@ const Cover = ({ coverId, art }: { coverId?: string | number | null, art?: strin
 
 /*
   One track on one line: its cover or number, title, artist, release and length. At rest a row
-  shows little; hovering or focusing it brings up the play button, the plays and the rating, which
-  stay out on touch screens. The track that is playing is the only red on the list.
+  shows little; hovering or focusing it brings up the play button, the plays and the rating. A
+  touch screen has no hover, so a tap on the row focuses it instead. The track that is playing is
+  the only red on the list.
 */
 const TrackRowView = ({
   trackId, title, number, artistName, artistTo, releaseTitle, releaseTo, duration, plays, rating, canRate = true,
@@ -96,8 +96,9 @@ const TrackRowView = ({
       data-unavailable={unavailable || undefined}
       aria-current={current ? 'true' : undefined}
       onDoubleClick={unavailable ? undefined : playback.onDoubleClick}
+      tabIndex={-1}
       className={[
-        'group/row relative flex h-[3rem] min-w-0 items-center gap-s px-xs select-none',
+        'group/row relative flex outline-none h-[3rem] min-w-0 items-center gap-s px-xs select-none',
         'transition-colors duration-fast ease-standard motion-reduce:transition-none',
         unavailable ? 'text-disabled' : 'hover:bg-surface-hover',
         selected ? 'bg-surface-hover before:absolute before:inset-y-0 before:start-0 before:w-(--cb-rule-row) before:bg-text' : '',
@@ -117,6 +118,7 @@ const TrackRowView = ({
           rest={hasNumber ? <span className="type-body-s tabular-nums text-text-soft">{number}</span> : null}
           reveal={revealPlay}
           conceal={concealRest}
+          touch="rest"
           className="size-full focus-visible:outline-offset-[calc(var(--cb-interaction-focus-width)*-1)]"
           data-testid="track-row-play"
         />
@@ -140,14 +142,14 @@ const TrackRowView = ({
       {releaseTitle !== undefined && <span title={releaseTitle} className="hidden min-w-0 flex-[2] truncate type-body-s text-text-soft lg:block">{release}</span>}
 
       {canRate && (
-        <TrackRating trackId={trackId} title={name} rating={rating} concealUnrated={concealUnrated} disabled={unavailable} className="shrink-0" />
+        <TrackRating trackId={trackId} title={name} rating={rating} inRow={!current} disabled={unavailable} className="shrink-0" />
       )}
 
       <span
-        title={plays !== undefined ? t(plays === 1 ? 'music-kit.plays.one' : 'music-kit.plays.other', { num: plays }) : undefined}
+        title={plays ? t(plays === 1 ? 'music-kit.plays.one' : 'music-kit.plays.other', { num: plays }) : undefined}
         className={`hidden w-[3ch] shrink-0 text-end type-body-s tabular-nums text-text-soft opacity-0 md:block ${reveal}`}
       >
-        {plays !== undefined && (
+        {!!plays && (
           <>
             <span className="sr-only">{t(plays === 1 ? 'music-kit.plays.one' : 'music-kit.plays.other', { num: plays })}</span>
             <span aria-hidden="true">{plays}</span>

@@ -65,22 +65,33 @@ type PickProps = {
   byline?: string,
   stats?: string,
   actions: ReactNode,
+  // Today's first pick: the same layout, larger.
+  lead?: boolean,
+  // Read in full where the title is a link's.
+  titleTestId?: string,
 }
 
 const reasonClass = 'm-0 type-body-s text-text-soft'
 const statsClass = 'm-0 type-body-s tabular-nums text-text-soft'
 
-// A smaller pick, beside another: the artwork at the side, and the words and actions by it.
-const Pick = ({ testId, kicker, title, to, cover, reason, byline, stats, actions }: PickProps) => {
+const artworkSize = (lead?: boolean) => (lead
+  ? 'w-[7.5rem] sm:w-[11rem] md:w-[14rem] lg:w-[18rem]'
+  : 'w-[6.5rem] sm:w-[8rem] lg:w-[9rem]')
+
+/*
+  A spotlight, artist, release or track alike: the artwork at the side, and by it the kicker, the
+  title, why it was picked, a line of numbers and its actions. The lead is the same, larger.
+*/
+const Pick = ({ testId, kicker, title, to, cover, reason, byline, stats, actions, lead, titleTestId }: PickProps) => {
   const headingId = useId()
 
   return (
-    <section data-testid={testId} aria-labelledby={headingId} className="flex min-w-0 items-start gap-s md:gap-m">
-      <Artwork cover={cover} to={to} className="w-[6.5rem] sm:w-[8rem] lg:w-[9rem]" />
+    <section data-testid={testId} aria-labelledby={headingId} className={`flex min-w-0 gap-s md:gap-m ${lead ? 'items-end' : 'items-start'}`}>
+      <Artwork cover={cover} to={to} className={artworkSize(lead)} />
       <div className="flex min-w-0 flex-1 flex-col gap-2xs">
         <h2 id={headingId} className={shelfLabel}>{kicker}</h2>
-        <h3 className="m-0 min-w-0 truncate type-title text-text" title={title}>
-          {to ? <Link to={to} className={titleLink} data-testid={`${testId}-title`}>{title}</Link> : title}
+        <h3 className={`m-0 min-w-0 text-text ${lead ? 'line-clamp-2 type-title md:type-heading text-balance' : 'truncate type-title'}`} title={title}>
+          {to ? <Link to={to} className={titleLink} data-testid={titleTestId ?? `${testId}-title`}>{title}</Link> : title}
         </h3>
         {byline && <p className="m-0 min-w-0 truncate type-body-s text-text" title={byline}>{byline}</p>}
         <p className={reasonClass}>{reason}</p>
@@ -92,8 +103,8 @@ const Pick = ({ testId, kicker, title, to, cover, reason, byline, stats, actions
 }
 
 const PickSkeleton = ({ lead }: { lead?: boolean }) => (
-  <div aria-hidden="true" className={lead ? 'grid gap-m md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-end lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]' : 'flex items-start gap-s md:gap-m'}>
-    <Skeleton className={`block aspect-media-square ${lead ? 'w-3/5 max-w-[22rem] md:w-full' : 'w-[6.5rem] shrink-0 sm:w-[8rem] lg:w-[9rem]'}`} />
+  <div aria-hidden="true" className={`flex gap-s md:gap-m ${lead ? 'items-end' : 'items-start'}`}>
+    <Skeleton className={`block aspect-media-square shrink-0 ${artworkSize(lead)}`} />
     <div className="flex min-w-0 flex-1 flex-col gap-xs">
       <Skeleton className="block h-[0.75em] w-1/3 type-label" />
       <Skeleton className={`block h-[1em] w-2/3 ${lead ? 'type-heading' : 'type-title'}`} />
@@ -121,7 +132,6 @@ export const ArtistSpotlightLead = ({ data }: { data: ArtistSpotlightData }) => 
   const t = useStrings(strings)
   const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const headingId = useId()
   const { isLoading, spotlight, cover, stats } = data
   const name = t('listen-now.artist-spotlight')
 
@@ -133,23 +143,18 @@ export const ArtistSpotlightLead = ({ data }: { data: ArtistSpotlightData }) => 
     return <EmptyPick testId="artist-spotlight" title={name} message={t('listen-now.artist-spotlight.empty')} />
   }
 
-  const to = appUrl('artist', { params: { ':id': spotlight.musicArtistId } })
-
   return (
-    <section
-      data-testid="artist-spotlight"
-      aria-labelledby={headingId}
-      className="grid gap-m md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-end lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
-    >
-      <Artwork cover={cover} to={to} className="w-3/5 max-w-[22rem] md:w-full" />
-      <div className="flex min-w-0 flex-col gap-xs">
-        <h2 id={headingId} className={shelfLabel}>{t('listen-now.kicker-dated', { title: name, num: 1, date: formatShortDate(new Date(), lang) })}</h2>
-        <h3 className="m-0 min-w-0 type-heading text-balance text-text">
-          <Link to={to} className={titleLink} data-testid="artist-spotlight-title">{spotlight.name}</Link>
-        </h3>
-        <p className="m-0 type-body text-text-soft">{reasonSentence(t, 'artist', spotlight.reason)}</p>
-        {!!stats.length && <p className={statsClass}>{statsLine(t, stats)}</p>}
-        <div className="mt-s flex flex-wrap items-center gap-xs">
+    <Pick
+      lead
+      testId="artist-spotlight"
+      kicker={t('listen-now.kicker-dated', { title: name, num: 1, date: formatShortDate(new Date(), lang) })}
+      title={spotlight.name}
+      to={appUrl('artist', { params: { ':id': spotlight.musicArtistId } })}
+      cover={cover}
+      reason={reasonSentence(t, 'artist', spotlight.reason)}
+      stats={stats.length ? statsLine(t, stats) : undefined}
+      actions={(
+        <>
           <MixButton
             primary
             type={spotlight.queueType}
@@ -168,9 +173,9 @@ export const ArtistSpotlightLead = ({ data }: { data: ArtistSpotlightData }) => 
             label={t('listen-now.house-mix')}
             data-testid="artist-spotlight-house-mix"
           />
-        </div>
-      </div>
-    </section>
+        </>
+      )}
+    />
   )
 }
 
@@ -202,7 +207,6 @@ export const ReleaseSpotlight = ({ position }: { position: number }) => {
       actions={(
         <>
           <MixButton
-            size="sm"
             type={spotlight.queueType}
             buttonId="release-spotlight"
             seedType="music_release"
@@ -212,7 +216,6 @@ export const ReleaseSpotlight = ({ position }: { position: number }) => {
             data-testid={`${testId}-mix`}
           />
           <MixButton
-            size="sm"
             type="house_mix"
             seedType="music_release"
             seedId={spotlight.musicReleaseId}
@@ -235,7 +238,7 @@ const TrackPlay = ({ trackId, title, rating, testId }: { trackId: string, title:
 
   return (
     <>
-      <span className="group/play grid size-[2.5rem] place-items-center rounded-circle border-solid border-(length:--cb-rule-row) border-rule hover:bg-surface-hover">
+      <span className="group/play grid size-[2.75rem] place-items-center rounded-circle border-solid border-(length:--cb-rule-row) border-rule hover:bg-surface-hover">
         <PlayToggle
           playback={playback}
           title={title}

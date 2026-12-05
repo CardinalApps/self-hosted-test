@@ -4,17 +4,17 @@ const i18n: StringList = {
   "artists.title": {
     "en": "Artists",
   },
-  "artists.count": {
-    "en": "{from}–{to} of {total}",
+  "artists.count.one": {
+    "en": "{num} artist",
+  },
+  "artists.count.other": {
+    "en": "{num} artists",
   },
   "artists.order-by.name": {
     "en": "Name",
   },
   "artists.order-by.createdAt": {
     "en": "Date added",
-  },
-  "artists.list": {
-    "en": "Artists",
   },
   "artists.empty.title": {
     "en": "No artists yet",

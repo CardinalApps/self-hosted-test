@@ -1,4 +1,4 @@
-import { favoriteIds, shuffle, topTrackIds, unheardIds } from '../../branded/hooks/playModes'
+import { artistTrackId, favoriteIds, shuffle, topTrackIds, unheardIds } from '../../hooks/playModes'
 
 import { discographyTrackIds, discographyTracks, type DiscographyEntry } from './discography'
 
@@ -20,9 +20,9 @@ export const artistPlayModes = (discography: DiscographyEntry[]): ArtistPlayMode
   const newestFirstIds = discographyTrackIds(discography)
   const oldestFirstIds = discographyTrackIds([...discography].reverse())
   const tracks = discographyTracks(discography)
-  const favorites = favoriteIds(tracks)
-  const unheard = unheardIds(tracks)
-  const top = topTrackIds(tracks, { playedOnly: true })
+  const favorites = favoriteIds(tracks, artistTrackId)
+  const unheard = unheardIds(tracks, artistTrackId)
+  const top = topTrackIds(tracks, artistTrackId, { playedOnly: true })
 
   return [
     { key: 'play', ids: newestFirstIds, getIds: () => newestFirstIds },

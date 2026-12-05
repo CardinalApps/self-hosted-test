@@ -134,20 +134,20 @@ const ReleaseCardView = ({
 export const ReleaseCard = memo(ReleaseCardView)
 
 export type ReleaseCardSkeletonProps = {
-  // Leave out the title and artist lines, for a cover alone.
-  captions?: boolean,
+  // The lines under the cover: title and artist (default), `title` alone, or none (`false`), as the cards that replace it will have.
+  captions?: boolean | 'title',
   className?: string,
 }
 
-// A card's place while its grid or shelf loads.
+// A card's place while its grid or shelf loads, in the same line boxes as a card, so nothing moves when it comes.
 export const ReleaseCardSkeleton = ({ captions = true, className }: ReleaseCardSkeletonProps) => (
   <span data-slot="release-card-skeleton" aria-hidden="true" className={`flex min-w-0 flex-col ${className ?? ''}`}>
     <Skeleton className="block aspect-media-square w-full" />
     {captions && (
-      <span className="mt-2xs flex flex-col gap-2xs">
-        <Skeleton className="block h-[1em] w-3/4 type-body" />
-        <Skeleton className="block h-[1em] w-1/2 type-body-s" />
-      </span>
+      <span className="mt-2xs block type-body"><Skeleton className="inline-block h-[0.75em] w-3/4 align-middle" /></span>
+    )}
+    {captions === true && (
+      <span className="block type-body-s"><Skeleton className="inline-block h-[0.75em] w-1/2 align-middle" /></span>
     )}
   </span>
 )

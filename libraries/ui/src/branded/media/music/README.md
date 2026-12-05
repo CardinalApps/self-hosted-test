@@ -21,7 +21,7 @@ surface (a shadcn alias), not red. The kit uses red only for what is playing.
 | `number` | track number; leads the row instead of the cover (Release page) |
 | `artistName`, `artistTo` / `releaseTitle`, `releaseTo` | text and optional route. A column appears only when its name prop is given (even `''`), so keep the same props on every row of a list |
 | `duration` | seconds |
-| `plays` | shown on hover (desktop) |
+| `plays` | shown on hover or focus (desktop); nothing for 0 |
 | `rating`, `canRate` (default true) | the rating control reads `max_rating` / `enable_half_ratings` itself |
 | `coverId` | the release's numeric `id` for `useReleaseCover`; omit for a note glyph. `art` overrides with a URL |
 | `queueIds` | what Play queues (this track first, the rest after). Default: this track |
@@ -30,6 +30,8 @@ surface (a shadcn alias), not red. The kit uses red only for what is playing.
 
 States are derived: playing (red title, moving bars), paused-current (still bars), loading (spinner),
 `aria-current` on the current track, double-click plays when nothing plays (legacy rule). 48px tall.
+An unrated star waits for the row's hover or focus; a tap focuses the row, and on a phone the star
+takes no room until then.
 `TrackRowSkeleton` (`numbered?`) is the same height: use it as VirtualList's `placeholder`.
 `TrackGhost` (`label?`) is the empty-list stand-in. `TrackRating` (`trackId`, `title`, `rating`) works alone.
 
@@ -43,7 +45,8 @@ States are derived: playing (red title, moving bars), paused-current (still bars
 Props: `releaseId`, `title` (required); `coverId`, `hasArtwork` (default true), `to`, `artistName`, `artistTo`,
 `year`, `tracks` (`{musicTrackId, trackNumber}[]`; no tracks = no Play), `coverSize` (`'medium'` | `'small'`),
 `art`. Square, fills its parent's width. Play plays the release in track-number order; while it plays the
-button stays with red bars. `ReleaseCardSkeleton` (`captions?`), `ReleaseGhost` (`title?`).
+button stays with red bars. `ReleaseCardSkeleton` (`captions?`: `true`, `'title'` or `false`, to match
+the cards that replace it), `ReleaseGhost` (`title?`).
 No square grid ships here: `VirtualGrid`/`PosterGrid` need a `square` shape (see report).
 
 ## ArtistTile, ArtistTileSkeleton
@@ -89,7 +92,9 @@ full width). Kiosk mode shows a disabled placeholder. Out of the tab order, `rol
 
 ## Also exported
 
-`PlayToggle` (the play/pause control the row and card share), `LevelBars`, `StarIcon`, `StarFillIcon`.
+`PlayToggle` (the play/pause control the row and card share; `touch` picks Play or the rest on a touch
+screen, Play by default when there is no `rest`; while loading it is `aria-disabled`, keeping focus),
+`LevelBars`, `StarIcon`, `StarFillIcon`.
 
 ## App hooks (`apps/music-web/src/branded/hooks/`)
 

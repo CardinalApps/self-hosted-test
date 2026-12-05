@@ -60,8 +60,10 @@ export const ArtistTile = memo(ArtistTileView)
 
 // A tile's place while its list loads.
 export const ArtistTileSkeleton = ({ className }: { className?: string }) => (
-  <span data-slot="artist-tile-skeleton" aria-hidden="true" className={`flex min-h-[3.5rem] flex-col justify-center gap-2xs px-xs py-2xs ${className ?? ''}`}>
-    <Skeleton className="block h-[1em] w-1/2 type-body" />
-    <Skeleton className="block h-[1em] w-1/3 type-body-s" />
+  <span data-slot="artist-tile-skeleton" aria-hidden="true" className={`flex min-h-[3.5rem] items-center px-xs py-2xs ${className ?? ''}`}>
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="block type-body"><Skeleton className="inline-block h-[0.75em] w-1/2 align-middle" /></span>
+      <span className="block type-body-s"><Skeleton className="inline-block h-[0.75em] w-1/3 align-middle" /></span>
+    </span>
   </span>
 )

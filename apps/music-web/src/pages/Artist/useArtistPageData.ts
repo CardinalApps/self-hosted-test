@@ -22,6 +22,7 @@ export const useArtistPageData = (artistId: string) => {
     data,
     isLoading,
     error,
+    refetch: refetchSummary,
   } = useGetMusicArtistQuery({
     id: artistId,
     releases: false,
@@ -33,6 +34,7 @@ export const useArtistPageData = (artistId: string) => {
     data: releasesData,
     isLoading: isLoadingTracks,
     error: releasesError,
+    refetch: refetchReleases,
   } = useGetMusicArtistQuery({
     id: artistId,
     releases: true,
@@ -60,6 +62,11 @@ export const useArtistPageData = (artistId: string) => {
     data,
     isLoading,
     error,
+    // Both queries again, for a page whose load failed.
+    refetch: () => {
+      void refetchSummary()
+      void refetchReleases()
+    },
     releasesData,
     isLoadingTracks,
     releasesError,
