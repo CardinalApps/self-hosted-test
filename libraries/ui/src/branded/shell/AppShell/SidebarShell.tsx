@@ -5,7 +5,7 @@ import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon
 
 import { useStrings } from '../../../hooks/useStrings'
 import { useOpenOnLoad } from '../../players/audio/usePlaybackSidebarState'
-import { focusRing, gutter } from '../Layout'
+import { focusRing } from '../Layout'
 import type { AppShellProps } from './AppShell'
 import { reselect } from './nav'
 import type { NavItem } from './nav'
@@ -48,6 +48,18 @@ const useHeightVar = (el: RefObject<HTMLElement | null>, name: string, when?: st
   return measured
 }
 
+/*
+  Past a laptop's width the shell is one frame centred in the window: the sections, a page at its
+  measure (75rem, as `pageMeasure` holds it) with its gutters, and the room a docked or floating
+  column takes, so the column stays inside the frame. `--shell-inset` is the space either side of
+  the frame. The header, player bar and their rules still run the window's width; only what is in
+  them keeps to the frame. Up to 90rem nothing moves.
+*/
+const frame = [
+  '[--shell-frame:calc(var(--shell-sidebar)+75rem+2*var(--shell-gutter)+var(--shell-side-room))]',
+  '[--shell-inset:0px] min-[90.0625rem]:[--shell-inset:max(0px,calc((100%_-_var(--shell-frame))/2))]',
+].join(' ')
+
 const item = [
   'relative flex items-center gap-xs no-underline transition-colors duration-fast ease-standard motion-reduce:transition-none',
   // A phone's tab: the icon over its label.
@@ -80,7 +92,7 @@ const Sections = ({ items, label, onReselect, navRef, ruled, collapsed, onToggle
         'fixed z-(--layer-header)',
         'max-lg:inset-x-0 max-lg:bottom-0 max-lg:glass-ground max-lg:pb-[env(safe-area-inset-bottom)]',
         ruled ? 'max-lg:border-x-0 max-lg:border-t-(length:--cb-rule-row) max-lg:border-b-0 max-lg:border-solid max-lg:border-divider' : '',
-        'lg:start-0 lg:top-(--shell-header) lg:bottom-(--shell-player,0px) lg:flex lg:w-(--shell-sidebar) lg:flex-col lg:justify-between lg:overflow-y-auto lg:p-s',
+        'lg:start-(--shell-inset) lg:top-(--shell-header) lg:bottom-(--shell-player,0px) lg:flex lg:w-(--shell-sidebar) lg:flex-col lg:justify-between lg:overflow-y-auto lg:p-s',
         collapsed ? 'lg:px-xs' : '',
       ].join(' ')}
     >
@@ -166,6 +178,9 @@ export const SidebarShell = ({
         '[--shell-header:var(--cb-space-xl)] [--shell-side:22rem]',
         navCollapsed ? '[--shell-sidebar:4rem]' : '[--shell-sidebar:15rem]',
         '[--shell-bottom:calc(var(--shell-tabs,0px)+var(--shell-player,0px))]',
+        '[--shell-gutter:var(--cb-space-s)] md:[--shell-gutter:var(--cb-space-m)] lg:[--shell-gutter:var(--cb-space-l)] 2xl:[--shell-gutter:var(--cb-space-xl)]',
+        docked ? '[--shell-side-room:var(--shell-side)]' : floating ? '[--shell-side-room:calc(var(--shell-side)+var(--cb-space-s))]' : '[--shell-side-room:0px]',
+        frame,
       ].join(' ')}
     >
       {chrome && (
@@ -178,11 +193,10 @@ export const SidebarShell = ({
             data-slot="app-header"
             data-scrolled={scrolled || undefined}
             className={[
-              'fixed inset-x-0 top-0 z-(--layer-header) flex h-(--shell-header) items-center gap-s glass-ground',
+              'fixed inset-x-0 top-0 z-(--layer-header) flex h-(--shell-header) items-center gap-s frost-ground',
               'border-x-0 border-t-0 border-b-(length:--cb-rule-row) border-solid transition-[border-color] duration-base ease-standard motion-reduce:transition-none',
               scrolled ? 'border-divider' : 'border-transparent',
-              gutter,
-              'lg:ps-0 2xl:ps-0',
+              'ps-(--shell-gutter) pe-[calc(var(--shell-inset)+var(--shell-gutter))] lg:ps-(--shell-inset)',
             ].join(' ')}
           >
             <div className={`@container flex min-w-0 flex-1 items-center lg:ps-[calc(var(--cb-space-s)+var(--cb-space-xs))] ${navCollapsed ? '' : 'lg:w-(--shell-sidebar) lg:flex-none'}`}>{brand}</div>
@@ -196,15 +210,13 @@ export const SidebarShell = ({
         tabIndex={-1}
         className={[
           'isolate flex flex-1 flex-col outline-none',
-          chrome ? 'pt-(--shell-header) pb-(--shell-bottom) lg:ps-(--shell-sidebar)' : '',
-          docked ? 'lg:pe-(--shell-side)' : '',
-          floating ? 'lg:pe-[calc(var(--shell-side)+var(--cb-space-s))]' : '',
+          chrome ? 'pt-(--shell-header) pb-(--shell-bottom) lg:ps-[calc(var(--shell-inset)+var(--shell-sidebar))] lg:pe-[calc(var(--shell-inset)+var(--shell-side-room))]' : '',
         ].join(' ')}
       >
         {children}
       </main>
       {chrome && player && (
-        <div ref={playerRef} data-slot="app-player" className="fixed inset-x-0 bottom-(--shell-tabs,0px) z-(--layer-player)">
+        <div ref={playerRef} data-slot="app-player" className="fixed inset-x-0 bottom-(--shell-tabs,0px) z-(--layer-player) [&>*]:px-[calc(var(--shell-inset)+var(--shell-gutter))]">
           {player}
         </div>
       )}
@@ -217,8 +229,8 @@ export const SidebarShell = ({
             'fixed z-(--layer-side) flex flex-col overflow-hidden',
             'top-(--shell-header) bottom-(--shell-bottom) end-0 w-full lg:w-(--shell-side)',
             sideFloating
-              ? 'lg:top-[calc(var(--shell-header)+var(--cb-space-s))] lg:bottom-[calc(var(--shell-bottom)+var(--cb-space-s))] lg:end-s glass-surface-raised lg:border-solid lg:border-(length:--cb-rule-row) lg:border-rule'
-              : 'bg-ground lg:border-y-0 lg:border-e-0 lg:border-s-(length:--cb-rule-row) lg:border-solid lg:border-divider',
+              ? 'lg:top-[calc(var(--shell-header)+var(--cb-space-s))] lg:bottom-[calc(var(--shell-bottom)+var(--cb-space-s))] lg:end-[calc(var(--shell-inset)+var(--cb-space-s))] glass-surface-raised lg:border-solid lg:border-(length:--cb-rule-row) lg:border-rule'
+              : 'bg-ground lg:end-(--shell-inset) lg:border-y-0 lg:border-e-0 lg:border-s-(length:--cb-rule-row) lg:border-solid lg:border-divider',
             sideOnLoad.current ? '' : 'transition-[opacity,translate] duration-base ease-standard starting:opacity-0 starting:translate-x-s motion-reduce:transition-none',
           ].join(' ')}
         >

@@ -143,6 +143,13 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
       }}
     >
       <Popover.Portal container={container}>
+        {/* Haus has no depth to lift a phone's sheet off the page, so the page dims behind it. */}
+        {phone && (
+          <Popover.Backdrop
+            data-testid="options-sheet-scrim"
+            className="fixed inset-0 hidden bg-scrim transition-opacity duration-fast ease-standard haus:block starting:opacity-0 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none"
+          />
+        )}
         <Popover.Positioner
           anchor={edge ? bottomEdge : element}
           side={edge ? 'top' : 'bottom'}

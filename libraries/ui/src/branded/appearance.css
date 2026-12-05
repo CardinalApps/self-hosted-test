@@ -122,6 +122,43 @@
   }
 }
 
+/*
+  The header's glass, `frost-<role>`: calmer than `glass-*`, since every page scrolls under it. A
+  near-solid tint over a wide blur leaves a soft drift of colour and no shapes. The blur is drawn by
+  a layer that reaches three header-heights below the header and is masked back to it, so the content
+  just under its bottom edge is blurred as fully as the rest rather than showing through as a band.
+  The positioned element it's on gets the layer as its `::before`.
+*/
+@utility frost-* {
+  --glass-color: --value(--color-*);
+  background-color: var(--glass-color);
+
+  :root[data-glass] & {
+    background-color: transparent;
+  }
+
+  :root[data-glass] &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -300%;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--user-glass-tint, color-mix(in srgb, var(--glass-color) 92%, transparent));
+    backdrop-filter: blur(var(--user-glass-blur, 72px));
+    mask-image: linear-gradient(to bottom, #000 25%, transparent 25%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-glass] & {
+      background-color: var(--glass-color);
+    }
+
+    :root[data-glass] &::before {
+      content: none;
+    }
+  }
+}
+
 /* For the rare style that differs with glass on (a rule that only shows over a blur): `glass:…`. */
 @custom-variant glass (&:where(:root[data-glass] *));
 
