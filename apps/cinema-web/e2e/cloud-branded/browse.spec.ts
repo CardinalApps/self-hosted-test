@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test'
 import { attributes, signInToDemo, standInForDemo } from './fixtures/demo'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
-// Cards a virtual grid may hold at once, at 1440 by 900: a screenful of rows and the overscan either side
-const MOST_CARDS = 60
+// Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
+const MOST_CARDS = 96
 
 /*
   Browse journeys (Fire TV §3.5 Watch Now, §3.6 Movies and TV). Test ids are the contract in the

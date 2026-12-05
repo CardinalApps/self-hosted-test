@@ -154,7 +154,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
         <p
           aria-hidden="true"
           data-testid="library-status-pill"
-          className="fixed top-[4.75rem] left-1/2 z-10 m-0 -translate-x-1/2 rounded-[calc(infinity*1px)] border-solid border-(length:--cb-rule-row) border-rule bg-ground-low/94 px-s py-2xs type-body font-medium whitespace-nowrap text-text-body shadow-raised-s md:top-[6.75rem] 2xl:top-[8.5rem]"
+          className="fixed top-[4rem] left-1/2 z-10 m-0 -translate-x-1/2 rounded-[calc(infinity*1px)] border-solid border-(length:--cb-rule-row) border-rule bg-ground-low/94 px-s py-2xs type-body-s font-medium whitespace-nowrap text-text-body shadow-raised-s md:top-[4.875rem]"
         >
           {statusText}
         </p>

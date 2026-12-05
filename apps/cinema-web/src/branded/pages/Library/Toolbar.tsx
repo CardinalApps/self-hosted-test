@@ -94,13 +94,13 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
 
   return (
     <div className="flex flex-col gap-s">
-      <div role="toolbar" aria-label={t('library.toolbar')} className="-mx-s -my-xs flex items-center gap-xs overflow-x-auto px-s py-xs [scrollbar-width:none] md:mx-0 md:my-0 md:flex-wrap md:gap-s md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
+      <div role="toolbar" aria-label={t('library.toolbar')} className="-mx-s -my-xs flex items-center gap-xs overflow-x-auto px-s py-xs [scrollbar-width:none] md:mx-0 md:my-0 md:flex-wrap md:gap-xs md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
         {TOOLS[kind].map((id) => (
           <span key={id} className="flex shrink-0 items-center gap-2xs">
             <Button
               ref={id === 'search' ? searchButton : undefined}
               intent="secondary"
-              size="md"
+              size="sm"
               disabled={isDisabled(id, filters)}
               aria-expanded={id === 'search' ? searching : undefined}
               aria-haspopup={id === 'sort' || id === 'genre' || id === 'watched' || id === 'view' ? 'dialog' : undefined}
@@ -111,7 +111,7 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
               <span className="truncate">{label[id]}</span>
             </Button>
             {id === 'search' && filters.q && !searching && !isDisabled('search', filters) && (
-              <Button intent="ghost" size="md" aria-label={t('library.search.clear-label')} onClick={() => apply({ q: '' })} data-testid="library-search-clear">
+              <Button intent="ghost" size="sm" aria-label={t('library.search.clear-label')} onClick={() => apply({ q: '' })} data-testid="library-search-clear">
                 <Icon icon={XIcon} />
               </Button>
             )}
