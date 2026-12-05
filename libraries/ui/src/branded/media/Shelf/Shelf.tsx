@@ -5,10 +5,12 @@ import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon
 
 import { useStrings } from '../../../hooks/useStrings'
 import { bleed } from '../../shell/Layout'
+import { enter, staggerCols } from '../../shell/Motion'
 import { PosterCardSkeleton } from '../PosterCard'
 import type { PosterShape } from '../PosterCard'
 
 import strings from './i18n'
+import { useRailDrag } from './useRailDrag'
 
 export type ShelfProps = {
   title: string,
@@ -53,18 +55,25 @@ const columns: Record<PosterShape, string> = {
 
 const SKELETONS = 7
 
+// A hand over the rail and its cards, not over the buttons on a card; while dragging, the snap and text selection are off.
+const grab = [
+  'pointer-fine:cursor-grab [&_[data-slot=poster-card]>:first-child]:cursor-[inherit]',
+  'data-dragging:cursor-grabbing data-dragging:select-none data-dragging:[&_*]:cursor-grabbing data-flinging:snap-none',
+].join(' ')
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /*
   A horizontal rail of cards under a heading. It scrolls by touch, trackpad and wheel, snaps to a
   card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
-  that page it along. A rail that failed shows a Retry button and why instead.
+  that page it along, and a mouse can drag it. A rail that failed shows a Retry button and why instead.
 */
 export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, header }: ShelfProps) => {
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
   const [ends, setEnds] = useState({ start: true, end: true })
+  const drag = useRailDrag(rail)
 
   const measure = useCallback(() => {
     const el = rail.current
@@ -148,7 +157,7 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
 
   return (
     <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs">
-      <div className="flex min-w-0 items-center justify-between gap-s">
+      <div className={`flex min-w-0 items-center justify-between gap-s ${enter}`}>
         {header}
         <h2 id={headingId} data-testid="shelf-title" className={`m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text ${header ? 'sr-only' : ''}`}>{title}</h2>
         <span className="flex shrink-0 items-center gap-xs">
@@ -158,7 +167,7 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
       </div>
       {retry
         ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-s" data-slot="shelf-retry">
+          <div className={`flex min-w-0 flex-wrap items-center gap-s ${enter}`} data-slot="shelf-retry">
             <Button intent="primary" size="md" onClick={retry.onRetry} data-testid="shelf-retry">{t('shelf.retry')}</Button>
             <p className="m-0 min-w-0 type-body text-text-soft">{retry.message}</p>
           </div>
@@ -169,15 +178,16 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
             onScroll={measure}
             onKeyDown={onKeyDown}
             onFocus={onFocus}
+            {...drag}
             aria-labelledby={headingId}
             aria-busy={loading || undefined}
-            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${columns[shape]} ${bleed}`}
+            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${grab} ${staggerCols} ${columns[shape]} ${bleed}`}
           >
             {loading
               ? Array.from({ length: SKELETONS }, (_, i) => (
-                <li key={i} className="snap-start"><PosterCardSkeleton shape={shape} /></li>
+                <li key={i} className={`snap-start ${enter}`}><PosterCardSkeleton shape={shape} /></li>
               ))
-              : Children.map(children, (child) => child && <li className="min-w-0 snap-start">{child}</li>)}
+              : Children.map(children, (child) => child && <li className={`min-w-0 snap-start ${enter}`}>{child}</li>)}
           </ul>
         )}
     </section>
