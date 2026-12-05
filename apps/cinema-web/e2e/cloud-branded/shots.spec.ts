@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
 import { DEMO, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
-import { createMedia } from './fixtures/media'
+import { manyMovies } from './fixtures/media'
 
 import type { Page } from '@playwright/test'
 
@@ -60,16 +60,6 @@ const startSintel = async (page: Page) => {
   await openInApp(page, '/movies/mv-sintel')
   await page.getByTestId('movie-page-start-over').click()
   await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
-}
-
-const manyMovies = () => {
-  const media = createMedia()
-  const base = media.movies.find((movie) => movie.movieId === 'mv-tears') ?? media.movies[0]
-  for (let i = 1; i <= 130; i++) {
-    const n = String(i).padStart(3, '0')
-    media.movies.push({ ...base, movieId: `mv-x${n}`, title: `Open Movie ${n}`, sortTitle: `open movie ${n}`, artwork: i % 3 ? base.artwork : [] })
-  }
-  return media
 }
 
 const SHOTS: Shot[] = [
@@ -166,6 +156,26 @@ const SHOTS: Shot[] = [
       await page.mouse.wheel(0, 1800)
       await page.waitForTimeout(600)
       await page.mouse.wheel(0, 1800)
+    },
+  },
+  {
+    name: 'mov-back',
+    options: () => ({ media: manyMovies() }),
+    go: async (page) => {
+      await tab(page, 'movies')
+      await visible(page, 'poster-card')
+      await page.mouse.move(200, 400)
+      for (let i = 0; i < 4; i++) {
+        await page.mouse.wheel(0, 900)
+        await page.waitForTimeout(150)
+      }
+      const key = await page.getByTestId('library-grid').getByTestId('poster-card').evaluateAll((cards) => cards
+        .find((card) => { const { top, bottom } = card.getBoundingClientRect(); return top > 150 && bottom < window.innerHeight })
+        ?.getAttribute('data-key'))
+      await page.locator(`[data-key="${key}"]`).click()
+      await visible(page, 'movie-page')
+      await page.goBack()
+      await visible(page, 'library-grid')
     },
   },
   {

@@ -465,3 +465,14 @@ export const createMedia = () => {
 
 // Continue Watching as the Fire TV builds it from this fixture: newest first, deduplicated by show
 export const CW_KEYS = ['movie:mv-sintel', 'show:sh-lighthouse', 'show:sh-stickman']
+
+// 130 more movies, 138 in all: enough that the Movies grid pages and virtualizes
+export const manyMovies = () => {
+  const media = createMedia()
+  const base = media.movies.find((movie) => movie.movieId === 'mv-tears') ?? media.movies[0]
+  for (let i = 1; i <= 130; i++) {
+    const n = String(i).padStart(3, '0')
+    media.movies.push({ ...base, movieId: `mv-x${n}`, title: `Open Movie ${n}`, sortTitle: `open movie ${n}`, artwork: i % 3 ? base.artwork : [] })
+  }
+  return media
+}

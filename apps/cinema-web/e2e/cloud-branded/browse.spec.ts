@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test'
 
 import { attributes, signInToDemo, standInForDemo } from './fixtures/demo'
-import { CW_KEYS } from './fixtures/media'
+import { CW_KEYS, manyMovies } from './fixtures/media'
+
+// Cards a virtual grid may hold at once, at 1440 by 900: a screenful of rows and the overscan either side
+const MOST_CARDS = 60
 
 /*
   Browse journeys (Fire TV §3.5 Watch Now, §3.6 Movies and TV). Test ids are the contract in the
@@ -231,6 +234,96 @@ test.describe('Movies and TV', () => {
     await page.locator('[data-testid="options-sheet"][data-sheet="sort"] [data-option="newest-episode"]').click()
     await expect.poll(() => demo.to('/cinema/shows').some((r) => r.query.get('orderBy') === 'newestEpisodeAt')).toBe(true)
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toHaveAttribute('data-key', 'show:sh-orbit')
+  })
+
+  test('a long grid keeps a bounded number of cards in the page all the way to its end', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    const status = page.getByTestId('library-status')
+    await expect(status).toHaveAttribute('data-total', '138')
+    const cards = page.getByTestId('library-grid').getByTestId('poster-card')
+    await expect(cards.first()).toBeVisible()
+
+    let most = 0
+    for (let i = 0; i < 40 && await status.getAttribute('data-to') !== '138'; i++) {
+      await page.mouse.wheel(0, 900)
+      await page.waitForTimeout(150)
+      most = Math.max(most, await cards.count())
+    }
+    await expect(status).toHaveAttribute('data-to', '138')
+    await expect(cards.last()).toBeVisible()
+    most = Math.max(most, await cards.count())
+    expect(most).toBeLessThan(MOST_CARDS)
+  })
+
+  test('Back from a movie returns to the same place in a long grid', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    const status = page.getByTestId('library-status')
+    await expect(status).toHaveAttribute('data-total', '138')
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.wheel(0, 900)
+      await page.waitForTimeout(150)
+    }
+    await expect.poll(async () => Number(await status.getAttribute('data-from'))).toBeGreaterThan(40)
+    const from = await status.getAttribute('data-from')
+    const scrollY = await page.evaluate(() => window.scrollY)
+    // A card in the middle of the window, which a click doesn't have to scroll to first
+    const key = await page.getByTestId('library-grid').getByTestId('poster-card').evaluateAll((cards) => cards
+      .find((card) => { const { top } = card.getBoundingClientRect(); return top > 300 && top < 600 })
+      ?.getAttribute('data-key'))
+    await page.getByTestId('library-grid').locator(`[data-key="${key}"]`).click()
+    await expect(page.getByTestId('movie-page')).toBeVisible()
+
+    await page.goBack()
+    await expect(page.getByTestId('library-grid').locator(`[data-key="${key}"]`)).toBeInViewport()
+    await expect(status).toHaveAttribute('data-from', from!)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY)
+  })
+
+  test('choosing the tab again starts a scrolled grid over from the top', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const demo = await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    const status = page.getByTestId('library-status')
+    await expect(status).toHaveAttribute('data-total', '138')
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, 900)
+      await page.waitForTimeout(150)
+    }
+    await expect.poll(async () => Number(await status.getAttribute('data-from'))).toBeGreaterThan(80)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(status).toHaveAttribute('data-from', '1')
+    await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toBeInViewport()
+    await expect.poll(() => demo.to('/cinema/movies').some((r) => r.query.get('skip') === '0' && r.query.get('orderBy') === 'title')).toBe(true)
+  })
+
+  test('the arrow keys move focus across rows that mount as the grid scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    const grid = page.getByTestId('library-grid')
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '138')
+    await grid.getByTestId('poster-card').first().locator('a').focus()
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('ArrowDown')
+    }
+    await page.keyboard.press('ArrowRight')
+    const focused = grid.locator('[data-item]:has(:focus)')
+    await expect(focused).toBeInViewport()
+    const columns = Number(await grid.getAttribute('data-columns'))
+    await expect(focused).toHaveAttribute('data-item', String(12 * columns + 1))
   })
 
   test('a grid that fails to load shows an error with a retry', async ({ page }) => {
