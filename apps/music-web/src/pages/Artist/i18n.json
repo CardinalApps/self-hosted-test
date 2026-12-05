@@ -134,6 +134,9 @@
   "music-artist.timeline.gap": {
     "en": "{years} years"
   },
+  "music-artist.timeline.track": {
+    "en": "{count} track"
+  },
   "music-artist.timeline.tracks": {
     "en": "{count} tracks"
   },

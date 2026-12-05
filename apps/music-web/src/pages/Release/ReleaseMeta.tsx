@@ -5,6 +5,8 @@ import { MusicReleaseType } from "@cardinalapps/ui/src/store/apis/musicReleases"
 import List from "@cardinalapps/ui/src/components/interaction/List"
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 
+import { releaseFacts, runtimeParts } from './releaseMeta'
+
 type ReleaseMetaProps = {
   release: MusicReleaseType,
 }
@@ -13,59 +15,17 @@ import i18n from './i18n.json'
 
 const UNKNOWN = '—'
 
-type TrackMetaValue = string | number | boolean
-
 function ReleaseMeta({
   release,
 }: ReleaseMetaProps) {
   const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
 
-  // Tallies every track metadata value by key so that fields can show the release-wide consensus value
-  const trackMetaTallies = useMemo(() => {
-    const tallies = new Map<string, Map<TrackMetaValue, number>>()
-
-    for (const track of release?.tracks || []) {
-      const rows = (track.metadata || []) as Array<{ metaKey: string, metaValue: unknown }>
-      for (const { metaKey, metaValue } of rows) {
-        if (metaValue === null || metaValue === '' || ['string', 'number', 'boolean'].indexOf(typeof metaValue) === -1) {
-          continue
-        }
-        if (!tallies.has(metaKey)) {
-          tallies.set(metaKey, new Map())
-        }
-        const values = tallies.get(metaKey)
-        values.set(metaValue as TrackMetaValue, (values.get(metaValue as TrackMetaValue) || 0) + 1)
-      }
-    }
-
-    return tallies
-  }, [release?.tracks])
-
-  // Returns the most common value of a track metadata key across the whole release
-  const trackMeta = (key: string): TrackMetaValue | null => {
-    const values = trackMetaTallies.get(key)
-    if (!values?.size) {
-      return null
-    }
-    return Array.from(values.entries()).sort((a, b) => b[1] - a[1])[0][0]
-  }
-
-  // Counts the unique discs across all tracks
-  const countDiscs = () => {
-    const discs = release?.tracks?.map((track) => Number(track.discNumber) || 1) || []
-    const uniqueDiscs = Array.from(new Set(discs))
-    return uniqueDiscs.length
-  }
+  const facts = useMemo(() => releaseFacts(release), [release])
 
   // Formats total seconds as "1 hr 4 min" or "48 min"
   const formatRuntime = (seconds: number) => {
-    let hours = Math.floor(seconds / 3600)
-    let minutes = Math.round((seconds % 3600) / 60)
-    if (minutes === 60) {
-      hours += 1
-      minutes = 0
-    }
+    const { hours, minutes } = runtimeParts(seconds)
     if (hours) {
       return i18n['music-release.meta.runtime.hours-minutes']['en']
         .replace('{h}', String(hours))
@@ -77,35 +37,29 @@ function ReleaseMeta({
   const artists = release?.artists || []
   const genres = release?.genres || []
 
-  const year = trackMeta('year') || trackMeta('releaseYear') || trackMeta('originalyear')
-  const label = trackMeta('label')
-  const country = trackMeta('releasecountry')
-
-  const releaseType = release?.releaseType as string | undefined
+  const { year, label, country, releaseType } = facts
   const releaseTypeLabel = releaseType
     ? (i18n as Record<string, Record<string, string>>)[`music-release.meta.type.${releaseType}`]?.['en'] || releaseType
     : null
 
-  const runtimeSeconds = (release?.tracks || []).reduce((sum, track) => sum + (Number(track.duration) || 0), 0)
+  const { runtimeSeconds } = facts
 
   // Codec plus average bitrate, e.g. "FLAC · Lossless" or "MPEG 1 Layer 3 · 320 kbps"
   const quality = () => {
-    const codec = trackMeta('codec')
-    if (!codec) {
+    const q = facts.quality
+    if (!q) {
       return null
     }
-    if (trackMeta('lossless') === true) {
-      return `${codec} · ${i18n['music-release.meta.quality.lossless']['en']}`
+    if (q.lossless) {
+      return `${q.codec} · ${i18n['music-release.meta.quality.lossless']['en']}`
     }
-    const bitrates = (release?.tracks || []).map((track) => Number(track.bitrate)).filter(Boolean)
-    if (!bitrates.length) {
-      return String(codec)
+    if (q.kbps === null) {
+      return q.codec
     }
-    const kbps = Math.round(bitrates.reduce((sum, rate) => sum + rate, 0) / bitrates.length / 1000)
-    return `${codec} · ${i18n['music-release.meta.quality.kbps']['en'].replace('{kbps}', String(kbps))}`
+    return `${q.codec} · ${i18n['music-release.meta.quality.kbps']['en'].replace('{kbps}', String(q.kbps))}`
   }
 
-  const addedAt = release?.createdAt ? new Date(release.createdAt as string).toLocaleDateString() : null
+  const addedAt = facts.addedAt ? facts.addedAt.toLocaleDateString() : null
 
   return (
     <div className="release-meta">
@@ -178,7 +132,7 @@ function ReleaseMeta({
               title: i18n['music-release.meta.tracks']['en'],
             },
             {
-              label: <><strong>{i18n['music-release.meta.discs']['en']}</strong> <span>{countDiscs()}</span></>,
+              label: <><strong>{i18n['music-release.meta.discs']['en']}</strong> <span>{facts.discs}</span></>,
               title: i18n['music-release.meta.discs']['en'],
             },
             {

@@ -1,13 +1,167 @@
-import { Page } from '@cardinalapps/ui/shell/Page'
+import { useId, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowSquareOutIcon, CaretLeftIcon, Icon } from '@cardinalapps/branding/icon'
+import { Skeleton } from '@cardinalapps/branding/skeleton'
+import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
+import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { ArtworkWash } from '@cardinalapps/ui/media/ArtworkColor'
+import { DiskMap } from '@cardinalapps/ui/media/music'
+import { focusRing, gutter } from '@cardinalapps/ui/shell/Layout'
+import { Page, pageTitle } from '@cardinalapps/ui/shell/Page'
+import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { buildExternalLinks } from '@cardinalapps/ui/src/components/interaction/ExternalLinks/providers'
+import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
-import strings from '../../i18n'
+import { collectionRows, keyStats, listeningRows } from '../../../pages/Artist/artistMeta'
+import { discographyTracks } from '../../../pages/Artist/discography'
+import { useArtistDiskMap } from '../../../pages/Artist/useArtistDiskMap'
+import { useArtistPageData } from '../../../pages/Artist/useArtistPageData'
+import { ArtistTimeline } from './ArtistTimeline'
+import { StatsSection } from './ArtistStats'
+import { PlayModes } from './PlayModes'
+import { useInkRamp } from './useInkRamp'
 
-// Stand-in until this page's lane builds it.
-const Artist = () => {
-  const t = useStrings(strings)
+import strings from './i18n'
 
-  return <Page title={t('branded.page.artist')} data-testid="artist-page" />
+const Section = ({ title, children, 'data-testid': testId }: { title: string, children: ReactNode, 'data-testid'?: string }) => {
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} data-testid={testId} className="flex min-w-0 flex-col gap-s">
+      <h2 id={titleId} className="m-0 type-label text-label">{title}</h2>
+      {children}
+    </section>
+  )
 }
 
-export default Artist
+/*
+  An artist: the name, what the library holds of them and the ways to play it, then the
+  discography as a timeline, and beside it (below it on a phone) the artist's files as a disk map,
+  the collection's figures and the listener's own. With glass on, the covers' colour washes faintly
+  behind the top of the page.
+*/
+const Artist = () => {
+  const t = useStrings(strings)
+  const appUrl = useAppUrl()
+  const loadError = useLoadError()
+  const { id: artistId = '' } = useParams()
+  const { lang } = useAppSelector(settingsSelectors.current)
+  const {
+    data,
+    isLoading,
+    error,
+    isLoadingTracks,
+    releasesError,
+    discography,
+    releaseCovers,
+    coverColors,
+  } = useArtistPageData(artistId)
+  const diskMap = useArtistDiskMap({ files: data?.summary?.files, discography, releaseCovers, lang })
+  const { ramp, ink, probe } = useInkRamp()
+  const [activeRelease, setActiveRelease] = useState<string | null>(null)
+
+  // One step of the ramp per band, in the order the bands appear, so neighbours differ; the band of
+  // the release pointed at in the timeline is ink.
+  const bandIds = useMemo(() => [...new Set(diskMap.blocks.map((block) => block.groupId))], [diskMap.blocks])
+  const palette = useMemo(() => (ramp.length
+    ? bandIds.map((id, index) => (id === activeRelease && ink ? ink : ramp[index % ramp.length]))
+    : []), [bandIds, ramp, ink, activeRelease])
+  const tracks = useMemo(() => discographyTracks(discography), [discography])
+
+  const failure = error ?? releasesError
+  if (failure && !data) {
+    const problem = loadError(failure, t('artist.what'), { detail: true })
+    return (
+      <div className={gutter}>
+        <StateView kind="error" {...problem} />
+      </div>
+    )
+  }
+
+  const summary = data?.summary
+  const name = data?.name || (isLoading ? '' : t('artist.untitled'))
+  const stats = keyStats(summary, t).map((stat) => stat.label).join(' · ')
+  const musicbrainz = buildExternalLinks({ musicbrainzArtistId: summary?.musicbrainzArtistId })[0]
+
+  return (
+    <div className="relative isolate" data-testid="artist-page">
+      <ArtworkWash color={coverColors[0]} />
+      {probe}
+      <Page title={name} showTitle={false}>
+        <header className="flex flex-col gap-s" data-testid="artist-hero">
+          <Link to={appUrl('artists')} className={`inline-flex w-fit items-center gap-2xs type-body-s text-text-soft no-underline hover:text-text ${focusRing}`} data-testid="artist-back">
+            <Icon icon={CaretLeftIcon} className="rtl:-scale-x-100" />
+            {t('artist.back')}
+          </Link>
+          {name
+            ? <h1 data-testid="page-title" className={pageTitle}>{name}</h1>
+            : <Skeleton className="block h-[1.2em] w-1/2 type-heading md:type-display-m" />}
+          {isLoading
+            ? <Skeleton className="block h-[1em] w-2/3 max-w-[28rem] type-body" />
+            : stats && <p data-testid="artist-key-stats" className="m-0 type-body tabular-nums text-text-soft">{stats}</p>}
+          <div className="pt-2xs">
+            <PlayModes artistId={artistId} name={name} discography={discography} />
+          </div>
+        </header>
+
+        <div className="grid gap-xl pt-m lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <Section title={t('artist.section.discography')} data-testid="artist-discography">
+            <ArtistTimeline discography={discography} loading={isLoading} tracksPending={isLoadingTracks} onActive={setActiveRelease} />
+          </Section>
+
+          <div className="flex min-w-0 flex-col gap-xl">
+            <Section title={t('artist.section.disk')} data-testid="artist-disk">
+              <DiskMap
+                blocks={diskMap.blocks}
+                palette={palette}
+                activeGroupId={activeRelease ?? undefined}
+                loading={isLoading}
+                groupLinks={diskMap.groupLinks}
+                groupImages={diskMap.groupImages}
+                className="aspect-[2/1] lg:aspect-[4/3]"
+              />
+            </Section>
+
+            <StatsSection
+              title={t('music-artist.meta.collection')}
+              rows={collectionRows(data, t, lang)}
+              loading={isLoading}
+              data-testid="artist-collection"
+            />
+
+            <StatsSection
+              title={t('music-artist.meta.listening')}
+              rows={listeningRows(data, tracks, t)}
+              loading={isLoading}
+              data-testid="artist-listening"
+            />
+
+            {musicbrainz && (
+              <a
+                href={musicbrainz.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('artist.musicbrainz.label', { name })}
+                data-testid="artist-musicbrainz"
+                className={`inline-flex w-fit items-center gap-2xs type-body-s text-text-soft no-underline hover:text-text hover:underline ${focusRing}`}
+              >
+                {t('artist.musicbrainz')}
+                <Icon icon={ArrowSquareOutIcon} />
+              </a>
+            )}
+          </div>
+        </div>
+      </Page>
+    </div>
+  )
+}
+
+const ArtistPage = () => (
+  <OptionsSheetProvider>
+    <Artist />
+  </OptionsSheetProvider>
+)
+
+export default ArtistPage

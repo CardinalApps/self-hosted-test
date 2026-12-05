@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
@@ -8,17 +6,13 @@ import { audioSelectors } from '@cardinalapps/ui/src/store/slices/music'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import play from '@cardinalapps/ui/src/store/slices/music/thunks/play'
 import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
-import { useGetMusicHistoryQuery } from '@cardinalapps/ui/src/store/apis/musicHistory'
 import { useExtendQueueMutation } from '@cardinalapps/ui/src/store/apis/playbackQueues'
 import { isFavorite } from '@cardinalapps/ui/src/lib/media/ratings'
 
 import DynamicQueueActionButton from '../../components/DynamicQueueActionButton'
+import { useReleaseResume } from './useReleaseResume'
 
 import i18n from './i18n.json'
-
-// History entries report progress as a 0-1 ratio; at this point a track counts as heard
-const FINISHED_PROGRESS_RATIO = 0.9
-const HISTORY_LOOKBACK = 100
 
 type ReleasePlayActionsProps = {
   releaseId: string,
@@ -52,12 +46,6 @@ function ReleasePlayActions({
   const players = useAppSelector(audioSelectors.players)
   const [visiblePlayer] = useVisiblePlayer()
   const [extendQueue] = useExtendQueueMutation()
-  const { data: historyData } = useGetMusicHistoryQuery({
-    take: HISTORY_LOOKBACK,
-    order: 'DESC',
-    release: true,
-    metadata: true,
-  })
 
   const orderedIds = orderedTracks.map(trackId)
   const favoriteIds = orderedTracks.filter((track) => isFavorite(track?.rating)).map(trackId)
@@ -69,27 +57,7 @@ function ReleasePlayActions({
     ))
     .map(trackId)
 
-  /*
-    Resume plays this release from wherever the user's history left off: everything from
-    the most recently played track onward, or from the following track when that one was
-    already mostly finished. Empty (button disabled) when this release has no recent
-    history or the album was heard to the end.
-  */
-  const resumeIds = useMemo(() => {
-    const entries = historyData?.[0] || []
-    const lastEntry = entries.find((entry) => entry?.track?.release?.musicReleaseId === releaseId)
-    if (!lastEntry) return []
-
-    const lastPlayedId = lastEntry.track?.musicTrackId
-    const lastIndex = orderedTracks.findIndex((track) => trackId(track) === lastPlayedId)
-    if (lastIndex === -1) return []
-
-    const finished = Number(lastEntry.progress) >= FINISHED_PROGRESS_RATIO
-    const startIndex = finished ? lastIndex + 1 : lastIndex
-    return startIndex < orderedTracks.length
-      ? orderedTracks.slice(startIndex).map(trackId)
-      : []
-  }, [historyData, orderedTracks, releaseId])
+  const resumeIds = useReleaseResume(releaseId, orderedTracks)
 
   const modes = [
     {

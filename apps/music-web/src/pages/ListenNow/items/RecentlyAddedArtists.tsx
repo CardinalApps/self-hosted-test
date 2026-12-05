@@ -4,36 +4,21 @@ import Shimmer from '@cardinalapps/ui/src/components/layout/Shimmer'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
-import { MusicArtistType, useGetMusicArtistsQuery } from '@cardinalapps/ui/src/store/apis/musicArtists'
+import { MusicArtistType } from '@cardinalapps/ui/src/store/apis/musicArtists'
 
 import i18n from '../i18n.json'
-
-const MAX_ARTISTS = 6
+import { useNewestArtists } from './useListenNowData'
 
 // The most recently added artists, most recent first
 function RecentlyAddedArtists() {
   const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const libraries = useAppSelector(librarySelectors.current)
 
-  const {
-    data,
-    isLoading,
-  } = useGetMusicArtistsQuery({
-    orderBy: 'createdAt',
-    order: 'DESC',
-    take: MAX_ARTISTS,
-    releases: true,
-    tracks: true,
-    ...(libraries?.length ? { libraries } : {}),
-  })
+  const { items: artists, isLoading } = useNewestArtists()
 
   if (isLoading) {
     return <Shimmer />
   }
-
-  const artists = Array.isArray(data) ? data[0] : []
 
   return (
     <div className="recently-added-artists">

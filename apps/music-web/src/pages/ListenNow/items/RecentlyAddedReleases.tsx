@@ -3,29 +3,18 @@ import Carousel from '@cardinalapps/ui/src/components/interaction/Carousel'
 import MusicRelease from '@cardinalapps/ui/src/components/interaction/MusicRelease'
 
 import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
-import { MusicReleaseType, useGetMusicReleasesQuery } from '@cardinalapps/ui/src/store/apis/musicReleases'
+import { MusicReleaseType } from '@cardinalapps/ui/src/store/apis/musicReleases'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 
 import i18n from '../i18n.json'
+import { useNewestReleases } from './useListenNowData'
 
 function RecentlyAddedReleases() {
   const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const libraries = useAppSelector(librarySelectors.current)
 
-  const {
-    data,
-  } = useGetMusicReleasesQuery({
-    orderBy: 'createdAt',
-    order: 'DESC',
-    take: 40,
-    tracks: true,
-    ...(libraries?.length ? { libraries } : {}),
-  })
-
-  const releases = Array.isArray(data) ? data[0] : []
+  const { items: releases } = useNewestReleases()
 
   return (
     <Carousel

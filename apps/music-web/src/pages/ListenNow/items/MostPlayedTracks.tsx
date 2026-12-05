@@ -4,13 +4,13 @@ import Carousel from '@cardinalapps/ui/src/components/interaction/Carousel'
 import Card from '@cardinalapps/ui/src/components/layout/Card'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 
-import { MusicTrackType, useGetMusicTracksQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
+import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
 import MusicTrack from '@cardinalapps/ui/src/components/interaction/MusicTrack'
 import chunk from '@cardinalapps/ui/src/lib/array/chunk'
 
 import i18n from '../i18n.json'
+import { useMostPlayedTracks } from './useListenNowData'
 import { useState } from 'react'
 
 function MostPlayedTracks() {
@@ -18,18 +18,8 @@ function MostPlayedTracks() {
   const [prevBtn, setPrevBtn] = useState<React.ReactNode>()
   const [nextBtn, setNextBtn] = useState<React.ReactNode>()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const libraries = useAppSelector(librarySelectors.current)
 
-  const {
-    data,
-  } = useGetMusicTracksQuery({
-    orderBy: 'playCount',
-    order: 'DESC',
-    take: 40,
-    ...(libraries?.length ? { libraries } : {}),
-  })
-
-  const musicTracks = Array.isArray(data) ? data[0] : []
+  const { items: musicTracks } = useMostPlayedTracks()
   const grouped = chunk(musicTracks, 4)
 
   return (

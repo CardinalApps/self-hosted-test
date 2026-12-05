@@ -9,12 +9,10 @@ import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import Icon from '@cardinalapps/ui/src/components/typography/Icon'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
-import { MusicTrackType, useGetMusicTracksQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
+import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 
 import i18n from '../i18n.json'
-
-const TRACKS_PER_PAGE = 8
+import { HOT_TRACKS_PER_PAGE, useHotTracks } from './useListenNowData'
 
 // Tracks the user is currently hooked on, hottest first
 function HotTracks() {
@@ -22,20 +20,9 @@ function HotTracks() {
   const [prevBtn, setPrevBtn] = useState<React.ReactNode>()
   const [nextBtn, setNextBtn] = useState<React.ReactNode>()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const libraries = useAppSelector(librarySelectors.current)
 
-  const {
-    data,
-  } = useGetMusicTracksQuery({
-    hot: true,
-    orderBy: 'hotPlays',
-    order: 'DESC',
-    take: TRACKS_PER_PAGE * 5,
-    ...(libraries?.length ? { libraries } : {}),
-  })
-
-  const musicTracks = Array.isArray(data) ? data[0] : []
-  const pages = chunk(musicTracks, TRACKS_PER_PAGE)
+  const { items: musicTracks } = useHotTracks()
+  const pages = chunk(musicTracks, HOT_TRACKS_PER_PAGE)
 
   return (
     <Card
@@ -59,7 +46,7 @@ function HotTracks() {
           ? (
             <Carousel
               columns={2}
-              rows={TRACKS_PER_PAGE / 2}
+              rows={HOT_TRACKS_PER_PAGE / 2}
               itemsPerSlide={1}
               dragFree={false}
               gap="10px"

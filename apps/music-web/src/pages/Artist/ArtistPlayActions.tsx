@@ -8,11 +8,11 @@ import { audioSelectors } from '@cardinalapps/ui/src/store/slices/music'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import play from '@cardinalapps/ui/src/store/slices/music/thunks/play'
 import { useExtendQueueMutation } from '@cardinalapps/ui/src/store/apis/playbackQueues'
-import { isFavorite } from '@cardinalapps/ui/src/lib/media/ratings'
 
 import DynamicQueueActionButton from '../../components/DynamicQueueActionButton'
 
-import { discographyTrackIds, discographyTracks, type DiscographyEntry } from './discography'
+import { artistPlayModes, type ArtistPlayModeKey } from './artistPlayModes'
+import type { DiscographyEntry } from './discography'
 
 import i18n from './i18n.json'
 
@@ -20,16 +20,6 @@ type ArtistPlayActionsProps = {
   artistId: string,
   /** Newest release first, which is the order the Play button uses. */
   discography: DiscographyEntry[],
-}
-
-// Fisher-Yates
-const shuffle = (ids: string[]) => {
-  const shuffled = [...ids]
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
-  }
-  return shuffled
 }
 
 /**
@@ -49,64 +39,16 @@ function ArtistPlayActions({
 
   const t = (key: keyof typeof i18n) => i18n[key][lang]
 
-  const newestFirstIds = discographyTrackIds(discography)
-  const oldestFirstIds = discographyTrackIds([...discography].reverse())
-  const tracks = discographyTracks(discography)
+  const presentation: Record<ArtistPlayModeKey, { label: string, icon: string }> = {
+    'play': { label: t('music-artist.play-actions.play'), icon: 'fas fa-play' },
+    'chronology': { label: t('music-artist.play-actions.chronology'), icon: 'fas fa-hourglass-half' },
+    'true-shuffle': { label: t('music-artist.play-actions.true-shuffle'), icon: 'fas fa-random' },
+    'favorites': { label: t('music-artist.play-actions.favorites'), icon: 'fas fa-star' },
+    'unheard': { label: t('music-artist.play-actions.unheard'), icon: 'fas fa-seedling' },
+    'top-tracks': { label: t('music-artist.play-actions.top-tracks'), icon: 'fas fa-trophy' },
+  }
 
-  const favoriteIds = tracks.filter((track) => isFavorite(track?.rating)).map((track) => track.musicTrackId)
-  const unheardIds = tracks.filter((track) => !Number(track?.playCount)).map((track) => track.musicTrackId)
-  const topTrackIds = [...tracks]
-    .sort((a, b) => (
-      (Number(b?.playCount) || 0) - (Number(a?.playCount) || 0)
-      || (Number(b?.rating) || 0) - (Number(a?.rating) || 0)
-    ))
-    .filter((track) => Number(track?.playCount) > 0)
-    .map((track) => track.musicTrackId)
-
-  const modes = [
-    {
-      key: 'play',
-      label: t('music-artist.play-actions.play'),
-      icon: 'fas fa-play',
-      ids: newestFirstIds,
-      getIds: () => newestFirstIds,
-    },
-    {
-      key: 'chronology',
-      label: t('music-artist.play-actions.chronology'),
-      icon: 'fas fa-hourglass-half',
-      ids: oldestFirstIds,
-      getIds: () => oldestFirstIds,
-    },
-    {
-      key: 'true-shuffle',
-      label: t('music-artist.play-actions.true-shuffle'),
-      icon: 'fas fa-random',
-      ids: newestFirstIds,
-      getIds: () => shuffle(newestFirstIds),
-    },
-    {
-      key: 'favorites',
-      label: t('music-artist.play-actions.favorites'),
-      icon: 'fas fa-star',
-      ids: favoriteIds,
-      getIds: () => favoriteIds,
-    },
-    {
-      key: 'unheard',
-      label: t('music-artist.play-actions.unheard'),
-      icon: 'fas fa-seedling',
-      ids: unheardIds,
-      getIds: () => unheardIds,
-    },
-    {
-      key: 'top-tracks',
-      label: t('music-artist.play-actions.top-tracks'),
-      icon: 'fas fa-trophy',
-      ids: topTrackIds,
-      getIds: () => topTrackIds,
-    },
-  ]
+  const modes = artistPlayModes(discography).map((mode) => ({ ...mode, ...presentation[mode.key] }))
 
   const handlePlay = (getIds: () => string[]) => {
     const ids = getIds()

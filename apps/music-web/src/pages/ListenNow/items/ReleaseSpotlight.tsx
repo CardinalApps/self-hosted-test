@@ -4,30 +4,22 @@ import Spotlight from '@cardinalapps/ui/src/components/interaction/Spotlight'
 import Tags from '@cardinalapps/ui/src/components/interaction/Tags'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { useReleaseCovers } from '@cardinalapps/ui/src/hooks/useReleaseCovers'
 import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { useGetMusicReleaseQuery } from '@cardinalapps/ui/src/store/apis/musicReleases'
-import {
-  MusicReleaseSpotlightType,
-  useGetMusicReleaseSpotlightQuery,
-} from '@cardinalapps/ui/src/store/apis/recommendations'
+import { MusicReleaseSpotlightType } from '@cardinalapps/ui/src/store/apis/recommendations'
 
 import DynamicQueueActionButton from '../../../components/DynamicQueueActionButton'
 import { formatShortDate } from '../../../utils/date'
+import { RELEASE_REASONS, reasonKind, useReleaseSpotlight } from './useSpotlights'
 
 import i18n from '../i18n.json'
 
 // Renders the reason the server picked the release as one friendly sentence
 const reasonSentence = (spotlight: MusicReleaseSpotlightType, lang: string): string => {
-  const { kind, trackTitle } = spotlight.reason
+  const { trackTitle } = spotlight.reason
+  const sentence = i18n[`release-spotlight.reason.${reasonKind(spotlight.reason, RELEASE_REASONS)}`][lang]
 
-  if (kind === 'favorited_track' && trackTitle) {
-    return i18n['release-spotlight.reason.favorited_track'][lang].replace('{track}', trackTitle)
-  }
-
-  // Kinds newer than this build fall back to the generic sentence instead of crashing the block
-  return (i18n[`release-spotlight.reason.${kind}`] ?? i18n['release-spotlight.reason.library_pick'])[lang]
+  return trackTitle ? sentence.replace('{track}', trackTitle) : sentence
 }
 
 type ReleaseSpotlightProps = {
@@ -40,21 +32,7 @@ function ReleaseSpotlight({ position = 0 }: ReleaseSpotlightProps) {
   const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
 
-  const {
-    data,
-    isLoading,
-  } = useGetMusicReleaseSpotlightQuery({ position })
-
-  const spotlight = data?.spotlight
-
-  const { data: release } = useGetMusicReleaseQuery(
-    { id: spotlight?.musicReleaseId ?? '' },
-    { skip: !spotlight },
-  )
-
-  // The eligibility rules on the server guarantee the release has art for the hero
-  const covers = useReleaseCovers(spotlight ? [spotlight.musicReleaseId] : [], 'medium_nocrop')
-  const cover = spotlight ? covers[spotlight.musicReleaseId] : undefined
+  const { isLoading, spotlight, cover, stats: counts } = useReleaseSpotlight(position)
 
   if (isLoading) {
     return <Shimmer />
@@ -72,19 +50,9 @@ function ReleaseSpotlight({ position = 0 }: ReleaseSpotlightProps) {
     )
   }
 
-  const tracks = release?.tracks ?? []
-  const plays = tracks.reduce((total, track) => total + (Number(track.playCount) || 0), 0)
-  const stats: string[] = []
-
-  if (tracks.length) {
-    const tracksKey = tracks.length === 1 ? 'release-spotlight.num-tracks.singular' : 'release-spotlight.num-tracks.plural'
-    stats.push(i18n[tracksKey][lang].replace('{num}', String(tracks.length)))
-  }
-
-  if (plays) {
-    const playsKey = plays === 1 ? 'release-spotlight.num-plays.singular' : 'release-spotlight.num-plays.plural'
-    stats.push(i18n[playsKey][lang].replace('{num}', String(plays)))
-  }
+  const stats = counts.map(({ kind, num }) => (
+    i18n[`release-spotlight.num-${kind}.${num === 1 ? 'singular' : 'plural'}`][lang].replace('{num}', String(num))
+  ))
 
   return (
     <Spotlight
