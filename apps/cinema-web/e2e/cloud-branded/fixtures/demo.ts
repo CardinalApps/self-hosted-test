@@ -5,7 +5,7 @@ import { expect } from '@playwright/test'
 import { artworkSvg } from './art'
 import { createMedia, NO_ART } from './media'
 
-import type { Page, Request, Route } from '@playwright/test'
+import type { Locator, Page, Request, Route } from '@playwright/test'
 import type { MediaFixture } from './media'
 
 /*
@@ -270,6 +270,9 @@ export const openInApp = async (page: Page, path: string) => {
 }
 
 // The data-* attribute of every element with this test id, in document order
+// Opens a card's page. Play is in the middle of a card's face, so the click lands in its corner.
+export const openCard = (card: Locator) => card.locator('a').first().click({ position: { x: 8, y: 8 } })
+
 export const attributes = (page: Page, testId: string, attribute: string) => (
   page.getByTestId(testId).evaluateAll((nodes, name) => nodes.map((node) => node.getAttribute(name)), attribute)
 )

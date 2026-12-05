@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, openCard, signInToDemo, standInForDemo } from './fixtures/demo'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
 // Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
@@ -107,7 +107,7 @@ test.describe('Watch Now', () => {
     expect(demo.to('/cinema/movie/mv-tears').length).toBeGreaterThan(0)
     await page.keyboard.press('Escape')
 
-    await card.click()
+    await openCard(card)
     await expect(page).toHaveURL(/\/movies\/mv-tears$/)
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-tears')
   })
@@ -278,7 +278,7 @@ test.describe('Movies and TV', () => {
     const key = await page.getByTestId('library-grid').getByTestId('poster-card').evaluateAll((cards) => cards
       .find((card) => { const { top } = card.getBoundingClientRect(); return top > 300 && top < 600 })
       ?.getAttribute('data-key'))
-    await page.getByTestId('library-grid').locator(`[data-key="${key}"]`).click()
+    await openCard(page.getByTestId('library-grid').locator(`[data-key="${key}"]`))
     await expect(page.getByTestId('movie-page')).toBeVisible()
 
     await page.goBack()

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
-import { signInToDemo, standInForDemo } from './fixtures/demo'
+import { openCard, signInToDemo, standInForDemo } from './fixtures/demo'
 import { manyMovies } from './fixtures/media'
 
 /*
@@ -61,7 +61,7 @@ test.describe('under normal motion', () => {
     await settled(page)
     expect(cardsEntering(await entered(page))).toEqual([])
 
-    await movies.getByTestId('poster-card').nth(9).locator('a').click()
+    await openCard(movies.getByTestId('poster-card').nth(9))
     await expect(page.getByTestId('movie-page')).toBeVisible()
     await settled(page)
     await forget(page)
@@ -90,7 +90,7 @@ test.describe('under normal motion', () => {
     await settled(page)
     expect(cardsEntering(await entered(page))).toEqual([])
 
-    await grid.locator('[data-item]').nth(10).locator('a').first().click()
+    await openCard(grid.locator('[data-item]').nth(10))
     await expect(page.getByTestId('movie-page')).toBeVisible()
     await settled(page)
     await forget(page)
@@ -129,7 +129,7 @@ test.describe('shelf drag', () => {
 
     const later = movies.getByTestId('poster-card').nth(6)
     const key = (await later.getAttribute('data-key'))!.replace('movie:', '')
-    await later.locator('a').click()
+    await openCard(later)
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', key)
   })
 })
@@ -177,7 +177,7 @@ test.describe('frames', () => {
     await signInToDemo(page)
     await settled(page)
     await holdTransitions(page)
-    await shelf(page, 'recent-movies').getByTestId('poster-card').first().locator('a').click()
+    await openCard(shelf(page, 'recent-movies').getByTestId('poster-card').first())
     await expect(page.getByTestId('movie-page')).toBeAttached()
     await frames(page, 'detail', [0, 120, 400, 700])
   })

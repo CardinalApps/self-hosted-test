@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
-import { DEMO, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { DEMO, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { manyMovies } from './fixtures/media'
 
 import type { Page } from '@playwright/test'
@@ -172,7 +172,7 @@ const SHOTS: Shot[] = [
       const key = await page.getByTestId('library-grid').getByTestId('poster-card').evaluateAll((cards) => cards
         .find((card) => { const { top, bottom } = card.getBoundingClientRect(); return top > 150 && bottom < window.innerHeight })
         ?.getAttribute('data-key'))
-      await page.locator(`[data-key="${key}"]`).click()
+      await openCard(page.locator(`[data-key="${key}"]`))
       await visible(page, 'movie-page')
       await page.goBack()
       await visible(page, 'library-grid')

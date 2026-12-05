@@ -62,20 +62,18 @@ const endAt: Record<PosterShape, string> = {
   landscape: 'top-[2.5cqi] right-[2.5cqi]',
 }
 
-// Play sits in the face's bottom corner, off the middle, so a click on the card itself still opens it.
+/*
+  Play is in the middle of the face under a mouse, where it shows on hover. Under a finger it's
+  always shown, so it keeps to the bottom corner, small, and the art stays clear.
+*/
 const playAt: Record<PosterShape, string> = {
-  portrait: 'bottom-[5cqi] start-[5cqi]',
-  landscape: 'bottom-[3cqi] start-[3cqi]',
+  portrait: 'inset-0 m-auto size-[34cqi] text-[16cqi] pointer-coarse:inset-auto pointer-coarse:start-[5cqi] pointer-coarse:bottom-[5cqi] pointer-coarse:m-0 pointer-coarse:size-[17cqi] pointer-coarse:text-[9cqi]',
+  landscape: 'inset-0 m-auto size-[22cqi] text-[10.5cqi] pointer-coarse:inset-auto pointer-coarse:start-[3cqi] pointer-coarse:bottom-[3cqi] pointer-coarse:m-0 pointer-coarse:size-[10cqi] pointer-coarse:text-[5.5cqi]',
 }
 
 const playOverProgress: Record<PosterShape, string> = {
-  portrait: 'bottom-[13cqi] start-[5cqi]',
-  landscape: 'bottom-[8cqi] start-[3cqi]',
-}
-
-const playSize: Record<PosterShape, string> = {
-  portrait: 'size-[17cqi] text-[9cqi]',
-  landscape: 'size-[10cqi] text-[5.5cqi]',
+  portrait: 'pointer-coarse:bottom-[13cqi]',
+  landscape: 'pointer-coarse:bottom-[8cqi]',
 }
 
 const progressAt: Record<PosterShape, string> = {
@@ -222,7 +220,7 @@ export const PosterCard = ({
               onClick={onPlay}
               aria-label={t('poster-card.play', { title })}
               data-testid="poster-card-play"
-              className={`absolute ${showProgress ? playOverProgress[shape] : playAt[shape]} ${playSize[shape]} ${overButton}`}
+              className={`absolute ${playAt[shape]} ${showProgress ? playOverProgress[shape] : ''} ${overButton}`}
             >
               <Icon icon={PlayIcon} />
             </button>
