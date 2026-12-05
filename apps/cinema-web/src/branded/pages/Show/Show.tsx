@@ -8,7 +8,7 @@ import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
 import { GenreTags } from '@cardinalapps/ui/media/GenreTags'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
-import { gutter, sansHeading } from '@cardinalapps/ui/shell/Layout'
+import { gutter, sansTitle } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
@@ -126,9 +126,9 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
     ? (
       <Tabs value={String(season.number)} onValueChange={(value) => pickSeason(String(value))} className="min-w-0">
         <div className="-m-2xs min-w-0 overflow-x-auto p-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsList data-testid="show-page-seasons" aria-label={t('show.seasons.label')} className="bg-glass-strong [&>[data-slot=tabs-indicator]]:bg-text/14">
+          <TabsList data-testid="show-page-seasons" aria-label={t('show.seasons.label')} className="gap-0 bg-glass-strong p-[calc(var(--cb-space-2xs)/2)] [&>[data-slot=tabs-indicator]]:bg-text/14">
             {seasons.map((each) => (
-              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="font-text type-body font-medium text-text-body hover:text-text data-active:text-text md:text-(length:--cb-type-title-font-size) md:font-semibold">
+              <TabsTrigger key={each.number} value={String(each.number)} data-season={each.number} className="py-2xs font-text type-body-s leading-[1.25] font-semibold text-text-body hover:text-text data-active:text-text">
                 {seasonLabel(each)}
               </TabsTrigger>
             ))}
@@ -136,7 +136,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
         </div>
       </Tabs>
     )
-    : <h2 data-testid="show-page-season-heading" className={`m-0 text-text ${sansHeading}`}>{seasonLabel(season)}</h2>
+    : <h2 data-testid="show-page-season-heading" className={`m-0 font-semibold text-text ${sansTitle}`}>{seasonLabel(season)}</h2>
 
   return (
     <section className="flex flex-col gap-s">
@@ -167,7 +167,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
         {episode && (
           <>
             <Eyebrow>{episodeCode(episode.seasonNumber, episode.number, episode.endNumber)}</Eyebrow>
-            <h3 className="m-0 max-w-[75ch] font-display type-heading font-normal text-text">{episode.title || t('show.episode', { number: episode.number ?? 0 })}</h3>
+            <h3 className="m-0 max-w-[75ch] font-display type-title font-normal text-text">{episode.title || t('show.episode', { number: episode.number ?? 0 })}</h3>
             <Body lines={3} gap="mt-xs">{episode.overview}</Body>
           </>
         )}
@@ -222,7 +222,7 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
         <Actions>
           <Button
             intent="primary"
-            size="lg"
+            size="md"
             data-testid="show-page-play"
             data-action={primary?.kind}
             disabled={!primary}
@@ -236,7 +236,7 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
       {isLoading && <Shelf title={t('show.episodes.title')} shape="landscape" shelfId="episodes" loading />}
       {episodesError && (
         <section className="flex flex-col items-start gap-xs" data-testid="show-page-episodes-error">
-          <h2 className={`m-0 text-text ${sansHeading}`}>{t('show.episodes.failed')}</h2>
+          <h2 className={`m-0 font-semibold text-text ${sansTitle}`}>{t('show.episodes.failed')}</h2>
           <p className="m-0 type-body text-text-soft">{episodesError.message}</p>
           <Button intent="primary" size="md" className="mt-xs" disabled={isFetching} onClick={() => { void refetch() }} data-testid="show-page-episodes-retry">
             {t('show.retry')}

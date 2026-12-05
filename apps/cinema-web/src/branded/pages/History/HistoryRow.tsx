@@ -10,7 +10,7 @@ import { focusRing, shadeBottom } from '@cardinalapps/ui/shell/Layout'
 import { FACT_SEPARATOR } from './historyItem'
 import type { HistoryItem } from './historyItem'
 
-const thumb = 'w-[6.5rem] md:w-[10rem] 2xl:w-[12rem]'
+const thumb = 'w-[6.5rem] md:w-[8rem]'
 
 type HistoryRowProps = {
   item: HistoryItem,
@@ -77,8 +77,8 @@ export const HistoryRow = memo(({ item, title, facts, watchedLabel, optionsLabel
     >
       <Thumbnail item={item} title={title} watchedLabel={watchedLabel} />
       <span className="flex min-w-0 flex-col gap-2xs">
-        <span className="line-clamp-2 font-text type-body font-semibold text-text md:line-clamp-1 md:text-(length:--cb-type-title-font-size) md:leading-[1.25]">{title}</span>
-        <span className="type-body-s text-text-soft md:truncate md:type-body md:whitespace-pre">
+        <span className="line-clamp-2 font-text type-body font-semibold text-text md:line-clamp-1">{title}</span>
+        <span className="type-body-s text-text-soft md:truncate md:whitespace-pre">
           {facts.split(FACT_SEPARATOR).map((fact, index) => (
             <Fragment key={index}>
               {index > 0 && FACT_SEPARATOR}
@@ -108,8 +108,8 @@ export const HistoryRowSkeleton = ({ ref }: { ref?: Ref<HTMLLIElement> }) => (
   <li ref={ref} aria-hidden="true" className="flex list-none items-center gap-s rounded-panel border-solid border-(length:--cb-rule-row) border-rule bg-glass p-xs md:gap-m">
     <Skeleton className={`block shrink-0 rounded-thumbnail aspect-media-wide ${thumb}`} />
     <span className="flex min-w-0 flex-1 flex-col gap-xs">
-      <Skeleton className="block h-[1em] w-1/2 font-text text-(length:--cb-type-title-font-size)" />
-      <Skeleton className="block h-[1em] w-1/4 type-body" />
+      <Skeleton className="block h-[1em] w-1/2 type-body" />
+      <Skeleton className="block h-[1em] w-1/4 type-body-s" />
     </span>
   </li>
 )

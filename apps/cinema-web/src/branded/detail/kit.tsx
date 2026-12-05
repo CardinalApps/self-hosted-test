@@ -37,8 +37,8 @@ export const ArtFrame = ({ art, frame, title, paletteKey }: { art?: string | nul
 }
 
 const columns: Record<Frame, string> = {
-  poster: 'md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[22.5rem_minmax(0,1fr)]',
-  still: 'md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[26rem_minmax(0,1fr)] 2xl:grid-cols-[40rem_minmax(0,1fr)]',
+  poster: 'md:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)]',
+  still: 'md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)] 2xl:grid-cols-[26rem_minmax(0,1fr)]',
 }
 
 /*
@@ -46,7 +46,7 @@ const columns: Record<Frame, string> = {
   the words.
 */
 export const DetailHead = ({ frame, art, children }: { frame: Frame, art: ReactNode, children: ReactNode }) => (
-  <div className={`grid items-start gap-m md:gap-l 2xl:gap-[3.5rem] ${columns[frame]}`}>
+  <div className={`grid items-start gap-m md:gap-l ${columns[frame]}`}>
     <div className={frame === 'poster' ? 'w-[45%] md:w-auto' : ''}>{art}</div>
     <div className="flex min-w-0 flex-col">{children}</div>
   </div>
@@ -56,31 +56,31 @@ export const DetailHead = ({ frame, art, children }: { frame: Frame, art: ReactN
 export const detailPage = `flex flex-col gap-xl pb-l ${gutter}`
 
 export const Eyebrow = ({ children }: { children?: string }) => (
-  children ? <p className="m-0 mb-xs font-text type-body font-bold tracking-[0.08em] uppercase text-text-soft">{children}</p> : null
+  children ? <p className="m-0 mb-2xs font-text type-body-s font-bold tracking-[0.08em] uppercase text-text-soft">{children}</p> : null
 )
 
 export const Title = ({ children, ...rest }: { children: string, 'data-testid'?: string }) => (
-  <Text step="display-l" level={1} {...rest} className="m-0 line-clamp-2 text-text text-balance max-md:text-(length:--cb-type-display-m-font-size) 2xl:text-(length:--cb-type-display-xl-font-size)">
+  <Text step="display-l" level={1} {...rest} className="m-0 line-clamp-2 text-text text-balance max-md:text-(length:--cb-type-display-m-font-size)">
     {children}
   </Text>
 )
 
 export const Facts = ({ children, ...rest }: { children: string, 'data-testid'?: string }) => (
-  children ? <p {...rest} className="m-0 mt-s font-text type-body font-medium text-text-soft 2xl:text-(length:--cb-type-title-font-size)">{children}</p> : null
+  children ? <p {...rest} className="m-0 mt-xs font-text type-body font-medium text-text-soft">{children}</p> : null
 )
 
 export const Tagline = ({ children }: { children?: string }) => (
-  children ? <p className="m-0 mt-m line-clamp-2 max-w-[60ch] font-display text-(length:--cb-type-title-font-size) leading-[1.2] text-text-body 2xl:text-(length:--cb-type-heading-font-size)">{children}</p> : null
+  children ? <p className="m-0 mt-m line-clamp-2 max-w-[60ch] font-display text-(length:--cb-type-title-font-size) leading-[1.2] text-text-body">{children}</p> : null
 )
 
 export const Body = ({ children, lines, gap = 'mt-s' }: { children?: string, lines: 3 | 4 | 5, gap?: string }) => {
   const clamp = { 3: 'line-clamp-3', 4: 'line-clamp-4', 5: 'line-clamp-5' }[lines]
 
-  return children ? <p className={`m-0 ${gap} ${clamp} max-w-[75ch] font-text type-body text-text-body 2xl:text-(length:--cb-type-title-font-size) 2xl:leading-[1.4]`}>{children}</p> : null
+  return children ? <p className={`m-0 ${gap} ${clamp} max-w-[75ch] font-text type-body text-text-body`}>{children}</p> : null
 }
 
 export const Actions = ({ children }: { children: ReactNode }) => (
-  <div className="mt-l flex flex-wrap items-center gap-s">{children}</div>
+  <div className="mt-m flex flex-wrap items-center gap-xs">{children}</div>
 )
 
 // The playability line: reserved even when empty, so the page doesn't move when a version changes.

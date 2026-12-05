@@ -61,15 +61,15 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
         )}
         <Actions>
           {(point || !!version?.parts.length) && (
-            <Button intent="primary" size="lg" data-testid="movie-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.movie(movie, { versionIndex }) }}>
+            <Button intent="primary" size="md" data-testid="movie-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.movie(movie, { versionIndex }) }}>
               {point ? resumeLabel(point) : t('detail.play')}
             </Button>
           )}
           {point && (
-            <Button intent="secondary" size="lg" data-testid="movie-page-start-over" onClick={() => { void play.movie(movie, { versionIndex, fromStart: true }) }}>{t('detail.start-over')}</Button>
+            <Button intent="secondary" size="md" data-testid="movie-page-start-over" onClick={() => { void play.movie(movie, { versionIndex, fromStart: true }) }}>{t('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
-            <Button intent="secondary" size="lg" data-testid="movie-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
+            <Button intent="secondary" size="md" data-testid="movie-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
               {t('detail.versions')}
             </Button>
           )}

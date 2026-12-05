@@ -57,20 +57,20 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
         <Body lines={5} gap="mt-m">{episode.overview}</Body>
         <Actions>
           {(point || !!version?.parts.length) && (
-            <Button intent="primary" size="lg" data-testid="episode-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.episode(episode, { versionIndex }) }}>
+            <Button intent="primary" size="md" data-testid="episode-page-play" data-action={point ? 'resume' : 'play'} onClick={() => { void play.episode(episode, { versionIndex }) }}>
               {point ? resumeLabel(point) : detail('detail.play')}
             </Button>
           )}
           {point && (
-            <Button intent="secondary" size="lg" data-testid="episode-page-start-over" onClick={() => { void play.episode(episode, { versionIndex, fromStart: true }) }}>{detail('detail.start-over')}</Button>
+            <Button intent="secondary" size="md" data-testid="episode-page-start-over" onClick={() => { void play.episode(episode, { versionIndex, fromStart: true }) }}>{detail('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
-            <Button intent="secondary" size="lg" data-testid="episode-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
+            <Button intent="secondary" size="md" data-testid="episode-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
               {detail('detail.versions')}
             </Button>
           )}
           {params.get('from') !== 'show' && show?.tvShowId && (
-            <Button intent="secondary" size="lg" data-testid="episode-page-go-to-show" onClick={() => navigate(generatePath(routes.SHOW, { id: show.tvShowId }))}>
+            <Button intent="secondary" size="md" data-testid="episode-page-go-to-show" onClick={() => navigate(generatePath(routes.SHOW, { id: show.tvShowId }))}>
               {t('episode.go-to-show')}
             </Button>
           )}
