@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import axe from 'axe-core'
 import { Provider } from 'react-redux'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { store } from '../store'
 import { Toasts } from './feedback/Toasts'
@@ -13,11 +13,20 @@ import * as Checkbox from './forms/Checkbox/Checkbox.stories'
 import * as OptionsSheet from './forms/OptionsSheet/OptionsSheet.stories'
 import * as Progress from './forms/Progress/Progress.stories'
 import * as SegmentedControl from './forms/SegmentedControl/SegmentedControl.stories'
+import * as SettingRow from './forms/SettingRow/SettingRow.stories'
 import * as Slider from './forms/Slider/Slider.stories'
 import * as Switch from './forms/Switch/Switch.stories'
 import * as Backdrop from './media/Backdrop/Backdrop.stories'
+import * as ArtistTile from './media/music/ArtistTile/ArtistTile.stories'
+import * as Beads from './media/music/Beads/Beads.stories'
+import * as DiskMap from './media/music/DiskMap/DiskMap.stories'
+import * as ReleaseCard from './media/music/ReleaseCard/ReleaseCard.stories'
+import * as TrackRow from './media/music/TrackRow/TrackRow.stories'
+import * as VirtualList from './media/music/VirtualList/VirtualList.stories'
 import * as PosterCard from './media/PosterCard/PosterCard.stories'
 import * as Shelf from './media/Shelf/Shelf.stories'
+import * as TrackLine from './players/audio/Queue/TrackLine.stories'
+import * as Visualizer from './players/audio/Visualizer/Visualizer.stories'
 import * as PlayerChrome from './players/PlayerChrome/PlayerChrome.stories'
 import * as AppShell from './shell/AppShell/AppShell.stories'
 
@@ -26,7 +35,11 @@ import * as AppShell from './shell/AppShell/AppShell.stories'
   and ARIA structure. jsdom draws nothing, so contrast and focus rings are left to the Storybook
   sweep in a real browser.
 */
-const modules: Record<string, Parameters<typeof composeStories>[0]> = { EmptyState, StateView, Checkbox, OptionsSheet, Progress, SegmentedControl, Slider, Switch, Backdrop, PosterCard, Shelf, PlayerChrome, AppShell }
+const modules: Record<string, Parameters<typeof composeStories>[0]> = {
+  EmptyState, StateView, Checkbox, OptionsSheet, Progress, SegmentedControl, SettingRow, Slider, Switch,
+  Backdrop, PosterCard, Shelf, ArtistTile, Beads, DiskMap, ReleaseCard, TrackRow, VirtualList,
+  PlayerChrome, TrackLine, Visualizer, AppShell,
+}
 
 const annotations = {
   decorators: [(Story: () => React.ReactElement) => <Provider store={store}><Toasts><Story /></Toasts></Provider>],
@@ -42,6 +55,11 @@ const options: axe.RunOptions = {
     'page-has-heading-one': { enabled: false },
   },
 }
+
+// jsdom has no ResizeObserver; the disk map measures its frame with one.
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
+})
 
 afterEach(cleanup)
 

@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon'
 
 import { useStrings } from '../../../hooks/useStrings'
+import { useOpenOnLoad } from '../../players/audio/usePlaybackSidebarState'
 import { focusRing, gutter } from '../Layout'
 import type { AppShellProps } from './AppShell'
 import { reselect } from './nav'
@@ -17,15 +18,18 @@ const SIDEBAR_FROM = '(width >= 64rem)'
 /*
   Keeps a custom property on <html> at an element's height, so the page, the other fixed parts and
   what portals into <body> (toasts, popouts) leave room for it. `when` says whether the element
-  takes room at all at the current width.
+  takes room at all at the current width. Returns the height, 0 while the element draws nothing.
 */
 const useHeightVar = (el: RefObject<HTMLElement | null>, name: string, when?: string) => {
+  const [measured, setMeasured] = useState(0)
+
   useLayoutEffect(() => {
     const root = document.documentElement
     const query = when && typeof window.matchMedia === 'function' ? window.matchMedia(when) : null
     const measure = () => {
       const height = el.current && (!query || query.matches) ? el.current.offsetHeight : 0
       root.style.setProperty(name, `${height}px`)
+      setMeasured(height)
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
@@ -40,6 +44,8 @@ const useHeightVar = (el: RefObject<HTMLElement | null>, name: string, when?: st
       root.style.removeProperty(name)
     }
   }, [el, name, when])
+
+  return measured
 }
 
 const item = [
@@ -71,9 +77,9 @@ const Sections = ({ items, label, onReselect, navRef, ruled, collapsed, onToggle
       data-testid="app-nav"
       data-collapsed={collapsed || undefined}
       className={[
-        'fixed z-20',
+        'fixed z-(--layer-header)',
         'max-lg:inset-x-0 max-lg:bottom-0 max-lg:glass-ground max-lg:pb-[env(safe-area-inset-bottom)]',
-        ruled ? 'max-lg:border-x-0 max-lg:border-t-(length:--cb-rule-row) max-lg:border-b-0 max-lg:border-solid max-lg:border-rule' : '',
+        ruled ? 'max-lg:border-x-0 max-lg:border-t-(length:--cb-rule-row) max-lg:border-b-0 max-lg:border-solid max-lg:border-divider' : '',
         'lg:start-0 lg:top-(--shell-header) lg:bottom-(--shell-player,0px) lg:flex lg:w-(--shell-sidebar) lg:flex-col lg:justify-between lg:overflow-y-auto lg:p-s',
         collapsed ? 'lg:px-xs' : '',
       ].join(' ')}
@@ -141,7 +147,9 @@ export const SidebarShell = ({
   const navRef = useRef<HTMLElement>(null)
   const playerRef = useRef<HTMLDivElement>(null)
   useHeightVar(navRef, '--shell-tabs', `not ${SIDEBAR_FROM}`)
-  useHeightVar(playerRef, '--shell-player')
+  const playerHeight = useHeightVar(playerRef, '--shell-player')
+  // A column already open when the app loads is in place at once; opened later, it fades in.
+  const sideOnLoad = useOpenOnLoad(sideOpen)
 
   const docked = chrome && sideOpen && !sideFloating
 
@@ -159,16 +167,16 @@ export const SidebarShell = ({
     >
       {chrome && (
         <>
-          <a href={`#${MAIN}`} className={`sr-only z-30 bg-surface-raised p-xs text-text focus:not-sr-only focus:fixed focus:start-s focus:top-s focus:p-xs ${focusRing}`}>
+          <a href={`#${MAIN}`} className={`sr-only z-(--layer-toast) bg-surface-raised p-xs text-text focus:not-sr-only focus:fixed focus:start-s focus:top-s focus:p-xs ${focusRing}`}>
             {t('app-shell.skip')}
           </a>
           <header
             data-slot="app-header"
             data-scrolled={scrolled || undefined}
             className={[
-              'fixed inset-x-0 top-0 z-20 flex h-(--shell-header) items-center gap-s glass-ground',
+              'fixed inset-x-0 top-0 z-(--layer-header) flex h-(--shell-header) items-center gap-s glass-ground',
               'border-x-0 border-t-0 border-b-(length:--cb-rule-row) border-solid transition-[border-color] duration-base ease-standard motion-reduce:transition-none',
-              scrolled ? 'border-rule' : 'border-transparent',
+              scrolled ? 'border-divider' : 'border-transparent',
               gutter,
               'lg:ps-0',
             ].join(' ')}
@@ -176,14 +184,14 @@ export const SidebarShell = ({
             <div className={`@container flex min-w-0 flex-1 items-center lg:ps-[calc(var(--cb-space-s)+var(--cb-space-xs))] ${navCollapsed ? '' : 'lg:w-(--shell-sidebar) lg:flex-none'}`}>{brand}</div>
             <div className="ms-auto flex flex-none items-center justify-end gap-2xs md:gap-xs">{aside}</div>
           </header>
-          <Sections items={nav} label={navLabel} onReselect={onReselect} navRef={navRef} ruled={!player} collapsed={navCollapsed} onToggle={onToggleNav} />
+          <Sections items={nav} label={navLabel} onReselect={onReselect} navRef={navRef} ruled={playerHeight === 0} collapsed={navCollapsed} onToggle={onToggleNav} />
         </>
       )}
       <main
         id={MAIN}
         tabIndex={-1}
         className={[
-          'flex flex-1 flex-col outline-none',
+          'isolate flex flex-1 flex-col outline-none',
           chrome ? 'pt-(--shell-header) pb-(--shell-bottom) lg:ps-(--shell-sidebar)' : '',
           docked ? 'lg:pe-(--shell-side)' : '',
         ].join(' ')}
@@ -191,7 +199,7 @@ export const SidebarShell = ({
         {children}
       </main>
       {chrome && player && (
-        <div ref={playerRef} data-slot="app-player" className="fixed inset-x-0 bottom-(--shell-tabs,0px) z-20">
+        <div ref={playerRef} data-slot="app-player" className="fixed inset-x-0 bottom-(--shell-tabs,0px) z-(--layer-player)">
           {player}
         </div>
       )}
@@ -201,12 +209,12 @@ export const SidebarShell = ({
           data-slot="app-side"
           data-floating={sideFloating || undefined}
           className={[
-            'fixed z-10 flex flex-col overflow-hidden',
+            'fixed z-(--layer-side) flex flex-col overflow-hidden',
             'top-(--shell-header) bottom-(--shell-bottom) end-0 w-full lg:w-(--shell-side)',
             sideFloating
               ? 'lg:top-[calc(var(--shell-header)+var(--cb-space-s))] lg:bottom-[calc(var(--shell-bottom)+var(--cb-space-s))] lg:end-s glass-surface-raised lg:border-solid lg:border-(length:--cb-rule-row) lg:border-rule'
-              : 'bg-ground lg:border-y-0 lg:border-e-0 lg:border-s-(length:--cb-rule-row) lg:border-solid lg:border-rule',
-            'transition-[opacity,translate] duration-base ease-standard starting:opacity-0 starting:translate-x-s motion-reduce:transition-none',
+              : 'bg-ground lg:border-y-0 lg:border-e-0 lg:border-s-(length:--cb-rule-row) lg:border-solid lg:border-divider',
+            sideOnLoad.current ? '' : 'transition-[opacity,translate] duration-base ease-standard starting:opacity-0 starting:translate-x-s motion-reduce:transition-none',
           ].join(' ')}
         >
           {side}

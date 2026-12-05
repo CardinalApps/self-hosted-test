@@ -160,7 +160,8 @@ export const DiskMap = ({
       >
         <span role="img" aria-label={summary} className="absolute inset-0 block" onMouseLeave={() => setHovered(null)}>
           {groups.map(([groupId, groupRects]) => (
-            <ArtworkColor key={groupId || 'loose'} color={groupColors.get(groupId)} className="absolute inset-0">
+            // Each group's layer covers the whole map, so only its blocks take the pointer, or the last group would take it all.
+            <ArtworkColor key={groupId || 'loose'} color={groupColors.get(groupId)} className="pointer-events-none absolute inset-0">
               {groupRects.map((rect) => {
                 const block = blocks[rect.blockIndex]
                 const lit = !!activeGroupId && block.groupId === activeGroupId
@@ -172,6 +173,7 @@ export const DiskMap = ({
                     onMouseEnter={() => setHovered(rect.blockIndex)}
                     className={[
                       blockClass,
+                      'pointer-events-auto',
                       'bg-[color:var(--artwork,color-mix(in_oklab,var(--cb-color-text-soft)_55%,var(--cb-color-ground)))]',
                       block.lossless ? 'bg-[image:repeating-linear-gradient(45deg,color-mix(in_oklab,var(--cb-color-ground)_28%,transparent)_0_1px,transparent_1px_3px)]' : '',
                       'transition-[opacity,filter] duration-fast ease-standard motion-reduce:transition-none',

@@ -57,16 +57,23 @@ export function useReleaseCover(releaseId: string | number, size: ReleaseCoverSi
     mediaServerAPI<{
       blobUrl: string,
     }>(queryParams(`/music/releases/${releaseId}/cover`, { size }), 'GET', { blob: true })
-      .then(({ blobUrl }) => {
+      .then((response) => {
+        // A request that failed without throwing answers with nothing: no artwork, as for a 404.
+        const blobUrl = response?.blobUrl
         if (stale) {
-          URL.revokeObjectURL(blobUrl)
+          if (blobUrl) {
+            URL.revokeObjectURL(blobUrl)
+          }
         } else {
-          setImageSrc(blobUrl)
+          setImageSrc(blobUrl ?? null)
         }
       })
       .catch((error) => {
         rememberMissingCover(releaseId, size, error)
 
+        if (!stale) {
+          setImageSrc(null)
+        }
         if ((error as { status?: number })?.status !== 404) {
           console.error(error)
         }

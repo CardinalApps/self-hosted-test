@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import useLoginForm, { useCardinalSignIn } from '../../../components/features/AppBase/useLoginForm'
 import useSSOLogin from '../../../components/interaction/SSOLogin/useSSOLogin'
 import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
@@ -7,10 +9,13 @@ import type { UserType } from '../../../types/user'
 
 import { signInState } from '../BrandedCloudGate'
 import { LoginScreen } from '../LoginScreen'
-import type { SignedInUser } from '../LoginScreen'
+import type { LoginHeading, SignedInUser } from '../LoginScreen'
 
 export type BrandedLoginProps = {
   appName: string,
+  // The app's wordmark, across the top in place of its name.
+  appMark?: ReactNode,
+  heading?: LoginHeading,
   // The self-hosted build's id in the app registry, for Sign in with Cardinal.
   cardinalAppId: string,
 }
@@ -32,7 +37,7 @@ export const signedInUser = (user: UserType | undefined): SignedInUser | undefin
 }
 
 // The self-hosted sign-in route: the branded LoginScreen over the headless login form.
-export const BrandedLogin = ({ appName, cardinalAppId }: BrandedLoginProps) => {
+export const BrandedLogin = ({ appName, appMark, heading, cardinalAppId }: BrandedLoginProps) => {
   const form = useLoginForm()
   const adminUrl = getOtherAppUrl(CardinalApp.ADMIN, '', useMediaServerConnection()) ?? undefined
   const cardinal = useCardinalSignIn()
@@ -46,7 +51,8 @@ export const BrandedLogin = ({ appName, cardinalAppId }: BrandedLoginProps) => {
 
   return (
     <LoginScreen
-      app={{ name: appName }}
+      app={{ name: appName, mark: appMark }}
+      heading={heading}
       serverName={cardinal.popup.serverName}
       usersState={form.usersState}
       guestAvailable={form.guestAvailable}

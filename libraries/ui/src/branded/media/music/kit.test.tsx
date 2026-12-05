@@ -78,6 +78,18 @@ describe('TrackRow', () => {
     expect(screen.getByRole('button', { name: 'Play Archangel' }).hasAttribute('disabled')).toBe(true)
     expect(screen.queryByTestId('track-rating')).toBeNull()
   })
+
+  it('keeps every cell when a duration is unknown, so columns line up', () => {
+    const { container } = renderWithStore(
+      <>
+        <TrackRow trackId="t3" title="Known" artistName="A" releaseTitle="R" duration={120} art={null} />
+        <TrackRow trackId="t4" title="Unknown" artistName="A" releaseTitle="R" duration={null} art={null} />
+      </>,
+    )
+    const [known, unknown] = [...container.querySelectorAll('[data-slot="track-row"]')]
+
+    expect(unknown.children.length).toBe(known.children.length)
+  })
 })
 
 describe('VirtualList', () => {

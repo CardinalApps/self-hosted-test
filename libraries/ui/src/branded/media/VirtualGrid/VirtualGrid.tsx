@@ -4,20 +4,21 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual'
 
 import { useVirtualPaging, useVirtualRows } from '../../../hooks/useVirtualRows'
 import type { InfinitePages, VirtualPagingOptions } from '../../../hooks/useVirtualRows'
-import { PosterCardSkeleton } from '../PosterCard'
-import type { PosterShape } from '../PosterCard'
-import { posterGridColumns, posterGridGaps } from '../PosterGrid'
+import { GridSkeleton, gridGaps, posterGridColumns } from '../PosterGrid'
+import type { GridShape } from '../PosterGrid'
 import { enter, staggerCols } from '../../shell/Motion'
 
 export type VirtualGridProps<T> = {
   // Where the grid's place is kept in the `layout` slice's virtual views, to come back to.
   virtualViewName: string,
-  shape: PosterShape,
+  shape: GridShape,
   // An RTK infinite query's data: the window of pages it holds, anywhere in the list.
   data: InfinitePages<T> | undefined,
   paging: VirtualPagingOptions,
   // One cell's content, usually a PosterCard. A cell whose page hasn't come shows a skeleton card.
   renderItem: (item: T, index: number) => ReactNode,
+  // That skeleton card, when the shape's default doesn't match the cards. It also sets the row height.
+  placeholder?: ReactNode,
   'aria-labelledby'?: string,
   'aria-label'?: string,
   'data-testid'?: string,
@@ -41,7 +42,7 @@ const headerBottom = () => Math.max(document.querySelector('[data-slot="app-pinn
   focus card to card as PosterGrid's do, bringing a row in as they reach it.
 */
 export function VirtualGrid<T>({
-  virtualViewName, shape, data, paging, renderItem,
+  virtualViewName, shape, data, paging, renderItem, placeholder,
   'aria-labelledby': labelledBy, 'aria-label': label, 'data-testid': testId,
 }: VirtualGridProps<T>) {
   const container = useRef<HTMLDivElement>(null)
@@ -53,6 +54,8 @@ export function VirtualGrid<T>({
   const rows = useVirtualRows({ virtualViewName, data, itemsPerRow: layout.columns })
   const { totalItems } = rows
   const { columns } = layout
+  const gaps = gridGaps(shape)
+  const skeleton = placeholder ?? <GridSkeleton shape={shape} />
 
   const virtualizer = useWindowVirtualizer({
     count: rows.numRows,
@@ -155,7 +158,7 @@ export function VirtualGrid<T>({
       const index = first + i
       return (
         <div key={index} role="listitem" aria-posinset={index + 1} aria-setsize={totalItems} data-item={index} className={`min-w-0 ${enter}`}>
-          {items[i] === undefined ? <PosterCardSkeleton shape={shape} /> : renderItem(items[i], index)}
+          {items[i] === undefined ? skeleton : renderItem(items[i], index)}
         </div>
       )
     })
@@ -175,8 +178,8 @@ export function VirtualGrid<T>({
       // eslint-disable-next-line no-restricted-syntax -- runtime virtual geometry, not a token
       style={{ height: `${virtualizer.getTotalSize()}px` }}
     >
-      <div ref={probe} aria-hidden="true" className={`pointer-events-none invisible absolute inset-x-0 top-0 grid ${posterGridGaps.x} ${posterGridGaps.y} ${posterGridColumns[shape]}`}>
-        <PosterCardSkeleton shape={shape} />
+      <div ref={probe} aria-hidden="true" className={`pointer-events-none invisible absolute inset-x-0 top-0 grid ${gaps.x} ${gaps.y} ${posterGridColumns[shape]}`}>
+        {skeleton}
       </div>
       {virtualizer.getVirtualItems().map((row) => (
         <div
@@ -184,7 +187,7 @@ export function VirtualGrid<T>({
           ref={virtualizer.measureElement}
           role="none"
           data-index={row.index}
-          className={`absolute inset-x-0 top-0 grid ${posterGridGaps.x} ${posterGridColumns[shape]} ${staggerCols}`}
+          className={`absolute inset-x-0 top-0 grid ${gaps.x} ${posterGridColumns[shape]} ${staggerCols}`}
           // Runtime virtual geometry, not a token, and the row's step in an entrance.
           // eslint-disable-next-line no-restricted-syntax -- runtime virtual geometry, not a token
           style={{ transform: `translateY(${row.start - scrollMargin}px)`, '--enter-row': Math.min(row.index, 4) / 2 } as CSSProperties}

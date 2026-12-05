@@ -14,6 +14,7 @@ import type { ServerListSections, ServerRow as ServerRowModel } from '../../../c
 
 import { useToastWhile } from '../../feedback/Toasts'
 import { ServerRow } from './ServerRow'
+import strings from './i18n'
 
 export const HOST_YOUR_OWN_URL = 'https://cardinalapps.io/cardinal-media-server'
 
@@ -102,12 +103,13 @@ const Rows = ({ rows, ...props }: { rows: ServerRowModel[] } & Pick<ServerListPr
 
 /**
  * The cloud gate's one screen: the Cardinal account's servers under My servers, and the public demo
- * under Public. Every way of not having the account's list (signed out, loading, Cardinal
+ * under Public where the app has one. Every way of not having the account's list (signed out, loading, Cardinal
  * unreachable, no servers) is a state of My servers, and Public stays usable through all of them.
  * Cardinal being unreachable is also told once in a toast, with a way to try again.
  */
 export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitchUser, onRetryServers }: ServerListProps) => {
   const t = useStrings(cloudGateStrings)
+  const own = useStrings(strings)
   const { mine } = sections
   const rowProps = { onChoose, onSwitchUser, canSwitchUser }
 
@@ -123,7 +125,9 @@ export const ServerList = ({ sections, signIn, onChoose, onSwitchUser, canSwitch
     <div className="flex flex-col gap-l" data-testid="cloud-gate-list" data-mine={mine.state}>
       <header className="flex flex-col gap-xs">
         <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('cloud-gate.list.title')}</Text>
-        <p className="m-0 type-body text-text-soft">{t('cloud-gate.list.lead')}</p>
+        <p className="m-0 type-body text-text-soft" data-testid="cloud-gate-lead">
+          {sections.public.rows.length > 0 ? t('cloud-gate.list.lead') : own('server-list.lead.no-demo')}
+        </p>
       </header>
 
       <Section id="cloud-gate-mine" title={t('cloud-gate.section.mine')}>

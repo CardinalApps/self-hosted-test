@@ -48,12 +48,17 @@ export type ArtworkWashProps = {
 
 /*
   The quiet wash behind a hero (an artist's or a release's): the artwork's colour, faint at the top
-  and gone into the ground within the first screen. Shown only while glass is on. Put it first in a
-  positioned (`relative isolate`) hero.
+  centre and gone into the ground towards every edge, so it never shows a boundary against the
+  sections column or the sidebar, and stays a tint rather than a grey panel when the cover is
+  monochrome. Shown only while glass is on. Put it first in a positioned (`relative isolate`) hero.
 */
 export const ArtworkWash = ({ color, className }: ArtworkWashProps) => (
   <ArtworkColor
     color={color}
-    className={`pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-[min(100dvh,48rem)] bg-linear-to-b from-(--artwork,transparent)/24 to-transparent glass:block ${className ?? ''}`}
+    className={[
+      'pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-[min(100dvh,48rem)] glass:block',
+      'bg-[radial-gradient(50%_100%_at_50%_0%,color-mix(in_oklab,var(--artwork,transparent)_16%,transparent),color-mix(in_oklab,var(--artwork,transparent)_6%,transparent)_55%,transparent)]',
+      className ?? '',
+    ].join(' ')}
   />
 )

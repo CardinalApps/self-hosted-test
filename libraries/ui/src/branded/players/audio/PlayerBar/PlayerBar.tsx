@@ -1,12 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
-import { useSelector } from 'react-redux'
 import { DotsThreeIcon } from '@cardinalapps/branding/icon'
 
-import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../../hooks/useAppSelector'
 import { useStrings } from '../../../../hooks/useStrings'
 import { audioSelectors } from '../../../../store/slices/music'
-import { layoutActions, layoutSelectors } from '../../../../store/slices/layout'
 import type { RepeatMode } from '../../../../store/slices/music/constants'
 import { OptionsSheet } from '../../../forms/OptionsSheet'
 import type { OptionsSpec } from '../../../forms/OptionsSheet'
@@ -22,6 +19,7 @@ import { RepeatControl } from '../RepeatControl'
 import { Scrubber } from '../Scrubber'
 import { SpeedControl, rateChoices } from '../SpeedControl'
 import { Transport } from '../Transport'
+import { usePlaybackSidebarState } from '../usePlaybackSidebarState'
 import { VolumeControl } from '../VolumeControl'
 import strings from './i18n'
 
@@ -49,8 +47,7 @@ const AudioParams = ({ playerId }: { playerId: string }) => {
 
 const QueueButton = () => {
   const t = useStrings(strings)
-  const dispatch = useAppDispatch()
-  const open = useSelector(layoutSelectors.playbackSidebarOpen)
+  const { open, toggle } = usePlaybackSidebarState()
 
   return (
     <PlayerButton
@@ -58,7 +55,7 @@ const QueueButton = () => {
       label={open ? t('player-bar.queue.hide') : t('player-bar.queue.show')}
       on={open}
       aria-pressed={open}
-      onClick={() => dispatch(layoutActions.togglePlaybackSidebar())}
+      onClick={toggle}
       data-testid="player-queue"
     />
   )
@@ -159,7 +156,7 @@ const Bar = ({ playerId, onSwitchPlayer }: { playerId: string, onSwitchPlayer: (
       data-testid="player-bar"
       data-state={status}
       data-player={playerId}
-      className={`border-x-0 border-t-(length:--cb-rule-row) border-b-0 border-solid border-rule glass-ground ${gutter}`}
+      className={`border-x-0 border-t-(length:--cb-rule-row) border-b-0 border-solid border-divider glass-ground ${gutter}`}
     >
       {wide
         ? (

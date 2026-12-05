@@ -24,8 +24,8 @@ export type TrackRowProps = {
   artistTo?: string,
   releaseTitle?: string,
   releaseTo?: string,
-  // In seconds.
-  duration?: number,
+  // In seconds. Unknown, its cell stays and is empty, so the row's columns line up with its neighbours'.
+  duration?: number | null,
   plays?: number,
   rating?: number | null,
   // Set false for a row that can't be rated (the queue's).
@@ -155,9 +155,7 @@ const TrackRowView = ({
         )}
       </span>
 
-      {duration !== undefined && (
-        <span className="w-[5ch] shrink-0 text-end type-body-s tabular-nums text-text-soft">{timecode(duration)}</span>
-      )}
+      <span className="w-[5ch] shrink-0 text-end type-body-s tabular-nums text-text-soft">{typeof duration === 'number' ? timecode(duration) : null}</span>
     </div>
   )
 }

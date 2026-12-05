@@ -27,6 +27,7 @@ import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from '../env'
 import SignedIn from './SignedIn'
 import strings from './i18n'
 import { screenTitle } from './shell/type'
+import Wordmark from './shell/Wordmark'
 
 const APP_NAME = strings['branded.app-name'].en
 
@@ -79,7 +80,7 @@ const SelfHosted = () => {
   }), [navigate, location])
 
   if (!runtime.ready) {
-    return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} slow />
+    return <GateLoading app={{ name: t('branded.app-name'), mark: <Wordmark link={false} /> }} words={t('branded.loading')} slow />
   }
 
   // Signed in, the shell shows this itself, so a server that goes away mid-session is caught there too.
@@ -92,7 +93,7 @@ const SelfHosted = () => {
       <Routes>
         <Route
           path={MusicRoutes.login}
-          element={<BrandedLogin appName={t('branded.app-name')} cardinalAppId={CARDINAL_PUBLIC_APP_ID} />}
+          element={<BrandedLogin appName={t('branded.app-name')} appMark={<Wordmark link={false} />} heading="sign-in" cardinalAppId={CARDINAL_PUBLIC_APP_ID} />}
         />
         <Route
           path="*"
@@ -126,7 +127,13 @@ const Cloud = () => {
   const t = useStrings(strings)
 
   return (
-    <BrandedCloudGate app={CardinalApp.MUSIC} appName={t('branded.app-name')} cardinalAppId={CARDINAL_CLOUD_APP_ID}>
+    <BrandedCloudGate
+      app={CardinalApp.MUSIC}
+      appName={t('branded.app-name')}
+      appMark={<Wordmark link={false} />}
+      heading="sign-in"
+      cardinalAppId={CARDINAL_CLOUD_APP_ID}
+    >
       <CloudApp />
     </BrandedCloudGate>
   )

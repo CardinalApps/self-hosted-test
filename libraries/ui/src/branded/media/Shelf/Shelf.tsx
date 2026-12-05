@@ -2,6 +2,7 @@ import { Children, useCallback, useEffect, useId, useRef, useState } from 'react
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { Icon, CaretLeftIcon, CaretRightIcon } from '@cardinalapps/branding/icon'
+import { Skeleton } from '@cardinalapps/branding/skeleton'
 
 import { useStrings } from '../../../hooks/useStrings'
 import { bleed } from '../../shell/Layout'
@@ -12,10 +13,20 @@ import type { PosterShape } from '../PosterCard'
 import strings from './i18n'
 import { useRailDrag } from './useRailDrag'
 
+// A card's shape, and `square` for album covers.
+export type ShelfShape = PosterShape | 'square'
+
 export type ShelfProps = {
   title: string,
   // The shape of the cards on it, which sets how many fit across.
-  shape: PosterShape,
+  shape: ShelfShape,
+  // Column widths of the rail's own in place of the shape's, for items that aren't cards (columns of rows).
+  columns?: string,
+  /*
+    Where Left and Right land in the next item: its `first` control (a card's link), or the `same`
+    one as in this item (a row in a column of rows).
+  */
+  focus?: 'first' | 'same',
   // One element per card, usually a PosterCard.
   children?: ReactNode,
   // Its cards haven't come yet: skeleton cards stand in.
@@ -36,7 +47,7 @@ export type ShelfProps = {
   The column widths, as a share of the rail, for the cards visible at once: a part of the next card
   always shows, so the rail reads as one that scrolls.
 */
-const columns: Record<PosterShape, string> = {
+const shapeColumns: Record<ShelfShape, string> = {
   portrait: [
     'auto-cols-[calc((100%-3*var(--cb-space-xs))/3.3)]',
     'sm:auto-cols-[calc((100%-4*var(--cb-space-xs))/4.4)]',
@@ -44,6 +55,14 @@ const columns: Record<PosterShape, string> = {
     'lg:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
     'xl:auto-cols-[calc((100%-8*var(--cb-space-s))/8.4)]',
     '2xl:auto-cols-[calc((100%-9*var(--cb-space-s))/9.4)]',
+  ].join(' '),
+  square: [
+    'auto-cols-[calc((100%-2*var(--cb-space-xs))/2.1)]',
+    'sm:auto-cols-[calc((100%-3*var(--cb-space-xs))/3.3)]',
+    'md:auto-cols-[calc((100%-4*var(--cb-space-s))/4.4)]',
+    'lg:auto-cols-[calc((100%-5*var(--cb-space-s))/5.4)]',
+    'xl:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
+    '2xl:auto-cols-[calc((100%-7*var(--cb-space-s))/7.4)]',
   ].join(' '),
   landscape: [
     'auto-cols-[calc((100%-var(--cb-space-xs))/1.6)]',
@@ -70,7 +89,7 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
   card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
   that page it along, and a mouse can drag it. A rail that failed shows a Retry button and why instead.
 */
-export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, header, resetKey }: ShelfProps) => {
+export const Shelf = ({ title, shape, columns, focus = 'first', children, loading, retry, aside, shelfId, header, resetKey }: ShelfProps) => {
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
@@ -124,7 +143,10 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
     }
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
     const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1
-    const next = items[at + step]?.querySelector<HTMLElement>('a, button, [tabindex]')
+    const controls = (item?: HTMLElement) => [...(item?.querySelectorAll<HTMLElement>('a, button, [tabindex]') ?? [])]
+    const index = focus === 'same' ? Math.max(0, controls(items[at]).findIndex((el) => el === document.activeElement)) : 0
+    const targets = controls(items[at + step])
+    const next = targets[Math.min(index, targets.length - 1)]
     if (next) {
       event.preventDefault()
       next.focus()
@@ -187,11 +209,13 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
             {...drag}
             aria-labelledby={headingId}
             aria-busy={loading || undefined}
-            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${grab} ${staggerCols} ${columns[shape]} ${bleed}`}
+            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${grab} ${staggerCols} ${columns ?? shapeColumns[shape]} ${bleed}`}
           >
             {loading
               ? Array.from({ length: SKELETONS }, (_, i) => (
-                <li key={i} className={`snap-start ${enter}`}><PosterCardSkeleton shape={shape} /></li>
+                <li key={i} className={`snap-start ${enter}`}>
+                  {shape === 'square' ? <Skeleton className="block aspect-media-square w-full" /> : <PosterCardSkeleton shape={shape} />}
+                </li>
               ))
               : Children.map(children, (child) => child && <li className={`min-w-0 snap-start ${enter}`}>{child}</li>)}
           </ul>

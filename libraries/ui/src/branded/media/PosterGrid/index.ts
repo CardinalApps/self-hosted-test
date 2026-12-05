@@ -1,2 +1,2 @@
-export { PosterGrid, posterGridColumns, posterGridGaps } from './PosterGrid'
-export type { PosterGridProps } from './PosterGrid'
+export { GridSkeleton, gridGaps, PosterGrid, posterGridColumns, posterGridGaps } from './PosterGrid'
+export type { GridShape, PosterGridProps } from './PosterGrid'

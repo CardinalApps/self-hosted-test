@@ -69,10 +69,30 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    mode: {
+      description: 'Light or dark, for Branded/ stories',
+      toolbar: {
+        title: 'Mode',
+        icon: 'contrast',
+        items: [{ value: 'light', title: 'Light' }, { value: 'dark', title: 'Dark' }],
+        dynamicTitle: true,
+      },
+    },
+    glass: {
+      description: 'Glass, for Branded/ stories',
+      toolbar: {
+        title: 'Glass',
+        icon: 'mirror',
+        items: [{ value: 'off', title: 'Glass off' }, { value: 'on', title: 'Glass on' }],
+        dynamicTitle: true,
+      },
+    },
   },
   initialGlobals: {
     theme: 'light',
     brand: 'theater',
+    mode: 'light',
+    glass: 'off',
   },
   decorators: [
     (Story, { context, title, globals }) => {
@@ -81,7 +101,7 @@ const preview: Preview = {
 
         return (
           <ProviderWrapper store={store}>
-            <BrandedFrame>
+            <BrandedFrame mode={globals.mode === 'dark' ? 'dark' : 'light'} glass={globals.glass === 'on'}>
               <BrandProvider brand={brand}>
                 <Toasts>
                   <Story />

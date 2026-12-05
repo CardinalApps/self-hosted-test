@@ -19,8 +19,9 @@ export type SwitchProps = {
 
 /**
  * A setting that takes effect the moment it is flipped, with its label before it and its help under
- * the label: a row in a settings list. On is the accent. The track and its thumb are square in Haus
- * and round in Theater. A choice that waits for a Save is a Checkbox instead.
+ * the label: a row in a settings list. On is ink in Haus, where red is kept for what plays and the
+ * one primary action, and the accent in Theater. The track and its thumb are square in Haus and
+ * round in Theater. A choice that waits for a Save is a Checkbox instead.
  */
 export const Switch = ({ label, help, onCheckedChange, className, 'data-testid': testId, ...props }: SwitchProps) => {
   const labelId = useId()
@@ -46,6 +47,7 @@ export const Switch = ({ label, help, onCheckedChange, className, 'data-testid':
           'inline-flex h-s w-m shrink-0 items-center',
           'border-solid border-(length:--cb-rule-row) border-rule bg-glass-strong',
           'data-checked:border-primary data-checked:bg-primary',
+          'haus:data-checked:border-text haus:data-checked:bg-text',
           squareOrRound,
           '[transition-property:var(--cb-motion-properties)] duration-fast ease-standard',
           ring,
@@ -57,9 +59,11 @@ export const Switch = ({ label, help, onCheckedChange, className, 'data-testid':
           data-slot="switch-thumb"
           className={cn(
             'aspect-square h-full bg-text',
+            // Haus: a smaller, quieter thumb while off, so off and on (ink with a paper thumb) never read alike.
+            'haus:border-(length:--cb-rule-row) haus:border-solid haus:border-transparent haus:bg-text-soft haus:bg-clip-padding',
             squareOrRound,
             '[transition-property:translate,background-color] duration-fast ease-standard',
-            'data-checked:translate-x-[calc(var(--spacing-m)-var(--spacing-s))] data-checked:bg-on-accent',
+            'data-checked:translate-x-[calc(var(--spacing-m)-var(--spacing-s))] data-checked:bg-on-accent haus:data-checked:bg-ground',
             'data-disabled:bg-disabled',
           )}
         />

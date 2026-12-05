@@ -2,6 +2,7 @@
 @import "@cardinalapps/branding/styles.css";
 @import "@cardinalapps/branding/tokens.css";
 @import "@cardinalapps/branding/fonts.css";
+@import "../src/branded/appearance.css";
 @source "../src/branded";
 
 @layer base {

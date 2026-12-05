@@ -13,7 +13,9 @@
   that it does (soft text 5.2:1 and the accent 4.6:1 on a hovered row, the lowest pairings). A rule
   is the edge of every field, switch and menu, so it holds 3:1 against the surfaces it bounds (3.4:1
   on the ground and raised surfaces): at 16% fields and menus dissolved into what was behind them.
-  Disabled text (3.3:1 on a raised surface) stays well apart from soft text.
+  The shell's dividers (under the header, above the player bar, beside the sidebar) only part two
+  regions, so they take the quieter `divider`, paper at 24% (2.0:1 on the ground). Disabled text
+  (3.3:1 on a raised surface) stays well apart from soft text.
 */
 /* Popups portal into <body> with their own `data-theme`, which re-declares the roles, so they're matched too. */
 :root[data-theme="haus"][data-mode="dark"],
@@ -25,6 +27,7 @@
   --cb-color-surface-raised: #242220;
   --cb-color-surface-hover: #35322e;
   --cb-color-rule: rgb(243 239 233 / 0.4);
+  --cb-color-divider: rgb(243 239 233 / 0.24);
 
   --cb-color-text: #f3efe9;
   --cb-color-text-body: #e4dfd8;
@@ -48,6 +51,39 @@
   --cb-color-status-good: var(--cb-color-on-ink-status-good);
   --cb-color-status-info: var(--cb-color-on-ink-status-info);
   --cb-color-status-warning: var(--cb-color-on-ink-status-warning);
+}
+
+/*
+  `divider`: the line between two regions of the shell. In light it is the rule itself, full ink;
+  after dark it steps back from the rule, which is the edge of a control and has to hold 3:1.
+*/
+@theme inline {
+  --color-divider: var(--cb-color-divider, var(--cb-color-rule));
+}
+
+/*
+  In Haus, red marks what is playing and the one primary action on a screen; nothing else. Branding's
+  menus, selects and comboboxes light the option under the pointer or keys in the accent, and its
+  tabs fill the chosen tab with it: here the option under the pointer takes the hover surface, and
+  the chosen tab is ink with paper text, as the branded switches and segments are. Unlayered, to
+  outrank the primitives' own utilities.
+*/
+[data-theme="haus"] :is([data-slot="menu-item"], [data-slot="menu-radio-item"], [data-slot="select-option"], [data-slot="combobox-option"])[data-highlighted] {
+  background-color: var(--cb-color-surface-hover);
+  color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="combobox-chip"]:focus {
+  background-color: var(--cb-color-surface-hover);
+  color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="tabs-indicator"] {
+  background-color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="tabs-trigger"][data-active] {
+  color: var(--cb-color-ground);
 }
 
 /*
@@ -95,7 +131,50 @@ body:has([data-slot="app-shell"][data-layout="sidebar"]) [data-slot="toaster"] {
   translate: 0 calc(-1 * (var(--shell-tabs, 0px) + var(--shell-player, 0px)));
 }
 
-/* Toasts stay above every layer, the settings panel included: what it saves can raise one. */
-[data-slot="toaster"] {
-  z-index: 40;
+/*
+  The shell's layers, bottom to top. Everything that stacks takes its z-index from here, by name.
+
+    page                      0
+    header, sections          --layer-header
+    player bar                --layer-player
+    playback sidebar          --layer-side
+    settings panel            --layer-panel
+    sheets                    --layer-sheet
+    dialogs                   --layer-dialog
+    menus, selects, popovers  --layer-popup   above dialogs: they belong to whatever opened them,
+                                              a dialog's select included, and close when it goes
+    toasts, the skip link     --layer-toast   what the settings panel saves can raise a toast
+
+  Branding's portalled primitives carry no layer of their own (a positioner's z-10, a dialog none),
+  so their portals are placed here; the branded pieces name their layer themselves (the toaster,
+  the settings panel, the options popout). A portal joins the stack as one piece: whatever it
+  holds, its scrim included, stays together. Two portals on one layer stack in the order they
+  opened. A popup opened inside another portal (a select in the settings panel) is portalled inside
+  it, so only a portal's own popup, a level or two down, places it.
+*/
+:root {
+  --layer-header: 10;
+  --layer-player: 20;
+  --layer-side: 30;
+  --layer-panel: 40;
+  --layer-sheet: 50;
+  --layer-dialog: 60;
+  --layer-popup: 70;
+  --layer-toast: 80;
 }
+
+[data-base-ui-portal]:has(> [data-slot="sheet"], > * > [data-slot="sheet"]) {
+  position: relative;
+  z-index: var(--layer-sheet);
+}
+
+[data-base-ui-portal]:has(> * > [data-slot="dialog-popup"]) {
+  position: relative;
+  z-index: var(--layer-dialog);
+}
+
+[data-base-ui-portal]:has(> * > :is([data-slot="menu-content"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="popover-content"], [data-slot="tooltip-content"])) {
+  position: relative;
+  z-index: var(--layer-popup);
+}
+

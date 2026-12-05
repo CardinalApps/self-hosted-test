@@ -7,8 +7,10 @@ import { MenuItem } from '@cardinalapps/branding/menu'
 import type { MediaServerCapability } from '@cardinalapps/access-control/src'
 import { EmptyState } from '@cardinalapps/ui/feedback/EmptyState'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
+import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
 import { useOpenSettingsPanel } from '@cardinalapps/ui/forms/SettingsPanel'
 import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
+import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
 import { ActivityButton, AppShell, HeaderButton, KioskNote, LibraryMenu, NotificationsButton } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
 import { QueueIcon } from '@cardinalapps/ui/shell/Glyphs'
@@ -97,10 +99,15 @@ const Pages = () => {
   )
 }
 
-// Shows and hides the playback sidebar, as the legacy header's icon did.
+/*
+  Shows and hides the playback sidebar, as the legacy header's icon did, with or without anything
+  playing. A wide player bar has its own queue button at its end, so while one shows, this steps
+  aside and that one is the only way.
+*/
 const QueueToggle = () => {
   const t = useStrings(strings)
   const { open, toggle } = usePlaybackSidebarState()
+  const [player] = useSharedVisiblePlayer()
 
   return (
     <HeaderButton
@@ -108,6 +115,7 @@ const QueueToggle = () => {
       label={open ? t('branded.queue.hide') : t('branded.queue.show')}
       aria-pressed={open}
       onClick={toggle}
+      className={player ? 'lg:hidden' : ''}
       data-testid="playback-sidebar-toggle"
     />
   )
@@ -162,50 +170,52 @@ const SignedIn = (props: SignedInProps) => {
   }
 
   return (
-    <div data-testid="branded-signed-in" className="contents">
-      <AppShell
-        layout="sidebar"
-        data-testid="app-shell"
-        brand={<Wordmark />}
-        aside={(
-          <>
-            <KioskNote body={t('branded.kiosk')} />
-            {libraries && <LibraryMenu />}
-            <NotificationsButton />
-            <ActivityButton />
-            <QueueToggle />
-            <UserMenu
-              layout="quiet"
-              appName={t('branded.app-name')}
-              version={version}
-              switchUserLabel={t('branded.menu.switch-user')}
-              actions={(
-                <MenuItem data-testid="user-menu-settings" onClick={openSettings}>
-                  <Icon icon={GearSixIcon} />
-                  {t('branded.menu.settings')}
-                </MenuItem>
-              )}
-              {...props}
-            >
-              <AppearanceRow />
-            </UserMenu>
-          </>
-        )}
-        nav={nav}
-        navLabel={t('branded.nav.label')}
-        navCollapsed={sidebarMode === SIDEBAR_MODE.collapsed}
-        onToggleNav={() => dispatch({ type: shortcutActions.TOGGLE_NAV_SIDEBAR })}
-        player={<PlayerBar />}
-        side={<PlaybackSidebar />}
-        sideOpen={side.open}
-        sideFloating={side.mode === 'floating'}
-        sideLabel={t('branded.queue.label')}
-      >
-        <DevCrash />
-        <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
-      </AppShell>
-      <SettingsLayer />
-    </div>
+    <OptionsSheetProvider>
+      <div data-testid="branded-signed-in" className="contents">
+        <AppShell
+          layout="sidebar"
+          data-testid="app-shell"
+          brand={<Wordmark />}
+          aside={(
+            <>
+              <KioskNote body={t('branded.kiosk')} />
+              {libraries && <LibraryMenu />}
+              <NotificationsButton />
+              <ActivityButton />
+              <QueueToggle />
+              <UserMenu
+                layout="quiet"
+                appName={t('branded.app-name')}
+                version={version}
+                switchUserLabel={t('branded.menu.switch-user')}
+                actions={(
+                  <MenuItem data-testid="user-menu-settings" onClick={openSettings}>
+                    <Icon icon={GearSixIcon} />
+                    {t('branded.menu.settings')}
+                  </MenuItem>
+                )}
+                {...props}
+              >
+                <AppearanceRow />
+              </UserMenu>
+            </>
+          )}
+          nav={nav}
+          navLabel={t('branded.nav.label')}
+          navCollapsed={sidebarMode === SIDEBAR_MODE.collapsed}
+          onToggleNav={() => dispatch({ type: shortcutActions.TOGGLE_NAV_SIDEBAR })}
+          player={<PlayerBar />}
+          side={<PlaybackSidebar />}
+          sideOpen={side.open}
+          sideFloating={side.mode === 'floating'}
+          sideLabel={t('branded.queue.label')}
+        >
+          <DevCrash />
+          <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
+        </AppShell>
+        <SettingsLayer />
+      </div>
+    </OptionsSheetProvider>
   )
 }
 

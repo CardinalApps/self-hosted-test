@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Provider } from 'react-redux'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -9,11 +10,12 @@ import { VirtualGrid } from './VirtualGrid'
 const noop = () => {}
 const paging = { isSuccess: true, hasNextPage: true, hasPreviousPage: true, fetchNextPage: noop, fetchPreviousPage: noop, isFetchingNextPage: false, isFetchingPreviousPage: false }
 
-const drawn = (skip: number) => render(
+const drawn = (skip: number, shape: 'portrait' | 'square' = 'portrait', placeholder?: ReactNode) => render(
   <Provider store={store}>
     <VirtualGrid
       virtualViewName="test:virtual-grid"
-      shape="portrait"
+      shape={shape}
+      placeholder={placeholder}
       aria-label="Movies"
       data={{ pages: [[[{ id: skip }, { id: skip + 1 }], 50]], pageParams: [{ skip, take: 2 }] }}
       paging={paging}
@@ -48,6 +50,14 @@ describe('VirtualGrid', () => {
     expect(screen.getAllByTestId('cell').map((cell) => cell.textContent)).toEqual(['1@1', '2@2'])
     const first = screen.getAllByRole('listitem')[0]
     expect(first.querySelector('[data-slot="poster-card-skeleton"]')).not.toBeNull()
+  })
+
+  it('draws square skeletons for album covers, or the placeholder it is given', () => {
+    drawn(1, 'square')
+    expect(screen.getAllByRole('listitem')[0].querySelector('[data-slot="square-card-skeleton"]')).not.toBeNull()
+    cleanup()
+    drawn(1, 'square', <span data-testid="own-skeleton" />)
+    expect(screen.getAllByRole('listitem')[0].querySelector('[data-testid="own-skeleton"]')).not.toBeNull()
   })
 
   it('moves focus card to card on the arrow keys, and not past the cards that have come', () => {

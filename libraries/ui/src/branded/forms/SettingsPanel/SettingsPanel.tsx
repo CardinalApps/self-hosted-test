@@ -96,8 +96,7 @@ export const SettingsPanel = ({ title, tabs, 'data-testid': testId = 'settings-p
       modal={false}
       disablePointerDismissal
     >
-      {/* Its own stack above the app's chrome, where the menus and dialogs it opens rise above it in turn. */}
-      <Dialog.Portal className="relative z-30">
+      <Dialog.Portal className="relative z-(--layer-panel)">
         <div
           aria-hidden
           data-slot="settings-panel-scrim"

@@ -22,7 +22,7 @@ export type CheckboxProps = {
 
 /**
  * A choice in a form that takes effect when the form is saved, or one of several picked from a list:
- * a box before its label, ticked in the accent, with a dash when only part of what it stands for is
+ * a box before its label, ticked in ink in Haus and in the accent in Theater, with a dash when only part of what it stands for is
  * chosen. A setting that applies the moment it is flipped is a Switch instead.
  */
 export const Checkbox = ({ label, help, onCheckedChange, className, 'data-testid': testId, ...props }: CheckboxProps) => {
@@ -44,6 +44,7 @@ export const Checkbox = ({ label, help, onCheckedChange, className, 'data-testid
           // Theater's hairline is under 3:1 on its ground, too faint to be the only edge of an empty box.
           'theater:border-text-soft',
           'data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary',
+          'haus:data-checked:border-text haus:data-checked:bg-text haus:data-indeterminate:border-text haus:data-indeterminate:bg-text',
           '[transition-property:var(--cb-motion-properties)] duration-fast ease-standard',
           ring,
           'data-disabled:border-disabled data-disabled:bg-transparent data-disabled:data-checked:bg-disabled data-disabled:data-indeterminate:bg-disabled',
@@ -52,7 +53,7 @@ export const Checkbox = ({ label, help, onCheckedChange, className, 'data-testid
       >
         <CheckboxPrimitive.Indicator
           data-slot="checkbox-indicator"
-          className="group/indicator flex size-full items-center justify-center text-on-accent data-disabled:text-ground"
+          className="group/indicator flex size-full items-center justify-center text-on-accent haus:text-ground data-disabled:text-ground"
         >
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" className="size-3/4" aria-hidden="true" focusable="false">
             <path className="group-data-indeterminate/indicator:hidden" d="M3.5 8.5l3 3 6-7" />

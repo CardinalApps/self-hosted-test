@@ -18,7 +18,7 @@ export const Toasts = ({ children }: { children?: ReactNode }) => {
   return (
     <ToastProvider>
       {children}
-      <Toaster dismissLabel={t('toasts.dismiss')} className="bottom-[calc(var(--shell-tabs,0px)+var(--shell-player,0px))] z-30" />
+      <Toaster dismissLabel={t('toasts.dismiss')} className="bottom-[calc(var(--shell-tabs,0px)+var(--shell-player,0px))] z-(--layer-toast,30)" />
     </ToastProvider>
   )
 }

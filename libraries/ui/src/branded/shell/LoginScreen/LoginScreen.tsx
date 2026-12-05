@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Avatar } from '@cardinalapps/branding/avatar'
 import { Button } from '@cardinalapps/branding/button'
 import { Card } from '@cardinalapps/branding/card'
@@ -18,8 +19,16 @@ import { CredentialsForm, GlyphCircle, IdentityButton } from '../WhosWatching'
 
 export type SignedInUser = { name: string, kind?: 'cardinal' | 'guest' }
 
+/*
+  What the screen is headed. `whos-watching`, a TV's: Who's watching? over the ways in. `sign-in`, a
+  desktop app's: Sign in, or Switch user when someone already is, as the title of the ways in.
+*/
+export type LoginHeading = 'whos-watching' | 'sign-in'
+
 export type LoginScreenProps = {
-  app: { name: string, icon?: string },
+  // The app's name, and its wordmark to show for it across the top.
+  app: { name: string, icon?: string, mark?: ReactNode },
+  heading?: LoginHeading,
   serverName?: string,
   usersState: 'loading' | 'loaded' | 'error',
   guestAvailable: boolean,
@@ -43,13 +52,14 @@ export type LoginScreenProps = {
 type Choice = 'cardinal' | 'guest' | 'local'
 
 /**
- * The self-hosted sign-in, headed Who's watching: Sign in with Cardinal, a local account's username
+ * The self-hosted sign-in, headed Who's watching (or Sign in, by `heading`): Sign in with Cardinal, a local account's username
  * and password, or Guest when the server has it. Someone already signed in is offered to carry on,
  * or to log out, above the ways to switch. A server that still needs setting up offers no way in,
  * and a toast that stays up points to Admin.
  */
 export const LoginScreen = ({
   app,
+  heading = 'whos-watching',
   serverName,
   usersState,
   guestAvailable,
@@ -70,6 +80,8 @@ export const LoginScreen = ({
   const [chosen, setChosen] = useState<Choice>()
   const [form, setForm] = useState(false)
   const choices = useRef<HTMLUListElement>(null)
+  const titleId = useId()
+  const titled = heading === 'sign-in'
   const formWasOpen = useRef(false)
 
   useToastWhile(needsFirstTimeSetup, {
@@ -142,7 +154,9 @@ export const LoginScreen = ({
     <GateFrame app={app} footer={<CardinalSiteLink />}>
       <div className="flex flex-col gap-l" data-testid="login-screen">
         <header className="flex flex-col gap-xs">
-          <Text step="display-m" level={1} className="m-0 text-text max-md:type-heading">{t('login.title.whos-watching')}</Text>
+          <Text step="display-m" level={1} id={titleId} className="m-0 text-text max-md:type-heading">
+            {!titled ? t('login.title.whos-watching') : currentUser ? t('login.title.switch-user') : t('login.title.first-session')}
+          </Text>
           <p className="m-0 type-body text-text-soft" data-testid="login-lead">
             {needsFirstTimeSetup
               ? serverName ? lead(t('login.lead.setup')) : t('login.lead.setup.unnamed')
@@ -170,10 +184,12 @@ export const LoginScreen = ({
         )}
 
         {!needsFirstTimeSetup && (
-          <section className="flex flex-col gap-s" aria-labelledby="login-ways-in">
-            <Text step="label" id="login-ways-in" render={<h2 className="m-0" />} className="text-label">
-              {currentUser ? t('login.title.switch-user') : t('login.title.first-session')}
-            </Text>
+          <section className="flex flex-col gap-s" aria-labelledby={titled ? titleId : 'login-ways-in'}>
+            {!titled && (
+              <Text step="label" id="login-ways-in" render={<h2 className="m-0" />} className="text-label">
+                {currentUser ? t('login.title.switch-user') : t('login.title.first-session')}
+              </Text>
+            )}
 
             {usersState === 'loading' && (
               <p className="m-0 inline-flex items-center gap-2xs type-body-s text-text-soft" role="status" data-testid="login-users-loading">

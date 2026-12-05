@@ -15,13 +15,19 @@ import type { SSOLoginModel } from '../../../components/interaction/SSOLogin/use
 import type { CardinalApp } from '../../../lib/env/cardinal'
 
 import { CardinalSiteLink, GateFrame, GateLoading } from '../GateFrame'
+import type { LoginHeading } from '../LoginScreen'
 import { CloudAccount, ServerList } from '../ServerList'
 import type { CardinalSignInState } from '../ServerList'
 import { WhosWatchingSheet } from '../WhosWatching'
+import type { WhosWatchingSheetProps } from '../WhosWatching'
 
 export type BrandedCloudGateProps = {
   app: CardinalApp,
   appName: string,
+  // The app's wordmark, across the top in place of its name.
+  appMark?: ReactNode,
+  // What the sign-in sheet is headed, as the self-hosted login is.
+  heading?: LoginHeading,
   // The Cardinal-hosted build's id in the app registry, for Sign in with Cardinal.
   cardinalAppId: string,
   matchmakerUrl?: string,
@@ -52,12 +58,20 @@ export const signInState = (sso: Pick<SSOLoginModel, 'isOpen' | 'outcome'>): Car
   return sso.outcome === 'blocked' || sso.outcome === 'failed' ? sso.outcome : 'idle'
 }
 
-const ConnectedWhosWatching = ({ runtime, row, onClose }: { runtime: CloudGateRuntime, row: ServerRow, onClose: () => void }) => {
+type ConnectedWhosWatchingProps = {
+  runtime: CloudGateRuntime,
+  row: ServerRow,
+  heading: WhosWatchingSheetProps['heading'],
+  onClose: () => void,
+}
+
+const ConnectedWhosWatching = ({ runtime, row, heading, onClose }: ConnectedWhosWatchingProps) => {
   const panel = useWhosWatching(runtime, row)
 
   return (
     <WhosWatchingSheet
       open
+      heading={heading}
       onClose={onClose}
       serverName={row.name}
       candidates={panel.candidates}
@@ -73,13 +87,15 @@ const ConnectedWhosWatching = ({ runtime, row, onClose }: { runtime: CloudGateRu
  * The branded cloud gate: the server list over the gate's headless runtime, with Who's watching
  * for a row, until a server is connected and the app below takes over.
  */
-export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, children }: BrandedCloudGateProps) => {
+export const BrandedCloudGate = ({ app, appName, appMark, heading = 'whos-watching', cardinalAppId, matchmakerUrl, children }: BrandedCloudGateProps) => {
   const t = useStrings(cloudGateStrings)
   const runtime = useCloudGateRuntime({ app, matchmakerUrl, flow: 'list' })
   const list = useServerList(runtime, { matchmakerUrl })
   const sso = useSSOLogin({ appId: cardinalAppId, serverName: appName, onSSOSuccess: runtime.cloudSignedIn })
-  const frame = { name: appName }
+  const frame = { name: appName, mark: appMark }
   const [userPanelFor, setUserPanelFor] = useState<string>()
+  // Whether the open sheet changes who is signed in to its server, rather than signing in to one.
+  const [switching, setSwitching] = useState(false)
 
   // Switch user lands on the list first; its panel opens once the list has the row again.
   const rows = [...list.sections.mine.rows, ...list.sections.public.rows]
@@ -87,6 +103,7 @@ export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, c
   useEffect(() => {
     if (panelRow) {
       setUserPanelFor(undefined)
+      setSwitching(true)
       list.openWhosWatching(panelRow)
     }
   }, [panelRow, list])
@@ -116,13 +133,25 @@ export const BrandedCloudGate = ({ app, appName, cardinalAppId, matchmakerUrl, c
       <ServerList
         sections={list.sections}
         signIn={{ state: signInState(sso), onSignIn: sso.open }}
-        onChoose={(row) => { list.choose(row) }}
-        onSwitchUser={list.openWhosWatching}
+        onChoose={(row) => {
+          setSwitching(false)
+          list.choose(row)
+        }}
+        onSwitchUser={(row) => {
+          setSwitching(true)
+          list.openWhosWatching(row)
+        }}
         canSwitchUser={canSwitchUser}
         onRetryServers={runtime.loadServers}
       />
       {list.whosWatchingFor && (
-        <ConnectedWhosWatching key={list.whosWatchingFor.instanceId} runtime={runtime} row={list.whosWatchingFor} onClose={list.closeWhosWatching} />
+        <ConnectedWhosWatching
+          key={list.whosWatchingFor.instanceId}
+          runtime={runtime}
+          row={list.whosWatchingFor}
+          heading={heading === 'whos-watching' ? heading : switching ? 'switch-user' : 'sign-in'}
+          onClose={list.closeWhosWatching}
+        />
       )}
     </GateFrame>
   )

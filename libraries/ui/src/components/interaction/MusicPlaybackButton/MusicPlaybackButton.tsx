@@ -2,14 +2,12 @@ import type { PropsWithChildren } from 'react'
 import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import Icon from '../../typography/Icon'
 import MusicAnimation from '../../layout/MusicAnimation'
 import Loading from '../../layout/Loading'
 
 import { settingsSelectors } from '../../../store/slices/settings'
-import { audioSelectors, audioActions, Player } from '../../../store/slices/music'
-import play from '../../../store/slices/music/thunks/play'
+import { useTrackPlayback } from '../MusicTrack/useTrackPlayback'
 
 import i18n from './i18n'
 
@@ -54,40 +52,13 @@ const MusicPlaybackButton = ({
   size = 's',
   onPlayClick,
 }: PropsWithChildren<MusicPlaybackButtonProps>) => {
-  const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current)
-  const playing = useSelector(audioSelectors.playing)
-  const loading = useSelector(audioSelectors.loading)
-  const paused = useSelector(audioSelectors.paused)
-  const matchIds = scope === 'release' ? musicTrackIds : [musicTrackIdToPlay]
-  const isPlaying = playing.some((player: Player) => matchIds.includes(player.trackId))
-  const isLoading = loading.find((player: Player) => matchIds.includes(player.trackId))
-  const isPaused = paused.find((player: Player) => matchIds.includes(player.trackId))
-
-  const handlePlayClick = () => {
-    if (onPlayClick) {
-      onPlayClick()
-      return
-    }
-    const orderedTrackIds = [musicTrackIdToPlay, ...musicTrackIds.filter((id) => id !== musicTrackIdToPlay)]
-    dispatch(play({ trackIds: orderedTrackIds }))
-  }
-
-  const handlePauseClick = () => {
-    playing.forEach((player: Player) => {
-      if (matchIds.includes(player.trackId)) {
-        dispatch(audioActions.pause(player.id))
-      }
-    })
-  }
-
-  const handleToggleClick = () => {
-    if (isPlaying) {
-      handlePauseClick()
-    } else {
-      handlePlayClick()
-    }
-  }
+  const { isPlaying, isLoading, isPaused, play: handlePlayClick, toggle: handleToggleClick } = useTrackPlayback({
+    ids: musicTrackIds,
+    idToPlay: musicTrackIdToPlay,
+    scope,
+    onPlayClick,
+  })
 
   return (
     <div

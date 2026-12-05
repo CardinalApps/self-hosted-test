@@ -147,7 +147,7 @@ export const OptionsSheet = ({ open, onPick, onClose, onBack, anchor, container,
           align={edge ? 'center' : 'start'}
           sideOffset={gap}
           collisionPadding={gap}
-          className="z-20 outline-none"
+          className="z-(--layer-popup,20) outline-none"
         >
           <Popover.Popup
             initialFocus={initial}

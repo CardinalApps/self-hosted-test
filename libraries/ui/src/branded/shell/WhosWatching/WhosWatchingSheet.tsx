@@ -6,6 +6,7 @@ import { Spinner } from '@cardinalapps/branding/spinner'
 
 import { useStrings } from '../../../hooks/useStrings'
 import cloudGateStrings from '../../../components/features/CloudGate/i18n'
+import loginStrings from '../../../components/features/LoginScreen/i18n'
 import type { GateFailure } from '../../../components/features/CloudGate/phase'
 import type { LocalCredentials, WhosWatchingCandidate } from '../../../components/features/CloudGate/whosWatching'
 
@@ -16,6 +17,11 @@ import { IdentityButton } from './IdentityButton'
 
 export type WhosWatchingSheetProps = {
   open: boolean,
+  /*
+    What the sheet is headed: Who's watching? (a TV's), or a desktop app's Sign in, and Switch user
+    when it was opened to change who is signed in to the server.
+  */
+  heading?: 'whos-watching' | 'sign-in' | 'switch-user',
   onClose: () => void,
   serverName: string,
   candidates: WhosWatchingCandidate[],
@@ -40,6 +46,7 @@ const keyOf = (candidate: WhosWatchingCandidate) =>
  */
 export const WhosWatchingSheet = ({
   open,
+  heading = 'whos-watching',
   onClose,
   serverName,
   candidates,
@@ -50,7 +57,11 @@ export const WhosWatchingSheet = ({
   container,
 }: WhosWatchingSheetProps) => {
   const t = useStrings(cloudGateStrings)
+  const login = useStrings(loginStrings)
   const [form, setForm] = useState<Form>()
+  const title = heading === 'sign-in' ? login('login.title.first-session')
+    : heading === 'switch-user' ? login('login.title.switch-user')
+      : t('cloud-gate.whos-watching.title')
 
   // A new server, or the sheet opened again, starts on the list.
   useEffect(() => {
@@ -80,7 +91,7 @@ export const WhosWatchingSheet = ({
       <SheetContent container={container} data-testid="whos-watching-sheet">
         <SheetHeader>
           <div className="flex min-w-0 flex-col gap-2xs">
-            <SheetTitle>{t('cloud-gate.whos-watching.title')}</SheetTitle>
+            <SheetTitle>{title}</SheetTitle>
             <SheetDescription className="truncate">{t('cloud-gate.whos-watching.description', { server: serverName })}</SheetDescription>
           </div>
           <SheetClose render={<Button intent="ghost" size="sm" aria-label={t('cloud-gate.whos-watching.close')} data-testid="whos-watching-close" />}>
@@ -109,7 +120,7 @@ export const WhosWatchingSheet = ({
             />
           )
           : (
-            <ul className="m-0 flex list-none flex-col gap-xs p-0" aria-label={t('cloud-gate.whos-watching.title')}>
+            <ul className="m-0 flex list-none flex-col gap-xs p-0" aria-label={title}>
               {candidates.map((candidate) => {
                 switch (candidate.kind) {
                   case 'cardinal': {

@@ -34,7 +34,8 @@ const track = {
 
 /**
  * How far something has got: a bar for a resume point or a scan, a ring where there is room only for
- * a glyph. The part done is in the accent on a quiet track. With no value it runs on its own, a
+ * a glyph. The part done is in the accent on a quiet track, and in ink in Haus, where red is kept
+ * for what plays. With no value it runs on its own, a
  * segment sweeping the bar or an arc turning on the ring, and under reduced motion it holds still.
  */
 export const Progress = ({
@@ -79,7 +80,7 @@ export const Progress = ({
             pathLength="100"
             strokeDasharray="100"
             strokeDashoffset={100 - done}
-            className="stroke-primary [transition-property:stroke-dashoffset] duration-base ease-standard"
+            className="stroke-primary haus:stroke-text [transition-property:stroke-dashoffset] duration-base ease-standard"
           />
         </svg>
       </ProgressPrimitive.Root>
@@ -93,11 +94,11 @@ export const Progress = ({
         className={cn('relative flex h-2xs w-full justify-center overflow-hidden rounded-progress', track[surface])}
       >
         {indeterminate ? (
-          <span ref={moving} data-slot="progress-indicator" className={cn('h-full w-2/5 rounded-progress', fill)} />
+          <span ref={moving} data-slot="progress-indicator" className={cn('h-full w-2/5 rounded-progress', fill, 'haus:bg-text')} />
         ) : (
           <ProgressPrimitive.Indicator
             data-slot="progress-indicator"
-            className={cn('absolute inset-y-0 [transition-property:width] duration-base ease-standard', fill)}
+            className={cn('absolute inset-y-0 [transition-property:width] duration-base ease-standard', fill, 'haus:bg-text')}
           />
         )}
       </ProgressPrimitive.Track>

@@ -1,6 +1,5 @@
 import { composeStories } from '@storybook/react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import axe from 'axe-core'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,22 +11,8 @@ import * as stories from './SettingRow.stories'
 
 const { Settings } = composeStories(stories)
 
-const options: axe.RunOptions = {
-  runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
-  rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
-}
-
 describe('settings rows', () => {
   afterEach(cleanup)
-
-  it('has no axe violations', async () => {
-    const { baseElement } = render(<Provider store={store}><Settings /></Provider>)
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
-
-    const { violations } = await axe.run(baseElement, options)
-
-    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([])
-  })
 
   it('names each control by its row', () => {
     render(<Provider store={store}><Settings /></Provider>)

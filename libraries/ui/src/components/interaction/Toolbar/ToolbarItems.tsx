@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
 import Drawer from '../../layout/Drawer'
@@ -19,11 +19,12 @@ import Pagination, { PAGINATION_SLUG } from './items/Pagination'
 import Cycle, { CYCLE_SLUG } from './items/Cycle'
 import Icon, { ICON_SLUG } from './items/Icon'
 
-import { layoutActions, layoutSelectors } from '../../../store/slices/layout'
+import { layoutSelectors } from '../../../store/slices/layout'
 
 import useWindowSize from '../../../hooks/useWindowSize'
 
 import { ToolbarItems as ToolbarItemsType } from './types'
+import { useToolbarActions } from './useToolbarState'
 
 import './Toolbar.css'
 
@@ -65,7 +66,7 @@ const ToolbarItems = ({
   slim = false,
   collider,
 }: ToolbarItemsProps) => {
-  const dispatch = useDispatch()
+  const { change: changeToolbarValue } = useToolbarActions({ name, defaults: defaultValues })
   const windowSize = useWindowSize()
   const [mobileToolbarModalIsOpen, setMobileToolbarModalIsOpen] = useState(false)
   const { [virtualViewName]: virtualView } = useSelector(layoutSelectors.virtualViews)
@@ -194,16 +195,7 @@ const ToolbarItems = ({
   /**
    * All toolbar items use this for updating their values.
    */
-  const onItemValueChange = (slug, newVal, toolbarValues) => {
-    dispatch(layoutActions.setToolbarValues({
-      name,
-      values: {
-        ...defaultValues,
-        ...toolbarValues,
-        [slug]: newVal,
-      },
-    }))
-  }
+  const onItemValueChange = (slug, newVal, toolbarValues) => changeToolbarValue(slug, newVal, toolbarValues)
 
   /**
    * Render all of the items provided by the Toolbar `items` prop.

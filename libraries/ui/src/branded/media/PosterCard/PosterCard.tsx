@@ -162,12 +162,12 @@ export const PosterCard = ({
       {watched && (
         <span
           data-slot="poster-card-watched"
-          className={`absolute flex items-center justify-center rounded-circle bg-primary text-on-accent shadow-raised-s ${checkSize[shape]} ${onOptions ? 'group-hover/card:opacity-0 group-focus-within/card:opacity-0 pointer-coarse:opacity-0' : ''}`}
+          className={`absolute flex items-center justify-center rounded-circle bg-primary text-on-accent haus:bg-text haus:text-ground shadow-raised-s ${checkSize[shape]} ${onOptions ? 'group-hover/card:opacity-0 group-focus-within/card:opacity-0 pointer-coarse:opacity-0' : ''}`}
         >
           <Icon icon={CheckIcon} label={t('poster-card.watched')} />
         </span>
       )}
-      {badge && <Badge className={`absolute border-transparent bg-primary text-on-accent ${cornerAt[shape]}`} data-testid="poster-card-badge">{badge}</Badge>}
+      {badge && <Badge className={`absolute border-transparent bg-primary text-on-accent haus:bg-text haus:text-ground ${cornerAt[shape]}`} data-testid="poster-card-badge">{badge}</Badge>}
     </span>
   )
 

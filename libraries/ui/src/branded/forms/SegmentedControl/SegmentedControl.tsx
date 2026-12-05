@@ -27,8 +27,8 @@ export type SegmentedControlProps<T extends string> = {
 
 /**
  * One of a few ways to see the same thing, side by side in one bar: grid or list, a sort order, a
- * filter. Exactly one is always chosen, lit in the accent as branding's tabs light theirs; the arrow
- * keys move between segments. Places to go are Tabs, not segments.
+ * filter. Exactly one is always chosen, filled in ink in Haus and in the accent in Theater, as
+ * branding's tabs are; the arrow keys move between segments. Places to go are Tabs, not segments.
  */
 export const SegmentedControl = <T extends string>({
   label,
@@ -73,6 +73,7 @@ export const SegmentedControl = <T extends string>({
           squareOrRound,
           '[transition-property:var(--cb-motion-properties)] duration-fast ease-standard',
           'not-data-pressed:hover:bg-(--cb-interaction-hover-background) data-pressed:bg-primary data-pressed:text-primary-foreground',
+          'haus:data-pressed:bg-text haus:data-pressed:text-ground',
           ring,
           'data-disabled:cursor-not-allowed data-disabled:text-disabled data-disabled:hover:bg-transparent',
         )}

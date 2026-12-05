@@ -90,6 +90,24 @@ describe('useReleaseCover', () => {
     expect(second.result.current[0]).toBeFalsy()
   })
 
+  it('falls back to no artwork when the request answers with nothing', async () => {
+    const mediaServerAPI = vi.fn().mockResolvedValue(null)
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    vi.doMock('../lib/mediaServer/mediaServerAPI', () => ({ default: mediaServerAPI }))
+
+    const { renderHook, waitFor } = await import('@testing-library/react')
+    const { useReleaseCover, isCoverKnownMissing: known } = await import('./useReleaseCover')
+
+    const hook = renderHook(() => useReleaseCover('503', 'small_nocrop'))
+    await waitFor(() => expect(hook.result.current[1].coverIsLoading).toBe(false))
+
+    expect(hook.result.current[0]).toBeFalsy()
+    expect(known('503', 'small_nocrop')).toBe(false)
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
   it('still requests a size that has not 404ed for that release', async () => {
     const mediaServerAPI = vi.fn().mockRejectedValue({ status: 404 })
 
