@@ -66,7 +66,7 @@ const Nav = ({ items, label, onReselect }: { items: NavItem[], label: string, on
     data-testid="app-nav"
     className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-x-0 max-md:border-t-(length:--cb-rule-row) max-md:border-b-0 max-md:border-solid max-md:border-rule max-md:bg-ground-low/92 max-md:pb-[env(safe-area-inset-bottom)] max-md:backdrop-blur-md"
   >
-    <ul className="relative m-0 grid list-none grid-flow-col auto-cols-fr p-0 md:flex md:rounded-[calc(infinity*1px)] md:border-solid md:border-(length:--cb-rule-row) md:border-rule md:bg-glass-strong md:p-[0.375rem]">
+    <ul className="relative m-0 grid list-none grid-flow-col auto-cols-fr p-0 md:flex md:rounded-[calc(infinity*1px)] md:border-solid md:border-(length:--cb-rule-row) md:border-rule md:bg-glass-strong md:p-[calc(var(--cb-space-2xs)/2)]">
       <li
         aria-hidden="true"
         className="pointer-events-none absolute hidden rounded-[calc(infinity*1px)] bg-text/14 transition-[left,width] duration-fast ease-standard [position-anchor:--app-nav-active] [left:anchor(left)] [top:anchor(top)] [width:anchor-size(width)] [height:anchor-size(height)] motion-reduce:transition-none md:supports-[anchor-name:--a]:block"
@@ -86,13 +86,13 @@ const Nav = ({ items, label, onReselect }: { items: NavItem[], label: string, on
             data-testid={`nav-tab-${item.id}`}
             className={[
               'flex flex-col items-center gap-[0.125rem] py-2xs font-text text-(length:--cb-type-label-font-size) font-medium no-underline',
-              'md:h-[3rem] md:flex-row md:rounded-[calc(infinity*1px)] md:px-s md:py-0 md:text-(length:--cb-type-title-font-size) md:font-semibold md:whitespace-nowrap 2xl:h-[3.75rem] 2xl:px-[1.875rem] 2xl:text-(length:--cb-type-heading-font-size)',
+              'md:flex-row md:rounded-[calc(infinity*1px)] md:px-s md:py-2xs md:text-(length:--cb-type-body-s-font-size) md:leading-[1.25] md:font-semibold md:whitespace-nowrap',
               'transition-colors duration-fast ease-standard',
               item.active ? 'text-text md:bg-text/14 md:[anchor-name:--app-nav-active] md:supports-[anchor-name:--a]:bg-transparent' : 'text-text-soft hover:text-text',
               `${focusRing} max-md:rounded-thumbnail max-md:focus-visible:-outline-offset-2 md:focus-visible:bg-focus md:focus-visible:text-ground md:focus-visible:shadow-glow-focus md:focus-visible:outline-none`,
             ].join(' ')}
           >
-            <Icon icon={item.icon} className="text-(length:--cb-type-heading-font-size) md:hidden" />
+            <Icon icon={item.icon} className="text-(length:--cb-type-title-font-size) md:hidden" />
             {item.label}
           </Link>
         </li>
@@ -121,7 +121,7 @@ export const AppShell = ({ brand, aside, nav, navLabel, onReselect, chrome = tru
           <header
             data-slot="app-header"
             data-scrolled={scrolled || undefined}
-            className={`fixed inset-x-0 top-0 z-10 grid grid-cols-[1fr_auto] items-center gap-s py-xs transition-[background-color,backdrop-filter] duration-base ease-standard md:grid-cols-[1fr_auto_1fr] md:py-s 2xl:py-m ${scrolled ? 'bg-ground-low/88 backdrop-blur-md' : ''} ${gutter}`}
+            className={`fixed inset-x-0 top-0 z-10 grid grid-cols-[1fr_auto] items-center gap-s py-2xs transition-[background-color,backdrop-filter] duration-base ease-standard md:grid-cols-[1fr_auto_1fr] md:py-xs ${scrolled ? 'bg-ground-low/88 backdrop-blur-md' : ''} ${gutter}`}
           >
             <div className="flex min-w-0 items-center">{brand}</div>
             <Nav items={nav} label={navLabel} onReselect={onReselect} />

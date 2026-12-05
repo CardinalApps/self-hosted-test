@@ -5,6 +5,26 @@
 @source ".";
 @source "../../../../libraries/ui/src/branded";
 
+/*
+  Theater's spacing and corners are set for a TV across the room. The signed-in app takes a web
+  scale of them instead, on the page and on every popup (each portal carries its own data-theme).
+  The type scale is Theater's own, which already sets running text at 18px. The login is left at
+  Theater's scale.
+*/
+:root[data-theme="theater"]:has([data-slot="app-shell"]),
+:root:has([data-slot="app-shell"]) [data-theme="theater"] {
+  --cb-space-2xs: 6px;
+  --cb-space-xs: 10px;
+  --cb-space-s: 16px;
+  --cb-space-m: 24px;
+  --cb-space-l: 32px;
+  --cb-space-xl: 48px;
+  --cb-radius-card: 12px;
+  --cb-radius-thumbnail: 8px;
+  --cb-radius-panel: 18px;
+  --cb-radius-dialog: 20px;
+}
+
 @layer base {
   body {
     @apply bg-ground text-text-body type-body;
