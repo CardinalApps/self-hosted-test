@@ -19,7 +19,7 @@ type HistoryRowProps = {
   watchedLabel: string,
   optionsLabel: string,
   onPlay: (item: HistoryItem) => void,
-  onOptions: (item: HistoryItem) => void,
+  onOptions: (item: HistoryItem, anchor: Element) => void,
   onFocus: (item: HistoryItem) => void,
 }
 
@@ -93,7 +93,7 @@ export const HistoryRow = memo(({ item, title, facts, watchedLabel, optionsLabel
       size="sm"
       data-testid="history-row-options"
       aria-label={optionsLabel}
-      onClick={() => onOptions(item)}
+      onClick={(event) => onOptions(item, event.currentTarget)}
       className="absolute end-xs top-1/2 -translate-y-1/2 md:end-s"
     >
       <Icon icon={DotsThreeIcon} className="text-[1.5em]" />

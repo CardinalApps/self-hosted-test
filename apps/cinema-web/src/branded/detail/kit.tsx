@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Text } from '@cardinalapps/branding/text'
 import { TitleCard } from '@cardinalapps/ui/media/PosterCard'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
+import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import type { CinemaVersion } from '@cardinalapps/ui/src/store/types/cinema'
@@ -118,7 +119,7 @@ export const useVersionsSheet = () => {
   const open = useOptionsSheet()
   const { t, versionName, partsLabel } = useDetailWords()
 
-  return useCallback((versions: CinemaVersion[], selected: number, onPick: (index: number) => void) => {
+  return useCallback((versions: CinemaVersion[], selected: number, onPick: (index: number) => void, anchor: Anchor) => {
     open({
       id: 'versions',
       title: t('detail.versions'),
@@ -128,6 +129,6 @@ export const useVersionsSheet = () => {
         label: versionName(version),
         detail: joinFacts([duration(version.durationSeconds), partsLabel(version), unplayable(version) && t('detail.unplayable.short')]) || undefined,
       })),
-    }, (key) => onPick(Math.max(0, versions.findIndex((version) => version.key === key))))
+    }, (key) => onPick(Math.max(0, versions.findIndex((version) => version.key === key))), anchor)
   }, [open, t, versionName, partsLabel])
 }

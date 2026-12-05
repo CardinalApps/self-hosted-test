@@ -42,7 +42,7 @@ const MEDIA_ERR_DECODE = 3
 type PlayerProps = {
   playerId: string,
   onClose: () => void,
-  // The player's layer: where the sheets are drawn, and what goes full screen.
+  // The player's layer: where the Options popout is drawn, and what goes full screen.
   root: HTMLDivElement | null,
 }
 
@@ -52,7 +52,7 @@ const livePlayer = (state: unknown, playerId: string): VideoPlayerState | undefi
 
 /*
   The full-viewport player over the video store's player: the picture, the transport, Up Next and
-  the pause-after chip, subtitles drawn as the TV draws them, the Options sheets, the error screen
+  the pause-after chip, subtitles drawn as the TV draws them, the Options popout, the error screen
   with its recovery, and the keys. The driver plays and writes history; this only asks, through the
   store's commands.
 */
@@ -71,6 +71,7 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
   const [scrubbing, setScrubbing] = useState(false)
   const [nudged, setNudged] = useState<number | null>(null)
   const [sheet, setSheet] = useState<SheetId | null>(null)
+  const [optionsButton, setOptionsButton] = useState<HTMLButtonElement | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [diagnosing, setDiagnosing] = useState(false)
@@ -623,7 +624,8 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
             wake()
           }}
           onClose={close}
-          onOptions={() => setSheet('player')}
+          onOptions={() => setSheet((was) => (was ? null : 'player'))}
+          optionsRef={setOptionsButton}
           volume={player.volume}
           muted={player.muted}
           onVolume={(volume) => dispatch(videoActions.setVolume({ playerId, volume }))}
@@ -655,6 +657,7 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
         sheet={sheet}
         onSheet={setSheet}
         container={root}
+        anchor={optionsButton}
         position={position}
         onVersion={meta?.movie ? switchVersion : () => {}}
       />

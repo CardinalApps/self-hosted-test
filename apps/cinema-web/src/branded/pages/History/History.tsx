@@ -6,6 +6,7 @@ import { Icon, ArrowClockwiseIcon, DotsThreeIcon } from '@cardinalapps/branding/
 import { useToast } from '@cardinalapps/branding/toast'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
+import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
@@ -138,10 +139,7 @@ const History = () => {
     })
   }
 
-  // A second sheet once the first has closed, as the TV opens one after the other.
-  const thenOpen = (next: () => void) => setTimeout(next, 0)
-
-  const openOptions = (target?: HistoryItem) => {
+  const openOptions = (target: HistoryItem | undefined, anchor: Anchor) => {
     const item = target ?? shown.find((each) => each.id === current) ?? shown[0]
 
     openSheet({
@@ -152,38 +150,45 @@ const History = () => {
           { id: 'remove', label: t('history.sheet.remove'), detail: titleOf(item) },
           { id: 'clear-all', label: t('history.sheet.clear-all') },
         ] : []),
-        { id: 'sort-order', label: t('history.sheet.sort-order'), detail: orderLabel(order) },
+        { id: 'sort-order', label: t('history.sheet.sort-order'), detail: orderLabel(order), chevron: true },
       ],
     }, (picked) => {
       if (picked === 'remove' && item) {
         remove(item)
       } else if (picked === 'clear-all') {
-        thenOpen(() => openSheet({
-          id: 'clear-all',
-          title: t('history.clear.title'),
-          options: [
-            { id: 'cancel', label: t('history.clear.cancel') },
-            { id: 'clear-all', label: t('history.clear.confirm'), detail: t('history.clear.detail') },
-          ],
-        }, (confirmed) => { if (confirmed === 'clear-all') clearAll() }))
+        return {
+          spec: {
+            id: 'clear-all',
+            kind: 'confirm',
+            title: t('history.clear.title'),
+            message: t('history.clear.detail'),
+            cancel: { id: 'cancel', label: t('history.clear.cancel') },
+            confirm: { id: 'clear-all', label: t('history.clear.confirm') },
+            destructive: true,
+          },
+          onPick: (confirmed) => { if (confirmed === 'clear-all') clearAll() },
+        }
       } else if (picked === 'sort-order') {
-        thenOpen(() => openSheet({
-          id: 'sort-order',
-          title: t('history.sheet.sort-order'),
-          selectedId: order.toLowerCase(),
-          options: [
-            { id: 'desc', label: t('history.order.desc') },
-            { id: 'asc', label: t('history.order.asc') },
-          ],
-        }, (next) => {
-          const picked = next === 'asc' ? 'ASC' : 'DESC'
-          if (picked !== order) {
-            setOrder(picked)
-            top.current?.scrollIntoView({ block: 'start' })
-          }
-        }))
+        return {
+          spec: {
+            id: 'sort-order',
+            title: t('history.sheet.sort-order'),
+            selectedId: order.toLowerCase(),
+            options: [
+              { id: 'desc', label: t('history.order.desc') },
+              { id: 'asc', label: t('history.order.asc') },
+            ],
+          },
+          onPick: (next) => {
+            const chosen = next === 'asc' ? 'ASC' : 'DESC'
+            if (chosen !== order) {
+              setOrder(chosen)
+              top.current?.scrollIntoView({ block: 'start' })
+            }
+          },
+        }
       }
-    })
+    }, anchor)
   }
 
   const onFocus = useCallback((item: HistoryItem) => setCurrent(item.id), [])
@@ -209,7 +214,7 @@ const History = () => {
             {'  ·  '}
             {orderLabel(order)}
           </p>
-          <Button intent="ghost" size="sm" data-testid="history-options" onClick={() => openOptions()} className="shrink-0 text-text-soft">
+          <Button intent="ghost" size="sm" data-testid="history-options" onClick={(event) => openOptions(undefined, event)} className="shrink-0 text-text-soft">
             <Icon icon={DotsThreeIcon} className="text-[1.5em]" />
             {t('history.options')}
           </Button>

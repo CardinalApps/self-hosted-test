@@ -19,18 +19,20 @@ type PlayerOptionsProps = {
   player: VideoPlayerState,
   sheet: SheetId | null,
   onSheet: Dispatch<SetStateAction<SheetId | null>>,
-  // Where the sheets are drawn: inside the player, over the app's header.
+  // Where the popout is drawn: inside the player, over the app's header.
   container: HTMLElement | null,
+  // The Options button.
+  anchor: HTMLElement | null,
   position: number,
   onVersion: (versionIndex: number) => void,
 }
 
 /*
-  The TV's Options sheet and the sheets it opens: Audio, Subtitles, Chapters and Version, and
-  Diagnostics in development. The web plays files as they are (no conversion line), and the browser
+  The TV's Options menu and the choices it opens in its place: Audio, Subtitles, Chapters and
+  Version, and Diagnostics in development. The web plays files as they are (no conversion line), and the browser
   plays a file's default audio track only.
 */
-const PlayerOptions = ({ player, sheet, onSheet, container, position, onVersion }: PlayerOptionsProps) => {
+const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, onVersion }: PlayerOptionsProps) => {
   const t = useStrings(strings)
   const dispatch = useAppDispatch()
   const source = player.sources[player.currentIndex]
@@ -68,7 +70,7 @@ const PlayerOptions = ({ player, sheet, onSheet, container, position, onVersion 
 
   const chapterNow = chapters.reduce((at, chapter, index) => (chapter.startMs <= position * 1000 ? index : at), 0)
 
-  const specs: Record<SheetId, () => { title: string, options: Choice[], selectedId?: string, pick: (id: string) => void }> = {
+  const specs: Record<SheetId, () => { title: string, options: Choice[], selectedId?: string, pick: (id: string) => boolean | void }> = {
     'player': () => ({
       title: t('options.title'),
       options: [
@@ -78,7 +80,10 @@ const PlayerOptions = ({ player, sheet, onSheet, container, position, onVersion 
         ...(movie ? [{ id: 'version', label: t('options.version'), chevron: true }] : []),
         ...(getMode() === MODE_DEV ? [{ id: 'diagnostics', label: t('options.diagnostics'), detail: ['direct', source.mimeType, source.codecString].filter(Boolean).join(' · '), disabled: true }] : []),
       ],
-      pick: (id) => onSheet(`player-${id}` as SheetId),
+      pick: (id) => {
+        onSheet(`player-${id}` as SheetId)
+        return true
+      },
     }),
     'player-audio': () => ({
       title: t('options.audio'),
@@ -95,7 +100,9 @@ const PlayerOptions = ({ player, sheet, onSheet, container, position, onVersion 
       title: t('options.subtitles'),
       selectedId: player.selectedSubtitleId ?? 'off',
       options: subtitleChoices,
-      pick: (id) => dispatch(videoActions.selectSubtitle({ playerId: player.id, subtitleId: id === 'off' ? null : id })),
+      pick: (id) => {
+        dispatch(videoActions.selectSubtitle({ playerId: player.id, subtitleId: id === 'off' ? null : id }))
+      },
     }),
     'player-chapters': () => ({
       title: t('options.chapters'),
@@ -134,15 +141,16 @@ const PlayerOptions = ({ player, sheet, onSheet, container, position, onVersion 
 
   return (
     <OptionsSheet
-      key={sheet}
       id={sheet}
       open
       title={spec.title}
       options={spec.options}
       selectedId={spec.selectedId}
       container={container}
+      anchor={anchor}
       onPick={spec.pick}
-      onClose={() => onSheet((open) => (open === sheet ? null : open))}
+      onBack={sheet === 'player' ? undefined : () => onSheet('player')}
+      onClose={() => onSheet(null)}
     />
   )
 }

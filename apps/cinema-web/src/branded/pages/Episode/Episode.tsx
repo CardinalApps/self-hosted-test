@@ -65,7 +65,7 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
             <Button intent="secondary" size="md" data-testid="episode-page-start-over" onClick={() => { void play.episode(episode, { versionIndex, fromStart: true }) }}>{detail('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
-            <Button intent="secondary" size="md" data-testid="episode-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
+            <Button intent="secondary" size="md" data-testid="episode-page-versions" onClick={(event) => openVersions(versions, versionIndex, setPicked, event)}>
               {detail('detail.versions')}
             </Button>
           )}

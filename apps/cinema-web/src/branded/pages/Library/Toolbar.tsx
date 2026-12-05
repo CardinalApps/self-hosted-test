@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { FormEvent, KeyboardEvent, MouseEvent } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { Icon, XIcon } from '@cardinalapps/branding/icon'
 import { Input } from '@cardinalapps/branding/input'
@@ -23,7 +23,7 @@ const withCommas = (n: number) => n.toLocaleString('en-US')
 
 /*
   The TV's toolbar of buttons over the grid. Sort, Genre, Show (watched) and View open the options
-  sheet; Search opens a field under the toolbar in place of the TV's text entry; Reset puts every
+  popout; Search opens a field under the toolbar in place of the TV's text entry; Reset puts every
   filter back.
 */
 export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: ToolbarProps) => {
@@ -46,14 +46,14 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
     reset: t('library.reset'),
   }
 
-  const press: Record<ToolId, () => void> = {
-    sort: () => openSheet({
+  const press: Record<ToolId, (event: MouseEvent<HTMLButtonElement>) => void> = {
+    sort: (event) => openSheet({
       id: 'sort',
       title: t('library.sort.title'),
       options: SORTS[kind].map((sort) => ({ id: sort.id, label: sortLabel(sort.id) })),
       selectedId: filters.sort,
-    }, (id) => { if (id !== filters.sort) apply({ sort: sortOf(kind, id).id }) }),
-    genre: () => openSheet({
+    }, (id) => { if (id !== filters.sort) apply({ sort: sortOf(kind, id).id }) }, event),
+    genre: (event) => openSheet({
       id: 'genre',
       title: t('library.genre.title'),
       options: [{ id: 'all', label: t('library.genre.any') }, ...genres.map((genre) => ({ id: genre.id, label: genre.name }))],
@@ -61,14 +61,14 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
     }, (id) => {
       const genre = id === 'all' ? 'any' : id
       if (genre !== filters.genre) apply({ genre })
-    }),
-    watched: () => openSheet({
+    }, event),
+    watched: (event) => openSheet({
       id: 'watched',
       title: t('library.watched.title'),
       options: (['any', 'watched', 'unwatched'] as const).map((id) => ({ id, label: t(`library.watched.${id}`) })),
       selectedId: filters.watched,
-    }, (id) => { if (id !== filters.watched) apply({ watched: id as Filters['watched'] }) }),
-    view: () => openSheet({
+    }, (id) => { if (id !== filters.watched) apply({ watched: id as Filters['watched'] }) }, event),
+    view: (event) => openSheet({
       id: 'view',
       title: t('library.view.title'),
       options: [
@@ -79,7 +79,7 @@ export const Toolbar = ({ kind, filters, genres, unsortedCount, onChange }: Tool
     }, (id) => {
       const view = id === 'unsorted' ? 'unsorted' : 'titles'
       if (view !== filters.view) apply({ view })
-    }),
+    }, event),
     search: () => setSearching((was) => !was),
     reset: () => {
       setSearching(false)

@@ -4,6 +4,7 @@ import { Button } from '@cardinalapps/branding/button'
 import { Tabs, TabsList, TabsTrigger } from '@cardinalapps/branding/tabs'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
+import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
 import { GenreTags } from '@cardinalapps/ui/media/GenreTags'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
@@ -104,7 +105,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
     return each.title ? `${number}. ${each.title}` : t('show.episode', { number })
   }
 
-  const openOptions = (index: number) => {
+  const openOptions = (index: number, anchor: Anchor) => {
     const each = episodes[index]
     openSheet({
       id: 'episode',
@@ -119,7 +120,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
       } else {
         navigate(`${generatePath(routes.EPISODE, { id: each.tvEpisodeId })}?from=show`)
       }
-    })
+    }, anchor)
   }
 
   const header = seasons.length > 1
@@ -157,7 +158,7 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
                 badge={primary?.kind === 'up-next' && primary.index === index ? t('show.up-next') : undefined}
                 paletteKey={show.title}
                 onClick={() => onPlayFrom(index, false)}
-                onOptions={() => openOptions(index)}
+                onOptions={(event) => openOptions(index, event)}
               />
             </div>
           )

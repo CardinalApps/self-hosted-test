@@ -26,6 +26,8 @@ export type ChoiceListProps = {
   initialRef?: Ref<HTMLButtonElement>,
   // The test id of each row, which also carries `data-option`.
   optionTestId?: string,
+  // Rows sized for a popout under a pointer, rather than for a sheet read from across the room.
+  compact?: boolean,
   'data-testid'?: string,
 }
 
@@ -39,7 +41,7 @@ const asideTones = {
   detail and aside, a check on the one in effect. Focus fills a row with the focus colour; Up and
   Down move between enabled rows, Home and End to the ends.
 */
-export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': labelledBy, initialRef, optionTestId = 'choice-list-option', 'data-testid': testId }: ChoiceListProps) => {
+export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': labelledBy, initialRef, optionTestId = 'choice-list-option', compact = false, 'data-testid': testId }: ChoiceListProps) => {
   const list = useRef<HTMLDivElement>(null)
   const enabled = choices.filter((choice) => !choice.disabled)
   const first = enabled.find((choice) => choice.id === selectedId) ?? enabled[0]
@@ -61,7 +63,7 @@ export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': lab
   }
 
   return (
-    <div ref={list} role="menu" aria-labelledby={labelledBy} onKeyDown={onKeyDown} data-testid={testId} data-slot="choice-list" className="flex flex-col gap-2xs">
+    <div ref={list} role="menu" aria-labelledby={labelledBy} onKeyDown={onKeyDown} data-testid={testId} data-slot="choice-list" className={`flex flex-col ${compact ? '' : 'gap-2xs'}`}>
       {choices.map((choice) => {
         const checked = choice.id === selectedId
 
@@ -78,20 +80,21 @@ export const ChoiceList = ({ choices, selectedId, onPick, 'aria-labelledby': lab
             data-testid={optionTestId}
             data-option={choice.id}
             className={[
-              'group flex min-h-[4rem] w-full cursor-pointer items-center gap-s rounded-card border-0 bg-transparent px-s py-xs text-start text-text-body',
+              'group flex w-full cursor-pointer items-center gap-s rounded-card border-0 bg-transparent px-s text-start text-text-body',
+              compact ? 'min-h-[2.75rem] py-2xs' : 'min-h-[4rem] py-xs',
               'transition-colors duration-fast ease-standard hover:bg-surface-hover',
               'outline-none focus-visible:bg-focus focus-visible:text-ground',
               'disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent',
             ].join(' ')}
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-text type-body font-medium md:text-(length:--cb-type-title-font-size) md:leading-[1.25] group-focus-visible:font-semibold">{choice.label}</span>
+              <span className={`truncate font-text type-body font-medium group-focus-visible:font-semibold ${compact ? '' : 'md:text-(length:--cb-type-title-font-size) md:leading-[1.25]'}`}>{choice.label}</span>
               {choice.detail && <span className="truncate type-body-s text-text-soft group-focus-visible:text-ground">{choice.detail}</span>}
             </span>
             {choice.aside && (
               <span className={`shrink-0 type-body ${choice.asideTone ? asideTones[choice.asideTone] : 'text-text-soft'} group-focus-visible:text-ground`}>{choice.aside}</span>
             )}
-            {checked && <Icon icon={CheckIcon} className="shrink-0 text-(length:--cb-type-heading-font-size) text-label group-focus-visible:text-ground" />}
+            {checked && <Icon icon={CheckIcon} className={`shrink-0 text-label group-focus-visible:text-ground ${compact ? 'text-(length:--cb-type-title-font-size)' : 'text-(length:--cb-type-heading-font-size)'}`} />}
             {choice.chevron && <Icon icon={CaretRightIcon} className="shrink-0 text-text-soft group-focus-visible:text-ground rtl:-scale-x-100" />}
           </button>
         )

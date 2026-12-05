@@ -69,7 +69,7 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
             <Button intent="secondary" size="md" data-testid="movie-page-start-over" onClick={() => { void play.movie(movie, { versionIndex, fromStart: true }) }}>{t('detail.start-over')}</Button>
           )}
           {versions.length > 1 && (
-            <Button intent="secondary" size="md" data-testid="movie-page-versions" onClick={() => openVersions(versions, versionIndex, setPicked)}>
+            <Button intent="secondary" size="md" data-testid="movie-page-versions" onClick={(event) => openVersions(versions, versionIndex, setPicked, event)}>
               {t('detail.versions')}
             </Button>
           )}

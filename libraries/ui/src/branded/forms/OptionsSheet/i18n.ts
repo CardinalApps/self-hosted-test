@@ -1,8 +1,8 @@
 import type { StringList } from '../../../types/i18n'
 
 const i18n: StringList = {
-  "options-sheet.close": {
-    "en": "Close",
+  "options-sheet.back": {
+    "en": "Back",
   },
 }
 

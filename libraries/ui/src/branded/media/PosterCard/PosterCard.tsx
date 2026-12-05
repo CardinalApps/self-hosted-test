@@ -37,8 +37,8 @@ export type PosterCardProps = {
   onClick?: MouseEventHandler<HTMLElement>,
   // The TV's Play key on this card: a play button over the face.
   onPlay?: () => void,
-  // The TV's Menu key on this card: an options button over the face.
-  onOptions?: () => void,
+  // The TV's Menu key on this card: an options button over the face. The event anchors a popout.
+  onOptions?: MouseEventHandler<HTMLButtonElement>,
   className?: string,
 }
 

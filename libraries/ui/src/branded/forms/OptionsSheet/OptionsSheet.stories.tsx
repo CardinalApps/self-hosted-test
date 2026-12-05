@@ -15,18 +15,19 @@ const sort: OptionsSpec = {
     { id: 'added', label: 'Recently added' },
     { id: 'released', label: 'Release date' },
     { id: 'watched', label: 'Last watched', detail: 'Only titles you have started', disabled: true },
-    { id: 'long', label: 'A sort order whose name is far too long to fit on one line of the sheet', detail: 'And a detail line that runs on as well, past the end of the row' },
+    { id: 'long', label: 'A sort order whose name is far too long to fit on one line of the popout', detail: 'And a detail line that runs on as well, past the end of the row' },
   ],
 }
 
 const Open = () => {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(true)
   const [picked, setPicked] = useState(sort.selectedId)
 
   return (
     <div className="p-l">
-      <Button onClick={() => setOpen(true)}>Sort: {picked}</Button>
-      <OptionsSheet {...sort} selectedId={picked} open={open} onPick={setPicked} onClose={() => setOpen(false)} />
+      <Button ref={setAnchor} onClick={() => setOpen((was) => !was)}>Sort: {picked}</Button>
+      {anchor && <OptionsSheet {...sort} selectedId={picked} open={open} anchor={anchor} onPick={setPicked} onClose={() => setOpen(false)} />}
     </div>
   )
 }
@@ -37,20 +38,43 @@ const ThroughProvider = () => {
 
   return (
     <div className="flex items-center gap-s p-l">
-      <Button onClick={() => open({ id: 'exit', title: 'Exit Cardinal Cinema?', options: [{ id: 'cancel', label: 'Cancel' }, { id: 'exit', label: 'Exit' }] }, setPicked)}>Open</Button>
+      <Button
+        onClick={(event) => open({
+          id: 'history',
+          title: 'History',
+          options: [
+            { id: 'sort-order', label: 'Sort order', detail: 'Newest first', chevron: true },
+            { id: 'clear-all', label: 'Clear all history' },
+          ],
+        }, (id) => {
+          if (id === 'sort-order') {
+            return {
+              spec: { id: 'sort-order', title: 'Sort order', selectedId: 'desc', options: [{ id: 'desc', label: 'Newest first' }, { id: 'asc', label: 'Oldest first' }] },
+              onPick: setPicked,
+            }
+          }
+
+          return {
+            spec: { id: 'clear-all', kind: 'confirm', title: 'Clear all history?', message: 'Every viewing is removed, on every device.', cancel: { id: 'cancel', label: 'Cancel' }, confirm: { id: 'clear-all', label: 'Clear all' }, destructive: true },
+            onPick: setPicked,
+          }
+        }, event)}
+      >
+        Options
+      </Button>
       <span className="type-body text-text-soft">{picked}</span>
     </div>
   )
 }
 
 const meta = {
-  title: 'Branded/Forms/Options sheet',
+  title: 'Branded/Forms/Options popout',
   component: Open,
 } satisfies Meta<typeof Open>
 
 export default meta
 
-export const Sheet: StoryObj<typeof meta> = {}
+export const Popout: StoryObj<typeof meta> = {}
 
 export const FromAnywhere: StoryObj = {
   render: () => <OptionsSheetProvider><ThroughProvider /></OptionsSheetProvider>,

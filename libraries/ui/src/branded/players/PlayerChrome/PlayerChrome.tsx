@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Button } from '@cardinalapps/branding/button'
 import { ArrowClockwiseIcon, ArrowLeftIcon, DotsThreeIcon, Icon, PauseIcon, PlayIcon } from '@cardinalapps/branding/icon'
 import type { Glyph } from '@cardinalapps/branding/icon'
@@ -32,6 +32,8 @@ export type PlayerChromeProps = {
   onSkip: (seconds: number) => void,
   onClose: () => void,
   onOptions?: () => void,
+  // The Options button, which its popout is anchored to.
+  optionsRef?: Ref<HTMLButtonElement>,
   volume: number,
   muted: boolean,
   onVolume: (volume: number) => void,
@@ -47,7 +49,8 @@ export type PlayerChromeProps = {
 
 const SKIP_SECONDS = 10
 
-const ControlButton = ({ icon, label, onClick, mirrored, className, 'data-testid': testId }: {
+const ControlButton = ({ ref, icon, label, onClick, mirrored, className, 'data-testid': testId }: {
+  ref?: Ref<HTMLButtonElement>,
   icon: Glyph,
   label: string,
   onClick?: () => void,
@@ -56,6 +59,7 @@ const ControlButton = ({ icon, label, onClick, mirrored, className, 'data-testid
   'data-testid'?: string,
 }) => (
   <Button
+    ref={ref}
     intent="ghost"
     size="sm"
     aria-label={label}
@@ -89,6 +93,7 @@ export const PlayerChrome = ({
   onSkip,
   onClose,
   onOptions,
+  optionsRef,
   volume,
   muted,
   onVolume,
@@ -187,7 +192,7 @@ export const PlayerChrome = ({
                 </div>
               </div>
               <div className="flex items-center gap-2xs">
-                {onOptions && <ControlButton icon={DotsThreeIcon} label={t('player.options')} onClick={onOptions} data-testid="player-options" />}
+                {onOptions && <ControlButton ref={optionsRef} icon={DotsThreeIcon} label={t('player.options')} onClick={onOptions} data-testid="player-options" />}
                 {onFullscreen && (
                   <ControlButton
                     icon={fullscreen ? CornersInIcon : CornersOutIcon}
