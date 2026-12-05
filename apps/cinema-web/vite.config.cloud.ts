@@ -50,6 +50,12 @@ export default defineConfig({
   plugins: [cloudEnv(), cloudEntry(), react(), branded()],
   base: '/',
   /*
+    The self-hosted dev server runs beside this one. Sharing a dependency cache, each re-optimises
+    it under the other, which is left serving two copies of a module (a context its own provider
+    can't see).
+  */
+  cacheDir: 'node_modules/.vite-cloud',
+  /*
     This build is served at the root of its own domain, so nothing in the URL says which app it is.
     Code that runs before the app mounts reads it from here.
   */
