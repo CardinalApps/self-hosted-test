@@ -115,7 +115,6 @@ export const useMusicInfiniteList = (list: MusicListName) => {
     setMountedKey(listKey)
   }, [listKey])
 
-  // What the body reports once its query has answered.
   const onTotal = (next: number) => setTotal(next)
 
   return {

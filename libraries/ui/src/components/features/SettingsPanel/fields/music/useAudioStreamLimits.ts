@@ -1,13 +1,12 @@
 import { useEffect } from 'react'
+import { MAX_CONCURRENT_AUDIO_STREAMS as MAX_PLAYERS } from '@cardinalapps/app-settings/src/music/max_concurrent_audio_streams'
+import { MAX_CONCURRENT_PLAYING_AUDIO_STREAMS as MAX_PLAYING } from '@cardinalapps/app-settings/src/music/max_concurrent_playing_audio_streams'
 
 import { useAppDispatch } from '../../../../../hooks/useAppDispatch'
 import { useAppSelector } from '../../../../../hooks/useAppSelector'
 import { settingsActions, settingsSelectors } from '../../../../../store/slices/settings'
 import { audioActions, audioSelectors } from '../../../../../store/slices/music'
 import type { Player } from '../../../../../store/slices/music'
-
-const MAX_PLAYERS = 'max_concurrent_audio_streams'
-const MAX_PLAYING = 'max_concurrent_playing_audio_streams'
 
 const useLimits = () => {
   const {

@@ -15,7 +15,6 @@ import { TrackRating } from './TrackRating'
 import strings from '../i18n'
 
 export type TrackRowProps = {
-  // The track's `musicTrackId`.
   trackId: string,
   title: string,
   // A release's track number. Given, it leads the row in place of the cover.

@@ -120,7 +120,7 @@ const Release = () => {
     <div className="relative isolate" data-testid="release-page" data-release-id={releaseId}>
       <ArtworkWash color={coverColors} />
       <Page title={title} showTitle={false}>
-        <div className="-mb-s flex flex-col items-center gap-s md:items-start">{back}</div>
+        <div className="-mb-s flex flex-col items-start gap-s">{back}</div>
         <header className="flex flex-col items-center gap-m text-center md:flex-row md:items-end md:gap-l md:text-start">
           <Cover src={hasArtwork ? coverSrc : null} title={title} />
           <div className="flex min-w-0 flex-col items-center gap-s md:items-start">

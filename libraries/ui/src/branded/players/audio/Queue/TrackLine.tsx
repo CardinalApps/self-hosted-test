@@ -81,9 +81,9 @@ export const TrackLine = ({ trackId, title, artist, releaseId, duration, onPlay,
       data-status={status}
       aria-current={current ? 'true' : undefined}
       onDoubleClick={playback.onDoubleClick}
-      className="group/row flex h-[3rem] items-center gap-xs px-s transition-colors duration-fast ease-standard hover:bg-surface-hover motion-reduce:transition-none"
+      className="group/row flex h-[3rem] items-center gap-s px-s transition-colors duration-fast ease-standard hover:bg-surface-hover motion-reduce:transition-none"
     >
-      <span className="relative grid size-[2.25rem] shrink-0 place-items-center bg-surface-hover">
+      <span className="relative grid size-[2.5rem] shrink-0 place-items-center bg-surface-hover">
         <span className={`absolute inset-0 overflow-hidden transition-opacity duration-fast ease-standard motion-reduce:transition-none ${current ? 'opacity-25' : 'group-hover/row:opacity-25 group-has-[button:focus-visible]/row:opacity-25'}`}>
           <Cover releaseId={releaseId} />
         </span>
@@ -98,7 +98,7 @@ export const TrackLine = ({ trackId, title, artist, releaseId, duration, onPlay,
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className={`truncate type-body-s font-medium ${status === 'playing' ? 'text-primary' : 'text-text'}`}>{title ?? ' '}</span>
+        <span className={`truncate type-body ${status === 'playing' ? 'text-primary' : 'text-text'}`}>{title ?? ' '}</span>
         <span className="truncate type-body-s text-text-soft">{artist ?? ' '}</span>
       </span>
       {duration ? <span className="shrink-0 type-body-s tabular-nums text-text-soft">{timecode(duration)}</span> : null}

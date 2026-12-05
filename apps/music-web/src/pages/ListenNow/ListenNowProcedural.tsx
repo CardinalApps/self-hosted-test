@@ -14,14 +14,13 @@ import ArtistSpotlight from './items/ArtistSpotlight'
 import ReleaseSpotlight from './items/ReleaseSpotlight'
 import TrackSpotlight from './items/TrackSpotlight'
 import RecentlyAddedArtists from './items/RecentlyAddedArtists'
-import { useHasIndexedMusic } from '../../hooks/useHasIndexedMusic'
+import { useHasIndexedMusic } from '@cardinalapps/ui/src/hooks/useHasIndexedMusic'
 
 import i18n from './i18n.json'
 
 function ListenNowProcedural() {
   const { lang } = useAppSelector(settingsSelectors.current)
 
-  // The page needs at least one track.
   const { hasIndexedMusic, known } = useHasIndexedMusic()
 
   return (

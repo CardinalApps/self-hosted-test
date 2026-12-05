@@ -7,7 +7,8 @@ import { useAppSelector } from '../../../../hooks/useAppSelector'
 import { getHowl } from '../../../../hooks/useHowler'
 import { useReleaseCover } from '../../../../hooks/useReleaseCover'
 import { useStrings } from '../../../../hooks/useStrings'
-import { useGetMusicTrackQuery, useGetMusicTracksQuery } from '../../../../store/apis/musicTracks'
+import { useGetMusicTrackQuery } from '../../../../store/apis/musicTracks'
+import { useHasIndexedMusic } from '../../../../hooks/useHasIndexedMusic'
 import { audioSelectors } from '../../../../store/slices/music'
 import type { Player } from '../../../../store/slices/music'
 import { PLAYBACK_STATE } from '../../../../store/slices/music/constants'
@@ -99,9 +100,8 @@ export const PlaybackSidebar = () => {
   const players = useAppSelector(audioSelectors.players)
   const [visiblePlayer] = useSharedVisiblePlayer()
   const player = visiblePlayer ? players?.[visiblePlayer] : undefined
-  const { data: probe, isSuccess } = useGetMusicTracksQuery({ take: 1 })
-  // Held until the probe answers, so a slow reply doesn't flash the message at someone who has music
-  const noMusic = isSuccess && !(Array.isArray(probe) ? probe[0] : []).length
+  const { hasIndexedMusic, known } = useHasIndexedMusic()
+  const noMusic = known && !hasIndexedMusic
 
   usePlaybackSidebarEscape(open, (event) => event.defaultPrevented)
   useFocusRescue(rootRef, () => openedFrom(opener.current))

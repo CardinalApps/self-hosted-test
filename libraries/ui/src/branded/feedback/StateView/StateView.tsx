@@ -6,6 +6,7 @@ import type { Glyph } from '@cardinalapps/branding/icon'
 import type { ReactNode } from 'react'
 
 import { EmptyState } from '../EmptyState'
+import { hausSecondary } from '../../forms/recipes'
 import { useStrings } from '../../../hooks/useStrings'
 import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
 import { useGetInstanceQuery } from '../../../store/apis/instance'
@@ -67,10 +68,19 @@ export const StateView = (props: StateViewProps) => {
       className={`flex max-w-[81.25rem] flex-col items-start gap-xs pt-l md:pt-xl ${enter}`}
       role="alert"
     >
-      <Text step="display-m" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>
+      {/* Haus keeps one display line to a page, so an error inside a page that has its title is a heading. */}
+      <Text step="display-m" level={props.level ?? 1} className={`m-0 text-text ${props.level === 2 ? 'haus:type-heading' : ''}`}>{props.title}</Text>
       {props.message && <p className="m-0 line-clamp-3 max-w-[60ch] font-text type-body text-text-soft">{props.message}</p>}
       {props.onRetry && (
-        <Button intent="primary" size="md" onClick={props.onRetry} className="mt-xs" data-testid="state-view-retry">{t('state-view.retry')}</Button>
+        <Button
+          intent="primary"
+          size="md"
+          onClick={props.onRetry}
+          className={`mt-xs ${hausSecondary}`}
+          data-testid="state-view-retry"
+        >
+          {t('state-view.retry')}
+        </Button>
       )}
     </div>
   )

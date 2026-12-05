@@ -16,3 +16,10 @@ export const squareOrRound = 'rounded-[calc(infinity*var(--cb-radius-card))]'
 // The part reached on a bar: the accent, which Theater runs to amber across the part's own width, as
 // its television app's progress and seek fills do.
 export const fill = 'bg-primary theater:bg-linear-to-r theater:from-primary theater:to-accent-amber'
+
+/*
+  A primary button that is the secondary one in Haus, where red is kept for what plays and the one
+  primary action: for Retry, which Theater still draws in its accent.
+*/
+export const hausSecondary =
+  'haus:bg-glass haus:text-text haus:hover:bg-(--cb-interaction-hover-background) haus:active:bg-(--cb-interaction-active-background)'

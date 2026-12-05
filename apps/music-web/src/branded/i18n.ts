@@ -92,7 +92,6 @@ const i18n: StringList = {
   "branded.what.history": {
     "en": "your history",
   },
-  // ── Shell (lane i) ──
   "branded.appearance.theme": {
     "en": "Theme",
   },
@@ -111,7 +110,6 @@ const i18n: StringList = {
   "branded.not-found.home": {
     "en": "Go to Listen Now",
   },
-  // ── end shell ──
 }
 
 export default i18n

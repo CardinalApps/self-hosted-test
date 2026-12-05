@@ -10,6 +10,7 @@ import { ClockCounterClockwiseIcon, MusicNoteIcon } from '@cardinalapps/ui/shell
 import { focusRing } from '@cardinalapps/ui/shell/Layout'
 import { Page } from '@cardinalapps/ui/shell/Page'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
+import { useHasIndexedMusic } from '@cardinalapps/ui/src/hooks/useHasIndexedMusic'
 import { useReleaseCover } from '@cardinalapps/ui/src/hooks/useReleaseCover'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { formatWithCommas } from '@cardinalapps/ui/src/lib/formatting/number'
@@ -20,7 +21,6 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { useHistoryInfiniteQuery } from '../../../pages/History/useHistoryInfiniteQuery'
 import { ListToolbar } from '../../lists/ListToolbar'
-import { useHasIndexedMusic } from '../../../hooks/useHasIndexedMusic'
 import { MUSIC_LISTS, useMusicInfiniteList, useReportTotal } from '../../hooks/useMusicInfiniteList'
 import strings from './i18n'
 

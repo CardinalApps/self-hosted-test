@@ -58,7 +58,6 @@ export type AppRuntimeOptions = {
   // The router's location. A new one (a navigation) restarts the health heartbeat.
   location: { pathname: string },
   onMediaServerRequiresFirstTimeSetup?: () => void,
-  // The Media Server stopped answering the health check.
   onHealthError?: () => void,
 }
 
@@ -231,7 +230,6 @@ export default function useAppRuntime({
     ready: Boolean(health) && tokenReady,
     tokenReady,
     health,
-    // A user is signed in on this server, and may use this app.
     signedIn: Boolean(mediaServerUserLoggedIn) && canLoginToApp,
   }
 }

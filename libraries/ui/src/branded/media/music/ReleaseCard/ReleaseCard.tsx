@@ -21,7 +21,6 @@ export type ReleaseCardProps = {
   coverId?: string | number | null,
   hasArtwork?: boolean,
   title: string,
-  // The release's route.
   to?: string,
   artistName?: string,
   artistTo?: string,

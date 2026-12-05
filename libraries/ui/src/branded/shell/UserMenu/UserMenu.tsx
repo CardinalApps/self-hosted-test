@@ -147,7 +147,6 @@ const useOtherApps = () => {
     .filter((entry): entry is typeof entry & { url: string } => Boolean(entry.url))
 }
 
-// A row of small links at the menu's foot.
 const footLink = 'w-auto flex-none px-xs py-2xs type-body-s text-text-soft'
 
 /*

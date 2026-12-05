@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { MusicHistoryEntryType } from '@cardinalapps/ui/src/store/apis/musicHistory'
-import { useHasIndexedMusic } from '../../hooks/useHasIndexedMusic'
+import { useHasIndexedMusic } from '@cardinalapps/ui/src/hooks/useHasIndexedMusic'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layouts/Virtual'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'

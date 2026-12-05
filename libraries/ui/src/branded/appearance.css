@@ -110,7 +110,7 @@
   background-color: var(--glass-color);
 
   :root[data-glass] & {
-    background-color: var(--user-glass-tint, color-mix(in oklab, var(--glass-color) 90%, transparent));
+    background-color: var(--user-glass-tint, color-mix(in srgb, var(--glass-color) 90%, transparent));
     backdrop-filter: blur(var(--user-glass-blur, 24px));
   }
 

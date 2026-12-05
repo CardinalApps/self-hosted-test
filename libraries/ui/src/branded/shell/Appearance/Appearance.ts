@@ -76,7 +76,7 @@ export const useDocumentAppearance = () => {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.setAttribute('data-mode', mode)
-    // What the page's first-paint script put on <html> until the app drew (see the app's index.html).
+    // What the page's first-paint script put on <html> until the app drew (see the app's vite.branded.ts).
     root.style.removeProperty('background-color')
     root.style.removeProperty('color-scheme')
 

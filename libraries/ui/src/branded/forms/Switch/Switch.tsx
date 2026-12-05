@@ -20,7 +20,7 @@ export type SwitchProps = {
 /**
  * A setting that takes effect the moment it is flipped, with its label before it and its help under
  * the label: a row in a settings list. On is ink in Haus, where red is kept for what plays and the
- * one primary action, and the accent in Theater. The track and its thumb are square in Haus and
+ * one primary action, and off is an outline there; on is the accent in Theater. The track and its thumb are square in Haus and
  * round in Theater. A choice that waits for a Save is a Checkbox instead.
  */
 export const Switch = ({ label, help, onCheckedChange, className, 'data-testid': testId, ...props }: SwitchProps) => {
@@ -47,11 +47,11 @@ export const Switch = ({ label, help, onCheckedChange, className, 'data-testid':
           'inline-flex h-s w-m shrink-0 items-center',
           'border-solid border-(length:--cb-rule-row) border-rule bg-glass-strong',
           'data-checked:border-primary data-checked:bg-primary',
-          'haus:data-checked:border-text haus:data-checked:bg-text',
+          'haus:border-text-soft haus:bg-transparent haus:data-checked:border-text haus:data-checked:bg-text',
           squareOrRound,
           '[transition-property:var(--cb-motion-properties)] duration-fast ease-standard',
           ring,
-          'data-disabled:border-disabled data-disabled:bg-transparent',
+          'data-disabled:border-disabled data-disabled:bg-transparent haus:data-disabled:border-disabled',
         )}
         {...props}
       >
@@ -59,12 +59,13 @@ export const Switch = ({ label, help, onCheckedChange, className, 'data-testid':
           data-slot="switch-thumb"
           className={cn(
             'aspect-square h-full bg-text',
-            // Haus: a smaller, quieter thumb while off, so off and on (ink with a paper thumb) never read alike.
-            'haus:border-(length:--cb-rule-row) haus:border-solid haus:border-transparent haus:bg-text-soft haus:bg-clip-padding',
+            // Haus: off is an outline with a hollow thumb at the start, on is ink with a paper thumb at the end, so the two never read alike.
+            'haus:scale-75 haus:border-(length:--cb-rule-row) haus:border-solid haus:border-text-soft haus:bg-transparent',
             squareOrRound,
-            '[transition-property:translate,background-color] duration-fast ease-standard',
-            'data-checked:translate-x-[calc(var(--spacing-m)-var(--spacing-s))] data-checked:bg-on-accent haus:data-checked:bg-ground',
-            'data-disabled:bg-disabled',
+            '[transition-property:translate,background-color,border-color] duration-fast ease-standard',
+            'data-checked:translate-x-[calc(var(--spacing-m)-var(--spacing-s))] data-checked:bg-on-accent',
+            'haus:data-checked:border-ground haus:data-checked:bg-ground',
+            'data-disabled:bg-disabled haus:data-disabled:border-disabled haus:data-disabled:bg-transparent',
           )}
         />
       </SwitchPrimitive.Root>

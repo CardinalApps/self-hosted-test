@@ -7,6 +7,7 @@ import { Skeleton } from '@cardinalapps/branding/skeleton'
 import { useStrings } from '../../../hooks/useStrings'
 import { bleed } from '../../shell/Layout'
 import { enter, staggerCols } from '../../shell/Motion'
+import { hausSecondary } from '../../forms/recipes'
 import { PosterCardSkeleton } from '../PosterCard'
 import type { PosterShape } from '../PosterCard'
 
@@ -86,6 +87,33 @@ const grab = [
   'data-dragging:cursor-grabbing data-dragging:select-none data-dragging:[&_*]:cursor-grabbing data-flinging:snap-none',
 ].join(' ')
 
+/*
+  Where the rail is cut short of its own end (a page held to its measure, a sidebar beside it), the
+  card it cuts dissolves into whatever is behind the page instead of ending mid-word. `--shelf-cut`
+  is how much of the rail lies past the cut, which the mask's fade ends at; a phone's fade is short,
+  so the next card still peeks.
+*/
+const fadeEnd = [
+  '[--shelf-fade:var(--cb-space-m)] md:[--shelf-fade:var(--cb-space-xl)]',
+  'data-clipped:[mask-image:linear-gradient(to_left,transparent_var(--shelf-cut),black_calc(var(--shelf-cut)+var(--shelf-fade)))]',
+  'rtl:data-clipped:[mask-image:linear-gradient(to_right,transparent_var(--shelf-cut),black_calc(var(--shelf-cut)+var(--shelf-fade)))]',
+].join(' ')
+
+// How far the rail's end lies past what its clipping ancestors and the window let show.
+const cutAtEnd = (el: HTMLElement, box: DOMRect, rtl: boolean) => {
+  let start = 0
+  let end = document.documentElement.clientWidth
+  for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowX !== 'visible') {
+      const clip = parent.getBoundingClientRect()
+      start = Math.max(start, clip.left)
+      end = Math.min(end, clip.right)
+    }
+  }
+
+  return Math.max(0, rtl ? start - box.left : box.right - end)
+}
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /*
@@ -99,7 +127,7 @@ export const Shelf = ({
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
-  const [ends, setEnds] = useState({ start: true, end: true })
+  const [ends, setEnds] = useState({ start: true, end: true, clipped: false })
   const drag = useRailDrag(rail)
 
   const measure = useCallback(() => {
@@ -109,7 +137,13 @@ export const Shelf = ({
     }
     const start = el.scrollLeft <= 1
     const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-    setEnds((was) => (was.start === start && was.end === end ? was : { start, end }))
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    const box = el.getBoundingClientRect()
+    const cut = cutAtEnd(el, box, rtl)
+    const short = rtl ? box.left > 1 : box.right < document.documentElement.clientWidth - 1
+    const clipped = !end && (cut > 1 || short)
+    el.style.setProperty('--shelf-cut', `${cut}px`)
+    setEnds((was) => (was.start === start && was.end === end && was.clipped === clipped ? was : { start, end, clipped }))
   }, [])
 
   useEffect(() => {
@@ -202,7 +236,7 @@ export const Shelf = ({
       {retry
         ? (
           <div className={`flex min-w-0 flex-wrap items-center gap-s ${enter}`} data-slot="shelf-retry">
-            <Button intent="primary" size="md" onClick={retry.onRetry} data-testid="shelf-retry">{t('shelf.retry')}</Button>
+            <Button intent="primary" size="md" onClick={retry.onRetry} className={hausSecondary} data-testid="shelf-retry">{t('shelf.retry')}</Button>
             <p className="m-0 min-w-0 type-body text-text-soft">{retry.message}</p>
           </div>
         )
@@ -215,7 +249,8 @@ export const Shelf = ({
             {...drag}
             aria-labelledby={headingId}
             aria-busy={loading || undefined}
-            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${grab} ${staggerCols} ${columns ?? shapeColumns[shape]} ${bleed}`}
+            data-clipped={ends.clipped || undefined}
+            className={`m-0 grid list-none grid-flow-col gap-xs overflow-x-auto overscroll-x-contain py-s -my-s snap-x snap-mandatory [scrollbar-width:none] md:gap-s [&::-webkit-scrollbar]:hidden ${fadeEnd} ${grab} ${staggerCols} ${columns ?? shapeColumns[shape]} ${bleed}`}
           >
             {loading
               ? Array.from({ length: skeletons }, (_, i) => (

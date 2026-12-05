@@ -9,7 +9,7 @@ import RecentlyPlayed from './RecentlyPlayed'
 import { audioSelectors } from '../../../store/slices/music'
 import { PLAYBACK_STATE } from '../../../store/slices/music/constants'
 import { settingsSelectors } from '../../../store/slices/settings'
-import { useGetMusicTracksQuery } from '../../../store/apis/musicTracks'
+import { useHasIndexedMusic } from '../../../hooks/useHasIndexedMusic'
 import { useVisiblePlayer } from '../../../hooks/useVisiblePlayer'
 
 import { usePlaybackSidebar } from './context'
@@ -27,12 +27,8 @@ const MusicPlayback = () => {
   const { setGlassColors } = usePlaybackSidebar()
   const player = visiblePlayer ? players?.[visiblePlayer] : undefined
 
-  const { data: tracksData, isSuccess: tracksIsSuccess } = useGetMusicTracksQuery({
-    take: 1,
-  })
-
-  // Held until the probe answers, so a slow reply doesn't flash the message at someone who has media
-  const noIndexedMusic = tracksIsSuccess && !(Array.isArray(tracksData) ? tracksData[0] : []).length
+  const { hasIndexedMusic, known } = useHasIndexedMusic()
+  const noIndexedMusic = known && !hasIndexedMusic
 
   /*
     Hand the sidebar back its idle state when playback stops. The player unmounts without

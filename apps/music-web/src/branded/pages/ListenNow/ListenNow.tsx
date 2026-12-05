@@ -3,6 +3,7 @@ import { StateView } from '@cardinalapps/ui/feedback/StateView'
 import { ArtworkWash } from '@cardinalapps/ui/media/ArtworkColor'
 import { Page } from '@cardinalapps/ui/shell/Page'
 import { Entrance, staggerRows } from '@cardinalapps/ui/shell/Motion'
+import { useHasIndexedMusic } from '@cardinalapps/ui/src/hooks/useHasIndexedMusic'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
 import { useHasFreshMusic } from '../../../hooks/useHasFreshMusic'
@@ -14,7 +15,6 @@ import {
   useReleasesWithFavorites,
 } from '../../../pages/ListenNow/items/useListenNowData'
 import { useArtistSpotlight } from '../../../pages/ListenNow/items/useSpotlights'
-import { useHasIndexedMusic } from '../../../hooks/useHasIndexedMusic'
 import appStrings from '../../i18n'
 import { DnaIcon, LeafIcon, PlantIcon, ShuffleIcon } from './glyphs'
 import { Lazy } from './Lazy'

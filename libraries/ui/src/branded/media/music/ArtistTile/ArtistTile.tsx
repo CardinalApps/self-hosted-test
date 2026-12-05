@@ -58,7 +58,6 @@ const ArtistTileView = ({ artistId, name, to, numReleases, numTracks, image, cla
 
 export const ArtistTile = memo(ArtistTileView)
 
-// A tile's place while its list loads.
 export const ArtistTileSkeleton = ({ className }: { className?: string }) => (
   <span data-slot="artist-tile-skeleton" aria-hidden="true" className={`flex min-h-[3.5rem] items-center px-xs py-2xs ${className ?? ''}`}>
     <span className="flex min-w-0 flex-1 flex-col">

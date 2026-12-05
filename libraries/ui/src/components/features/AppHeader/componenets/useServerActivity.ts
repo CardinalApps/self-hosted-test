@@ -73,7 +73,6 @@ export default function useServerActivity() {
     activeJobs,
     jobIsActive,
     somethingIsActive: indexingIsActive || jobIsActive,
-    // Files dealt with so far (indexed, errored or skipped), and found.
     filesDone: numFilesIndexed + numFilesErrored + numFilesSkipped,
     filesFound: numFilesFound,
   }

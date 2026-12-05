@@ -90,7 +90,6 @@ export const DiskMap = ({
   const shades = useMemo(() => blockShadeSteps(blocks), [blocks])
   const totalBytes = useMemo(() => blocks.reduce((sum, block) => sum + Math.max(0, block.bytes || 0), 0), [blocks])
 
-  // The blocks of each group, in one colour wrapper per group.
   const groups = useMemo(() => {
     const byGroup = new Map<string, DiskMapRect[]>()
     for (const rect of rects) {
