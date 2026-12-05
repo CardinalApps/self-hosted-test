@@ -30,22 +30,24 @@ export type ShelfProps = {
 
 /*
   The column widths, as a share of the rail, for the cards visible at once: a part of the next card
-  always shows, so the rail reads as one that scrolls. At 1920 it's the TV's six posters or four stills.
+  always shows, so the rail reads as one that scrolls.
 */
 const columns: Record<PosterShape, string> = {
   portrait: [
-    'auto-cols-[calc((100%-2*var(--cb-space-xs))/2.6)]',
-    'sm:auto-cols-[calc((100%-3*var(--cb-space-xs))/3.6)]',
-    'md:auto-cols-[calc((100%-4*var(--cb-space-s))/4.6)]',
-    'lg:auto-cols-[calc((100%-5*var(--cb-space-s))/5.5)]',
-    '2xl:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
+    'auto-cols-[calc((100%-3*var(--cb-space-xs))/3.3)]',
+    'sm:auto-cols-[calc((100%-4*var(--cb-space-xs))/4.4)]',
+    'md:auto-cols-[calc((100%-5*var(--cb-space-s))/5.4)]',
+    'lg:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
+    'xl:auto-cols-[calc((100%-8*var(--cb-space-s))/8.4)]',
+    '2xl:auto-cols-[calc((100%-9*var(--cb-space-s))/9.4)]',
   ].join(' '),
   landscape: [
-    'auto-cols-[calc((100%-var(--cb-space-xs))/1.25)]',
-    'sm:auto-cols-[calc((100%-2*var(--cb-space-xs))/2.3)]',
-    'md:auto-cols-[calc((100%-2*var(--cb-space-s))/2.5)]',
-    'lg:auto-cols-[calc((100%-3*var(--cb-space-s))/3.4)]',
-    '2xl:auto-cols-[calc((100%-3*var(--cb-space-s))/4)]',
+    'auto-cols-[calc((100%-var(--cb-space-xs))/1.6)]',
+    'sm:auto-cols-[calc((100%-2*var(--cb-space-xs))/2.5)]',
+    'md:auto-cols-[calc((100%-3*var(--cb-space-s))/3.4)]',
+    'lg:auto-cols-[calc((100%-4*var(--cb-space-s))/4.4)]',
+    'xl:auto-cols-[calc((100%-5*var(--cb-space-s))/5.4)]',
+    '2xl:auto-cols-[calc((100%-6*var(--cb-space-s))/6.4)]',
   ].join(' '),
 }
 
@@ -145,11 +147,11 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
   )
 
   return (
-    <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs md:gap-s">
+    <section data-slot="shelf" data-testid="shelf" data-shelf={shelfId} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs">
       <div className="flex min-w-0 items-center justify-between gap-s">
         {header}
-        <h2 id={headingId} data-testid="shelf-title" className={`m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text md:text-(length:--cb-type-heading-font-size) ${header ? 'sr-only' : ''}`}>{title}</h2>
-        <span className="flex shrink-0 items-center gap-s">
+        <h2 id={headingId} data-testid="shelf-title" className={`m-0 min-w-0 truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text ${header ? 'sr-only' : ''}`}>{title}</h2>
+        <span className="flex shrink-0 items-center gap-xs">
           {aside}
           {arrows}
         </span>

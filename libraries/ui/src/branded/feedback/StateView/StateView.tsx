@@ -58,11 +58,11 @@ export const StateView = (props: StateViewProps) => {
       data-slot="state-view"
       data-testid="state-view"
       data-state={props.state ?? 'error'}
-      className="flex max-w-[81.25rem] flex-col items-start gap-s pt-l md:pt-xl"
+      className="flex max-w-[81.25rem] flex-col items-start gap-xs pt-l md:pt-xl"
       role="alert"
     >
-      <Text step="display-l" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>
-      {props.message && <p className="m-0 line-clamp-3 font-text text-(length:--cb-type-title-font-size) leading-[1.25] text-text-soft">{props.message}</p>}
+      <Text step="display-m" level={props.level ?? 1} className="m-0 text-text">{props.title}</Text>
+      {props.message && <p className="m-0 line-clamp-3 max-w-[60ch] font-text type-body text-text-soft">{props.message}</p>}
       {props.onRetry && (
         <Button intent="primary" size="md" onClick={props.onRetry} className="mt-xs" data-testid="state-view-retry">{t('state-view.retry')}</Button>
       )}

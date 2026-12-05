@@ -16,13 +16,16 @@ export type PosterGridProps = {
   'data-testid'?: string,
 }
 
-// The TV's six posters or four stills across at 1920, fewer as the screen narrows.
+/*
+  The column width. A phone fits three posters or two stills across; from tablet width up a card is
+  never narrower than its minimum, and as many fit as the row holds.
+*/
 export const posterGridColumns: Record<PosterShape, string> = {
-  portrait: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6',
-  landscape: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
+  portrait: 'grid-cols-3 sm:grid-cols-4 md:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]',
+  landscape: 'grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]',
 }
 
-export const posterGridGaps = { x: 'gap-x-xs md:gap-x-s', y: 'gap-y-m md:gap-y-l' }
+export const posterGridGaps = { x: 'gap-x-xs md:gap-x-s', y: 'gap-y-s md:gap-y-m' }
 
 const SKELETONS = 18
 

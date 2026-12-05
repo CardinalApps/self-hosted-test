@@ -112,8 +112,9 @@ export const TitleCard = ({ title, subtitle, shape, paletteKey, size = 'card' }:
   </span>
 )
 
+// Sized with the card, but never under the 24px a pointer target needs.
 const overButton = [
-  'pointer-events-auto flex cursor-pointer items-center justify-center rounded-circle border-0 bg-ground-low/80 text-text backdrop-blur-sm',
+  'pointer-events-auto flex min-h-[1.5rem] min-w-[1.5rem] cursor-pointer items-center justify-center rounded-circle border-0 bg-ground-low/80 text-text backdrop-blur-sm',
   'opacity-0 transition-opacity duration-fast ease-standard group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none',
   'hover:bg-focus hover:text-ground',
   `${focusRing} focus-visible:bg-focus focus-visible:text-ground`,
@@ -176,9 +177,9 @@ export const PosterCard = ({
     <>
       {face}
       {captions && (
-        <span className="mt-xs flex min-w-0 flex-col gap-[0.125em]">
-          {hasArt && <span className="truncate font-text text-(length:--cb-type-title-font-size) leading-[1.25] font-semibold text-text-body group-hover:text-text group-focus-visible:text-text">{title}</span>}
-          {subtitle && <span className={`truncate ${hasArt ? 'type-body text-text-soft' : 'type-body font-medium text-text-body'}`}>{subtitle}</span>}
+        <span className="mt-2xs flex min-w-0 flex-col">
+          {hasArt && <span className="truncate font-text type-body font-semibold text-text-body group-hover:text-text group-focus-visible:text-text">{title}</span>}
+          {subtitle && <span className={`truncate ${hasArt ? 'type-body-s text-text-soft' : 'type-body-s font-medium text-text-body'}`}>{subtitle}</span>}
         </span>
       )}
       {!captions && subtitle && hasArt && <span className="sr-only">{subtitle}</span>}
@@ -254,9 +255,9 @@ export const PosterCardSkeleton = ({ shape, captions = shape === 'landscape', cl
   <span data-slot="poster-card-skeleton" aria-hidden="true" className={`flex min-w-0 flex-col ${className ?? ''}`}>
     <Skeleton className={`block w-full rounded-card ${aspect[shape]}`} />
     {captions && (
-      <span className="mt-xs flex flex-col gap-2xs">
-        <Skeleton className="block h-[1em] w-3/4 font-text text-(length:--cb-type-title-font-size) leading-[1.25]" />
-        <Skeleton className="block h-[1em] w-1/3 type-body" />
+      <span className="mt-2xs flex flex-col gap-2xs">
+        <Skeleton className="block h-[1em] w-3/4 type-body" />
+        <Skeleton className="block h-[1em] w-1/3 type-body-s" />
       </span>
     )}
   </span>
