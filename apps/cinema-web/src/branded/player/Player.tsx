@@ -584,7 +584,7 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
       data-status={player.status}
       data-video-id={source.videoId}
       data-start-seconds={source.resumeAtSeconds ?? 0}
-      className={`absolute inset-0 ${shown ? '' : 'cursor-none'}`}
+      className={`absolute inset-0 ${shown || problem ? '' : 'cursor-none'}`}
       onPointerMove={(event: ReactPointerEvent) => {
         pointer.current = event.pointerType
         if (event.pointerType === 'mouse') wake()

@@ -155,6 +155,8 @@ test.describe('player', () => {
 
     await expect(page.getByTestId('player-error')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByTestId('player-error-retry')).toBeVisible()
+    // The pointer hides with the controls over a playing video, but not over the error's buttons.
+    await expect(page.getByTestId('player')).not.toHaveCSS('cursor', 'none')
   })
 
   test('in kiosk mode nothing is written to history', async ({ page }) => {
