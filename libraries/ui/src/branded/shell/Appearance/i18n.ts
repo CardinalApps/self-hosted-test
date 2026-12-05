@@ -13,6 +13,9 @@ const i18n: StringList = {
   "appearance.glass": {
     "en": "Glass",
   },
+  "appearance.settings": {
+    "en": "Settings",
+  },
 }
 
 export default i18n

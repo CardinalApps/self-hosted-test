@@ -1,7 +1,6 @@
 import { Fragment, useState, useEffect } from 'react'
 import type { PropsWithChildren } from 'react'
 import { useSelector } from 'react-redux'
-import { getScopedSlugs } from '@cardinalapps/app-settings/src'
 
 import Loading from '../../layout/Loading'
 import H2 from '../../typography/H2'
@@ -11,13 +10,14 @@ import Icon from '../../typography/Icon'
 import SidebarNav from '../../interaction/SidebarNav'
 import Card from '../../layout/Card'
 
-import { settingsActions, settingsSelectors } from '../../../store/slices/settings'
+import { settingsSelectors } from '../../../store/slices/settings'
 import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { modalSelectors } from '../../../store/slices/modal'
 import { layoutActions, layoutSelectors } from '../../../store/slices/layout'
-import set from '../../../store/slices/settings/thunks/set'
 import sync from '../../../store/slices/settings/thunks/sync'
 import Field from './Field'
+import useSaveSetting from './useSaveSetting'
+import { isServerScopedSetting } from './useSettingAccess'
 
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import useHasCapability from '../../../hooks/useHasCapability'
@@ -29,9 +29,6 @@ import { CardinalApp } from '../../../lib/env/cardinal'
 import i18n from './i18n'
 
 import './SettingsPanel.css'
-
-// Settings that belong to the whole install rather than to one account
-const serverScopedSlugs = getScopedSlugs('en', 'server')
 
 type SettingsPanelProps = {
   app: CardinalApp,
@@ -59,7 +56,7 @@ const permittedTabs = (tabs, app, lang, canUpdateServerSettings) => {
 
     const permitted = tab.fields
       .map((fieldFactory) => ({ fieldFactory, field: fieldFactory(app, lang) }))
-      .filter(({ field }) => !serverScopedSlugs.includes(field.slug))
+      .filter(({ field }) => !isServerScopedSetting(field.slug))
 
     if (!permitted.some(({ field }) => field.type !== 'title')) {
       return []
@@ -85,6 +82,7 @@ const SettingsPanel = ({
   const canUpdateServerSettings = useHasCapability('ServerSettings.Update')
   const [tabs] = useState(permittedTabs(getFields(app, settings?.lang), app, settings?.lang, canUpdateServerSettings))
   const persistedActiveTabIndex = useSelector(layoutSelectors.settingsPanelActiveTabIndex)
+  const saveSetting = useSaveSetting(app)
 
   // Close the settings panel and notify the caller.
   const handleClose = () => {
@@ -127,18 +125,7 @@ const SettingsPanel = ({
    */
   const save = (changedFieldKey, changedFieldValue, app, storage) => {
     onChange(changedFieldKey, changedFieldValue)
-
-    if (storage === 'client') {
-      dispatch(settingsActions.set({ key: changedFieldKey, value: changedFieldValue }))
-      return
-    }
-
-    dispatch(set({
-      settings: {
-        [changedFieldKey]: changedFieldValue,
-      },
-      app,
-    }))
+    saveSetting(changedFieldKey, changedFieldValue, { storage, app })
   }
 
   /**
