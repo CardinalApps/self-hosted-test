@@ -114,6 +114,10 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
   const match = (pattern: RegExp) => api.match(pattern)
 
   if (api === '/instance') return json({ instanceId: 'demo-instance', serverName: 'demo', kioskMode: options.kioskMode ?? false })
+  if (api === '/health') return json({ state: 'normal', update: {} })
+  if (api === '/settings/cinema') return json({ settings: {} })
+  // A stream that opens and ends: the app reconnects, as it does to a server that drops it.
+  if (api === '/events/subscribe') return { status: 200, contentType: 'text/event-stream', raw: ': connected\n\n' }
   if (api === '/users/public') return json([user])
   if (api === '/auth/login') return json({ JWT: unsignedJwt(), scope: 'local', user }, 201)
   if (api === '/auth/refresh') return json({}, 401)

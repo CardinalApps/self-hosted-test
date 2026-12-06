@@ -5,9 +5,11 @@ import { BrandProvider } from '@cardinalapps/ui/shell/BrandProvider'
 import { BrandedCloudGate, useBrandedCloudGate } from '@cardinalapps/ui/shell/BrandedCloudGate'
 import { BrandedLogin } from '@cardinalapps/ui/shell/BrandedLogin'
 import { GateLoading } from '@cardinalapps/ui/shell/GateFrame'
-import { Toasts } from '@cardinalapps/ui/feedback/Toasts'
+import { ToastQueueBridge, Toasts } from '@cardinalapps/ui/feedback/Toasts'
 import { CrashGuard, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
 import { useSelfHostedCardinalSignIn } from '@cardinalapps/ui/shell/UserMenu'
+import { DevTools } from '@cardinalapps/ui/shell/DevTools'
+import useAppRuntime from '@cardinalapps/ui/src/components/features/AppBase/useAppRuntime'
 import { RouterContext } from '@cardinalapps/ui/src/context/router'
 import type { RouterContextType } from '@cardinalapps/ui/src/context/router'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
@@ -16,12 +18,26 @@ import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import mediaServerLogout from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/logout'
 import cloudUserLogout from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/logout'
 
+import { version } from '../../package.json'
 import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from '../env'
 import SignedIn from './SignedIn'
 import strings from './i18n'
-import useSelfHostedSession from './useSelfHostedSession'
 
 const LOGIN = '/login'
+
+// Before the strings load: the crash screen names the app.
+const APP_NAME = strings['branded.app-name'].en
+
+/*
+  What the legacy AppBase runs before it draws anything, the same hook: token refresh, the 401 and
+  410 handling, the health heartbeat, settings sync, server events, keyboard shortcuts and
+  telemetry. Both builds run it, so a capability added to it reaches every app.
+*/
+const useRuntime = (basePath: string, cardinalAppId: string) => {
+  const location = useLocation()
+
+  return useAppRuntime({ app: CardinalApp.CINEMA, cardinalAppId, basePath, name: APP_NAME, version, location })
+}
 
 // The app as the Media Server serves it: its own login route, and the signed-in stand-in behind it.
 const SelfHosted = () => {
@@ -29,7 +45,7 @@ const SelfHosted = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const dispatch = useAppDispatch()
-  const session = useSelfHostedSession(CARDINAL_PUBLIC_APP_ID)
+  const session = useRuntime('/cinema', CARDINAL_PUBLIC_APP_ID)
   const cardinalSignIn = useSelfHostedCardinalSignIn(CARDINAL_PUBLIC_APP_ID)
   const reach = useReachability()
 
@@ -72,6 +88,7 @@ const SelfHosted = () => {
 const CloudApp = () => {
   const gate = useBrandedCloudGate()
   const dispatch = useAppDispatch()
+  useRuntime('/', CARDINAL_CLOUD_APP_ID)
 
   /* Logging out ends the Cardinal session as well as the server's, so the gate is started again from
      the top rather than left showing an account it no longer has. */
@@ -107,14 +124,13 @@ const Cloud = () => {
   )
 }
 
-// Before the strings load: the crash screen names the app.
-const APP_NAME = strings['branded.app-name'].en
-
 const AppRoot = ({ cloud = false }: { cloud?: boolean }) => (
   <BrandProvider brand={appBrand('cinema')}>
     <Toasts>
+      <ToastQueueBridge />
       <CrashGuard appName={APP_NAME}>
         {cloud ? <Cloud /> : <SelfHosted />}
+        <DevTools />
       </CrashGuard>
     </Toasts>
   </BrandProvider>

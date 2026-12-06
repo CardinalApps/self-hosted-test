@@ -43,6 +43,7 @@ test('a visitor opens the demo from the server list and comes back to it from th
     demoRequests.push({ path, cloudToken: 'cardinaltolkien' in request.headers(), body: request.postData() })
 
     if (path === '/api/v1/instance') return reply(route, 200, { instanceId: 'demo-instance', serverName: 'demo' })
+    if (path === '/api/v1/health') return reply(route, 200, { state: 'normal', update: {} })
     if (path === '/api/v1/users/public') return reply(route, 200, [user])
     if (path === '/api/v1/auth/login') return reply(route, 201, { JWT: unsignedJwt(), scope: 'local', user })
     if (path === '/api/v1/auth/refresh') return reply(route, 401, {})

@@ -10,11 +10,9 @@ import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
 import { DevCrash, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
 import { UserMenu } from '@cardinalapps/ui/shell/UserMenu'
 import type { UserMenuProps } from '@cardinalapps/ui/shell/UserMenu'
-import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import useMediaServerConnection from '@cardinalapps/ui/src/hooks/useMediaServerConnection'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
-import { appActions } from '@cardinalapps/ui/src/store/slices/app'
 import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 import loginStrings from '@cardinalapps/ui/src/components/features/LoginScreen/i18n'
 
@@ -62,18 +60,6 @@ const useWelcome = (name: string | undefined, serverName?: string) => {
   }, [name, origin, serverName, t, toast])
 }
 
-// Kiosk mode is the server's to say, and the video driver reads it from the store to keep history clean.
-const useKioskMode = () => {
-  const dispatch = useAppDispatch()
-  const { data: instance } = useGetInstanceQuery()
-
-  useEffect(() => {
-    if (instance?.kioskMode !== undefined) {
-      dispatch(appActions.setKioskMode(instance.kioskMode))
-    }
-  }, [dispatch, instance?.kioskMode])
-}
-
 const Pages = () => (
   <Suspense fallback={<StateView kind="loading" />}>
     <Routes>
@@ -98,7 +84,6 @@ const SignedIn = (props: SignedInProps) => {
   const { data: instance } = useGetInstanceQuery()
   const name = user?.kind === 'guest' ? login('guest-account.name') : user?.name
   useWelcome(name, props.serverName ?? instance?.serverName)
-  useKioskMode()
 
   const at = tabAt(pathname)
   const nav: NavItem[] = TABS.map((tab) => ({
