@@ -1,17 +1,23 @@
 import { useRef } from 'react'
 import { generatePath, useNavigate } from 'react-router-dom'
 import { FilmSlateIcon } from '@cardinalapps/branding/icon'
+import { useToast } from '@cardinalapps/branding/toast'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
+import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
+import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { Entrance, staggerRows } from '@cardinalapps/ui/shell/Motion'
+import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
+import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { movieArtworkUrl, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetCinemaCountsQuery, useGetMoviesQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
-import { useGetContinueWatchingQuery, useGetNextUpQuery } from '@cardinalapps/ui/src/store/apis/cinemaHistory'
+import { useDeleteCinemaHistoryEntriesMutation, useGetContinueWatchingQuery, useGetNextUpQuery } from '@cardinalapps/ui/src/store/apis/cinemaHistory'
 import { useGetRecentlyAddedTvQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
-import type { RecentlyAddedTvItem } from '@cardinalapps/ui/src/store/types/cinema'
+import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
+import type { CinemaHistoryEntry, RecentlyAddedTvItem } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
 import { usePlay } from '../../player'
@@ -38,6 +44,11 @@ const WatchNow = () => {
   const loadError = useLoadError()
   const navigate = useNavigate()
   const play = usePlay()
+  const openSheet = useOptionsSheet()
+  const toast = useToast()
+  const kiosk = useAppSelector(appSelectors.kioskMode)
+  const canDelete = useHasCapability('CinemaHistory.Delete') && !kiosk
+  const [deleteEntries] = useDeleteCinemaHistoryEntriesMutation()
 
   const counts = useGetCinemaCountsQuery(undefined, FRESH)
   const cw = useGetContinueWatchingQuery(LIST, FRESH)
@@ -127,21 +138,64 @@ const WatchNow = () => {
     return title ? t('watch-now.code-title', { code: c, title }) : c
   }
 
-  // OK and Play play it; the options button (the TV's Menu key) opens its page.
+  const remove = (entry: CinemaHistoryEntry, title: string) => {
+    deleteEntries({ ids: [entry.playbackEntryId] }).unwrap().catch(() => {
+      toast.add({
+        tone: 'bad',
+        title: t('watch-now.options.remove-failed'),
+        body: title,
+        action: { label: t('watch-now.options.retry'), onClick: () => remove(entry, title) },
+      })
+    })
+  }
+
+  /*
+    A Continue Watching card's options: what a click does, the same from the top, the title's own
+    page (where the TV's Menu key goes), and, for a viewing under way, taking it off the shelf.
+  */
+  const openOptions = (item: ContinueEntry, card: { title: string, subtitle: string }, page: { label: string, to: string } | null, anchor: Anchor) => {
+    const heading = [card.title, card.subtitle].filter(Boolean).join(t('watch-now.options.separator'))
+    const entry = item.kind === 'progress' ? item.entry : null
+
+    openSheet({
+      id: 'continue-watching',
+      title: heading,
+      options: [
+        { id: 'play', label: t(entry ? 'watch-now.options.resume' : 'watch-now.options.play') },
+        ...(entry ? [{ id: 'start-over', label: t('watch-now.options.start-over') }] : []),
+        ...(page ? [{ id: 'page', label: page.label }] : []),
+        ...(entry && canDelete ? [{ id: 'remove', label: t('watch-now.options.remove') }] : []),
+      ],
+    }, (picked) => {
+      if (picked === 'page' && page) {
+        navigate(page.to)
+      } else if (picked === 'remove' && entry) {
+        remove(entry, heading)
+      } else if (picked === 'start-over' && entry) {
+        void play.historyEntry(entry, { fromStart: true })
+      } else if (picked === 'play') {
+        void (entry ? play.historyEntry(entry) : item.kind === 'next-up' && play.nextUp(item.entry))
+      }
+    }, anchor)
+  }
+
+  // OK and Play play it; the options button opens the card's options.
   function continueCard(item: ContinueEntry): Card {
     if (item.kind === 'next-up') {
       const { show, episode, seasonNumber } = item.entry
       const playIt = () => { void play.nextUp(item.entry) }
+      const title = show?.title ?? ''
+      const subtitle = code(seasonNumber, episode?.number, episode?.endNumber, episode?.title)
       return {
         cardKey: item.key,
         shape: 'landscape',
-        title: show?.title ?? '',
-        subtitle: code(seasonNumber, episode?.number, episode?.endNumber, episode?.title),
+        title,
+        subtitle,
         art: episode?.tvEpisodeId ? tvArtworkUrl('episode', episode.tvEpisodeId, 'still', 'small_nocrop') : null,
         badge: t('watch-now.up-next'),
         onClick: playIt,
         onPlay: playIt,
-        onOptions: () => navigate(generatePath(routes.SHOW, { id: show.tvShowId })),
+        onOptions: (event) => openOptions(item, { title, subtitle }, { label: t('watch-now.options.show'), to: generatePath(routes.SHOW, { id: show.tvShowId }) }, event),
       }
     }
 
@@ -152,28 +206,34 @@ const WatchNow = () => {
 
     if (episode) {
       const show = episode.season?.show
+      const title = show?.title ?? ''
+      const subtitle = code(episode.season?.number, episode.number, episode.endNumber, episode.title)
+      const page = episode.tvEpisodeId
+        ? { label: t('watch-now.options.episode'), to: generatePath(routes.EPISODE, { id: episode.tvEpisodeId }) }
+        : { label: t('watch-now.options.show'), to: generatePath(routes.SHOW, { id: show?.tvShowId ?? '' }) }
       return {
         cardKey: item.key,
         shape: 'landscape',
-        title: show?.title ?? '',
-        subtitle: code(episode.season?.number, episode.number, episode.endNumber, episode.title),
+        title,
+        subtitle,
         art: tvArtworkUrl('episode', episode.tvEpisodeId, 'still', 'small_nocrop'),
         ...progress,
-        onOptions: () => navigate(episode.tvEpisodeId
-          ? generatePath(routes.EPISODE, { id: episode.tvEpisodeId })
-          : generatePath(routes.SHOW, { id: show?.tvShowId ?? '' })),
+        onOptions: (event) => openOptions(item, { title, subtitle }, page, event),
       }
     }
 
     const movie = entry.movie
+    const title = movie?.title ?? t('watch-now.untitled')
+    const subtitle = movie?.year ? String(movie.year) : ''
+    const page = movie?.movieId ? { label: t('watch-now.options.movie'), to: generatePath(routes.MOVIE, { id: movie.movieId }) } : null
     return {
       cardKey: item.key,
       shape: 'landscape',
-      title: movie?.title ?? t('watch-now.untitled'),
-      subtitle: movie?.year ? String(movie.year) : '',
+      title,
+      subtitle,
       art: movie?.movieId ? movieArtworkUrl(movie.movieId, 'backdrop', 'small_nocrop') : null,
       ...progress,
-      onOptions: movie?.movieId ? () => navigate(generatePath(routes.MOVIE, { id: movie.movieId })) : undefined,
+      onOptions: (event) => openOptions(item, { title, subtitle }, page, event),
     }
   }
 

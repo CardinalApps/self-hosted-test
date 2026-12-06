@@ -52,7 +52,7 @@ export type Play = {
   episode: (episode: TvEpisodeDetail, options?: PlayOptions) => Promise<void>,
   episodeRun: (request: EpisodeRunRequest) => Promise<void>,
   nextUp: (entry: CinemaNextUpEntry) => Promise<void>,
-  historyEntry: (entry: CinemaHistoryEntry) => Promise<void>,
+  historyEntry: (entry: CinemaHistoryEntry, options?: Pick<PlayOptions, 'fromStart'>) => Promise<void>,
   extra: (extra: CinemaVideoDetail, options?: { ofShow?: boolean }) => Promise<void>,
   unsorted: (entry: CinemaUnsortedVideo) => Promise<void>,
 }
@@ -186,7 +186,7 @@ export default function usePlay(): Play {
     episode: (episode, options = {}) => start(episode.show?.title ?? '', async () => forEpisode(episode, words, options.versionIndex ?? resumeVersion(episode), options.fromStart)),
     episodeRun,
     nextUp: (entry) => episodeRun({ showId: entry.show.tvShowId, showTitle: entry.show.title, fromEpisodeId: entry.episode.tvEpisodeId }),
-    historyEntry: (entry) => start(entry.movie?.title ?? entry.episode?.season?.show?.title ?? '', async () => forHistoryEntry(entry)),
+    historyEntry: (entry, options = {}) => start(entry.movie?.title ?? entry.episode?.season?.show?.title ?? '', async () => withResume(forHistoryEntry(entry), options.fromStart ? 0 : undefined)),
     extra: (extra, options = {}) => start(extra.extraTitle ?? '', async () => forExtra(extra, words, options.ofShow)),
     unsorted: (entry) => start(entry.fileName, async () => forUnsorted(entry, words)),
   }), [episodeRun, movieById, start, words])

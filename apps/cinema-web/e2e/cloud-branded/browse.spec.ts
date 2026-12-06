@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, NEWCOMER, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
 // Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
@@ -112,13 +112,61 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-tears')
   })
 
-  test("a next-up card's options open its show", async ({ page }) => {
+  test("a next-up card's options play it or open its show", async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
 
     await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="show:sh-lighthouse"]').getByTestId('poster-card-options').click()
+    const options = page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"]')
+    await expect(options.locator('[data-option]')).toHaveCount(2)
+    await expect(options.locator('[data-option="play"]')).toBeVisible()
+    await expect(page).toHaveURL(/\/$/)
+
+    await options.locator('[data-option="page"]').click()
     await expect(page).toHaveURL(/\/tv\/sh-lighthouse$/)
     await expect(page.getByTestId('show-page')).toHaveAttribute('data-show-id', 'sh-lighthouse')
+  })
+
+  test("a card under way starts over or opens its page from its options", async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+    const card = page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="movie:mv-sintel"]')
+    const options = page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"]')
+
+    await card.getByTestId('poster-card-options').click()
+    await expect(options.locator('[data-option]')).toHaveCount(4)
+    await options.locator('[data-option="start-over"]').click()
+    await expect(page.getByTestId('player')).toHaveAttribute('data-start-seconds', '0')
+    expect(demo.to('/playback-queues', 'POST')).toHaveLength(1)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('player')).toHaveCount(0)
+
+    await card.getByTestId('poster-card-options').click()
+    await options.locator('[data-option="page"]').click()
+    await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-sintel')
+  })
+
+  test("a card under way leaves Continue Watching when its options remove it", async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+    const card = page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="movie:mv-sintel"]')
+
+    await card.getByTestId('poster-card-options').click()
+    await page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"] [data-option="remove"]').click()
+
+    await expect.poll(() => demo.to('/cinema/history', 'DELETE').length).toBe(1)
+    expect(demo.to('/cinema/history', 'DELETE')[0].body).toEqual({ ids: ['he-sintel'] })
+    await expect(card).toHaveCount(0)
+  })
+
+  test("a viewer who can't delete history isn't offered the removal", async ({ page }) => {
+    await standInForDemo(page, { user: NEWCOMER })
+    await signInToDemo(page)
+
+    await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="movie:mv-sintel"]').getByTestId('poster-card-options').click()
+    const options = page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"]')
+    await expect(options.locator('[data-option="play"]')).toBeVisible()
+    await expect(options.locator('[data-option="remove"]')).toHaveCount(0)
   })
 })
 

@@ -38,6 +38,36 @@ const i18n: StringList = {
   "watch-now.shelf-failed": {
     "en": "Couldn't load {shelf}. {reason}",
   },
+  "watch-now.options.separator": {
+    "en": " · ",
+  },
+  "watch-now.options.resume": {
+    "en": "Resume",
+  },
+  "watch-now.options.play": {
+    "en": "Play",
+  },
+  "watch-now.options.start-over": {
+    "en": "Start over",
+  },
+  "watch-now.options.movie": {
+    "en": "Go to movie",
+  },
+  "watch-now.options.episode": {
+    "en": "Go to episode",
+  },
+  "watch-now.options.show": {
+    "en": "Go to show",
+  },
+  "watch-now.options.remove": {
+    "en": "Remove from Continue Watching",
+  },
+  "watch-now.options.remove-failed": {
+    "en": "Couldn't remove it from Continue Watching",
+  },
+  "watch-now.options.retry": {
+    "en": "Retry",
+  },
   "watch-now.empty.title": {
     "en": "No movies or TV yet",
   },
