@@ -164,6 +164,21 @@ describe('AppBase', () => {
     expect(callsTo('/users/current')).toBe(1)
   })
 
+  // The Cardinal-hosted build signs in at its gate, before the app has asked the server anything
+  it('syncs settings once a session it starts with learns the server is set up', async () => {
+    setJWT(jwtExpiringIn(600), JWT_TYPE.MEDIA_SERVER_USER)
+    store.dispatch(mediaServerUserActions.setCurrent({ userId: 'u1' } as never))
+    api.mockImplementation((endpoint: string) => endpoint === '/health'
+      ? Promise.resolve({ state: 'normal' })
+      : new Promise(() => undefined))
+
+    renderAppBase()
+    await settle()
+    await settle()
+
+    expect(callsTo(`/settings/${CardinalApp.MUSIC}`)).toBe(1)
+  })
+
   it('announces a failed settings sync once', async () => {
     logIn()
     api.mockImplementation((endpoint: string) => endpoint.startsWith('/settings/')

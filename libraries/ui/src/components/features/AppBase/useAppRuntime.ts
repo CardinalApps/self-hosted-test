@@ -155,13 +155,14 @@ export default function useAppRuntime({
   }, [location])
 
   /**
-   * On app init, perform a settings sync.
+   * Sync settings for a signed-in session, once the server is known to be set up. The
+   * Cardinal-hosted build signs in at its gate, before the first health check has answered.
    */
   useEffect(() => {
     if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
       guardSettingsSync(() => dispatch(syncSettings(app)))
     }
-  }, [mediaServerUserLoggedIn])
+  }, [mediaServerUserLoggedIn, firstTimeSetupComplete])
 
   /**
    * Clear all old scroll restoration points on app startup.
