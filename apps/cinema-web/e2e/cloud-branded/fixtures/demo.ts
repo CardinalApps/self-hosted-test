@@ -127,12 +127,13 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
   if (api === '/auth/logout') return json({}, 201)
   if (api.startsWith('/user')) return json(user)
 
+  if (api === '/libraries') return json(media.libraries)
   if (api === '/cinema/counts') return json(media.counts())
   if (api === '/cinema/genres') return listOf(media.genres(), query)
   if (api === '/cinema/unsorted') return listOf(media.unsorted, query)
 
   if (api === '/cinema/movies') {
-    let rows = media.movies
+    let rows = media.movies.filter((movie) => media.inLibraries(movie.movieId, query))
     const genre = query.get('genre')
     const watched = query.get('watched')
     const q = query.get('q')?.toLowerCase()
@@ -144,7 +145,7 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
   }
 
   if (api === '/cinema/shows') {
-    let rows = media.shows
+    let rows = media.shows.filter((show) => media.inLibraries(show.tvShowId, query))
     const genre = query.get('genre')
     const q = query.get('q')?.toLowerCase()
     if (genre) rows = rows.filter((show) => show.genres.some((each) => each.cinemaGenreId === genre))
@@ -180,7 +181,7 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
     return episode ? json(episode) : json({ message: 'Not found' }, 404)
   }
 
-  if (api === '/cinema/tv/recently-added') return listOf(media.recentlyAddedTv, query)
+  if (api === '/cinema/tv/recently-added') return listOf(media.recentlyAddedTv.filter((item) => media.inLibraries(item.show.tvShowId, query)), query)
   if (api === '/cinema/history/continue-watching') return listOf(media.continueWatching(), query)
   if (api === '/cinema/history/next-up') return listOf(media.nextUp, query)
 

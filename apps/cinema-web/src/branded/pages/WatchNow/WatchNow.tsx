@@ -7,6 +7,7 @@ import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
 import type { Anchor } from '@cardinalapps/ui/forms/OptionsSheet'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
+import { useLibraryScope } from '@cardinalapps/ui/shell/AppShell'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { Entrance, staggerRows } from '@cardinalapps/ui/shell/Motion'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
@@ -61,8 +62,11 @@ const WatchNow = () => {
   const counts = useGetCinemaCountsQuery(undefined, FRESH)
   const cw = useGetContinueWatchingQuery(LIST, FRESH)
   const nu = useGetNextUpQuery(LIST, FRESH)
-  const movies = useGetMoviesQuery({ orderBy: 'createdAt', order: 'DESC', ...LIST, artwork: true }, FRESH)
-  const tv = useGetRecentlyAddedTvQuery(LIST, FRESH)
+  // The Recently Added shelves are narrowed to the header's libraries, as legacy narrowed them; Continue Watching never was.
+  const scope = useLibraryScope()
+  const scoped = { ...FRESH, skip: scope.pending }
+  const movies = useGetMoviesQuery({ orderBy: 'createdAt', order: 'DESC', ...LIST, artwork: true, libraries: scope.libraries }, scoped)
+  const tv = useGetRecentlyAddedTvQuery({ ...LIST, libraries: scope.libraries }, scoped)
   const all = [counts, cw, nu, movies, tv]
 
   // The page is built once every request has answered, as the TV builds it; after that a shelf's retry only reloads that shelf.
@@ -136,7 +140,15 @@ const WatchNow = () => {
     const c = counts.data
     const libraryEmpty = c && !c.movies && !c.episodes && !c.unsorted
     if (libraryEmpty || !shelves.length) {
-      return <StateView kind="empty" icon={FilmSlateIcon} title={t('watch-now.empty.title')} message={t('watch-now.empty.message')} />
+      const scoped = !libraryEmpty && scope.libraries.length > 0
+      return (
+        <StateView
+          kind="empty"
+          icon={FilmSlateIcon}
+          title={t(scoped ? 'watch-now.empty.scoped.title' : 'watch-now.empty.title')}
+          message={t(scoped ? 'watch-now.empty.scoped.message' : 'watch-now.empty.message')}
+        />
+      )
     }
 
     return <div className={`flex flex-col gap-l md:gap-xl ${staggerRows}`}>{shelves}</div>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilmSlateIcon, MagnifyingGlassIcon, TelevisionIcon } from '@cardinalapps/branding/icon'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
@@ -6,6 +6,7 @@ import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { PosterGrid } from '@cardinalapps/ui/media/PosterGrid'
 import { VirtualGrid } from '@cardinalapps/ui/media/VirtualGrid'
 import type { PosterShape } from '@cardinalapps/ui/media/PosterCard'
+import { useLibraryScope } from '@cardinalapps/ui/shell/AppShell'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { Entrance, enter } from '@cardinalapps/ui/shell/Motion'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
@@ -29,8 +30,8 @@ import { Toolbar } from './Toolbar'
 
 const withCommas = (n: number) => n.toLocaleString('en-US')
 
-// Where a library's grid is kept, per set of filters, for Back to return to.
-const viewName = (kind: LibraryKind, filters: Filters) => `cinema-library:${kind}?${new URLSearchParams(paramsFrom(filters)).toString()}`
+// Where a library's grid is kept, per set of filters and libraries, for Back to return to.
+const viewName = (kind: LibraryKind, filters: Filters, libraries = '') => `cinema-library:${kind}?${new URLSearchParams({ ...paramsFrom(filters), ...(libraries && { libraries }) }).toString()}`
 
 /*
   Movies or TV: the toolbar, "Showing a–b of N", and the library's cards in a grid that loads as it
@@ -45,14 +46,31 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const [params, setParams] = useSearchParams()
   const filters = useMemo(() => filtersFrom(kind, params), [kind, params])
   const dispatch = useAppDispatch()
-  const name = viewName(kind, filters)
+  const scope = useLibraryScope()
+  const name = viewName(kind, filters, scope.key)
   const { [name]: view } = useAppSelector(layoutSelectors.virtualViews)
+  /*
+    Libraries chosen in the header while the grid is on screen start it at the top, as new filters
+    do. The grid waits a render for the place saved under the new choice to be let go of.
+  */
+  const [settledScope, setSettledScope] = useState(scope.pending ? null : scope.key)
+  const rescoping = !scope.pending && settledScope !== null && settledScope !== scope.key
   // The page the query starts on, read once per grid: the view moves on as soon as the grid scrolls.
   const [start, setStart] = useState({ name, param: pageParamForView(view, PAGE_SIZE) })
   if (start.name !== name) {
-    setStart({ name, param: pageParamForView(view, PAGE_SIZE) })
+    setStart({ name, param: pageParamForView(rescoping ? undefined : view, PAGE_SIZE) })
   }
-  const list = useLibraryList(kind, filters, start.param)
+  const list = useLibraryList(kind, filters, start.param, scope)
+
+  useLayoutEffect(() => {
+    if (rescoping) {
+      dispatch(layoutActions.removeVirtualView(name))
+      window.scrollTo({ top: 0 })
+    }
+    if (!scope.pending) {
+      setSettledScope(scope.key)
+    }
+  }, [scope.pending, scope.key])
   const play = usePlay()
   const { data: genreRows } = useGetCinemaGenresQuery({ take: 200, orderBy: 'name', order: 'ASC' })
   const { data: counts } = useGetCinemaCountsQuery(undefined, { skip: kind !== 'movies' })
@@ -67,14 +85,14 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const range = view?.total === list.total && view.end > 0 ? { from: view.start, to: view.end } : { from: 1, to: Math.min(list.total, PAGE_SIZE) }
 
   const change = (next: Filters) => {
-    dispatch(layoutActions.removeVirtualView(viewName(kind, next)))
+    dispatch(layoutActions.removeVirtualView(viewName(kind, next, scope.key)))
     setParams(paramsFrom(next))
     window.scrollTo({ top: 0 })
   }
 
   useTabReselect(kind, () => {
     dispatch(layoutActions.removeVirtualView(name))
-    dispatch(layoutActions.removeVirtualView(viewName(kind, DEFAULT_FILTERS)))
+    dispatch(layoutActions.removeVirtualView(viewName(kind, DEFAULT_FILTERS, scope.key)))
     setParams({})
     setGeneration((n) => n + 1)
   })
@@ -101,7 +119,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const statusText = t('library.status', { from: withCommas(range.from), to: withCommas(Math.max(range.from, range.to)), total: withCommas(list.total) })
 
   const body = () => {
-    if (list.status === 'loading') {
+    if (list.status === 'loading' || rescoping) {
       return <PosterGrid shape={shape} loading aria-labelledby={headingId} />
     }
     if (list.status === 'error') {
@@ -113,7 +131,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
         ? ['unsorted', FilmSlateIcon] as const
         : !isDefault(filters)
           ? ['matches', MagnifyingGlassIcon] as const
-          : [kind, kind === 'movies' ? FilmSlateIcon : TelevisionIcon] as const
+          : [scope.libraries.length ? `scoped-${kind}` : kind, kind === 'movies' ? FilmSlateIcon : TelevisionIcon] as const
       return <StateView kind="empty" icon={icon} title={t.dynamic(`library.empty.${key}.title`, '')} message={t.dynamic(`library.empty.${key}.message`, '')} />
     }
 

@@ -89,6 +89,18 @@ const i18n: StringList = {
   "library.empty.tv.message": {
     "en": "This media server does not have any TV shows yet.",
   },
+  "library.empty.scoped-movies.title": {
+    "en": "No movies here",
+  },
+  "library.empty.scoped-movies.message": {
+    "en": "The libraries chosen in the header have no movies. All libraries shows everything.",
+  },
+  "library.empty.scoped-tv.title": {
+    "en": "No TV shows here",
+  },
+  "library.empty.scoped-tv.message": {
+    "en": "The libraries chosen in the header have no TV shows. All libraries shows everything.",
+  },
   "library.empty.unsorted.title": {
     "en": "Nothing unsorted",
   },

@@ -74,6 +74,12 @@ const i18n: StringList = {
   "watch-now.empty.message": {
     "en": "This media server does not have any movies or TV shows yet.",
   },
+  "watch-now.empty.scoped.title": {
+    "en": "Nothing here yet",
+  },
+  "watch-now.empty.scoped.message": {
+    "en": "The libraries chosen in the header have no movies or TV shows. All libraries shows everything.",
+  },
 }
 
 export default i18n

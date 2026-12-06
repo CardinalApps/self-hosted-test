@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 import { useToast } from '@cardinalapps/branding/toast'
 import { StateView } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
-import { AppShell } from '@cardinalapps/ui/shell/AppShell'
+import { AppShell, LibraryMenu } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
 import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
 import { DevCrash, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
@@ -20,7 +20,7 @@ import { version } from '../../package.json'
 import * as routes from '../routes'
 import strings from './i18n'
 import { PAGES, RETIRED } from './pages'
-import { announceReselect, TABS, tabAt } from './shell/navigation'
+import { announceReselect, SCOPED_TABS, TABS, tabAt } from './shell/navigation'
 import type { TabId } from './shell/navigation'
 import PlayerMount from './shell/PlayerMount'
 import Wordmark from './shell/Wordmark'
@@ -112,7 +112,12 @@ const SignedIn = (props: SignedInProps) => {
         <AppShell
           data-testid="app-shell"
           brand={<Wordmark />}
-          aside={<UserMenu appName={t('branded.app-name')} version={version} {...props} />}
+          aside={(
+            <div className="flex items-center gap-2xs">
+              {at?.atRoot && SCOPED_TABS.includes(at.tab.id) && <LibraryMenu className="rounded-[calc(infinity*1px)] md:px-s" />}
+              <UserMenu appName={t('branded.app-name')} version={version} {...props} />
+            </div>
+          )}
           nav={nav}
           navLabel={t('branded.nav.label')}
           onReselect={(id) => announceReselect(id as TabId)}

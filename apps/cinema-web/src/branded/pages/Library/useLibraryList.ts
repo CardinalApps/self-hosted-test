@@ -37,10 +37,11 @@ const noop = () => {}
 
 /*
   One library's grid, a page of 40 at a time, as the TV pages it. Movies and shows scroll through
-  RTK's infinite queries, starting on `start`'s page; Unsorted is a short list of files, read in one
-  request that grows by a page, and cut into pages for the grid.
+  RTK's infinite queries, starting on `start`'s page, narrowed to the header's libraries; Unsorted
+  is a short list of files, read in one request that grows by a page, and cut into pages for the
+  grid. Legacy never narrowed Unsorted, so it isn't.
 */
-export const useLibraryList = (kind: LibraryKind, filters: Filters, start: { take: number, skip: number }): LibraryList => {
+export const useLibraryList = (kind: LibraryKind, filters: Filters, start: { take: number, skip: number }, scope: { libraries: string[], pending: boolean }): LibraryList => {
   const dispatch = useAppDispatch()
   const sort = sortOf(kind, filters.sort)
   const unsorted = filters.view === 'unsorted'
@@ -50,6 +51,7 @@ export const useLibraryList = (kind: LibraryKind, filters: Filters, start: { tak
     artwork: true,
     ...(filters.genre !== 'any' && { genre: filters.genre }),
     ...(filters.q && { q: filters.q }),
+    ...(scope.libraries.length > 0 && { libraries: scope.libraries }),
   }
 
   const movieArgs = {
@@ -59,8 +61,8 @@ export const useLibraryList = (kind: LibraryKind, filters: Filters, start: { tak
   }
   const showArgs = { ...common, orderBy: sort.orderBy }
 
-  const movies = useGetInfiniteMoviesInfiniteQuery(movieArgs, { skip: kind !== 'movies' || unsorted, initialPageParam: start })
-  const shows = useGetInfiniteShowsInfiniteQuery(showArgs, { skip: kind !== 'tv', initialPageParam: start })
+  const movies = useGetInfiniteMoviesInfiniteQuery(movieArgs, { skip: kind !== 'movies' || unsorted || scope.pending, initialPageParam: start })
+  const shows = useGetInfiniteShowsInfiniteQuery(showArgs, { skip: kind !== 'tv' || scope.pending, initialPageParam: start })
   const loose = useGetUnsortedVideosQuery({ take: unsortedTake, skip: 0 }, { skip: !unsorted })
 
   const moviePages = useMemo(() => wrapPages(movies.currentData, (movie: MovieListItem): Row => ({ kind: 'movie', movie })), [movies.currentData])

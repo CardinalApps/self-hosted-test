@@ -181,6 +181,14 @@ export const episodeVideoId = (id: string) => `vid-${id}`
 
 export type MediaFixture = ReturnType<typeof createMedia>
 
+export type MediaLibrary = { id: number, libraryId: string, name: string, paths: string[] }
+
+export const MAIN_LIBRARY = 'lib-main'
+export const KIDS_LIBRARY = 'lib-kids'
+// What the kids' library holds when `twoLibraries` splits the fixture
+export const KIDS_MOVIES = ['mv-bbb', 'mv-spring', 'mv-agent']
+export const KIDS_SHOWS = ['sh-stickman']
+
 /* A fresh, mutable copy per test: history deletes and progress writes change it. */
 export const createMedia = () => {
   const movies: MovieDetail[] = movieSeeds.map((seed) => {
@@ -445,7 +453,21 @@ export const createMedia = () => {
     return loose ? { ...part(loose.videoId, 30, { role: 'unsorted', fileName: loose.fileName }), movie: null, episode: null, season: null, show: null } : null
   }
 
+  /*
+    The account's libraries, and the library each movie and show's files live in. One library by
+    default, so the header has nothing to switch between; `twoLibraries` splits it.
+  */
+  const libraries: MediaLibrary[] = [{ id: 1, libraryId: MAIN_LIBRARY, name: 'Films & Series', paths: ['/media'] }]
+  const libraryOf: Record<string, string> = {}
+  const inLibraries = (ownerId: string, query: URLSearchParams) => {
+    const scope = (query.get('libraries') ?? '').split(',').filter(Boolean)
+    return !scope.length || scope.includes(libraryOf[ownerId] ?? MAIN_LIBRARY)
+  }
+
   return {
+    libraries,
+    libraryOf,
+    inLibraries,
     genres: genreCounts,
     counts,
     movies,
@@ -483,5 +505,14 @@ export const manyMovies = () => {
     const n = String(i).padStart(3, '0')
     media.movies.push({ ...base, movieId: `mv-x${n}`, title: `Open Movie ${n}`, sortTitle: `open movie ${n}`, artwork: i % 3 ? base.artwork : [] })
   }
+  return media
+}
+
+// The household's two libraries: three animated movies and The Stickman Chronicles in the kids' one, the rest in the main one
+export const twoLibraries = (media: MediaFixture = createMedia()) => {
+  media.libraries.splice(0, media.libraries.length,
+    { id: 1, libraryId: MAIN_LIBRARY, name: 'Films & Series', paths: ['/media/main'] },
+    { id: 2, libraryId: KIDS_LIBRARY, name: 'Kids', paths: ['/media/kids'] })
+  for (const id of [...KIDS_MOVIES, ...KIDS_SHOWS]) media.libraryOf[id] = KIDS_LIBRARY
   return media
 }

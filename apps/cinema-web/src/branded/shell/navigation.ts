@@ -23,6 +23,9 @@ export const TABS: Tab[] = [
   { id: 'history', root: routes.HISTORY, sections: [], icon: ArrowClockwiseIcon },
 ]
 
+// The tabs whose lists the header's library switcher narrows, as the legacy pages that showed it.
+export const SCOPED_TABS: TabId[] = ['watch-now', 'movies', 'tv']
+
 export const tabAt = (pathname: string): { tab: Tab, atRoot: boolean } | undefined => {
   for (const tab of TABS) {
     if (matchPath(tab.root, pathname)) {
