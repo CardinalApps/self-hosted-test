@@ -14,6 +14,7 @@ import * as OptionsSheet from './forms/OptionsSheet/OptionsSheet.stories'
 import * as Progress from './forms/Progress/Progress.stories'
 import * as SegmentedControl from './forms/SegmentedControl/SegmentedControl.stories'
 import * as SettingRow from './forms/SettingRow/SettingRow.stories'
+import * as SettingsTabs from './forms/SettingsTabs/SettingsTabs.stories'
 import * as Slider from './forms/Slider/Slider.stories'
 import * as Switch from './forms/Switch/Switch.stories'
 import * as Backdrop from './media/Backdrop/Backdrop.stories'
@@ -36,7 +37,7 @@ import * as AppShell from './shell/AppShell/AppShell.stories'
   sweep in a real browser.
 */
 const modules: Record<string, Parameters<typeof composeStories>[0]> = {
-  EmptyState, StateView, Checkbox, OptionsSheet, Progress, SegmentedControl, SettingRow, Slider, Switch,
+  EmptyState, StateView, Checkbox, OptionsSheet, Progress, SegmentedControl, SettingRow, SettingsTabs, Slider, Switch,
   Backdrop, PosterCard, Shelf, ArtistTile, Beads, DiskMap, ReleaseCard, TrackRow, VirtualList,
   PlayerChrome, TrackLine, Visualizer, AppShell,
 }

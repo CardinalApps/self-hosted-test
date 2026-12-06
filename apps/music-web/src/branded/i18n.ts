@@ -98,9 +98,6 @@ const i18n: StringList = {
   "branded.appearance.glass": {
     "en": "Glass",
   },
-  "branded.menu.settings": {
-    "en": "Settings",
-  },
   "branded.menu.switch-user": {
     "en": "Switch user",
   },

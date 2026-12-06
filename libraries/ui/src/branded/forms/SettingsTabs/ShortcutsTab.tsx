@@ -3,14 +3,15 @@ import { Button } from '@cardinalapps/branding/button'
 import { Icon, PlusIcon, WarningIcon, XIcon } from '@cardinalapps/branding/icon'
 import { Select } from '@cardinalapps/branding/select'
 import { resolveShortcutKeys } from '@cardinalapps/app-settings/src/shortcuts'
-import { SettingsSection } from '@cardinalapps/ui/forms/SettingRow'
-import { Switch } from '@cardinalapps/ui/forms/Switch'
-import { focusRing } from '@cardinalapps/ui/shell/Layout'
-import useShortcutRecorder from '@cardinalapps/ui/src/components/features/SettingsPanel/KeyboardShortcuts/useShortcutRecorder'
-import useShortcutSets, { SET_NAME_MAX_LENGTH } from '@cardinalapps/ui/src/components/features/SettingsPanel/KeyboardShortcuts/useShortcutSets'
-import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
-import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
-import { shortcutKeycaps } from '@cardinalapps/ui/src/lib/shortcuts/keycaps'
+
+import useShortcutRecorder from '../../../components/features/SettingsPanel/KeyboardShortcuts/useShortcutRecorder'
+import useShortcutSets, { SET_NAME_MAX_LENGTH } from '../../../components/features/SettingsPanel/KeyboardShortcuts/useShortcutSets'
+import { useStrings } from '../../../hooks/useStrings'
+import type { CardinalApp } from '../../../lib/env/cardinal'
+import { shortcutKeycaps } from '../../../lib/shortcuts/keycaps'
+import { focusRing } from '../../shell/Layout'
+import { SettingsSection } from '../SettingRow'
+import { Switch } from '../Switch'
 
 import strings from './i18n'
 import { ConfirmDelete, iconButton, MoreMenu, onRowReveal, RenameDialog } from './parts'
@@ -33,11 +34,11 @@ const Keys = ({ keys }: { keys: string }) => (
   The keyboard shortcuts: one row per binding, the keys that fire it and the action it runs. A row's
   keys are recorded by pressing its keys button and then the combination; Esc or clicking away
   leaves it as it was. The Default set can't change, so the first edit to it saves a copy as the
-  account's own and switches to that.
+  account's own and switches to that. The set belongs to the account, so it is the same in every app.
 */
-const ShortcutsTab = () => {
+export const ShortcutsTab = ({ app }: { app: CardinalApp }) => {
   const t = useStrings(strings)
-  const sets = useShortcutSets(CardinalApp.MUSIC)
+  const sets = useShortcutSets(app)
   const { selectedSet, singleKeyMode, selectedCustomSet, bindings, conflicts, actions, setOptions } = sets
   const recorder = useShortcutRecorder({ bindings, actions, saveBindings: sets.saveBindings })
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -160,5 +161,3 @@ const ShortcutsTab = () => {
     </>
   )
 }
-
-export default ShortcutsTab

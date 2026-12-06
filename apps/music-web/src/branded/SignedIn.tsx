@@ -2,13 +2,12 @@ import { Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { Icon, GearSixIcon, LockSimpleIcon } from '@cardinalapps/branding/icon'
-import { MenuItem } from '@cardinalapps/branding/menu'
+import { LockSimpleIcon } from '@cardinalapps/branding/icon'
 import type { MediaServerCapability } from '@cardinalapps/access-control/src'
 import { EmptyState } from '@cardinalapps/ui/feedback/EmptyState'
 import { useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
-import { useOpenSettingsPanel } from '@cardinalapps/ui/forms/SettingsPanel'
+import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
 import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
 import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
 import { ActivityButton, AppShell, HeaderButton, KioskNote, LibraryMenu, NotificationsButton } from '@cardinalapps/ui/shell/AppShell'
@@ -135,7 +134,6 @@ const SignedIn = (props: SignedInProps) => {
   const sidebarMode = useSelector(layoutSelectors.sidebarMode)
   const side = usePlaybackSidebarState()
   const libraries = useLibrariesHere()
-  const openSettings = useOpenSettingsPanel()
   useStartPage(navigate)
   usePageAnnouncement(t('branded.app-name'))
 
@@ -180,12 +178,7 @@ const SignedIn = (props: SignedInProps) => {
                 appName={t('branded.app-name')}
                 version={version}
                 switchUserLabel={t('branded.menu.switch-user')}
-                actions={(
-                  <MenuItem data-testid="user-menu-settings" onClick={openSettings}>
-                    <Icon icon={GearSixIcon} />
-                    {t('branded.menu.settings')}
-                  </MenuItem>
-                )}
+                actions={<SettingsMenuItem />}
                 {...props}
               >
                 <AppearanceRow />

@@ -1,16 +1,17 @@
 import { NumberField } from '@cardinalapps/ui/forms/NumberField'
 import { SettingRow, SettingsSection } from '@cardinalapps/ui/forms/SettingRow'
+import { useSetting } from '@cardinalapps/ui/forms/SettingsTabs'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 
 import strings from './i18n'
-import { useSetting } from './useSetting'
 
 // How the music player behaves on this server: settings for the whole install, which only an admin sees.
 const PlaybackTab = () => {
   const t = useStrings(strings)
-  const [timeout, setPlaybackTimeout] = useSetting<number>('audio_playback_timeout')
-  const [maxPlayers, setMaxPlayers] = useSetting<number>('max_concurrent_audio_streams')
-  const [maxPlaying, setMaxPlaying] = useSetting<number>('max_concurrent_playing_audio_streams')
+  const [timeout, setPlaybackTimeout] = useSetting<number>('audio_playback_timeout', CardinalApp.MUSIC)
+  const [maxPlayers, setMaxPlayers] = useSetting<number>('max_concurrent_audio_streams', CardinalApp.MUSIC)
+  const [maxPlaying, setMaxPlaying] = useSetting<number>('max_concurrent_playing_audio_streams', CardinalApp.MUSIC)
   const players = Number(maxPlayers) || 1
 
   return (

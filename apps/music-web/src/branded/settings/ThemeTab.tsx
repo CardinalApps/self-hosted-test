@@ -5,6 +5,7 @@ import { Select } from '@cardinalapps/branding/select'
 import { COLORS as ACCENT_PRESETS } from '@cardinalapps/app-settings/src/common/accent_color'
 import { ColorField } from '@cardinalapps/ui/forms/ColorField'
 import { SettingRow, SettingsSection } from '@cardinalapps/ui/forms/SettingRow'
+import { ConfirmDelete, iconButton, MoreMenu, onRowReveal, RenameDialog } from '@cardinalapps/ui/forms/SettingsTabs'
 import { Slider } from '@cardinalapps/ui/forms/Slider'
 import { Swatches } from '@cardinalapps/ui/forms/Swatches'
 import { ArtworkColor, safeColor } from '@cardinalapps/ui/media/ArtworkColor'
@@ -17,7 +18,6 @@ import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 
 import strings from './i18n'
-import { ConfirmDelete, iconButton, MoreMenu, onRowReveal, RenameDialog } from './parts'
 
 type TokenKind = 'color' | 'alpha' | 'length' | 'font'
 

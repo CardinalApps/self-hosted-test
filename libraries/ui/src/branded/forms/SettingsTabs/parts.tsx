@@ -5,8 +5,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Icon, DotsThreeIcon } from '@cardinalapps/branding/icon'
 import { Input } from '@cardinalapps/branding/input'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@cardinalapps/branding/menu'
-import { focusRing } from '@cardinalapps/ui/shell/Layout'
-import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+
+import { useStrings } from '../../../hooks/useStrings'
+import { focusRing } from '../../shell/Layout'
 
 import strings from './i18n'
 
@@ -78,7 +79,7 @@ export const RenameDialog = ({ title, name, maxLength, onSave, onClose, testId }
           }}
         >
           <Input
-            label={t('settings.theme.name')}
+            label={t('settings.name')}
             value={draft}
             maxLength={maxLength}
             onChange={(event) => setDraft(event.target.value)}
