@@ -170,6 +170,29 @@ describe('video reports', () => {
     expect(state.players.p1).toMatchObject({ status: VIDEO_STATUS.ERROR, buffering: false, lastError: 'decode failed' })
   })
 
+  it('records the conversion a source plays from, and forgets it when the player moves on', () => {
+    const stream = { method: 'audio' as const, reason: 'Converting audio', sessionPath: '/transcode/sessions/s1' }
+    let state = open(freshState(), 'p1', [source('a'), source('b')], { autoplay: true })
+
+    state = run(state, videoActions.reportStream({ playerId: 'p1', stream }))
+    expect(state.players.p1.stream).toEqual(stream)
+
+    state = run(state, videoActions.next({ playerId: 'p1' }))
+    expect(state.players.p1.stream).toBeNull()
+  })
+
+  it("keeps the server's reason for a source nothing can play", () => {
+    let state = open(freshState(), 'p1', [source('a')], { autoplay: true })
+
+    state = run(
+      state,
+      videoActions.reportBuffering({ playerId: 'p1', buffering: true }),
+      videoActions.reportUnplayable({ playerId: 'p1', reason: 'FFmpeg is not installed' }),
+    )
+
+    expect(state.players.p1).toMatchObject({ status: VIDEO_STATUS.UNPLAYABLE, buffering: false, lastError: 'FFmpeg is not installed' })
+  })
+
   it('keeps commands and reports apart', () => {
     expect(Object.keys(videoCommands)).not.toContain('reportStatus')
     expect(Object.keys(videoReports).every((name) => name.startsWith('report'))).toBe(true)

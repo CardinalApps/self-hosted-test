@@ -3,12 +3,15 @@ import { useStore } from 'react-redux'
 
 import { useAppDispatch } from '../useAppDispatch'
 import { useAppSelector } from '../useAppSelector'
+import { endPlaybackSession, playbackUrl, requestPlayback } from '../../lib/playback'
 import { destroyEngine, engineIds, ensureEngine, getEngine } from '../../lib/videoEngine'
 import { probeCanPlay } from '../../components/features/VideoPlayer/canPlay'
 import { cinemaHistoryApi, useUpsertCinemaHistoryEntryMutation } from '../../store/apis/cinemaHistory'
 import { videoActions, videoSelectors } from '../../store/slices/video'
 import { PROGRESS_REPORT_INTERVAL_MS, STORE_KEY, VIDEO_STATUS } from '../../store/slices/video/constants'
 
+import type { VideoSource } from '../../components/features/VideoPlayer/types'
+import type { PlaybackAnswer } from '../../lib/playback'
 import type { VideoPlayerState, VideoSliceState } from '../../store/slices/video'
 
 import useVideoMediaSession from './useVideoMediaSession'
@@ -19,6 +22,13 @@ type ProgressReason = 'interval' | 'pause' | 'seek' | 'ended' | 'close' | 'unloa
 const ENDING_REASONS: ProgressReason[] = ['ended', 'close', 'unload']
 
 const sourceOf = (player?: VideoPlayerState) => player?.sources[player.currentIndex]
+
+/* The server ends a conversion that goes two minutes without a request, which a pause brings on. A
+   player resumed after this long asks for a new one rather than play into the end of the old. */
+const CONVERSION_IDLE_MS = 110_000
+
+// One player's conversion: the request that made it, its session once the server has answered, and when it was last paused
+type Conversion = { request: number, sessionPath: string | null, pending: boolean, pausedAt: number | null }
 
 // The statuses that leave the element paused. Buffering is not one of them: it is a report, not an order
 const PAUSED_STATUSES: string[] = [VIDEO_STATUS.PAUSED, VIDEO_STATUS.ENDED, VIDEO_STATUS.ERROR, VIDEO_STATUS.UNPLAYABLE]
@@ -40,6 +50,8 @@ export default function useVideoDriver() {
   const store = useStore()
   const players = useAppSelector(videoSelectors.players)
   const appliedRef = useRef<Record<string, VideoPlayerState>>({})
+  const conversions = useRef<Record<string, Conversion>>({})
+  const requests = useRef(0)
   const [upsertHistory] = useUpsertCinemaHistoryEntryMutation()
 
   // The store as it is now, for engine callbacks that outlive the render they were made in
@@ -94,6 +106,83 @@ export default function useVideoDriver() {
     })
   }, [dispatch, livePlayer, reportProgress])
 
+  const endConversion = useCallback((playerId: string) => {
+    const sessionPath = conversions.current[playerId]?.sessionPath
+
+    delete conversions.current[playerId]
+
+    if (sessionPath) {
+      void endPlaybackSession(sessionPath)
+    }
+  }, [])
+
+  /* Asks the server how to play a source this browser can't play as a file, and plays its answer:
+     a conversion as an HLS stream, or nothing with the server's reason. Only the latest request for
+     a player counts; an answer that comes back to a player that has moved on has its session ended. */
+  const convert = useCallback(async (playerId: string, source: VideoSource, at: number) => {
+    endConversion(playerId)
+
+    const request = (requests.current += 1)
+    const superseded = () => conversions.current[playerId]?.request !== request || sourceOf(livePlayer(playerId))?.src !== source.src
+
+    conversions.current[playerId] = { request, sessionPath: null, pending: true, pausedAt: null }
+    dispatch(videoActions.reportBuffering({ playerId, buffering: true }))
+
+    let answer: PlaybackAnswer
+
+    try {
+      answer = await requestPlayback(source.videoId, { playerId, startSeconds: at })
+    } catch (error) {
+      if (!superseded()) {
+        const status = (error as { status?: unknown } | null)?.status
+
+        conversions.current[playerId].pending = false
+        dispatch(videoActions.reportError({ playerId, message: `playback request failed${typeof status === 'number' ? ` ${status}` : ''}` }))
+      }
+
+      return
+    }
+
+    const engine = getEngine(playerId)
+    const live = livePlayer(playerId)
+
+    if (superseded() || !engine || !live) {
+      if (answer.session) {
+        void endPlaybackSession(answer.session.path)
+      }
+
+      return
+    }
+
+    const conversion = conversions.current[playerId]
+
+    conversion.pending = false
+
+    if (answer.method === 'none' || !answer.path) {
+      dispatch(videoActions.reportUnplayable({ playerId, reason: answer.reason ?? '' }))
+
+      return
+    }
+
+    if (answer.method === 'direct') {
+      // The server read this browser's profile as playing the file. The element has the last word
+      engine.load(source, at)
+    } else {
+      conversion.sessionPath = answer.session?.path ?? null
+      dispatch(videoActions.reportStream({
+        playerId,
+        stream: { method: answer.method, reason: answer.reason, sessionPath: answer.session?.path ?? '' },
+      }))
+      engine.load(source, at, playbackUrl(answer.path))
+    }
+
+    engine.setSubtitle(live.selectedSubtitleId)
+
+    if (live.status === VIDEO_STATUS.PLAYING) {
+      engine.play()
+    }
+  }, [dispatch, endConversion, livePlayer])
+
   // Applies one player's state to its engine, given what was applied last time
   const apply = useCallback((player: VideoPlayerState, previous?: VideoPlayerState) => {
     const isNew = !getEngine(player.id) || !previous
@@ -111,6 +200,7 @@ export default function useVideoDriver() {
 
     if (sourceChanged) {
       if (!source) {
+        endConversion(player.id)
         engine.unload()
 
         return
@@ -120,6 +210,14 @@ export default function useVideoDriver() {
       if (probeCanPlay(source) === 'no') {
         engine.unload()
 
+        if (source.convertible) {
+          void convert(player.id, source, player.positionSeconds)
+
+          return
+        }
+
+        endConversion(player.id)
+
         if (player.status !== VIDEO_STATUS.UNPLAYABLE) {
           dispatch(videoActions.reportStatus({ playerId: player.id, status: VIDEO_STATUS.UNPLAYABLE }))
         }
@@ -127,6 +225,7 @@ export default function useVideoDriver() {
         return
       }
 
+      endConversion(player.id)
       engine.load(source, player.positionSeconds)
     } else if (player.seekRequestId !== previous?.seekRequestId) {
       engine.seek(player.positionSeconds)
@@ -135,16 +234,32 @@ export default function useVideoDriver() {
 
     engine.setSubtitle(player.selectedSubtitleId)
 
+    const conversion = conversions.current[player.id]
+
     if (player.status === VIDEO_STATUS.PLAYING) {
-      engine.play()
+      const pausedAt = conversion?.pausedAt
+
+      if (conversion) {
+        conversion.pausedAt = null
+      }
+
+      if (source && conversion?.sessionPath && pausedAt && Date.now() - pausedAt > CONVERSION_IDLE_MS) {
+        void convert(player.id, source, engine.getPosition())
+      } else if (!conversion?.pending) {
+        engine.play()
+      }
     } else if (PAUSED_STATUSES.includes(player.status)) {
       engine.pause()
 
       if (previous?.status === VIDEO_STATUS.PLAYING) {
         reportProgress(player, 'pause')
+
+        if (conversion) {
+          conversion.pausedAt = Date.now()
+        }
       }
     }
-  }, [bindHandlers, dispatch, reportProgress])
+  }, [bindHandlers, convert, dispatch, endConversion, reportProgress])
 
   useEffect(() => {
     const previous = appliedRef.current
@@ -154,6 +269,7 @@ export default function useVideoDriver() {
     Object.values(previous).forEach((player) => {
       if (!players[player.id]) {
         reportProgress(player, 'close')
+        endConversion(player.id)
       }
     })
 
@@ -165,7 +281,7 @@ export default function useVideoDriver() {
     })
 
     appliedRef.current = players
-  }, [players, apply, reportProgress])
+  }, [players, apply, endConversion, reportProgress])
 
   useEffect(() => {
     const interval = setInterval(() => {

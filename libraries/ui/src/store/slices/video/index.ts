@@ -28,6 +28,16 @@ export type PipPlacement = {
   height: number,
 }
 
+/* How the current source is playing when it isn't its own file: the Media Server converting it,
+   served as an HLS stream from a session that ends when the viewer leaves. */
+export type VideoStream = {
+  method: 'remux' | 'audio' | 'full',
+  // One line from the server for a person: "Converting Dolby Digital Plus 5.1 audio to AAC stereo"
+  reason: string,
+  // The conversion's session, relative to /api/v1
+  sessionPath: string,
+}
+
 export type VideoPlayerState = {
   id: string,
   queueId: string | null,
@@ -52,7 +62,9 @@ export type VideoPlayerState = {
   createdAt: number,
   focusedAt: number,
   playbackStartedAt: number | null,
+  // The engine's error, or the server's reason for a source it can't convert
   lastError: string | null,
+  stream: VideoStream | null,
 }
 
 /* What a new player inherits from the ones before it. These survive a reload; players do not. */
@@ -108,6 +120,7 @@ const moveTo = (player: VideoPlayerState, index: number) => {
   player.durationSeconds = player.sources[index]?.durationSeconds ?? 0
   player.buffering = false
   player.lastError = null
+  player.stream = null
   player.seekRequestId += 1
 }
 
@@ -184,6 +197,7 @@ const videoSlice = createSlice({
           focusedAt: now,
           playbackStartedAt: null,
           lastError: null,
+          stream: null,
         }
 
         moveTo(player, index)
@@ -448,6 +462,25 @@ const videoSlice = createSlice({
         player.lastError = action.payload.message
       }
     },
+    // The current source is playing from the server's conversion of it
+    reportStream: (state, action: PlayerPayload<{ stream: VideoStream }>) => {
+      const player = state.players[action.payload.playerId]
+
+      if (player) {
+        player.stream = action.payload.stream
+      }
+    },
+    // The browser can't play the current source, and the server said why it can't convert it
+    reportUnplayable: (state, action: PlayerPayload<{ reason: string }>) => {
+      const player = state.players[action.payload.playerId]
+
+      if (player) {
+        player.status = VIDEO_STATUS.UNPLAYABLE
+        player.buffering = false
+        player.stream = null
+        player.lastError = action.payload.reason || null
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -547,6 +580,8 @@ export const videoReports = {
   reportPosition: videoActions.reportPosition,
   reportDuration: videoActions.reportDuration,
   reportError: videoActions.reportError,
+  reportStream: videoActions.reportStream,
+  reportUnplayable: videoActions.reportUnplayable,
 }
 
 export * from './constants'

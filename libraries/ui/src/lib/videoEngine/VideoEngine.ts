@@ -1,4 +1,7 @@
+import type Hls from 'hls.js'
+
 import { chaptersToVTT } from '../../components/features/VideoPlayer/chapters'
+import { withRelayCredential } from '../mediaServer/resourceUrl'
 
 import type { VideoSource } from '../../components/features/VideoPlayer/types'
 
@@ -25,6 +28,8 @@ const NOOP_HANDLERS: VideoEngineHandlers = {
 }
 
 const PARKING_LOT_ID = 'video-engine-parking-lot'
+
+const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
 /* Where an element waits while no view is showing it. It has to stay in the document: an element
    that leaves the document and comes back later is paused on the way out, while one that moves
@@ -65,6 +70,11 @@ export default class VideoEngine {
   private source: VideoSource | null = null
   private wantsToPlay = false
   private loading = false
+  // An HLS stream being set up: its player is fetched the first time one is needed.
+  private attaching = false
+  private hls: Hls | null = null
+  // Counts loads, so a stream that finishes setting up after another load began is dropped.
+  private loadCount = 0
   private pendingSeek: number | null = null
   private subtitleId: string | null = null
   private chapterUrl: string | null = null
@@ -96,15 +106,20 @@ export default class VideoEngine {
     return this.source
   }
 
-  // Starts a new file, landing on `startAt` once the element has read enough of it to seek
-  load(source: VideoSource, startAt = 0) {
+  /* Starts a new file, landing on `startAt` once the element has read enough of it to seek. With
+     `hlsUrl`, the source plays from that HLS stream (the server's conversion of it) instead of its
+     own file. */
+  load(source: VideoSource, startAt = 0, hlsUrl?: string) {
     const { element } = this
 
+    this.detachHls()
     this.source = source
     this.loading = true
     this.pendingSeek = startAt > 0 ? startAt : null
 
-    element.src = source.src
+    if (!hlsUrl) {
+      element.src = source.src
+    }
 
     if (source.poster) {
       element.poster = source.poster
@@ -113,7 +128,13 @@ export default class VideoEngine {
     }
 
     this.buildTracks(source)
-    element.load()
+
+    if (hlsUrl) {
+      void this.attachHls(hlsUrl, startAt)
+    } else {
+      element.load()
+    }
+
     this.notifyPosition()
   }
 
@@ -121,6 +142,7 @@ export default class VideoEngine {
   unload() {
     const { element } = this
 
+    this.detachHls()
     this.source = null
     this.loading = false
     this.pendingSeek = null
@@ -135,7 +157,8 @@ export default class VideoEngine {
   play() {
     this.wantsToPlay = true
 
-    if (!this.source || !this.element.paused) {
+    // A stream still being set up starts on its own once it's attached
+    if (!this.source || this.attaching || !this.element.paused) {
       return
     }
 
@@ -279,6 +302,74 @@ export default class VideoEngine {
     this.handlers = NOOP_HANDLERS
     this.unload()
     this.element.remove()
+  }
+
+  /* Plays an HLS stream through hls.js, which feeds the element through Media Source Extensions.
+     Where those are missing and the browser plays HLS itself (an older iPhone), the element takes
+     the playlist. On the relay each request carries the cloud token in its query, as an element's
+     own requests do; a playlist the element reads itself can only carry it on the first. */
+  private async attachHls(url: string, startAt: number) {
+    const { element } = this
+    const count = this.loadCount
+
+    this.attaching = true
+
+    let HlsPlayer: typeof Hls | null = null
+
+    try {
+      HlsPlayer = (await import('hls.js')).default
+    } catch {
+      HlsPlayer = null
+    }
+
+    if (count !== this.loadCount || this.destroyed) {
+      return
+    }
+
+    this.attaching = false
+
+    if (HlsPlayer?.isSupported()) {
+      const hls = new HlsPlayer({
+        startPosition: startAt > 0 ? startAt : -1,
+        xhrSetup: (xhr, requestUrl) => xhr.open('GET', withRelayCredential(requestUrl), true),
+      })
+
+      hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
+        const status = data.response?.code
+        /* A 404 is the server having no trace of the stream: the conversion has ended. hls.js
+           would keep trying for a while before giving up, and nothing it tries can bring it back. */
+        const gone = status === 404
+
+        if ((!data.fatal && !gone) || this.hls !== hls) {
+          return
+        }
+
+        this.detachHls()
+        this.handlers.onError(`hls ${data.details}${status ? ` ${status}` : ''}`)
+      })
+
+      this.hls = hls
+      hls.loadSource(url)
+      hls.attachMedia(element)
+    } else if (element.canPlayType(NATIVE_HLS)) {
+      element.src = withRelayCredential(url)
+      element.load()
+    } else {
+      this.handlers.onError('hls unsupported')
+
+      return
+    }
+
+    if (this.wantsToPlay) {
+      this.play()
+    }
+  }
+
+  private detachHls() {
+    this.loadCount += 1
+    this.attaching = false
+    this.hls?.destroy()
+    this.hls = null
   }
 
   private listen() {

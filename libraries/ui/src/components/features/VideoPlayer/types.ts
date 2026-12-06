@@ -28,6 +28,9 @@ export type VideoSource = {
   /* An RFC 6381 codec list, passed to canPlayType so an undecodable file is caught before it
      is ever handed to the element. */
   codecString?: string,
+  /* The Media Server can convert this (a Cinema video). When the browser can't play the file, the
+     player asks the server how to play it instead of giving up. */
+  convertible?: boolean,
   title: string,
   subtitle?: string,
   durationSeconds?: number,

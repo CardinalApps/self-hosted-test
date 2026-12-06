@@ -21,7 +21,10 @@ class FakeEngine {
   destroyed = false
 
   setHandlers(handlers: Partial<VideoEngineHandlers>) { this.handlers = handlers }
-  load(source: VideoSource) { this.currentSource = source; this.calls.push(`load:${source.videoId}`) }
+  load(source: VideoSource, at = 0, hlsUrl?: string) {
+    this.currentSource = source
+    this.calls.push(hlsUrl ? `stream:${source.videoId}@${at}:${hlsUrl}` : `load:${source.videoId}`)
+  }
   unload() { this.currentSource = null; this.calls.push('unload') }
   play() { this.calls.push('play') }
   pause() { this.calls.push('pause') }
@@ -37,6 +40,8 @@ class FakeEngine {
 const engines = vi.hoisted(() => ({} as Record<string, FakeEngine>))
 const upsertHistory = vi.hoisted(() => vi.fn())
 const invalidateTags = vi.hoisted(() => vi.fn(() => ({ type: 'test/invalidateTags' })))
+const requestPlayback = vi.hoisted(() => vi.fn())
+const endPlaybackSession = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
 vi.mock('../../lib/videoEngine', () => ({
   getEngine: (id: string) => engines[id],
@@ -60,6 +65,12 @@ vi.mock('../../store/apis/cinemaHistory', () => ({
 vi.mock('../../components/features/VideoPlayer/canPlay', () => ({ probeCanPlay: vi.fn(() => 'probably') }))
 
 vi.mock('./useVideoMediaSession', () => ({ default: () => {} }))
+
+vi.mock('../../lib/playback', () => ({
+  requestPlayback,
+  endPlaybackSession,
+  playbackUrl: (path: string) => `http://server/api/v1${path}`,
+}))
 
 const source = (videoId: string, extra: Partial<VideoSource> = {}): VideoSource => ({
   videoId,
@@ -100,6 +111,8 @@ beforeEach(() => {
   upsertHistory.mockReset().mockReturnValue(Promise.resolve())
   invalidateTags.mockClear()
   vi.mocked(probeCanPlay).mockReturnValue('probably')
+  requestPlayback.mockReset()
+  endPlaybackSession.mockClear()
 })
 
 afterEach(() => {
@@ -124,6 +137,128 @@ describe('useVideoDriver', () => {
     expect(engine.calls).toContain('unload')
     expect(engine.calls.some((call) => call.startsWith('load:'))).toBe(false)
     expect(store.getState().video.players.p1.status).toBe(VIDEO_STATUS.UNPLAYABLE)
+  })
+
+  describe('a file this browser cannot decode, which the server can convert', () => {
+    const convertible = (videoId: string, extra: Partial<VideoSource> = {}) => source(videoId, { convertible: true, ...extra })
+    const converting = (session = 's1') => ({
+      method: 'audio',
+      reason: 'Converting Dolby Digital Plus 5.1 audio to AAC stereo',
+      path: `/transcode/sessions/${session}/master.m3u8`,
+      session: { id: session, path: `/transcode/sessions/${session}` },
+    })
+    // Lets the driver's wait on the server's answer run on
+    const answered = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+    beforeEach(() => {
+      vi.mocked(probeCanPlay).mockReturnValue('no')
+    })
+
+    it('asks the server from where the source starts, and plays the stream it answers with', async () => {
+      requestPlayback.mockResolvedValue(converting())
+
+      const { store, dispatch } = setup()
+      const engine = openPlayer(dispatch, [convertible('a', { resumeAtSeconds: 120 })])
+
+      expect(requestPlayback).toHaveBeenCalledWith('a', { playerId: 'p1', startSeconds: 120 })
+      expect(store.getState().video.players.p1).toMatchObject({ status: VIDEO_STATUS.PLAYING, buffering: true })
+
+      await answered()
+
+      expect(engine.calls).toContain('stream:a@120:http://server/api/v1/transcode/sessions/s1/master.m3u8')
+      expect(engine.calls.at(-1)).toBe('play')
+      expect(store.getState().video.players.p1.stream).toEqual({
+        method: 'audio',
+        reason: 'Converting Dolby Digital Plus 5.1 audio to AAC stereo',
+        sessionPath: '/transcode/sessions/s1',
+      })
+    })
+
+    it("keeps the server's reason when it cannot convert the file either", async () => {
+      requestPlayback.mockResolvedValue({ method: 'none', reason: 'This Media Server has no FFmpeg', path: null, session: null })
+
+      const { store, dispatch } = setup()
+      const engine = openPlayer(dispatch, [convertible('a')])
+      await answered()
+
+      expect(engine.calls.some((call) => call.startsWith('stream:') || call.startsWith('load:'))).toBe(false)
+      expect(store.getState().video.players.p1).toMatchObject({ status: VIDEO_STATUS.UNPLAYABLE, lastError: 'This Media Server has no FFmpeg' })
+    })
+
+    it('reports an error when the server cannot be asked', async () => {
+      requestPlayback.mockRejectedValue({ status: 503 })
+
+      const { store, dispatch } = setup()
+      openPlayer(dispatch, [convertible('a')])
+      await answered()
+
+      expect(store.getState().video.players.p1).toMatchObject({ status: VIDEO_STATUS.ERROR, lastError: 'playback request failed 503' })
+    })
+
+    it('ends the conversion when the player closes', async () => {
+      requestPlayback.mockResolvedValue(converting())
+
+      const { dispatch } = setup()
+      openPlayer(dispatch, [convertible('a')])
+      await answered()
+      expect(endPlaybackSession).not.toHaveBeenCalled()
+
+      dispatch(videoActions.close({ playerId: 'p1' }))
+      expect(endPlaybackSession).toHaveBeenCalledWith('/transcode/sessions/s1')
+    })
+
+    it('ends the conversion when the player moves to its next source', async () => {
+      requestPlayback.mockResolvedValueOnce(converting('s1')).mockResolvedValueOnce(converting('s2'))
+
+      const { dispatch } = setup()
+      const engine = openPlayer(dispatch, [convertible('a'), convertible('b')])
+      await answered()
+
+      dispatch(videoActions.next({ playerId: 'p1' }))
+      expect(endPlaybackSession).toHaveBeenCalledWith('/transcode/sessions/s1')
+      await answered()
+
+      expect(engine.calls).toContain('stream:b@0:http://server/api/v1/transcode/sessions/s2/master.m3u8')
+    })
+
+    it('ends a conversion that answers after its player has gone, and plays nothing', async () => {
+      let answer: (value: unknown) => void = () => {}
+      requestPlayback.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+
+      const { dispatch } = setup()
+      const engine = openPlayer(dispatch, [convertible('a')])
+      dispatch(videoActions.close({ playerId: 'p1' }))
+
+      answer(converting())
+      await answered()
+
+      expect(endPlaybackSession).toHaveBeenCalledWith('/transcode/sessions/s1')
+      expect(engine.calls.some((call) => call.startsWith('stream:'))).toBe(false)
+    })
+
+    it('asks for a new conversion where it stopped when resumed after a long pause', async () => {
+      requestPlayback.mockResolvedValueOnce(converting('s1')).mockResolvedValueOnce(converting('s2'))
+
+      const { dispatch } = setup()
+      const engine = openPlayer(dispatch, [convertible('a')])
+      await answered()
+
+      engine.position = 300
+      dispatch(videoActions.pause({ playerId: 'p1' }))
+      vi.advanceTimersByTime(60_000)
+      dispatch(videoActions.play({ playerId: 'p1' }))
+      expect(requestPlayback).toHaveBeenCalledTimes(1)
+
+      dispatch(videoActions.pause({ playerId: 'p1' }))
+      vi.advanceTimersByTime(111_000)
+      dispatch(videoActions.play({ playerId: 'p1' }))
+
+      expect(requestPlayback).toHaveBeenLastCalledWith('a', { playerId: 'p1', startSeconds: 300 })
+      expect(endPlaybackSession).toHaveBeenCalledWith('/transcode/sessions/s1')
+
+      await answered()
+      expect(engine.calls).toContain('stream:a@300:http://server/api/v1/transcode/sessions/s2/master.m3u8')
+    })
   })
 
   describe('watch history', () => {
