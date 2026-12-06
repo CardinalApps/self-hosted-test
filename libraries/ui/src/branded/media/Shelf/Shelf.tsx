@@ -158,7 +158,12 @@ export const Shelf = ({
     return () => observer?.disconnect()
   }, [measure, children, loading])
 
+  const lastReset = useRef(resetKey)
   useEffect(() => {
+    if (lastReset.current === resetKey) {
+      return
+    }
+    lastReset.current = resetKey
     rail.current?.scrollTo({ left: 0, behavior: 'instant' })
   }, [resetKey])
 
