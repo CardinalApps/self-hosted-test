@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@cardinalapps/branding/button'
+import { Icon, ImageIcon } from '@cardinalapps/branding/icon'
 import { Tabs, TabsList, TabsTrigger } from '@cardinalapps/branding/tabs'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { useOptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
@@ -11,13 +12,15 @@ import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
 import { Shelf } from '@cardinalapps/ui/media/Shelf'
 import { gutter, sansTitle } from '@cardinalapps/ui/shell/Layout'
 import { Entrance } from '@cardinalapps/ui/shell/Motion'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { TvEpisodeListItem, TvShowDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
-import { ArtworkCredit } from '../../artwork'
+import { ArtworkCredit, useArtworkPicker } from '../../artwork'
+import artworkStrings from '../../artwork/i18n'
 import { primaryEpisode, rememberedSeason, rememberSeason, seasonsOf } from '../../detail/episodes'
 import type { Primary, Season } from '../../detail/episodes'
 import { airDate, duration, extraKind, joinFacts } from '../../detail/format'
@@ -73,10 +76,13 @@ type EpisodesProps = {
   seasons: Season[],
   primary: Primary | null,
   onPlayFrom: (index: number, only: boolean) => void,
+  // Opens the picker for a season's poster; unset for an account that may not change artwork.
+  onSeasonArtwork?: (seasonId: string, label: string, anchor: Anchor) => void,
 }
 
-const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProps) => {
+const Episodes = ({ show, episodes, seasons, primary, onPlayFrom, onSeasonArtwork }: EpisodesProps) => {
   const t = useStrings(strings)
+  const artworkWords = useStrings(artworkStrings)
   const navigate = useNavigate()
   const openSheet = useOptionsSheet()
   const [params, setParams] = useSearchParams()
@@ -125,7 +131,22 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
     }, anchor)
   }
 
-  const header = seasons.length > 1
+  const seasonId = show.seasons?.find((each) => each.number === season.number)?.tvSeasonId
+  const seasonArtwork = onSeasonArtwork && seasonId && (
+    <Button
+      intent="ghost"
+      size="sm"
+      data-testid="show-page-season-artwork"
+      aria-label={artworkWords('artwork.change-season', { season: seasonLabel(season) })}
+      onClick={(event) => onSeasonArtwork(seasonId, `${show.title} · ${seasonLabel(season)}`, event)}
+      className="shrink-0"
+    >
+      <Icon icon={ImageIcon} />
+      <span aria-hidden="true" className="max-md:hidden">{artworkWords('artwork.change-season', { season: seasonLabel(season) })}</span>
+    </Button>
+  )
+
+  const choice = seasons.length > 1
     ? (
       <Tabs value={String(season.number)} onValueChange={(value) => pickSeason(String(value))} className="min-w-0">
         <div className="-m-2xs min-w-0 overflow-x-auto p-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -140,6 +161,8 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
       </Tabs>
     )
     : <h2 data-testid="show-page-season-heading" className={`m-0 font-semibold text-text ${sansTitle}`}>{seasonLabel(season)}</h2>
+
+  const header = seasonArtwork ? <div className="flex min-w-0 items-center gap-xs">{choice}{seasonArtwork}</div> : choice
 
   return (
     <section className="flex flex-col gap-s">
@@ -182,8 +205,11 @@ const Episodes = ({ show, episodes, seasons, primary, onPlayFrom }: EpisodesProp
 const ShowView = ({ show }: { show: TvShowDetail }) => {
   const t = useStrings(strings)
   const detail = useStrings(detailStrings)
+  const artworkWords = useStrings(artworkStrings)
   const loadError = useLoadError()
   const play = usePlay()
+  const canChangeArtwork = useHasCapability('CinemaArtwork.Update')
+  const artwork = useArtworkPicker()
   const { data, error, isLoading, isFetching, refetch } = useGetShowEpisodesQuery({ id: show.tvShowId, take: ALL_EPISODES, orderBy: 'number', order: 'ASC' })
 
   const episodes = useMemo(() => data?.[0] ?? [], [data])
@@ -233,6 +259,12 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
           >
             {primaryLabel()}
           </Button>
+          {canChangeArtwork && (
+            <Button intent="ghost" size="md" data-testid="show-page-artwork" onClick={(event) => artwork.open({ ownerType: 'show', id: show.tvShowId }, show.title, event)}>
+              <Icon icon={ImageIcon} />
+              {artworkWords('artwork.change')}
+            </Button>
+          )}
         </Actions>
       </DetailHead>
 
@@ -249,7 +281,16 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
       {!isLoading && !error && !seasons.length && (
         <StateView kind="empty" title={t('show.no-episodes.title')} message={t('show.no-episodes.message')} />
       )}
-      {!!seasons.length && <Episodes show={show} episodes={episodes} seasons={seasons} primary={primary} onPlayFrom={playFrom} />}
+      {!!seasons.length && (
+        <Episodes
+          show={show}
+          episodes={episodes}
+          seasons={seasons}
+          primary={primary}
+          onPlayFrom={playFrom}
+          onSeasonArtwork={canChangeArtwork ? (id, title, anchor) => artwork.open({ ownerType: 'season', id }, title, anchor) : undefined}
+        />
+      )}
 
       {!!show.extras?.length && (
         <Shelf title={detail('detail.extras')} shape="landscape" shelfId="extras">
@@ -268,6 +309,7 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
       )}
 
       <ArtworkCredit artwork={show.artwork} kinds={['poster', 'backdrop']} />
+      {artwork.picker}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Button } from '@cardinalapps/branding/button'
+import { Icon, ImageIcon } from '@cardinalapps/branding/icon'
 import { DetailBackdrop } from '@cardinalapps/ui/media/DetailBackdrop'
 import { GenreTags } from '@cardinalapps/ui/media/GenreTags'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
@@ -8,12 +9,14 @@ import { Shelf } from '@cardinalapps/ui/media/Shelf'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { Entrance } from '@cardinalapps/ui/shell/Motion'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, movieArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import type { MovieDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
-import { ArtworkCredit } from '../../artwork'
+import { ArtworkCredit, useArtworkPicker } from '../../artwork'
+import artworkStrings from '../../artwork/i18n'
 import { duration, extraKind, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'
 import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
@@ -34,6 +37,9 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
   const openVersions = useVersionsSheet()
   const play = usePlay()
   const [picked, setPicked] = useState<number | null>(null)
+  const artworkWords = useStrings(artworkStrings)
+  const canChangeArtwork = useHasCapability('CinemaArtwork.Update')
+  const artwork = useArtworkPicker()
 
   const versions = movie.versions ?? []
   const versionIndex = picked !== null && picked < versions.length ? picked : resumeVersion(movie)
@@ -75,6 +81,12 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
               {t('detail.versions')}
             </Button>
           )}
+          {canChangeArtwork && (
+            <Button intent="ghost" size="md" data-testid="movie-page-artwork" onClick={(event) => artwork.open({ ownerType: 'movie', id: movie.movieId }, movie.title, event)}>
+              <Icon icon={ImageIcon} />
+              {artworkWords('artwork.change')}
+            </Button>
+          )}
         </Actions>
       </DetailHead>
 
@@ -95,6 +107,7 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
       )}
 
       <ArtworkCredit artwork={movie.artwork} kinds={['poster', 'backdrop']} />
+      {artwork.picker}
     </div>
   )
 }

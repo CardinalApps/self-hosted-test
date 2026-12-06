@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { ADMINISTRATOR, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
   The definition of done's accessibility checks, page by page: axe at WCAG 2.2 AA, at desktop and
@@ -102,6 +102,28 @@ test('the options popout is axe clean, opens on the keyboard and closes on Esc w
   await expect(sheet).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })
+
+for (const width of [1440, 390]) {
+  test(`the artwork picker is axe clean at ${width} wide, opens on the keyboard and closes on Esc with focus back`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+    await standInForDemo(page, { user: ADMINISTRATOR })
+    await signInToDemo(page)
+    await openInApp(page, '/movies/mv-sintel')
+    const trigger = page.getByTestId('movie-page-artwork')
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+
+    const picker = page.getByTestId('artwork-picker')
+    await expect(picker.getByTestId('artwork-picker-option')).toHaveCount(3)
+    await expect(picker.locator('[aria-busy="true"]')).toHaveCount(0)
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="artwork-picker"]'))).toBe(true)
+    await expectClean(page)
+
+    await page.keyboard.press('Escape')
+    await expect(picker).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  })
+}
 
 test('the player is axe clean and still, keeps Tab inside it, and gives focus back on Esc', async ({ page }) => {
   await standInForDemo(page)
