@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect } from '@playwright/test'
 
 import { artworkSvg } from './art'
+import { answerArtwork } from './artwork'
 import { createMedia, NO_ART } from './media'
 
 import type { Locator, Page, Request, Route } from '@playwright/test'
@@ -43,6 +44,8 @@ export type DemoUser = { userId: string, username: string, roles: { role: string
 // A viewer who may play and delete history; `newcomer` has neither delete nor much else
 export const CINEMA_USER: DemoUser = { userId: 'everyone', username: 'everyone', roles: [{ role: 'cinema_user' }] }
 export const NEWCOMER: DemoUser = { userId: 'everyone', username: 'everyone', roles: [{ role: 'newcomer' }] }
+// Also may change a title's artwork (CinemaArtwork.Update)
+export const ADMINISTRATOR: DemoUser = { userId: 'everyone', username: 'everyone', roles: [{ role: 'administrator' }] }
 
 export type DemoRequest = {
   method: string,
@@ -235,6 +238,9 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
     return json({ message: 'Not found' }, 404)
   }
   if (match(/^\/cinema\/subtitles\//)) return { status: 200, contentType: 'text/vtt', raw: 'WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nA subtitle line.\n' }
+
+  const artwork = answerArtwork({ method, api, query, body: request.body }, media)
+  if (artwork) return artwork
 
   found = match(/^\/cinema\/(?:movie|tv\/(?:show|season|episode))\/([^/]+)\/artwork$/)
   if (found) {

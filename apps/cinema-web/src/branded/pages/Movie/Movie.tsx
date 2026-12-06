@@ -13,6 +13,7 @@ import { artworkVersion, movieArtworkUrl } from '@cardinalapps/ui/src/lib/mediaS
 import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import type { MovieDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
+import { ArtworkCredit } from '../../artwork'
 import { duration, extraKind, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'
 import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
@@ -92,6 +93,8 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
           ))}
         </Shelf>
       )}
+
+      <ArtworkCredit artwork={movie.artwork} kinds={['poster', 'backdrop']} />
     </div>
   )
 }

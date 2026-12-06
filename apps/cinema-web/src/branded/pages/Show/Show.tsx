@@ -17,6 +17,7 @@ import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/s
 import type { TvEpisodeListItem, TvShowDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
+import { ArtworkCredit } from '../../artwork'
 import { primaryEpisode, rememberedSeason, rememberSeason, seasonsOf } from '../../detail/episodes'
 import type { Primary, Season } from '../../detail/episodes'
 import { airDate, duration, extraKind, joinFacts } from '../../detail/format'
@@ -265,6 +266,8 @@ const ShowView = ({ show }: { show: TvShowDetail }) => {
           ))}
         </Shelf>
       )}
+
+      <ArtworkCredit artwork={show.artwork} kinds={['poster', 'backdrop']} />
     </div>
   )
 }

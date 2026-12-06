@@ -7,10 +7,11 @@ import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { Entrance } from '@cardinalapps/ui/shell/Motion'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
-import { useGetEpisodeQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
+import { useGetEpisodeQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
+import { ArtworkCredit } from '../../artwork'
 import { airDate, duration, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'
 import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
@@ -30,6 +31,12 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
 
   const show = episode.show ?? episode.season?.show
   const showTitle = show?.title ?? ''
+  // The episode carries its own still's rows only; the backdrop drawn is the show's, credited from the show's rows.
+  const { data: showDetail } = useGetShowQuery({ id: show?.tvShowId ?? '' }, { skip: !show?.tvShowId })
+  const drawn = [
+    ...(episode.artwork ?? []).filter((row) => row.kind === 'still'),
+    ...(showDetail?.artwork ?? []).filter((row) => row.kind === 'backdrop'),
+  ]
   const versions = episode.versions ?? []
   const versionIndex = picked !== null && picked < versions.length ? picked : resumeVersion(episode)
   const version = versions[versionIndex]
@@ -77,6 +84,8 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
           )}
         </Actions>
       </DetailHead>
+
+      <ArtworkCredit artwork={drawn} kinds={['still', 'backdrop']} />
     </div>
   )
 }
