@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { undecodable } from './fixtures/media'
 
 /*
   Player journeys (Fire TV §5): play, resume from Continue Watching, Up Next, the Options popout, and
@@ -157,6 +158,51 @@ test.describe('player', () => {
     await expect(page.getByTestId('player-error-retry')).toBeVisible()
     // The pointer hides with the controls over a playing video, but not over the error's buttons.
     await expect(page.getByTestId('player')).not.toHaveCSS('cursor', 'none')
+  })
+
+  test("a file the browser can't play is converted by the server, and plays from the stream", async ({ page }) => {
+    const demo = await standInForDemo(page)
+    undecodable(demo.media, 'mv-tears')
+    await signInToDemo(page)
+    await openInApp(page, '/movies/mv-tears')
+    await page.getByTestId('movie-page-play').click()
+
+    const player = page.getByTestId('player')
+    await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-testid="player"] video')?.currentTime ?? 0), { timeout: 15_000 }).toBeGreaterThan(0.5)
+
+    const asked = demo.to('/cinema/videos/vid-mv-tears-1/playback', 'POST')
+    expect(asked).toHaveLength(1)
+    expect(asked[0].body).toMatchObject({ startSeconds: 0, device: { client: 'web' } })
+    expect((asked[0].body as { device: { hls: { video: unknown[] } } }).device.hls.video.length).toBeGreaterThan(0)
+    expect(demo.to('/cinema/movie/stream/vid-mv-tears-1')).toHaveLength(0)
+    expect(demo.to('/transcode/sessions/session-vid-mv-tears-1/master.m3u8')).toHaveLength(1)
+
+    await page.mouse.move(200, 200)
+    await page.getByTestId('player-options').click()
+    await expect(page.locator('[data-testid="options-sheet"][data-sheet="player"] [data-option="conversion"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.keyboard.press('Escape')
+    await expect(player).toHaveCount(0)
+    await expect.poll(() => demo.to('/transcode/sessions/session-vid-mv-tears-1', 'DELETE').length).toBe(1)
+  })
+
+  test("a file neither the browser nor the server can play says so, without asking for a stream", async ({ page }) => {
+    const demo = await standInForDemo(page, {
+      override: ({ path, method }) => (method === 'POST' && path.endsWith('/playback')
+        ? { status: 200, body: { method: 'none', reason: 'This Media Server has no FFmpeg', format: null, path: null, session: null } }
+        : undefined),
+    })
+    undecodable(demo.media, 'mv-tears')
+    await signInToDemo(page)
+    await openInApp(page, '/movies/mv-tears')
+    await page.getByTestId('movie-page-play').click()
+
+    await expect(page.getByTestId('player-error')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'unplayable')
+    expect(demo.to('/cinema/videos/vid-mv-tears-1/playback', 'POST')).toHaveLength(1)
+    expect(demo.requests.filter((request) => request.path.includes('/transcode/'))).toHaveLength(0)
   })
 
   test('in kiosk mode nothing is written to history', async ({ page }) => {

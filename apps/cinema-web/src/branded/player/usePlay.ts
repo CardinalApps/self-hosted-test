@@ -138,13 +138,17 @@ export default function usePlay(): Play {
       items.forEach((item) => rememberPlay(item.videoId, { kind: item.kind, part: item.part, movie: item.movie }))
 
       const playerId = await dispatch(playVideos({
-        sources: items.map((item) => toVideoSource({
-          kind: streamKind(item.kind),
-          part: item.part,
-          title: item.title,
-          subtitle: item.subtitle || undefined,
-          poster: item.poster,
-          resumeAtSeconds: item.resumeSeconds > 0 ? item.resumeSeconds : undefined,
+        // A file the browser can't play is the server's to convert. The legacy player stays direct-play only.
+        sources: items.map((item) => ({
+          ...toVideoSource({
+            kind: streamKind(item.kind),
+            part: item.part,
+            title: item.title,
+            subtitle: item.subtitle || undefined,
+            poster: item.poster,
+            resumeAtSeconds: item.resumeSeconds > 0 ? item.resumeSeconds : undefined,
+          }),
+          convertible: true,
         })),
         startIndex: Math.max(0, items.findIndex((item) => item.videoId === wanted?.videoId)),
       })).unwrap()

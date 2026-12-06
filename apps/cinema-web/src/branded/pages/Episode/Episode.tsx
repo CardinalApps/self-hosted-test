@@ -12,10 +12,10 @@ import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import * as routes from '../../../routes'
 import { airDate, duration, joinFacts } from '../../detail/format'
-import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
+import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'
 import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
 import type { Arrival } from '../../detail/usePlayOnArrival'
-import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
+import { resumePoint, resumeVersion } from '../../detail/versions'
 import { episodeCode, usePlay } from '../../player'
 import strings from './i18n'
 
@@ -76,7 +76,6 @@ const EpisodeView = ({ episode }: { episode: TvEpisodeDetail }) => {
             </Button>
           )}
         </Actions>
-        <Warning data-testid="episode-page-warning">{version && unplayable(version) ? detail('detail.unplayable') : undefined}</Warning>
       </DetailHead>
     </div>
   )

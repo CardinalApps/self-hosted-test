@@ -1,7 +1,5 @@
-import { probeCanPlay } from '@cardinalapps/ui/src/components/features/VideoPlayer/canPlay'
 import type { CinemaResumeState, CinemaVersion } from '@cardinalapps/ui/src/store/types/cinema'
 
-import { versionSourceShape } from '../../lib/cinemaSources'
 import { resumes } from '../player'
 
 type Resume = Pick<CinemaResumeState, 'videoId' | 'positionSeconds' | 'completed'> | null | undefined
@@ -34,9 +32,3 @@ export const resumePoint = (detail: Playable, versionIndex: number): ResumePoint
   return part < 0 ? null : { part, seconds: detail.resume.positionSeconds, parts: parts.length }
 }
 
-// Whether this browser can't play the version at all, asked of its first part. The web has no transcoder.
-export const unplayable = (version?: CinemaVersion | null): boolean => {
-  const shape = versionSourceShape(version ?? undefined)
-
-  return !shape || probeCanPlay(shape) === 'no'
-}

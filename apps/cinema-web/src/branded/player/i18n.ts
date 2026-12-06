@@ -44,7 +44,7 @@ const i18n = {
     "en": "Can't play {title} right now",
   },
   "error.unplayable.reason": {
-    "en": "This browser can't decode this file, and the web app can't have it converted yet.",
+    "en": "This browser can't decode this file, and the Media Server couldn't convert it.",
   },
   "error.http.title": {
     "en": "The Media Server couldn't send this video",
@@ -99,6 +99,15 @@ const i18n = {
   },
   "options.version.original": {
     "en": "Original",
+  },
+  "options.conversion.remux": {
+    "en": "Repackaged for this browser",
+  },
+  "options.conversion.audio": {
+    "en": "Converting audio for this browser",
+  },
+  "options.conversion.full": {
+    "en": "Converting video for this browser",
   },
   "options.diagnostics": {
     "en": "Diagnostics",

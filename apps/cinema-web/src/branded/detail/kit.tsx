@@ -12,7 +12,6 @@ import type { CinemaVersion } from '@cardinalapps/ui/src/store/types/cinema'
 import { duration, joinFacts, timecode } from './format'
 import strings from './i18n'
 import type { ResumePoint } from './versions'
-import { unplayable } from './versions'
 
 type Frame = 'poster' | 'still'
 
@@ -85,11 +84,6 @@ export const Actions = ({ children }: { children: ReactNode }) => (
   <div className="mt-m flex flex-wrap items-center gap-xs">{children}</div>
 )
 
-// The playability line: reserved even when empty, so the page doesn't move when a version changes.
-export const Warning = ({ children, ...rest }: { children?: string, 'data-testid'?: string }) => (
-  <p {...rest} className="m-0 mt-s min-h-[1.5em] font-text type-body font-semibold text-label">{children}</p>
-)
-
 export const useDetailWords = () => {
   const t = useStrings(strings)
 
@@ -128,7 +122,7 @@ export const useVersionsSheet = () => {
       options: versions.map((version) => ({
         id: version.key,
         label: versionName(version),
-        detail: joinFacts([duration(version.durationSeconds), partsLabel(version), unplayable(version) && t('detail.unplayable.short')]) || undefined,
+        detail: joinFacts([duration(version.durationSeconds), partsLabel(version)]) || undefined,
       })),
     }, (key) => onPick(Math.max(0, versions.findIndex((version) => version.key === key))), anchor)
   }, [open, t, versionName, partsLabel])

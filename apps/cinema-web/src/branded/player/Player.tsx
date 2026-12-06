@@ -10,6 +10,7 @@ import { UpNext } from '@cardinalapps/ui/players/UpNext'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { playbackSessionAlive } from '@cardinalapps/ui/src/lib/playback'
 import { ensureEngine, getEngine, useVideoBufferedEnd, useVideoPosition } from '@cardinalapps/ui/src/lib/videoEngine'
 import { STORE_KEY, VIDEO_STATUS, videoActions, videoSelectors } from '@cardinalapps/ui/src/store/slices/video'
 import type { VideoPlayerState, VideoSliceState } from '@cardinalapps/ui/src/store/slices/video'
@@ -205,8 +206,10 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
 
     if (status === VIDEO_STATUS.UNPLAYABLE) {
       const facts = [source.mimeType, source.codecString].filter(Boolean).join(' · ')
+      // The server's own reason, where it was asked and couldn't convert the file either.
+      const reason = livePlayer(store.getState(), playerId)?.lastError
 
-      setProblem({ title: t('error.unplayable.title', { title: source.title }), body: [t('error.unplayable.reason'), facts].filter(Boolean).join('\n'), retry: true })
+      setProblem({ title: t('error.unplayable.title', { title: source.title }), body: [t('error.unplayable.reason'), reason, facts].filter(Boolean).join('\n'), retry: true })
 
       return undefined
     }
@@ -215,10 +218,20 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
     const at = livePlayer(store.getState(), playerId)?.positionSeconds ?? 0
     const code = getEngine(playerId)?.element.error?.code
     const message = livePlayer(store.getState(), playerId)?.lastError ?? ''
+    const sessionPath = livePlayer(store.getState(), playerId)?.stream?.sessionPath
 
     setDiagnosing(true)
 
     void (async () => {
+      // A conversion the server has ended (it idles out) is asked for again, where this one stopped.
+      if (sessionPath && !(await playbackSessionAlive(sessionPath))) {
+        if (live) {
+          rebuild(at)
+        }
+
+        return
+      }
+
       const answer = code === MEDIA_ERR_DECODE ? 200 : await probeSource(source)
 
       if (!live) {

@@ -78,7 +78,8 @@ const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, on
         { id: 'subtitles', label: t('options.subtitles'), detail: subtitleNow ? trackLabel(t, subtitleNow) : t('options.off'), chevron: true },
         ...(chapters.length ? [{ id: 'chapters', label: t('options.chapters'), detail: t('options.chapters.count', { n: chapters.length }), chevron: true }] : []),
         ...(movie ? [{ id: 'version', label: t('options.version'), chevron: true }] : []),
-        ...(getMode() === MODE_DEV ? [{ id: 'diagnostics', label: t('options.diagnostics'), detail: ['direct', source.mimeType, source.codecString].filter(Boolean).join(' · '), disabled: true }] : []),
+        ...(player.stream ? [{ id: 'conversion', label: t(`options.conversion.${player.stream.method}`), detail: player.stream.reason, disabled: true }] : []),
+        ...(getMode() === MODE_DEV ? [{ id: 'diagnostics', label: t('options.diagnostics'), detail: [player.stream?.method ?? 'direct', source.mimeType, source.codecString].filter(Boolean).join(' · '), disabled: true }] : []),
       ],
       pick: (id) => {
         onSheet(`player-${id}` as SheetId)

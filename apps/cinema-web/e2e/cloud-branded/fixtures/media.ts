@@ -466,6 +466,15 @@ export const createMedia = () => {
 // Continue Watching as the Fire TV builds it from this fixture: newest first, deduplicated by show
 export const CW_KEYS = ['movie:mv-sintel', 'show:sh-lighthouse', 'show:sh-stickman']
 
+// Gives a movie's file a type no browser plays (an AVI's), so playing it goes through the server's conversion
+export const undecodable = (media: MediaFixture, movieId: string) => {
+  const file = media.movies.find((movie) => movie.movieId === movieId)?.versions?.[0]?.parts[0]?.video?.file
+
+  if (file) {
+    file.mimeType = 'video/x-msvideo'
+  }
+}
+
 // 130 more movies, 138 in all: enough that the Movies grid pages and virtualizes
 export const manyMovies = () => {
   const media = createMedia()

@@ -14,10 +14,10 @@ import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import type { MovieDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
 import { duration, extraKind, joinFacts } from '../../detail/format'
-import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet, Warning } from '../../detail/kit'
+import { Actions, ArtFrame, Body, DetailHead, detailPage, Facts, Tagline, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'
 import { failureOf, usePlayOnArrival } from '../../detail/usePlayOnArrival'
 import type { Arrival } from '../../detail/usePlayOnArrival'
-import { resumePoint, resumeVersion, unplayable } from '../../detail/versions'
+import { resumePoint, resumeVersion } from '../../detail/versions'
 import { usePlay } from '../../player'
 import strings from './i18n'
 
@@ -75,7 +75,6 @@ const MovieView = ({ movie }: { movie: MovieDetail }) => {
             </Button>
           )}
         </Actions>
-        <Warning data-testid="movie-page-warning">{version && unplayable(version) ? t('detail.unplayable') : undefined}</Warning>
       </DetailHead>
 
       {!!movie.extras?.length && (

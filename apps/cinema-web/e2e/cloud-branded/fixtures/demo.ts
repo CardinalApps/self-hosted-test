@@ -18,6 +18,26 @@ export const DEMO = 'https://media-server-demo.cardinalapps.io'
 
 const CLIP = readFileSync(join(__dirname, 'clip.webm'))
 
+/*
+  The same clip as the server would serve a conversion of it: an HLS stream of fragmented MP4 (VP9,
+  which every Chromium decodes), made with
+  `ffmpeg -i clip.webm -c:v libvpx-vp9 -b:v 20k -g 30 -f hls -hls_segment_type fmp4 -hls_playlist_type vod -hls_time 10`.
+*/
+const HLS_SEGMENTS = [12, 9, 9]
+const hlsFile = (name: string) => readFileSync(join(__dirname, 'hls', name))
+const HLS_MASTER = '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=40000,CODECS="vp09.00.10.08",RESOLUTION=160x90\nvideo.m3u8\n'
+const HLS_VIDEO = [
+  '#EXTM3U',
+  '#EXT-X-VERSION:7',
+  '#EXT-X-TARGETDURATION:12',
+  '#EXT-X-MEDIA-SEQUENCE:0',
+  '#EXT-X-PLAYLIST-TYPE:VOD',
+  '#EXT-X-MAP:URI="video/init.mp4"',
+  ...HLS_SEGMENTS.flatMap((seconds, index) => [`#EXTINF:${seconds.toFixed(3)},`, `video/${index}.m4s`]),
+  '#EXT-X-ENDLIST',
+  '',
+].join('\n')
+
 export type DemoUser = { userId: string, username: string, roles: { role: string }[] }
 
 // A viewer who may play and delete history; `newcomer` has neither delete nor much else
@@ -190,6 +210,26 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
   }
 
   if (match(/^\/cinema\/(movie|episode)\/stream\//)) return { status: 200, contentType: 'video/webm', raw: CLIP }
+
+  // The playback decision, asked only for a file the browser can't play: always a conversion of its audio
+  found = match(/^\/cinema\/videos\/([^/]+)\/playback$/)
+  if (found && method === 'POST') {
+    const session = `/transcode/sessions/session-${found[1]}`
+    const { startSeconds = 0 } = request.body as { startSeconds?: number }
+    return json({ method: 'audio', reason: 'Converting DTS 5.1 audio to AAC stereo', format: 'hls', path: `${session}/master.m3u8`, startSeconds, session: { id: `session-${found[1]}`, path: session } })
+  }
+
+  found = match(/^\/transcode\/sessions\/[^/]+(?:\/(.+))?$/)
+  if (found) {
+    const file = found[1]
+    if (method === 'DELETE') return { status: 204 }
+    if (file === 'master.m3u8') return { status: 200, contentType: 'application/vnd.apple.mpegurl', raw: HLS_MASTER }
+    if (file === 'video.m3u8') return { status: 200, contentType: 'application/vnd.apple.mpegurl', raw: HLS_VIDEO }
+    if (file === 'video/init.mp4') return { status: 200, contentType: 'video/mp4', raw: hlsFile('init.mp4') }
+    const segment = file?.match(/^video\/(\d)\.m4s$/)
+    if (segment && Number(segment[1]) < HLS_SEGMENTS.length) return { status: 200, contentType: 'video/iso.segment', raw: hlsFile(`seg${segment[1]}.m4s`) }
+    return json({ message: 'Not found' }, 404)
+  }
   if (match(/^\/cinema\/subtitles\//)) return { status: 200, contentType: 'text/vtt', raw: 'WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nA subtitle line.\n' }
 
   found = match(/^\/cinema\/(?:movie|tv\/(?:show|season|episode))\/([^/]+)\/artwork$/)

@@ -23,12 +23,6 @@ const i18n: StringList = {
   "detail.parts": {
     "en": "{count} parts",
   },
-  "detail.unplayable": {
-    "en": "This browser can't play this version.",
-  },
-  "detail.unplayable.short": {
-    "en": "Can't play in this browser",
-  },
   "detail.extras": {
     "en": "Extras",
   },
