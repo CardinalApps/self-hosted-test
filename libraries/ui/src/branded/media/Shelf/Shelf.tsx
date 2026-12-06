@@ -28,6 +28,8 @@ export type ShelfProps = {
   shelfId?: string,
   // Shown in the heading's place, such as a show's season tabs; the title then names the rail for assistive technology only.
   header?: ReactNode,
+  // When this changes the rail goes back to its start: its cards are in a new order, with the newest first.
+  resetKey?: string,
 }
 
 /*
@@ -68,7 +70,7 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
   card, and moves focus card to card with the arrow keys. Where there's a fine pointer it has arrows
   that page it along, and a mouse can drag it. A rail that failed shows a Retry button and why instead.
 */
-export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, header }: ShelfProps) => {
+export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, header, resetKey }: ShelfProps) => {
   const t = useStrings(strings)
   const headingId = useId()
   const rail = useRef<HTMLUListElement>(null)
@@ -96,6 +98,10 @@ export const Shelf = ({ title, shape, children, loading, retry, aside, shelfId, 
 
     return () => observer?.disconnect()
   }, [measure, children, loading])
+
+  useEffect(() => {
+    rail.current?.scrollTo({ left: 0, behavior: 'instant' })
+  }, [resetKey])
 
   const page = (direction: 1 | -1) => {
     const el = rail.current

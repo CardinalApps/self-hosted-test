@@ -112,6 +112,44 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-tears')
   })
 
+  test('a Continue Watching card opens its movie or its show, and only its play button plays', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+    const cw = page.locator('[data-testid="shelf"][data-shelf="continue-watching"]')
+
+    await openCard(cw.locator('[data-key="movie:mv-sintel"]'))
+    await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-sintel')
+    await page.goBack()
+
+    // An episode under way, then a next-up
+    for (const show of ['sh-stickman', 'sh-lighthouse']) {
+      await openCard(cw.locator(`[data-key="show:${show}"]`))
+      await expect(page.getByTestId('show-page')).toHaveAttribute('data-show-id', show)
+      await page.goBack()
+    }
+
+    await expect(cw).toBeVisible()
+    expect(demo.to('/playback-queues', 'POST')).toHaveLength(0)
+    await expect(page.getByTestId('player')).toHaveCount(0)
+  })
+
+  test('Continue Watching goes back to its start when the player closes', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await standInForDemo(page)
+    await signInToDemo(page)
+    const rail = page.locator('[data-testid="shelf"][data-shelf="continue-watching"] ul')
+
+    await rail.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }))
+    await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100)
+
+    await rail.getByTestId('poster-card').last().getByTestId('poster-card-play').click()
+    await expect(page.getByTestId('player')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('player')).toHaveCount(0)
+
+    await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBe(0)
+  })
+
   test("a next-up card's options play it or open its show", async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
