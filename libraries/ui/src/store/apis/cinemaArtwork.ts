@@ -1,6 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 
 import { baseMediaServerApi } from './baseMediaServerApi'
+import type { QuietExtraOptions } from './baseMediaServerApi'
 
 /* Mirrors the Media Server's provider-artwork module. */
 export type PickableArtworkKind = 'poster' | 'backdrop' | 'logo' | 'clearart'
@@ -44,6 +45,9 @@ export type ArtworkCredit = {
   contributeUrl: string | null,
 }
 
+// The artwork pickers show these failures themselves, in place or in a toast with the server's message
+const QUIET: QuietExtraOptions = { quiet: true }
+
 const ownerPath = (owner: ArtworkOwnerRef): string => (owner.ownerType === 'movie'
   ? `/cinema/movie/${encodeURIComponent(owner.id)}/artwork`
   : `/cinema/tv/${owner.ownerType}/${encodeURIComponent(owner.id)}/artwork`)
@@ -56,6 +60,7 @@ export const cinemaArtworkApi = baseMediaServerApi
     endpoints: (builder) => ({
       getArtworkOptions: builder.query<ArtworkOptionsView, ArtworkOwnerRef & { kind: PickableArtworkKind }>({
         query: ({ kind, ...owner }) => queryParams(`${ownerPath(owner)}/options`, { kind }),
+        extraOptions: QUIET,
         providesTags: (result, error, { ownerType, id, kind }) => [{ type: 'CinemaArtworkOptions', id: `${ownerType}:${id}:${kind}` }],
       }),
 
@@ -66,6 +71,7 @@ export const cinemaArtworkApi = baseMediaServerApi
           method: 'PUT',
           body: automatic ? { automatic: true } : { catalogItemId },
         }),
+        extraOptions: QUIET,
         invalidatesTags: (result, error, { ownerType, id, kind }) => [
           { type: 'CinemaArtworkOptions', id: `${ownerType}:${id}:${kind}` },
           ownerType === 'movie' ? 'CinemaMovies' : 'CinemaShows',
