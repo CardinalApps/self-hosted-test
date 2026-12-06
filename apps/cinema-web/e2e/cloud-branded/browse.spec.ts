@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, openCard, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
 // Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
@@ -183,21 +183,18 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toBeVisible()
   })
 
-  test('search narrows the Movies grid and clearing it widens it again', async ({ page }) => {
-    // browse lane: not built yet (F-052)
+  test('?q= in the address narrows the Movies grid, and Reset widens it again', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
-    await page.getByTestId('nav-tab-movies').click()
-    await page.getByTestId('library-search').click()
-    await page.getByTestId('library-search-input').fill('spring')
-    await page.getByTestId('library-search-submit').click()
+    await openInApp(page, '/movies?q=spring')
 
     await expect.poll(() => demo.to('/cinema/movies').some((r) => r.query.get('q') === 'spring')).toBe(true)
     await expect(page.getByTestId('library-grid').getByTestId('poster-card')).toHaveCount(1)
     await expect(page.getByTestId('library-grid').getByTestId('poster-card')).toHaveAttribute('data-key', 'movie:mv-spring')
+    await expect(page.getByTestId('library-search')).toHaveCount(0)
 
-    await page.getByTestId('library-search-clear').click()
+    await page.getByTestId('library-reset').click()
     await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
   })
 

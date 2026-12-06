@@ -118,24 +118,6 @@ const SHOTS: Shot[] = [
   { name: 'mov-watched-sheet', go: async (page) => { await tab(page, 'movies'); await openSheet(page, 'library-watched', 'watched') } },
   { name: 'mov-view-sheet', go: async (page) => { await tab(page, 'movies'); await openSheet(page, 'library-view', 'view') } },
   {
-    name: 'mov-search',
-    go: async (page) => {
-      await tab(page, 'movies')
-      await page.getByTestId('library-search').click()
-      await page.getByTestId('library-search-input').fill('spring')
-    },
-  },
-  {
-    name: 'mov-searched',
-    go: async (page) => {
-      await tab(page, 'movies')
-      await page.getByTestId('library-search').click()
-      await page.getByTestId('library-search-input').fill('spring')
-      await page.getByTestId('library-search-submit').click()
-      await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '1')
-    },
-  },
-  {
     name: 'mov-no-match',
     go: async (page) => {
       await tab(page, 'movies')

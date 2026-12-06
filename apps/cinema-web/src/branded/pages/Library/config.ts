@@ -22,7 +22,7 @@ export type Filters = {
   q: string,
 }
 
-export type ToolId = 'sort' | 'genre' | 'watched' | 'view' | 'search' | 'reset'
+export type ToolId = 'sort' | 'genre' | 'watched' | 'view' | 'reset'
 
 const BASE_SORTS: Sort[] = [
   { id: 'title-asc', orderBy: 'title', order: 'ASC' },
@@ -39,8 +39,8 @@ export const SORTS: Record<LibraryKind, Sort[]> = {
 }
 
 export const TOOLS: Record<LibraryKind, ToolId[]> = {
-  movies: ['sort', 'genre', 'watched', 'view', 'search', 'reset'],
-  tv: ['sort', 'genre', 'search', 'reset'],
+  movies: ['sort', 'genre', 'watched', 'view', 'reset'],
+  tv: ['sort', 'genre', 'reset'],
 }
 
 export const PAGE_SIZE = 40
@@ -55,13 +55,14 @@ export const sortOf = (kind: LibraryKind, id: string): Sort => SORTS[kind].find(
 
 // The Unsorted view lists files, which have no title, year, genre or watched state to sort or filter by.
 export const isDisabled = (id: ToolId, f: Filters) => (
-  (f.view === 'unsorted' && (id === 'sort' || id === 'genre' || id === 'watched' || id === 'search'))
+  (f.view === 'unsorted' && (id === 'sort' || id === 'genre' || id === 'watched'))
   || (id === 'reset' && isDefault(f))
 )
 
 /*
-  The toolbar mirrors the address (`?sort=&genre=&watched=&view=&q=`), so Back and a shared link
-  bring the same grid back. Anything the library doesn't know falls back to the default.
+  The toolbar mirrors the address (`?sort=&genre=&watched=&view=`), so Back and a shared link
+  bring the same grid back. `?q=` narrows the grid too, though nothing in the toolbar sets it yet.
+  Anything the library doesn't know falls back to the default.
 */
 export const filtersFrom = (kind: LibraryKind, params: URLSearchParams): Filters => {
   const watched = params.get('watched')

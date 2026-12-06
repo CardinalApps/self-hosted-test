@@ -68,30 +68,6 @@ const i18n: StringList = {
   "library.view.unsorted.detail": {
     "en": "Videos that matched no movie",
   },
-  "library.search": {
-    "en": "Search",
-  },
-  "library.search.active": {
-    "en": "Search: “{q}”",
-  },
-  "library.search.movies": {
-    "en": "Search movies",
-  },
-  "library.search.tv": {
-    "en": "Search shows",
-  },
-  "library.search.submit": {
-    "en": "Search",
-  },
-  "library.search.clear": {
-    "en": "Clear",
-  },
-  "library.search.cancel": {
-    "en": "Cancel",
-  },
-  "library.search.clear-label": {
-    "en": "Clear the search",
-  },
   "library.reset": {
     "en": "Reset",
   },
