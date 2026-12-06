@@ -66,6 +66,8 @@ export type DemoOptions = {
   user?: DemoUser,
   kioskMode?: boolean,
   media?: MediaFixture,
+  // The account's Cinema settings as the server holds them; a PATCH /settings merges into them
+  settings?: Record<string, unknown>,
   // Answer a request before the stand-in does; return undefined to fall through
   override?: (request: DemoRequest) => Reply | undefined,
 }
@@ -118,7 +120,12 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
 
   if (api === '/instance') return json({ instanceId: 'demo-instance', serverName: 'demo', kioskMode: options.kioskMode ?? false })
   if (api === '/health') return json({ state: 'normal', update: {} })
-  if (api === '/settings/cinema') return json({ settings: {} })
+  if (api === '/settings/cinema') return json({ settings: options.settings ?? {} })
+  if (api === '/settings' && method === 'PATCH') {
+    const { settings } = (request.body ?? {}) as { settings?: Record<string, unknown> }
+    options.settings = { ...options.settings, ...settings }
+    return json({ settings: options.settings })
+  }
   // A stream that opens and ends: the app reconnects, as it does to a server that drops it.
   if (api === '/events/subscribe') return { status: 200, contentType: 'text/event-stream', raw: ': connected\n\n' }
   if (api === '/users/public') return json([user])
@@ -265,7 +272,9 @@ export type DemoStandIn = {
   to: (path: string, method?: string) => DemoRequest[],
 }
 
-export const standInForDemo = async (page: Page, options: DemoOptions = {}): Promise<DemoStandIn> => {
+export const standInForDemo = async (page: Page, given: DemoOptions = {}): Promise<DemoStandIn> => {
+  // A copy, so the settings this stand-in saves stay with this page
+  const options: DemoOptions = { ...given, settings: { ...given.settings } }
   const media = options.media ?? createMedia()
   const requests: DemoRequest[] = []
   const unhandled: string[] = []

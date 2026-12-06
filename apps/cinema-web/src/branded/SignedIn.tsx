@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { useToast } from '@cardinalapps/branding/toast'
 import { StateView } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
 import { AppShell, LibraryMenu } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
 import { signedInUser } from '@cardinalapps/ui/shell/BrandedLogin'
@@ -22,10 +23,11 @@ import strings from './i18n'
 import { PAGES, RETIRED } from './pages'
 import { announceReselect, SCOPED_TABS, TABS, tabAt } from './shell/navigation'
 import type { TabId } from './shell/navigation'
+import { SettingsLayer } from './settings'
 import PlayerMount from './shell/PlayerMount'
 import Wordmark from './shell/Wordmark'
 
-export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children'>
+export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children' | 'actions'>
 
 /*
   "Watching as Brian / On Basement." once per tab for each person and server, as the TV says it
@@ -115,7 +117,7 @@ const SignedIn = (props: SignedInProps) => {
           aside={(
             <div className="flex items-center gap-2xs">
               {at?.atRoot && SCOPED_TABS.includes(at.tab.id) && <LibraryMenu className="rounded-[calc(infinity*1px)] md:px-s" />}
-              <UserMenu appName={t('branded.app-name')} version={version} {...props} />
+              <UserMenu appName={t('branded.app-name')} version={version} actions={<SettingsMenuItem />} {...props} />
             </div>
           )}
           nav={nav}
@@ -126,6 +128,7 @@ const SignedIn = (props: SignedInProps) => {
           <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
         </AppShell>
         <PlayerMount />
+        <SettingsLayer />
       </div>
     </OptionsSheetProvider>
   )

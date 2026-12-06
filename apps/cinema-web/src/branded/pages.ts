@@ -24,5 +24,5 @@ export const PAGES: PageRoute[] = [
   { path: '*', Page: lazy(() => import('./pages/NotFound')) },
 ]
 
-// The legacy app's pages that the TV dropped, and Settings, which isn't built: they go to Watch Now.
-export const RETIRED = [routes.CHANNELS, routes.PLAYLISTS, routes.LIBRARIES, routes.SETTINGS]
+// The legacy app's pages that the TV dropped: they go to Watch Now.
+export const RETIRED = [routes.CHANNELS, routes.PLAYLISTS, routes.LIBRARIES]

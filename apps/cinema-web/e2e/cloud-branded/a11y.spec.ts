@@ -22,10 +22,10 @@ const awaitingBrand = (violation: Violation, accent: string) => (
   violation.id === 'color-contrast' ? { ...violation, nodes: violation.nodes.filter((node) => node.bg !== accent) } : violation
 )
 
-const axeViolations = async (page: Page) => {
+const axeViolations = async (page: Page, within?: string) => {
   await page.addScriptTag({ content: axeSource })
 
-  return page.evaluate(async () => {
+  return page.evaluate(async (selector) => {
     const probe = document.createElement('i')
     probe.style.color = 'var(--cb-color-accent)'
     document.body.append(probe)
@@ -33,8 +33,8 @@ const axeViolations = async (page: Page) => {
     probe.remove()
     const accent = `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`
 
-    const axe = (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string, nodes: { target: string[], any: { data?: { bgColor?: string } }[] }[] }[] }> } }).axe
-    const { violations } = await axe.run(document, {
+    const axe = (window as unknown as { axe: { run: (context: Document | Element, options: object) => Promise<{ violations: { id: string, nodes: { target: string[], any: { data?: { bgColor?: string } }[] }[] }[] }> } }).axe
+    const { violations } = await axe.run(selector ? document.querySelector(selector)! : document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
     })
 
@@ -42,11 +42,11 @@ const axeViolations = async (page: Page) => {
       accent,
       violations: violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, bg: n.any[0]?.data?.bgColor })) })),
     }
-  })
+  }, within)
 }
 
-const expectClean = async (page: Page, except: string[] = []) => {
-  const { accent, violations } = await axeViolations(page)
+const expectClean = async (page: Page, { except = [], within }: { except?: string[], within?: string } = {}) => {
+  const { accent, violations } = await axeViolations(page, within)
   const left = violations.filter((v) => !except.includes(v.id)).map((v) => awaitingBrand(v, accent)).filter((v) => v.nodes.length)
 
   expect(left.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
@@ -80,6 +80,21 @@ for (const width of [1440, 390]) {
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
         await expectClean(page)
+        await stillUnderReducedMotion(page)
+      })
+    }
+
+    for (const tab of ['general', 'keyboard-shortcuts']) {
+      test(`the settings panel's ${tab} tab is axe clean and still`, async ({ page }) => {
+        await standInForDemo(page)
+        await signInToDemo(page)
+        await page.getByTestId('user-menu-avatar').click()
+        await page.getByTestId('user-menu-settings').click()
+        await page.getByTestId(`settings-tab-${tab}`).click()
+        await expect(page.getByTestId(`settings-tab-panel-${tab}`)).toBeVisible()
+
+        // The page behind is dimmed by the panel's scrim, so only the panel is measured; the pages have their own checks.
+        await expectClean(page, { within: '[data-testid="settings-panel"]' })
         await stillUnderReducedMotion(page)
       })
     }
@@ -169,7 +184,7 @@ for (const width of [1440, 390]) {
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('menuitemcheckbox').first()).toBeFocused()
     // The brand's Menu portals its popup outside every landmark (the user menu's does the same); an upstream ask.
-    await expectClean(page, ['region'])
+    await expectClean(page, { except: ['region'] })
 
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
