@@ -44,13 +44,14 @@ export type UserMenuProps = {
   // Left out where the app's menu has no Log out (Music, whose login screen has it).
   onLogOut?: () => unknown,
   /*
-    `sections`, the TV's: account, server, connection and about, each set out under its label.
+    `sections`, the TV's: account, server, connection, the other apps and about, each set out under
+    its label.
     `quiet`, a desktop app's: the account and its actions, the app's own groups, then the server,
     the connection and the version behind one "About this server", Cardinal's pages and the other
     apps in a line each at the foot, and a smaller avatar to open it.
   */
   layout?: 'sections' | 'quiet',
-  // Quiet layout: the app's first actions (Settings), above switching user.
+  // The app's first actions (Settings), above switching user.
   actions?: ReactNode,
   // Quiet layout: more lines under About this server (what the server is busy with).
   about?: ReactNode,
@@ -181,6 +182,7 @@ export const UserMenu = ({
   const { data: instance } = useGetInstanceQuery()
   const { origin, kind } = useMediaServerConnection()
   const otherApps = useOtherApps()
+  const currentApp = useSelector(appSelectors.app)
   const [loggingOut, setLoggingOut] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const quiet = layout === 'quiet'
@@ -265,6 +267,7 @@ export const UserMenu = ({
     </MenuItem>
   )
   const target = newTab ? '_blank' : undefined
+  const elsewhere = otherApps.filter(({ app }) => app !== currentApp)
 
   return (
     <Menu defaultOpen={defaultOpen} onOpenChange={(open) => { if (!open) setAboutOpen(false) }}>
@@ -377,6 +380,7 @@ export const UserMenu = ({
               {accountDetail && <Line>{accountDetail}</Line>}
               {loggingOut && <Line testId="user-menu-busy">{t('user-menu.logging-out')}</Line>}
             </Section>
+            {actions}
             {switchUser}
             {cardinalSignIn}
             {logOutItem}
@@ -396,6 +400,18 @@ export const UserMenu = ({
               </Line>
               <Line>{url}</Line>
             </Section>
+            {elsewhere.length > 0 && (
+              <>
+                <MenuSeparator />
+                <MenuGroup label={t('user-menu.apps')} data-testid="user-menu-apps" className="flex flex-row flex-wrap items-center py-2xs [&>:first-child]:basis-full [&>:first-child]:type-label [&>:first-child]:text-label">
+                  {elsewhere.map(({ app, name: appLabel, url: href }) => (
+                    <MenuLinkItem key={app} data-testid={`user-menu-app-${app}`} href={href} target={target} className="w-auto flex-none">
+                      {appLabel}
+                    </MenuLinkItem>
+                  ))}
+                </MenuGroup>
+              </>
+            )}
             <MenuSeparator />
             <Section label={t('user-menu.about')} data-testid="user-menu-about">
               <Line testId="user-menu-version">{t('user-menu.version', { app: appName, version })}</Line>
