@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { useToast } from '@cardinalapps/branding/toast'
 import { StateView } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { useSettingsShortcut } from '@cardinalapps/ui/forms/SettingsPage'
 import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
 import { AppShell, LibraryMenu, NotificationsButton } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
@@ -25,7 +26,6 @@ import strings from './i18n'
 import { PAGES, RETIRED } from './pages'
 import { announceReselect, SCOPED_TABS, TABS, tabAt } from './shell/navigation'
 import type { TabId } from './shell/navigation'
-import { SettingsLayer } from './settings'
 import PlayerMount from './shell/PlayerMount'
 import shellStrings from './shell/i18n'
 import Wordmark from './shell/Wordmark'
@@ -108,6 +108,7 @@ const SignedIn = (props: SignedInProps) => {
   const { data: instance } = useGetInstanceQuery()
   const name = user?.kind === 'guest' ? login('guest-account.name') : user?.name
   useWelcome(name, props.serverName ?? instance?.serverName)
+  useSettingsShortcut()
 
   const tabs = useTabs()
   const at = tabAt(pathname, tabs)
@@ -152,7 +153,6 @@ const SignedIn = (props: SignedInProps) => {
           <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
         </AppShell>
         <PlayerMount />
-        <SettingsLayer />
       </div>
     </OptionsSheetProvider>
   )

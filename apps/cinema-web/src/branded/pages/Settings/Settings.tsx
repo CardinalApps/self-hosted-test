@@ -1,7 +1,9 @@
-import { SettingsPanel } from '@cardinalapps/ui/forms/SettingsPanel'
+import { SettingsPage } from '@cardinalapps/ui/forms/SettingsPage'
 import { useSharedSettingsTabs } from '@cardinalapps/ui/forms/SettingsTabs'
 import type { GeneralSetting } from '@cardinalapps/ui/forms/SettingsTabs'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
+
+import NotFound from '../NotFound'
 
 /*
   Of the account-wide settings, the ones Cinema acts on: the user menu's links to the other apps
@@ -11,12 +13,10 @@ import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 */
 const GENERAL: GeneralSetting[] = ['open_apps_in_new_tab', 'developer_mode']
 
-/*
-  The settings panel. Mount it once in the signed-in app; the user menu's Settings item and the
-  open-settings shortcut open it.
-*/
-export const SettingsLayer = () => {
+const Settings = () => {
   const { title, general, shortcuts } = useSharedSettingsTabs({ app: CardinalApp.CINEMA, general: GENERAL })
 
-  return <SettingsPanel title={title} tabs={[general, shortcuts]} />
+  return <SettingsPage title={title} tabs={[general, shortcuts]} notFound={<NotFound />} />
 }
+
+export default Settings

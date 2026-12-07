@@ -27,6 +27,7 @@ export const PAGES: PageRoute[] = [
   { path: routes.EPISODE, Page: lazy(() => import('./pages/Episode')), access: 'TVEpisodes.Read', what: 'tv' },
   { path: routes.HISTORY, Page: lazy(() => import('./pages/History')), access: 'CinemaHistory.Read', what: 'history' },
   { path: routes.OPEN, Page: lazy(() => import('./pages/Open')) },
+  { path: `${routes.SETTINGS}/*`, Page: lazy(() => import('./pages/Settings')) },
   { path: '*', Page: lazy(() => import('./pages/NotFound')) },
 ]
 

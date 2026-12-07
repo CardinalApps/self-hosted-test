@@ -39,19 +39,25 @@ const useRuntime = (basePath: string, cardinalAppId: string) => {
   return useAppRuntime({ app: CardinalApp.CINEMA, cardinalAppId, basePath, name: APP_NAME, version, location })
 }
 
+// The router ui's components use, for both builds.
+const useRouterContext = () => {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  return useMemo<RouterContextType>(() => ({
+    Router, Routes, Route, Navigate, Link, useParams, useLocation, navigate, location,
+  }), [navigate, location])
+}
+
 // The app as the Media Server serves it: its own login route, and the signed-in stand-in behind it.
 const SelfHosted = () => {
   const t = useStrings(strings)
   const navigate = useNavigate()
-  const location = useLocation()
   const dispatch = useAppDispatch()
   const session = useRuntime('/cinema', CARDINAL_PUBLIC_APP_ID)
   const cardinalSignIn = useSelfHostedCardinalSignIn(CARDINAL_PUBLIC_APP_ID)
   const reach = useReachability()
-
-  const router = useMemo<RouterContextType>(() => ({
-    Router, Routes, Route, Navigate, Link, useParams, useLocation, navigate, location,
-  }), [navigate, location])
+  const router = useRouterContext()
 
   if (!session.ready) {
     return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} slow />
@@ -88,6 +94,7 @@ const SelfHosted = () => {
 const CloudApp = () => {
   const gate = useBrandedCloudGate()
   const dispatch = useAppDispatch()
+  const router = useRouterContext()
   useRuntime('/', CARDINAL_CLOUD_APP_ID)
 
   /* Logging out ends the Cardinal session as well as the server's, so the gate is started again from
@@ -99,13 +106,15 @@ const CloudApp = () => {
   }
 
   return (
-    <SignedIn
-      serverName={gate?.connection.serverName}
-      onWhosWatching={() => (gate?.connection.demo ? gate.switchServer() : gate?.switchUser())}
-      onSwitchServer={gate?.switchServer}
-      onCardinalSignIn={gate?.signIn}
-      onLogOut={logOut}
-    />
+    <RouterContext.Provider value={router}>
+      <SignedIn
+        serverName={gate?.connection.serverName}
+        onWhosWatching={() => (gate?.connection.demo ? gate.switchServer() : gate?.switchUser())}
+        onSwitchServer={gate?.switchServer}
+        onCardinalSignIn={gate?.signIn}
+        onLogOut={logOut}
+      />
+    </RouterContext.Provider>
   )
 }
 

@@ -85,16 +85,14 @@ for (const width of [1440, 390]) {
     }
 
     for (const tab of ['general', 'keyboard-shortcuts']) {
-      test(`the settings panel's ${tab} tab is axe clean and still`, async ({ page }) => {
+      test(`the settings page's ${tab} tab is axe clean and still`, async ({ page }) => {
         await standInForDemo(page)
         await signInToDemo(page)
-        await page.getByTestId('user-menu-avatar').click()
-        await page.getByTestId('user-menu-settings').click()
-        await page.getByTestId(`settings-tab-${tab}`).click()
+        await openInApp(page, `/settings/${tab}`)
         await expect(page.getByTestId(`settings-tab-panel-${tab}`)).toBeVisible()
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
-        // The page behind is dimmed by the panel's scrim, so only the panel is measured; the pages have their own checks.
-        await expectClean(page, { within: '[data-testid="settings-panel"]' })
+        await expectClean(page)
         await stillUnderReducedMotion(page)
       })
     }
