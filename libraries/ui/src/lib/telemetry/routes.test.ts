@@ -27,6 +27,16 @@ describe('matchRoutePattern', () => {
     expect(matchRoutePattern(CardinalApp.PHOTOS, '/an-unknown-single-segment')).toBe('/:id')
   })
 
+  // A page whose route is missing from its app's table is dropped, so every page an app serves has to be in it
+  it('knows the pages the rebranded apps added', () => {
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/open')).toBe('/open')
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/cinema/open?contentId=1&mediaType=movie')).toBe('/open')
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/episodes/42')).toBe('/episodes/:id')
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/settings')).toBe('/settings')
+    expect(matchRoutePattern(CardinalApp.CINEMA, '/settings/keyboard-shortcuts')).toBe('/settings/:tab')
+    expect(matchRoutePattern(CardinalApp.MUSIC, '/music/settings/theme')).toBe('/settings/:tab')
+  })
+
   it('accepts a path that still carries the app base path', () => {
     expect(matchRoutePattern(CardinalApp.MUSIC, '/music/artists/1234')).toBe('/artists/:id')
     expect(matchRoutePattern(CardinalApp.ADMIN, '/admin/users')).toBe('/users')

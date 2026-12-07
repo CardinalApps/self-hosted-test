@@ -23,6 +23,7 @@ export enum MusicRoutes {
   root                        = '/',
   login                       = '/login',
   settings                    = '/settings',
+  settings_tab                = '/settings/:tab',
   artists                     = '/artists',
   artist                      = '/artists/:id',
   releases                    = '/releases',
@@ -47,6 +48,7 @@ export enum CinemaRoutes {
   root                        = '/',
   login                       = '/login',
   settings                    = '/settings',
+  settings_tab                = '/settings/:tab',
   movies                      = '/movies',
   movie                       = '/movies/:id',
   tv                          = '/tv',
@@ -56,6 +58,7 @@ export enum CinemaRoutes {
   libraries                   = '/libraries',
   history                     = '/history',
   episode                     = '/episodes/:id',
+  open                        = '/open',
 }
 
 /**
