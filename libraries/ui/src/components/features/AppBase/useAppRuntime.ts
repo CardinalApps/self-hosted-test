@@ -97,6 +97,17 @@ export default function useAppRuntime({
   const guardSettingsSync = useInFlightGuard()
   const guardUserReload = useInFlightGuard()
   const handledHealth = useRef<string | null>(null)
+  const fetchedMissingUser = useRef(false)
+
+  /* The refresh has to be in place before the first request leaves, and a query's own effect runs
+     before any effect below: without it, a session whose token expired while the app was closed
+     opens with a request the server refuses. */
+  const providersRegistered = useRef(false)
+  if (!providersRegistered.current) {
+    providersRegistered.current = true
+    registerTokenRefreshProvider(() => dispatch(refreshToken()).unwrap())
+    registerCloudBearerTokenProvider()
+  }
 
   const { data: instanceData } = useGetInstanceQuery()
 
@@ -106,8 +117,6 @@ export default function useAppRuntime({
   useEffect(() => {
     registerMediaServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, langRef.current))
     registerMediaServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, langRef.current))
-    registerTokenRefreshProvider(() => dispatch(refreshToken()).unwrap())
-    registerCloudBearerTokenProvider()
     return () => {
       removeMediaServerAPIMiddleware('handle_401')
       removeMediaServerAPIMiddleware('handle_410')
@@ -132,12 +141,12 @@ export default function useAppRuntime({
    * Ensure that the local storage state is valid.
    */
   useEffect(() => {
-    // If the store contains a user object, we must be holding a token.
-    if (mediaServerUserLoggedIn && !getJWT(JWT_TYPE.MEDIA_SERVER_USER)) {
+    // If the store contains a user object, we must be holding a token, once the refresh has had its chance to get one.
+    if (tokenReady && mediaServerUserLoggedIn && !getJWT(JWT_TYPE.MEDIA_SERVER_USER)) {
       console.warn('Invalid local state, app has been reset.')
       dispatch({ type: globalActions.RESET })
     }
-  }, [location.pathname])
+  }, [location.pathname, tokenReady])
 
   /**
    * Perform regular health checks.
@@ -159,10 +168,10 @@ export default function useAppRuntime({
    * Cardinal-hosted build signs in at its gate, before the first health check has answered.
    */
   useEffect(() => {
-    if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
+    if (tokenReady && mediaServerUserLoggedIn && firstTimeSetupComplete) {
       guardSettingsSync(() => dispatch(syncSettings(app)))
     }
-  }, [mediaServerUserLoggedIn, firstTimeSetupComplete])
+  }, [tokenReady, mediaServerUserLoggedIn, firstTimeSetupComplete])
 
   /**
    * Clear all old scroll restoration points on app startup.
@@ -192,13 +201,30 @@ export default function useAppRuntime({
   }, [health])
 
   /**
-   * Re-fetch to validate the local user token on app init.
+   * Re-fetch to validate the local user token on app init. A token with no user in the store (a
+   * session the gate resumed, or a reload before the store was cached) gets its user the same way,
+   * and that fetch isn't repeated when the user it brings arrives.
    */
   useEffect(() => {
-    if (mediaServerUserLoggedIn) {
-      guardUserReload(() => dispatch(reloadMediaServerUser()))
+    if (!tokenReady) {
+      return
     }
-  }, [mediaServerUserLoggedIn])
+
+    if (mediaServerUserLoggedIn) {
+      if (fetchedMissingUser.current) {
+        fetchedMissingUser.current = false
+        return
+      }
+      guardUserReload(() => dispatch(reloadMediaServerUser()))
+    } else if (getJWT(JWT_TYPE.MEDIA_SERVER_USER)) {
+      fetchedMissingUser.current = true
+      guardUserReload(() => dispatch(reloadMediaServerUser()).then((result) => {
+        if (!reloadMediaServerUser.fulfilled.match(result)) {
+          fetchedMissingUser.current = false
+        }
+      }))
+    }
+  }, [tokenReady, mediaServerUserLoggedIn])
 
   /**
    * Sync some props to the store.

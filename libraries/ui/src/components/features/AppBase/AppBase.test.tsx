@@ -179,6 +179,33 @@ describe('AppBase', () => {
     expect(callsTo(`/settings/${CardinalApp.MUSIC}`)).toBe(1)
   })
 
+  // A session the gate resumed, or one whose user never reached the cached store, has a token and nobody in the store
+  it('fetches the user for a session that has a token and no user, once', async () => {
+    setJWT(jwtExpiringIn(600), JWT_TYPE.MEDIA_SERVER_USER)
+    api.mockImplementation((endpoint: string) => endpoint === '/users/current'
+      ? Promise.resolve({ localUser: { userId: 'u1' } })
+      : new Promise(() => undefined))
+
+    renderAppBase()
+    await settle()
+    await settle()
+
+    expect(callsTo('/users/current')).toBe(1)
+    expect(store.getState().mediaServerUser.current).toEqual({ userId: 'u1' })
+  })
+
+  it('holds the settings sync and the user reload until a missing session has been refreshed', async () => {
+    store.dispatch(mediaServerUserActions.setCurrent({ userId: 'u1' } as never))
+    store.dispatch(mediaServerActions.setFirstTimeSetupComplete(true))
+
+    renderAppBase()
+    await settle()
+
+    expect(callsTo(`/settings/${CardinalApp.MUSIC}`)).toBe(0)
+    expect(callsTo('/users/current')).toBe(0)
+    expect(store.getState().mediaServerUser.current).toEqual({ userId: 'u1' })
+  })
+
   it('announces a failed settings sync once', async () => {
     logIn()
     api.mockImplementation((endpoint: string) => endpoint.startsWith('/settings/')
