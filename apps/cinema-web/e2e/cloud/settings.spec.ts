@@ -17,6 +17,8 @@ const openFromMenu = async (page: Page) => {
 
 const pathname = (page: Page) => new URL(page.url()).pathname
 
+const historyLength = (page: Page) => page.evaluate(() => window.history.length)
+
 const settingsWrites = (demo: Awaited<ReturnType<typeof standInForDemo>>) => demo.to('/settings', 'PATCH')
 
 test.describe('settings page', () => {
@@ -37,7 +39,7 @@ test.describe('settings page', () => {
     expect(pathname(page)).toBe('/movies')
   })
 
-  test('the open-settings shortcut opens it, and pressing it again there adds no history', async ({ page }) => {
+  test('the open-settings shortcut opens it, and pressing it again there stays, on its tab, and adds no history', async ({ page }) => {
     await standInForDemo(page)
     await signInToDemo(page)
     await openInApp(page, '/history')
@@ -46,12 +48,16 @@ test.describe('settings page', () => {
     await page.keyboard.press('ControlOrMeta+Comma')
     await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
     expect(pathname(page)).toBe('/settings/general')
-    const length = await page.evaluate(() => window.history.length)
+    await page.getByTestId('settings-tab-keyboard-shortcuts').click()
+    await expect(page.getByTestId('settings-tab-panel-keyboard-shortcuts')).toBeVisible()
+    const length = await historyLength(page)
 
     await page.locator('body').click({ position: { x: 5, y: 300 } })
     await page.keyboard.press('ControlOrMeta+Comma')
-    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
-    expect(await page.evaluate(() => window.history.length)).toBe(length)
+    await page.waitForTimeout(300)
+    await expect(page.getByTestId('settings-tab-panel-keyboard-shortcuts')).toBeVisible()
+    expect(pathname(page)).toBe('/settings/keyboard-shortcuts')
+    expect(await historyLength(page)).toBe(length)
 
     await page.goBack()
     await expect(page.getByTestId('history-page')).toBeVisible()
@@ -190,6 +196,162 @@ test.describe('settings page', () => {
   })
 })
 
+test.describe('leaving the settings page', () => {
+  test('Close goes back to the page it was opened from, where it was, as one Back does', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies')
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 400))
+    const length = await historyLength(page)
+
+    // Where the browser's own Back leaves the page, to hold Close to.
+    await openFromMenu(page)
+    await page.goBack()
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    await page.waitForTimeout(500)
+    const byBack = await page.evaluate(() => window.scrollY)
+    await page.goForward()
+    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
+
+    await page.getByTestId('settings-close').click()
+
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    expect(pathname(page)).toBe('/movies')
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => window.scrollY)).toBe(byBack)
+    expect(await historyLength(page)).toBe(length + 1)
+    await page.goForward()
+    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
+  })
+
+  test('Close leaves in one step after several tab switches, with nothing of settings left behind it', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/tv')
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    const length = await historyLength(page)
+
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
+    for (const tab of ['keyboard-shortcuts', 'general', 'keyboard-shortcuts', 'general', 'keyboard-shortcuts']) {
+      await page.getByTestId(`settings-tab-${tab}`).click()
+      await expect(page.getByTestId(`settings-tab-panel-${tab}`)).toBeVisible()
+    }
+    expect(await historyLength(page)).toBe(length + 1)
+
+    await page.getByTestId('settings-close').click()
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    expect(pathname(page)).toBe('/tv')
+
+    await page.goBack()
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    expect(pathname(page)).toBe('/')
+  })
+
+  test("opened at its own address, Close goes to the app's home in its place", async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies')
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    await openInApp(page, '/settings/keyboard-shortcuts')
+    await expect(page.getByTestId('settings-tab-panel-keyboard-shortcuts')).toBeVisible()
+    await page.getByTestId('settings-tab-general').click()
+
+    await page.getByTestId('settings-close').click()
+
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    expect(pathname(page)).toBe('/')
+    await page.goBack()
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    expect(pathname(page)).toBe('/movies')
+  })
+
+  test('Close works from the keyboard, with Enter and with Space', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    for (const key of ['Enter', 'Space']) {
+      await openInApp(page, '/history')
+      await expect(page.getByTestId('history-page')).toBeVisible()
+      await openFromMenu(page)
+      await page.getByTestId('settings-close').focus()
+      await page.keyboard.press(key)
+      await expect(page.getByTestId('history-page')).toBeVisible()
+      expect(pathname(page)).toBe('/history')
+    }
+  })
+
+  test('Esc leaves for the page it was opened from', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/history')
+    await expect(page.getByTestId('history-page')).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
+
+    await page.keyboard.press('Escape')
+
+    await expect(page.getByTestId('history-page')).toBeVisible()
+    expect(pathname(page)).toBe('/history')
+  })
+
+  test('Esc calls off a shortcut being recorded and stays; the next Esc leaves', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies')
+    await expect(page.getByTestId('library-page')).toBeVisible()
+    await openFromMenu(page)
+    await page.getByTestId('settings-tab-keyboard-shortcuts').click()
+
+    const keys = page.getByTestId('shortcut-keys-0')
+    await keys.click()
+    await expect(keys).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+
+    await expect(keys).toHaveAttribute('aria-pressed', 'false')
+    await page.waitForTimeout(300)
+    await expect(page.getByTestId('settings-tab-panel-keyboard-shortcuts')).toBeVisible()
+    expect(settingsWrites(demo)).toHaveLength(0)
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('library-page')).toBeVisible()
+  })
+
+  test('Esc closes a menu, a list or a dialog on the page and stays', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies')
+    await openFromMenu(page)
+    await page.getByTestId('settings-tab-keyboard-shortcuts').click()
+    const panel = page.getByTestId('settings-tab-panel-keyboard-shortcuts')
+
+    await page.getByTestId('shortcut-set-actions').click()
+    await expect(page.getByTestId('shortcut-set-actions-menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('shortcut-set-actions-menu')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    await expect(panel).toBeVisible()
+
+    await panel.getByRole('combobox').first().click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    await expect(panel).toBeVisible()
+
+    await page.getByTestId('shortcut-set-actions').click()
+    await page.getByTestId('shortcut-set-actions-duplicate').click()
+    await page.getByTestId('shortcut-set-actions').click()
+    await page.getByTestId('shortcut-set-actions-rename').click()
+    await expect(page.getByTestId('shortcut-set-rename')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('shortcut-set-rename')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    await expect(panel).toBeVisible()
+  })
+})
+
 test.describe('settings page on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -209,5 +371,25 @@ test.describe('settings page on a phone', () => {
     await shortcuts.click()
     await expect(page.getByTestId('settings-tab-panel-keyboard-shortcuts')).toBeVisible()
     expect(pathname(page)).toBe('/settings/keyboard-shortcuts')
+  })
+
+  test('Close sits at the end of the title row, full size, and leaves', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/history')
+    await expect(page.getByTestId('history-page')).toBeVisible()
+    await openFromMenu(page)
+
+    const close = page.getByTestId('settings-close')
+    const title = page.getByTestId('settings-page').getByRole('heading', { level: 1 })
+    await expect(close).toBeInViewport({ ratio: 1 })
+    const [box, heading] = [await close.boundingBox(), await title.boundingBox()]
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+    expect(box!.x).toBeGreaterThanOrEqual(heading!.x + heading!.width)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+
+    await close.click()
+    await expect(page.getByTestId('history-page')).toBeVisible()
   })
 })

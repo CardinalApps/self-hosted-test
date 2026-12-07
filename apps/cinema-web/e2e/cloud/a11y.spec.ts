@@ -99,6 +99,28 @@ for (const width of [1440, 390]) {
   })
 }
 
+for (const width of [1440, 390]) {
+  test(`the settings page's Close is in the tab order before the tabs, shows its focus ring at ${width} wide, and leaves on Enter`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/history')
+    await expect(page.getByTestId('history-page')).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await expect(page.getByTestId('settings-tab-panel-general')).toBeVisible()
+
+    await page.getByTestId('settings-tab-general').focus()
+    await page.keyboard.press('Shift+Tab')
+    const close = page.getByTestId('settings-close')
+    await expect(close).toBeFocused()
+    expect(await close.evaluate((node) => getComputedStyle(node).outlineStyle)).not.toBe('none')
+    await expectClean(page, { within: '[data-testid="settings-page"]' })
+
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('history-page')).toBeVisible()
+  })
+}
+
 test('the options popout is axe clean, opens on the keyboard and closes on Esc with focus back', async ({ page }) => {
   await standInForDemo(page)
   await signInToDemo(page)
