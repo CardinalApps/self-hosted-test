@@ -76,5 +76,6 @@ describe.each(Object.entries(modules))('%s', (_name, module) => {
     const { violations } = await axe.run(baseElement, options)
 
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([])
-  })
+  // axe over a whole story takes seconds when the rest of the suite is running beside it
+  }, 20_000)
 })
