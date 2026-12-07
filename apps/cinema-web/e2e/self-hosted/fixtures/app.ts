@@ -82,7 +82,7 @@ export const pausePlayer = async (page: Page) => {
 }
 
 /*
-  Skips ahead with the player's keys (L is 30 seconds) and waits for the history write the seek
+  Skips ahead with the player's keys (Shift+→ is 30 seconds) and waits for the history write the seek
   makes, which the server must accept. Matching on the position keeps the pause's own write, which
   may still be in flight, from passing for it.
 */
@@ -97,7 +97,7 @@ export const skipAndRecord = async (page: Page, thirties: number) => {
     return ((request.postDataJSON() as { seconds?: number }).seconds ?? 0) >= target - 1
   }, { timeout: 20_000 })
   for (let press = 0; press < thirties; press += 1) {
-    await page.keyboard.press('l')
+    await page.keyboard.press('Shift+ArrowRight')
   }
   const response = await saved
   expect(response.ok()).toBe(true)
