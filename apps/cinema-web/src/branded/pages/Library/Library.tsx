@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import { FilmSlateIcon, MagnifyingGlassIcon, TelevisionIcon } from '@cardinalapps/branding/icon'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { PosterCard } from '@cardinalapps/ui/media/PosterCard'
@@ -15,6 +16,8 @@ import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { pageParamForView } from '@cardinalapps/ui/src/hooks/useVirtualRows'
 import { layoutActions, layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
 import { useGetCinemaCountsQuery, useGetCinemaGenresQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
+import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
@@ -23,6 +26,8 @@ import type { Card } from './cards'
 import { DEFAULT_FILTERS, filtersFrom, isDefault, PAGE_SIZE, paramsFrom } from './config'
 import type { Filters, LibraryKind } from './config'
 import strings from './i18n'
+import { hasFilters, memoryName, memoryOf, sameMemory, startFrom, startsFromMemory } from './memory'
+import type { Memory } from './memory'
 import { useLibraryList } from './useLibraryList'
 import type { Row } from './useLibraryList'
 import { useScrolledPast } from './useScrolledPast'
@@ -37,15 +42,73 @@ const viewName = (kind: LibraryKind, filters: Filters, libraries = '') => `cinem
   Movies or TV: the toolbar, "Showing a–b of N", and the library's cards in a grid that loads as it
   scrolls, holding only the rows near the screen. The filters live in the address, and the grid's
   place in the layout store, so Back returns to the same place in the same grid; the tab chosen
-  again starts it over.
+  again starts it over. The page remembers its filters (`./memory`): opened by the nav or a link
+  with none in its address, it starts from them.
 */
 export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) => {
   const t = useStrings(strings)
   const loadError = useLoadError()
   const headingId = useId()
   const [params, setParams] = useSearchParams()
-  const filters = useMemo(() => filtersFrom(kind, params), [kind, params])
+  const location = useLocation()
+  const navigationType = useNavigationType()
   const dispatch = useAppDispatch()
+
+  const instance = useGetInstanceQuery()
+  const userId = useSelector(mediaServerUserSelectors.current)?.userId
+  // Undefined until the server is known; null when it can't be, and nothing is remembered.
+  const memoryKey = instance.data?.instanceId && userId ? memoryName(kind, instance.data.instanceId, userId) : instance.isError ? null : undefined
+  const { [memoryKey ?? '']: stored } = useAppSelector(layoutSelectors.toolbarValues)
+  const { data: genreRows, isError: genresFailed } = useGetCinemaGenresQuery({ take: 200, orderBy: 'name', order: 'ASC' })
+  const { data: counts, isError: countsFailed } = useGetCinemaCountsQuery(undefined, { skip: kind !== 'movies' })
+  const genres = useMemo(() => (genreRows?.[0] ?? []).map((genre) => ({ id: genre.cinemaGenreId, name: genre.name })), [genreRows])
+
+  // Each visit, not each mount: the page stays mounted when the nav leaves it and comes straight back.
+  const popped = navigationType === 'POP' && location.key !== 'default'
+  const [arriving, setArriving] = useState(() => startsFromMemory(params, popped))
+  const [visit, setVisit] = useState(location.key)
+  if (visit !== location.key) {
+    setVisit(location.key)
+    if (startsFromMemory(params, popped)) setArriving(true)
+  }
+  const known = {
+    genres: genreRows ? genres.map((genre) => genre.id) : genresFailed ? null : undefined,
+    unsorted: kind !== 'movies' ? null : counts ? counts.unsorted : countsFailed ? null : undefined,
+  }
+  // What this visit starts from while it arrives: undefined while that is being worked out, which holds the grid.
+  const remembered = !arriving ? null : memoryKey === null ? {} : memoryKey === undefined ? undefined : startFrom(kind, stored, known)
+  const q = params.get('q')
+  const shown = (remembered ? new URLSearchParams({ ...remembered, ...(q && { q }) }) : params).toString()
+  const filters = useMemo(() => filtersFrom(kind, new URLSearchParams(shown)), [kind, shown])
+
+  const remember = (memory: Memory) => {
+    if (!memoryKey || sameMemory(stored, memory)) return
+    dispatch(Object.keys(memory).length
+      ? layoutActions.setToolbarValues({ name: memoryKey, values: memory })
+      : layoutActions.removeToolbarValues(memoryKey))
+  }
+
+  // The address is written to say what the page shows, in place of the bare one it arrived at, and the page arrives once it does.
+  const arrived = !!remembered
+  useLayoutEffect(() => {
+    if (!remembered) return
+    remember(remembered)
+    if (Object.keys(remembered).length) {
+      setParams(new URLSearchParams(shown), { replace: true })
+    } else {
+      setArriving(false)
+    }
+  }, [arrived])
+  if (remembered && hasFilters(params)) {
+    setArriving(false)
+  }
+
+  // Filters in the address, opened or chosen, are the ones remembered.
+  const paramsKey = params.toString()
+  useEffect(() => {
+    if (!arriving && hasFilters(params)) remember(memoryOf(filtersFrom(kind, params)))
+  }, [paramsKey, arriving, memoryKey])
+
   const scope = useLibraryScope()
   const name = viewName(kind, filters, scope.key)
   const { [name]: view } = useAppSelector(layoutSelectors.virtualViews)
@@ -60,7 +123,7 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   if (start.name !== name) {
     setStart({ name, param: pageParamForView(rescoping ? undefined : view, PAGE_SIZE) })
   }
-  const list = useLibraryList(kind, filters, start.param, scope)
+  const list = useLibraryList(kind, filters, start.param, { ...scope, pending: scope.pending || remembered === undefined })
 
   useLayoutEffect(() => {
     if (rescoping) {
@@ -72,9 +135,6 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
     }
   }, [scope.pending, scope.key])
   const play = usePlay()
-  const { data: genreRows } = useGetCinemaGenresQuery({ take: 200, orderBy: 'name', order: 'ASC' })
-  const { data: counts } = useGetCinemaCountsQuery(undefined, { skip: kind !== 'movies' })
-  const genres = useMemo(() => (genreRows?.[0] ?? []).map((genre) => ({ id: genre.cinemaGenreId, name: genre.name })), [genreRows])
   const toolbar = useRef<HTMLDivElement>(null)
   const [generation, setGeneration] = useState(0)
 
@@ -85,12 +145,14 @@ export const Library = ({ kind, title }: { kind: LibraryKind, title: string }) =
   const range = view?.total === list.total && view.end > 0 ? { from: view.start, to: view.end } : { from: 1, to: Math.min(list.total, PAGE_SIZE) }
 
   const change = (next: Filters) => {
+    remember(memoryOf(next))
     dispatch(layoutActions.removeVirtualView(viewName(kind, next, scope.key)))
     setParams(paramsFrom(next))
     window.scrollTo({ top: 0 })
   }
 
   useTabReselect(kind, () => {
+    remember({})
     dispatch(layoutActions.removeVirtualView(name))
     dispatch(layoutActions.removeVirtualView(viewName(kind, DEFAULT_FILTERS, scope.key)))
     setParams({})

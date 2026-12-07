@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, openCard, openInApp, reloadIntoApp, signInToDemo, standInForDemo } from './fixtures/demo'
+
+import type { Page } from '@playwright/test'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
 // Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
@@ -464,3 +466,225 @@ test.describe('Movies and TV', () => {
   })
 })
 
+// Picks an option from one of the library toolbar's popouts.
+const pick = async (page: Page, tool: string, option: string) => {
+  await page.getByTestId(`library-${tool}`).click()
+  await page.locator(`[data-testid="options-sheet"][data-sheet="${tool}"] [data-option="${option}"]`).click()
+  await expect(page.getByTestId('options-sheet')).toHaveCount(0)
+}
+
+const search = (page: Page) => page.evaluate(() => window.location.search)
+
+// What the store has saved for a library's filters, once it has been written to localStorage.
+const remembered = (page: Page, kind: 'movies' | 'tv') => page.evaluate((name) => {
+  const saved = JSON.parse(localStorage.getItem('@cardinalapps/webapp') ?? '{}')
+  const values = saved?.state?.layout?.toolbarValues ?? {}
+  const key = Object.keys(values).find((each) => each.startsWith(name))
+  return key ? values[key] : null
+}, `cinema-library:${kind}@`)
+
+test.describe('remembered filters', () => {
+  test('Movies keeps its filters when left by the nav and come back to', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'sort', 'year-desc')
+    await pick(page, 'genre', 'g-animation')
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '4')
+
+    await page.getByTestId('nav-tab-tv').click()
+    await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'tv')
+    await expect(page).toHaveURL(/\/tv$/)
+    const before = demo.to('/cinema/movies').length
+    await page.getByTestId('nav-tab-movies').click()
+
+    await expect(page).toHaveURL(/\/movies\?/)
+    expect(new URLSearchParams(await search(page))).toEqual(new URLSearchParams({ sort: 'year-desc', genre: 'g-animation' }))
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '4')
+    await expect(page.getByTestId('library-reset')).toBeEnabled()
+    // The grid asked only for the remembered filters, never the defaults first.
+    const grids = demo.to('/cinema/movies').slice(before).filter((r) => r.query.get('orderBy') !== 'createdAt')
+    expect(grids.length).toBeGreaterThan(0)
+    expect(grids.every((r) => r.query.get('genre') === 'g-animation' && r.query.get('orderBy') === 'year')).toBe(true)
+
+    // Back still walks the addresses: to TV, then to the filters chosen on the first visit.
+    await page.goBack()
+    await expect(page).toHaveURL(/\/tv$/)
+    await page.goBack()
+    expect(new URLSearchParams(await search(page))).toEqual(new URLSearchParams({ sort: 'year-desc', genre: 'g-animation' }))
+  })
+
+  test('Movies keeps its filters through a reload', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'watched', 'watched')
+    await expect.poll(() => remembered(page, 'movies')).toEqual({ watched: 'watched' })
+
+    // A reload keeps the address it is on, so the app is left on Watch Now to come back to Movies by the nav.
+    await page.getByTestId('nav-tab-watch-now').click()
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await reloadIntoApp(page)
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(page).toHaveURL(/\/movies\?watched=watched$/)
+    await expect(page.getByTestId('library-grid').getByTestId('poster-card')).toHaveCount(1)
+  })
+
+  test('an address with filters wins over the memory, and is remembered in its place', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'genre', 'g-scifi')
+    await openInApp(page, '/movies?genre=g-drama')
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '2')
+    expect(await search(page)).toBe('?genre=g-drama')
+
+    await page.getByTestId('nav-tab-watch-now').click()
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(page).toHaveURL(/\/movies\?genre=g-drama$/)
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '2')
+  })
+
+  test('Reset and choosing the tab again forget the filters', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    const leaveAndReturn = async () => {
+      await page.getByTestId('nav-tab-tv').click()
+      await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'tv')
+      await page.getByTestId('nav-tab-movies').click()
+      await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'movies')
+    }
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'genre', 'g-scifi')
+    await page.getByTestId('library-reset').click()
+    await expect(page).toHaveURL(/\/movies$/)
+    await leaveAndReturn()
+    await expect(page).toHaveURL(/\/movies$/)
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
+
+    await pick(page, 'sort', 'title-desc')
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(page).toHaveURL(/\/movies$/)
+    await expect(page.getByTestId('library-reset')).toBeDisabled()
+    await leaveAndReturn()
+    await expect(page).toHaveURL(/\/movies$/)
+    await expect(page.getByTestId('library-reset')).toBeDisabled()
+    await expect.poll(() => remembered(page, 'movies')).toBeNull()
+  })
+
+  test('?q= is never remembered', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    await openInApp(page, '/movies?genre=g-animation&q=spring')
+    await expect(page.getByTestId('library-grid').getByTestId('poster-card')).toHaveCount(1)
+    await page.getByTestId('nav-tab-tv').click()
+    await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'tv')
+    await page.getByTestId('nav-tab-movies').click()
+
+    await expect(page).toHaveURL(/\/movies\?genre=g-animation$/)
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '4')
+  })
+
+  test('Movies and TV remember their own filters', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'genre', 'g-scifi')
+    await page.getByTestId('nav-tab-tv').click()
+    await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'tv')
+    await pick(page, 'sort', 'newest-episode')
+
+    await page.getByTestId('nav-tab-movies').click()
+    await expect(page).toHaveURL(/\/movies\?genre=g-scifi$/)
+    await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'movies')
+    await page.getByTestId('nav-tab-tv').click()
+    await expect(page).toHaveURL(/\/tv\?sort=newest-episode$/)
+    await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toHaveAttribute('data-key', 'show:sh-orbit')
+  })
+
+  test('a remembered genre the server no longer has falls back to every genre', async ({ page }) => {
+    let dramaGone = false
+    const demo = await standInForDemo(page, {
+      override: ({ path }) => {
+        if (dramaGone && path === '/api/v1/cinema/genres') {
+          const rows = demo.media.genres().filter((genre) => genre.cinemaGenreId !== 'g-drama')
+          return { status: 200, body: [rows, rows.length] }
+        }
+        return undefined
+      },
+    })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'sort', 'year-desc')
+    await pick(page, 'genre', 'g-drama')
+    await expect.poll(() => remembered(page, 'movies')).toEqual({ sort: 'year-desc', genre: 'g-drama' })
+
+    dramaGone = true
+    // A reload keeps the address it is on, so the app is left on Watch Now to come back to Movies by the nav.
+    await page.getByTestId('nav-tab-watch-now').click()
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await reloadIntoApp(page)
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    const before = demo.to('/cinema/movies').length
+    await page.getByTestId('nav-tab-movies').click()
+
+    await expect(page).toHaveURL(/\/movies\?sort=year-desc$/)
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
+    expect(demo.to('/cinema/movies').slice(before).some((r) => r.query.get('genre') === 'g-drama')).toBe(false)
+    await expect.poll(() => remembered(page, 'movies')).toEqual({ sort: 'year-desc' })
+  })
+
+  test('a remembered Unsorted view with nothing unsorted falls back to the movies', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'view', 'unsorted')
+    await expect.poll(() => remembered(page, 'movies')).toEqual({ view: 'unsorted' })
+
+    demo.media.unsorted.splice(0)
+    // A reload keeps the address it is on, so the app is left on Watch Now to come back to Movies by the nav.
+    await page.getByTestId('nav-tab-watch-now').click()
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await reloadIntoApp(page)
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await page.getByTestId('nav-tab-movies').click()
+
+    await expect(page).toHaveURL(/\/movies$/)
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
+    await expect.poll(() => remembered(page, 'movies')).toBeNull()
+  })
+
+  test('the grid comes back at its saved place with its remembered filters', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await standInForDemo(page, { media: manyMovies() })
+    await signInToDemo(page)
+
+    await page.getByTestId('nav-tab-movies').click()
+    await pick(page, 'sort', 'title-desc')
+    const status = page.getByTestId('library-status')
+    await expect(status).toHaveAttribute('data-total', '138')
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.wheel(0, 900)
+      await page.waitForTimeout(150)
+    }
+    await expect.poll(async () => Number(await status.getAttribute('data-from'))).toBeGreaterThan(40)
+    const from = await status.getAttribute('data-from')
+
+    await page.getByTestId('nav-tab-tv').click()
+    await expect(page.getByTestId('library-page')).toHaveAttribute('data-library', 'tv')
+    await page.getByTestId('nav-tab-movies').click()
+
+    await expect(page).toHaveURL(/\/movies\?sort=title-desc$/)
+    await expect(status).toHaveAttribute('data-from', from!)
+  })
+})

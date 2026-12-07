@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, openInApp, reloadIntoApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { KIDS_LIBRARY, KIDS_MOVIES, KIDS_SHOWS, manyMovies, twoLibraries } from './fixtures/media'
 
 import type { Page } from '@playwright/test'
@@ -28,19 +28,6 @@ const cardKeys = (page: Page, scope: string) => page.locator(scope).getByTestId(
 
 // The store is written to localStorage up to half a second after a change.
 const persisted = (page: Page) => page.evaluate(() => (localStorage.getItem('@cardinalapps/webapp') ?? '').match(/"library":\{"current":(\[[^\]]*\])/)?.[1] ?? null)
-
-// A reload restarts the gate, which goes back into the remembered demo or lists it to choose again.
-const reloadIntoApp = async (page: Page) => {
-  await page.reload()
-  const avatar = page.getByTestId('user-menu-avatar')
-  const demoRow = page.getByTestId('cloud-gate-demo-row')
-  await expect(avatar.or(demoRow)).toBeVisible({ timeout: 20_000 })
-  if (!(await avatar.isVisible())) {
-    await expect(demoRow).toHaveAttribute('data-status', 'reachable', { timeout: 20_000 })
-    await page.getByTestId('cloud-gate-demo').click()
-    await expect(avatar).toBeVisible({ timeout: 20_000 })
-  }
-}
 
 test.describe('library switcher', () => {
   test('choosing a library narrows Watch Now, Movies and TV, and All widens them again', async ({ page }) => {

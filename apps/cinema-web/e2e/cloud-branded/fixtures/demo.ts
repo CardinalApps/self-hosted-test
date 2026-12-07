@@ -367,6 +367,19 @@ export const signInToDemo = async (page: Page) => {
   await expect(page.getByTestId('user-menu-avatar')).toBeVisible({ timeout: 20_000 })
 }
 
+// A reload restarts the gate, which goes back into the remembered demo or lists it to choose again.
+export const reloadIntoApp = async (page: Page) => {
+  await page.reload()
+  const avatar = page.getByTestId('user-menu-avatar')
+  const demoRow = page.getByTestId('cloud-gate-demo-row')
+  await expect(avatar.or(demoRow)).toBeVisible({ timeout: 20_000 })
+  if (!(await avatar.isVisible())) {
+    await expect(demoRow).toHaveAttribute('data-status', 'reachable', { timeout: 20_000 })
+    await page.getByTestId('cloud-gate-demo').click()
+    await expect(avatar).toBeVisible({ timeout: 20_000 })
+  }
+}
+
 /*
   Moves the app to a path the way a link would, without reloading: a reload would restart the gate.
   React Router's BrowserRouter follows popstate.
