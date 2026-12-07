@@ -62,8 +62,30 @@ export type Reply = {
   raw?: Buffer | string,
 }
 
+// A notification as the server stores it; the client builds its text from `type` and `params`.
+export type DemoNotification = {
+  notificationId: string,
+  type: string,
+  dedupKey: string,
+  params: Record<string, unknown> | null,
+  body: string | null,
+  readAt: string | null,
+  createdAt: string,
+  updatedAt: string,
+}
+
+export const notification = (id: string, { read = false, minutesAgo = 5, version = '1.2.0' } = {}): DemoNotification => {
+  const at = new Date(Date.now() - minutesAgo * 60_000).toISOString()
+
+  return { notificationId: id, type: 'update_available', dedupKey: `update:${version}`, params: { version }, body: null, readAt: read ? at : null, createdAt: at, updatedAt: at }
+}
+
 export type DemoOptions = {
   user?: DemoUser,
+  // The account's notifications, oldest first; PATCH and read-all change them
+  notifications?: DemoNotification[],
+  // Server events not yet sent: the next /events/subscribe stream carries them
+  events?: { type: string, payload?: unknown }[],
   kioskMode?: boolean,
   media?: MediaFixture,
   // The account's Cinema settings as the server holds them; a PATCH /settings merges into them
@@ -126,8 +148,29 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
     options.settings = { ...options.settings, ...settings }
     return json({ settings: options.settings })
   }
-  // A stream that opens and ends: the app reconnects, as it does to a server that drops it.
-  if (api === '/events/subscribe') return { status: 200, contentType: 'text/event-stream', raw: ': connected\n\n' }
+  // A stream that opens, sends what's queued and ends: the app reconnects, as it does to a server that drops it.
+  if (api === '/events/subscribe') {
+    const events = (options.events ?? []).splice(0).map((event) => `data: ${JSON.stringify(event)}\n\n`).join('')
+    return { status: 200, contentType: 'text/event-stream', raw: `: connected\n\n${events}` }
+  }
+  if (api === '/notifications' && method === 'GET') {
+    const unreadOnly = query.get('unreadOnly') === 'true'
+    const rows = (options.notifications ?? []).filter((each) => !unreadOnly || !each.readAt)
+    const ordered = [...rows].sort((a, b) => compare(a.createdAt, b.createdAt) * ((query.get('order') ?? 'DESC') === 'ASC' ? 1 : -1))
+    return listOf(ordered, query)
+  }
+  if (api === '/notifications/read-all' && method === 'POST') {
+    const now = new Date().toISOString()
+    options.notifications?.forEach((each) => { each.readAt ??= now })
+    return { status: 201, body: {} }
+  }
+  const marked = match(/^\/notifications\/([^/]+)$/)
+  if (marked && method === 'PATCH') {
+    const found = options.notifications?.find((each) => each.notificationId === marked[1])
+    if (!found) return json({ message: 'Not found' }, 404)
+    found.readAt = (request.body as { read?: boolean })?.read ? new Date().toISOString() : null
+    return json(found)
+  }
   if (api === '/users/public') return json([user])
   if (api === '/auth/login') return json({ JWT: unsignedJwt(), scope: 'local', user }, 201)
   if (api === '/auth/refresh') return json({}, 401)
@@ -265,6 +308,8 @@ export const answer = (request: DemoRequest, media: MediaFixture, options: DemoO
 }
 
 export type DemoStandIn = {
+  // A notification the server creates now: kept, and announced on the next events stream
+  notify: (created: DemoNotification) => void,
   requests: DemoRequest[],
   unhandled: string[],
   media: MediaFixture,
@@ -274,7 +319,7 @@ export type DemoStandIn = {
 
 export const standInForDemo = async (page: Page, given: DemoOptions = {}): Promise<DemoStandIn> => {
   // A copy, so the settings this stand-in saves stay with this page
-  const options: DemoOptions = { ...given, settings: { ...given.settings } }
+  const options: DemoOptions = { ...given, settings: { ...given.settings }, notifications: [...(given.notifications ?? [])], events: [...(given.events ?? [])] }
   const media = options.media ?? createMedia()
   const requests: DemoRequest[] = []
   const unhandled: string[] = []
@@ -303,6 +348,10 @@ export const standInForDemo = async (page: Page, given: DemoOptions = {}): Promi
   })
 
   return {
+    notify: (created) => {
+      options.notifications?.push(created)
+      options.events?.push({ type: 'notification.created', payload: { notificationId: created.notificationId } })
+    },
     requests,
     unhandled,
     media,

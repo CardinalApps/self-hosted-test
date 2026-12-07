@@ -132,20 +132,33 @@ test.describe('library switcher', () => {
 
     await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
     expect(scopes(demo, '/cinema/movies', before)).not.toContain(KIDS_LIBRARY)
-    // One library is left, so there is nothing to switch between, and the store lets the gone one go.
-    await expect(page.getByTestId('header-libraries')).toHaveCount(0)
+    // The store lets the gone one go, and the switcher stays, showing all that's left.
     await expect.poll(() => persisted(page)).toBe('[]')
+    await expect(page.getByTestId('header-libraries')).toBeVisible()
+    await expect(page.getByTestId('header-libraries')).not.toHaveAttribute('data-scoped', /.*/)
   })
 
-  test('with a single library there is no switcher', async ({ page }) => {
+  test('with a single library the switcher still shows, and lists it', async ({ page }) => {
     const demo = await standInForDemo(page)
     await signInToDemo(page)
 
     await expect(page.getByTestId('watch-now-page').getByTestId('shelf').first()).toBeVisible()
-    await expect.poll(() => demo.to('/libraries').length).toBeGreaterThan(0)
-    await expect(page.getByTestId('header-libraries')).toHaveCount(0)
+    await expect(page.getByTestId('header-libraries')).toBeVisible()
     await page.getByTestId('nav-tab-movies').click()
     await expect(page.getByTestId('library-grid')).toBeVisible()
+    await page.getByTestId('header-libraries').click()
+    const menu = page.getByTestId('header-libraries-menu')
+    await expect(menu.getByTestId('header-libraries-all')).toHaveAttribute('aria-checked', 'true')
+    expect(await attributes(page, 'header-library', 'data-library')).toEqual(demo.media.libraries.map((library) => library.libraryId))
+  })
+
+  test('with no libraries there is no switcher', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    demo.media.libraries.splice(0)
+    await signInToDemo(page)
+
+    await expect(page.getByTestId('watch-now-page')).toBeVisible()
+    await expect.poll(() => demo.to('/libraries').length).toBeGreaterThan(0)
     await expect(page.getByTestId('header-libraries')).toHaveCount(0)
   })
 

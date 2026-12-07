@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, NEWCOMER, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { CW_KEYS, manyMovies } from './fixtures/media'
 
 // Cards a virtual grid may hold at once, at 1440 by 900: a screenful of eight-across rows and the overscan either side
@@ -197,8 +197,8 @@ test.describe('Watch Now', () => {
     await expect(card).toHaveCount(0)
   })
 
-  test("a viewer who can't delete history isn't offered the removal", async ({ page }) => {
-    await standInForDemo(page, { user: NEWCOMER })
+  test("a server in kiosk mode isn't offered the removal", async ({ page }) => {
+    await standInForDemo(page, { kioskMode: true })
     await signInToDemo(page)
 
     await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="movie:mv-sintel"]').getByTestId('poster-card-options').click()

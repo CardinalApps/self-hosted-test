@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { attributes, NEWCOMER, signInToDemo, standInForDemo } from './fixtures/demo'
+import { attributes, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
   History journeys (Fire TV §3.7): rows newest first, the options popout, removing one entry, clearing
@@ -91,18 +91,6 @@ test.describe('History', () => {
     await expect.poll(() => demo.to('/cinema/history', 'DELETE').length).toBe(1)
     expect(demo.to('/cinema/history', 'DELETE')[0].body).toEqual({ all: true })
     await expect(page.getByTestId('history-page').getByTestId('state-view')).toHaveAttribute('data-state', 'empty')
-  })
-
-  test('an account that may not delete history is not offered Remove or Clear', async ({ page }) => {
-    await standInForDemo(page, { user: NEWCOMER })
-    await signInToDemo(page)
-    await page.getByTestId('nav-tab-history').click()
-
-    await page.getByTestId('history-options').click()
-    const sheet = page.locator('[data-testid="options-sheet"][data-sheet="history"]')
-    await expect(sheet.locator('[data-option="sort-order"]')).toBeVisible()
-    await expect(sheet.locator('[data-option="remove"]')).toHaveCount(0)
-    await expect(sheet.locator('[data-option="clear-all"]')).toHaveCount(0)
   })
 
   test('a row plays its entry from where it stopped', async ({ page }) => {

@@ -26,8 +26,9 @@ export const TABS: Tab[] = [
 // The tabs whose lists the header's library switcher narrows, as the legacy pages that showed it.
 export const SCOPED_TABS: TabId[] = ['watch-now', 'movies', 'tv']
 
-export const tabAt = (pathname: string): { tab: Tab, atRoot: boolean } | undefined => {
-  for (const tab of TABS) {
+// The tab a page belongs to, among `tabs`: a page of a tab the account can't open lights none.
+export const tabAt = (pathname: string, tabs: Tab[] = TABS): { tab: Tab, atRoot: boolean } | undefined => {
+  for (const tab of tabs) {
     if (matchPath(tab.root, pathname)) {
       return { tab, atRoot: true }
     }

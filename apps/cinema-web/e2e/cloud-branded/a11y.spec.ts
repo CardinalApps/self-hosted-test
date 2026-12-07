@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import { ADMINISTRATOR, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { ADMINISTRATOR, NEWCOMER, notification, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { twoLibraries } from './fixtures/media'
 
 /*
@@ -189,6 +189,48 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()
+  })
+}
+
+for (const width of [1440, 390]) {
+  test(`the notifications popout at ${width} wide is axe clean, opens on the keyboard and closes on Esc with focus back`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+    await standInForDemo(page, { notifications: [notification('n-old', { read: true, minutesAgo: 600 }), notification('n-new')] })
+    await signInToDemo(page)
+    await expect(page.getByTestId('watch-now-page').getByTestId('shelf').first()).toBeVisible()
+    await expectClean(page)
+
+    const trigger = page.getByTestId('header-notifications')
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const popout = page.getByTestId('header-notifications-popover')
+    await expect(popout.getByTestId('header-notification')).toHaveCount(2)
+    await expectClean(page, { except: ['region'] })
+
+    await page.keyboard.press('Escape')
+    await expect(popout).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
+  test(`a refused page at ${width} wide is axe clean and still`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+    await standInForDemo(page, { user: NEWCOMER })
+    await signInToDemo(page)
+    await openInApp(page, '/movies')
+    await expect(page.getByTestId('access-denied')).toBeVisible()
+
+    await expectClean(page)
+    await stillUnderReducedMotion(page)
+  })
+
+  test(`a crashed page at ${width} wide is axe clean`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await openInApp(page, '/movies?crash=page')
+    await expect(page.getByTestId('page-crash')).toBeVisible()
+
+    await expectClean(page)
   })
 }
 

@@ -39,7 +39,9 @@ type Query = { isError: boolean, isFetching: boolean, error?: unknown, refetch: 
 /*
   The first tab: Continue Watching (viewings in progress and the next episode of shows being kept up
   with), Recently Added Movies and Recently Added TV, in the TV's order. An empty shelf is left out;
-  one that failed offers Retry in its place; when everything failed, the page says why.
+  one that failed offers Retry in its place; when everything failed, the page says why. A shelf the
+  account's roles can't read is neither asked for nor shown, so an account with movies and no TV
+  (or the other way round) gets the half it may watch.
 */
 const WatchNow = () => {
   const t = useStrings(strings)
@@ -59,15 +61,22 @@ const WatchNow = () => {
     if (!playing) setReturns((was) => was + 1)
   }, [playing])
 
-  const counts = useGetCinemaCountsQuery(undefined, FRESH)
-  const cw = useGetContinueWatchingQuery(LIST, FRESH)
-  const nu = useGetNextUpQuery(LIST, FRESH)
+  const canMovies = useHasCapability('Movies.Read')
+  const canTv = useHasCapability('TVEpisodes.Read')
+  const canHistory = useHasCapability('CinemaHistory.Read')
+
+  const counts = useGetCinemaCountsQuery(undefined, { ...FRESH, skip: !canMovies })
+  const cw = useGetContinueWatchingQuery(LIST, { ...FRESH, skip: !canHistory })
+  const nu = useGetNextUpQuery(LIST, { ...FRESH, skip: !canHistory })
   // The Recently Added shelves are narrowed to the header's libraries, as legacy narrowed them; Continue Watching never was.
   const scope = useLibraryScope()
-  const scoped = { ...FRESH, skip: scope.pending }
-  const movies = useGetMoviesQuery({ orderBy: 'createdAt', order: 'DESC', ...LIST, artwork: true, libraries: scope.libraries }, scoped)
-  const tv = useGetRecentlyAddedTvQuery({ ...LIST, libraries: scope.libraries }, scoped)
-  const all = [counts, cw, nu, movies, tv]
+  const movies = useGetMoviesQuery({ orderBy: 'createdAt', order: 'DESC', ...LIST, artwork: true, libraries: scope.libraries }, { ...FRESH, skip: scope.pending || !canMovies })
+  const tv = useGetRecentlyAddedTvQuery({ ...LIST, libraries: scope.libraries }, { ...FRESH, skip: scope.pending || !canTv })
+  const all = [
+    ...(canHistory ? [cw, nu] : []),
+    ...(canMovies ? [counts, movies] : []),
+    ...(canTv ? [tv] : []),
+  ]
 
   // The page is built once every request has answered, as the TV builds it; after that a shelf's retry only reloads that shelf.
   const shown = useRef(false)
@@ -83,7 +92,7 @@ const WatchNow = () => {
     }
 
     if (all.every((query) => query.isError)) {
-      const e = loadError(cw.error, t('watch-now.title'))
+      const e = loadError(all[0]?.error, t('watch-now.title'))
       return <StateView kind="error" {...e} onRetry={e.retry ? refetchAll : undefined} />
     }
 
@@ -95,7 +104,7 @@ const WatchNow = () => {
     const cwFailed = cw.isError ? cw : nu.isError ? nu : null
     const cwCards = cw.data && nu.data ? continueWatching(cw.data[0], nu.data[0]) : []
     const cwLoading = !cwFailed && !(cw.data && nu.data)
-    if (cwFailed || cwCards.length || cwLoading) {
+    if (canHistory && (cwFailed || cwCards.length || cwLoading)) {
       shelves.push(
         <Shelf
           key="cw"
@@ -113,7 +122,7 @@ const WatchNow = () => {
 
     const moviesTitle = t('watch-now.recent-movies')
     const movieRows = movies.data?.[0] ?? []
-    if (movies.isError || movieRows.length || !movies.data) {
+    if (canMovies && (movies.isError || movieRows.length || !movies.data)) {
       shelves.push(
         <Shelf key="movies" shelfId="recent-movies" title={moviesTitle} shape="portrait" loading={!movies.isError && !movies.data} retry={movies.isError ? failed(moviesTitle, movies) : undefined}>
           {movieRows.map((movie) => {
@@ -126,7 +135,7 @@ const WatchNow = () => {
 
     const tvTitle = t('watch-now.recent-tv')
     const tvRows = tv.data?.[0] ?? []
-    if (tv.isError || tvRows.length || !tv.data) {
+    if (canTv && (tv.isError || tvRows.length || !tv.data)) {
       shelves.push(
         <Shelf key="tv" shelfId="recent-tv" title={tvTitle} shape="portrait" loading={!tv.isError && !tv.data} retry={tv.isError ? failed(tvTitle, tv) : undefined}>
           {tvRows.map((item) => {
