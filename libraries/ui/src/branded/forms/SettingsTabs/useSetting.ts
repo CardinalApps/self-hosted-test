@@ -7,7 +7,7 @@ import type { CardinalApp } from '../../../lib/env/cardinal'
 import { settingsSelectors } from '../../../store/slices/settings'
 
 /*
-  One setting as the panel shows it: the value in the store (its default until the server's
+  One setting as the settings page shows it: the value in the store (its default until the server's
   arrives) and a save that routes by the field's storage, as the legacy panel does. A failed save
   leaves the store, and so the control, as it was.
 */

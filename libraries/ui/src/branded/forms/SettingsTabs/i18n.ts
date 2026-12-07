@@ -1,6 +1,6 @@
 import type { StringList } from '../../../types/i18n'
 
-// The strings of the tabs every app's settings panel shares: General and Keyboard Shortcuts.
+// The strings of the tabs every app's settings page shares: General and Keyboard Shortcuts.
 const i18n: StringList = {
   "settings.title": {
     "en": "Settings",

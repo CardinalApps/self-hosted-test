@@ -1,6 +1,6 @@
 import { useStrings } from '../../../hooks/useStrings'
 import type { CardinalApp } from '../../../lib/env/cardinal'
-import type { SettingsTab } from '../SettingsPanel'
+import type { SettingsTab } from '../SettingsPage'
 
 import { GeneralTab } from './GeneralTab'
 import type { GeneralSetting } from './GeneralTab'
@@ -8,7 +8,7 @@ import strings from './i18n'
 import { ShortcutsTab } from './ShortcutsTab'
 
 /**
- * The panel's title and the tabs every app's settings panel has, for the app to place among its own
+ * The settings page's title and the tabs every app's settings page has, for the app to place among its own
  * (`[general, theme, shortcuts, ...]`). General shows only the settings named for this app.
  */
 export const useSharedSettingsTabs = ({ app, general }: { app: CardinalApp, general: readonly GeneralSetting[] }) => {
