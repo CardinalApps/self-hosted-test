@@ -33,8 +33,14 @@ const reloadIntoApp = async (page: Page) => {
   }
 }
 
-const startOver = async (page: Page, movie: string) => {
+// The address changes before the page does: wait for the movie asked for, or the click lands on the one still showing.
+const openMovie = async (page: Page, movie: string) => {
   await openInApp(page, `/movies/${movie}`)
+  await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', movie)
+}
+
+const startOver = async (page: Page, movie: string) => {
+  await openMovie(page, movie)
   await page.getByTestId('movie-page-start-over').click()
   await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
 }
@@ -304,7 +310,7 @@ test.describe('player', () => {
     await closePlayer(page)
 
     // A converted stream plays at the chosen speed too.
-    await openInApp(page, '/movies/mv-tears')
+    await openMovie(page, 'mv-tears')
     await page.getByTestId('movie-page-play').click()
     await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
     await expect.poll(() => video(page).evaluate((node: HTMLVideoElement) => node.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.5)
