@@ -30,8 +30,8 @@ type PlayerOptionsProps = {
 
 /*
   The TV's Options menu and the choices it opens in its place: Audio, Subtitles, Speed (the legacy
-  web player's), Chapters and Version, and Diagnostics in development. The web plays files as they are (no conversion line), and the browser
-  plays a file's default audio track only.
+  web player's), Chapters and Version, and Diagnostics in development. The browser plays a file's
+  default audio track only.
 */
 const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, onVersion }: PlayerOptionsProps) => {
   const t = useStrings(strings)

@@ -47,9 +47,6 @@ const i18n: StringList = {
   "app.not-found.home": {
     "en": "Go to Watch Now",
   },
-  "app.placeholder.message": {
-    "en": "This page isn't in the new look yet.",
-  },
 }
 
 export default i18n
