@@ -92,6 +92,11 @@ export type DemoOptions = {
   settings?: Record<string, unknown>,
   // Answer a request before the stand-in does; return undefined to fall through
   override?: (request: DemoRequest) => Reply | undefined,
+  /*
+    Serve the clip in byte ranges, so seeks land. Off by default: the clip is 30 s, and the
+    fixtures' resume points are past its end, which a seekable clip would jump to and end at.
+  */
+  seekable?: boolean,
 }
 
 const unsignedJwt = () => {
@@ -105,6 +110,25 @@ const corsHeaders = (request: Request) => ({
   'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
   'access-control-allow-methods': 'GET,HEAD,PUT,PATCH,POST,DELETE',
 })
+
+// A file in byte ranges, as the Media Server serves it, so the element can seek in it.
+const ranged = (route: Route, reply: Reply) => {
+  const file = reply.raw as Buffer
+  const [, from, to] = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/) ?? []
+  const start = from ? Number(from) : 0
+  const end = to ? Math.min(Number(to), file.length - 1) : file.length - 1
+
+  return route.fulfill({
+    status: from ? 206 : 200,
+    contentType: reply.contentType,
+    headers: {
+      ...corsHeaders(route.request()),
+      'accept-ranges': 'bytes',
+      ...(from ? { 'content-range': `bytes ${start}-${end}/${file.length}` } : {}),
+    },
+    body: file.subarray(start, end + 1),
+  })
+}
 
 const fulfill = (route: Route, reply: Reply) => route.fulfill({
   status: reply.status,
@@ -343,6 +367,10 @@ export const standInForDemo = async (page: Page, given: DemoOptions = {}): Promi
 
     const reply = options.override?.(recorded) ?? answer(recorded, media, options)
     if (!reply) unhandled.push(`${recorded.method} ${recorded.path}`)
+
+    if (options.seekable && reply?.status === 200 && Buffer.isBuffer(reply.raw) && reply.contentType?.startsWith('video/')) {
+      return ranged(route, reply)
+    }
 
     return fulfill(route, reply ?? json({}))
   })

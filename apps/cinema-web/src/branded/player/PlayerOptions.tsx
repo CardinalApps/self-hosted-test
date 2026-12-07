@@ -1,19 +1,20 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { OptionsSheet } from '@cardinalapps/ui/forms/OptionsSheet'
 import type { Choice } from '@cardinalapps/ui/forms/ChoiceList'
-import { timecode } from '@cardinalapps/ui/players/PlayerChrome'
+import { formatRate, timecode } from '@cardinalapps/ui/players/PlayerChrome'
 import { getMode, MODE_DEV } from '@cardinalapps/ui/src/lib/env/mode'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { useGetMovieQuery } from '@cardinalapps/ui/src/store/apis/cinemaMovies'
 import { videoActions } from '@cardinalapps/ui/src/store/slices/video'
+import { DEFAULT_PLAYBACK_RATES } from '@cardinalapps/ui/src/store/slices/video/constants'
 import type { VideoPlayerState } from '@cardinalapps/ui/src/store/slices/video'
 
 import { audioLabel, chapterLabel, IMAGE_SUBTITLES, languageName, trackLabel } from './labels'
 import { playMeta } from './runMeta'
 import strings from './i18n'
 
-export type SheetId = 'player' | 'player-audio' | 'player-subtitles' | 'player-chapters' | 'player-version'
+export type SheetId = 'player' | 'player-audio' | 'player-subtitles' | 'player-speed' | 'player-chapters' | 'player-version'
 
 type PlayerOptionsProps = {
   player: VideoPlayerState,
@@ -28,8 +29,8 @@ type PlayerOptionsProps = {
 }
 
 /*
-  The TV's Options menu and the choices it opens in its place: Audio, Subtitles, Chapters and
-  Version, and Diagnostics in development. The web plays files as they are (no conversion line), and the browser
+  The TV's Options menu and the choices it opens in its place: Audio, Subtitles, Speed (the legacy
+  web player's), Chapters and Version, and Diagnostics in development. The web plays files as they are (no conversion line), and the browser
   plays a file's default audio track only.
 */
 const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, onVersion }: PlayerOptionsProps) => {
@@ -68,6 +69,8 @@ const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, on
   ]
   const subtitleNow = source.subtitles.find((track) => track.id === player.selectedSubtitleId)
 
+  const speedLabel = (rate: number) => (rate === 1 ? t('options.speed.normal') : formatRate(rate))
+
   const chapterNow = chapters.reduce((at, chapter, index) => (chapter.startMs <= position * 1000 ? index : at), 0)
 
   const specs: Record<SheetId, () => { title: string, options: Choice[], selectedId?: string, pick: (id: string) => boolean | void }> = {
@@ -76,6 +79,7 @@ const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, on
       options: [
         ...(audio.length ? [{ id: 'audio', label: t('options.audio'), detail: playing ? `${languageName(t, playing.language)} · ${audioLabel(t, playing)}` : undefined, chevron: true }] : []),
         { id: 'subtitles', label: t('options.subtitles'), detail: subtitleNow ? trackLabel(t, subtitleNow) : t('options.off'), chevron: true },
+        { id: 'speed', label: t('options.speed'), detail: speedLabel(player.rate), chevron: true },
         ...(chapters.length ? [{ id: 'chapters', label: t('options.chapters'), detail: t('options.chapters.count', { n: chapters.length }), chevron: true }] : []),
         ...(movie ? [{ id: 'version', label: t('options.version'), chevron: true }] : []),
         ...(player.stream ? [{ id: 'conversion', label: t(`options.conversion.${player.stream.method}`), detail: player.stream.reason, disabled: true }] : []),
@@ -103,6 +107,14 @@ const PlayerOptions = ({ player, sheet, onSheet, container, anchor, position, on
       options: subtitleChoices,
       pick: (id) => {
         dispatch(videoActions.selectSubtitle({ playerId: player.id, subtitleId: id === 'off' ? null : id }))
+      },
+    }),
+    'player-speed': () => ({
+      title: t('options.speed'),
+      selectedId: String(player.rate),
+      options: DEFAULT_PLAYBACK_RATES.map((rate) => ({ id: String(rate), label: speedLabel(rate) })),
+      pick: (id) => {
+        dispatch(videoActions.setRate({ playerId: player.id, rate: Number(id) }))
       },
     }),
     'player-chapters': () => ({

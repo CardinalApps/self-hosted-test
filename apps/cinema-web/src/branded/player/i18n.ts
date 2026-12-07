@@ -88,6 +88,12 @@ const i18n = {
   "options.subtitles": {
     "en": "Subtitles",
   },
+  "options.speed": {
+    "en": "Speed",
+  },
+  "options.speed.normal": {
+    "en": "Normal",
+  },
   "options.chapters": {
     "en": "Chapters",
   },

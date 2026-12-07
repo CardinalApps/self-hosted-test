@@ -183,6 +183,29 @@ test('the player is axe clean and still, keeps Tab inside it, and gives focus ba
   await expect(play).toBeFocused()
 })
 
+test('the player during a run, with previous, next, a speed and the Speed choice, is axe clean', async ({ page }) => {
+  await standInForDemo(page)
+  await signInToDemo(page)
+  await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="show:sh-lighthouse"]').getByTestId('poster-card-play').click()
+
+  const player = page.getByTestId('player')
+  await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+  await page.keyboard.press('Space')
+  await expect(player).toHaveAttribute('data-status', 'paused')
+  await page.mouse.move(300, 300)
+  await page.getByTestId('player-options').click()
+  await page.locator('[data-testid="options-sheet"] [data-option="speed"]').click()
+  const speed = page.locator('[data-testid="options-sheet"][data-sheet="player-speed"]')
+  await expect(speed.getByRole('menuitemradio', { checked: true })).toBeFocused()
+  await expectClean(page)
+
+  await speed.locator('[data-option="1.5"]').click()
+  await page.mouse.move(310, 310)
+  await expect(page.getByTestId('player-rate')).toBeVisible()
+  await expect(page.getByTestId('player-next')).toBeVisible()
+  await expectClean(page)
+})
+
 for (const width of [1440, 390]) {
   test(`the library switcher at ${width} wide is axe clean, opens on the keyboard and closes on Esc with focus back`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })

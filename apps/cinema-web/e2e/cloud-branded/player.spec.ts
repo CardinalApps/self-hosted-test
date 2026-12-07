@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
 import { undecodable } from './fixtures/media'
@@ -9,6 +10,67 @@ import { undecodable } from './fixtures/media'
 */
 
 type QueueBody = { staticItems: { mediaId: string, mediaType: string }[] }
+
+const STORE = '@cardinalapps/webapp'
+
+const video = (page: Page) => page.locator('[data-testid="player"] video')
+const videoTime = (page: Page) => video(page).evaluate((node: HTMLVideoElement) => node.currentTime)
+const videoRate = (page: Page) => video(page).evaluate((node: HTMLVideoElement) => node.playbackRate)
+
+// The store is written to localStorage up to half a second after a change.
+const savedRate = (page: Page) => page.evaluate((key) => (localStorage.getItem(key) ?? '').match(/"preferences":\{[^}]*"rate":([\d.]+)/)?.[1] ?? null, STORE)
+
+// A reload restarts the gate, which goes back into the remembered demo or lists it to choose again.
+const reloadIntoApp = async (page: Page) => {
+  await page.reload()
+  const avatar = page.getByTestId('user-menu-avatar')
+  const demoRow = page.getByTestId('cloud-gate-demo-row')
+  await expect(avatar.or(demoRow)).toBeVisible({ timeout: 20_000 })
+  if (!(await avatar.isVisible())) {
+    await expect(demoRow).toHaveAttribute('data-status', 'reachable', { timeout: 20_000 })
+    await page.getByTestId('cloud-gate-demo').click()
+    await expect(avatar).toBeVisible({ timeout: 20_000 })
+  }
+}
+
+const startOver = async (page: Page, movie: string) => {
+  await openInApp(page, `/movies/${movie}`)
+  await page.getByTestId('movie-page-start-over').click()
+  await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+}
+
+const openSpeed = async (page: Page) => {
+  await page.mouse.move(300, 300)
+  await page.getByTestId('player-options').click()
+  await page.locator('[data-testid="options-sheet"][data-sheet="player"] [data-option="speed"]').click()
+  const sheet = page.locator('[data-testid="options-sheet"][data-sheet="player-speed"]')
+  await expect(sheet).toBeVisible()
+
+  return sheet
+}
+
+// Closing goes back over the player's history entry; a page opened before that lands would be popped.
+const closePlayer = async (page: Page) => {
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('player')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => !(window.history.state as { cinemaPlayer?: boolean } | null)?.cinemaPlayer)).toBe(true)
+}
+
+// The lighthouse's next-up card plays S1E3 and S1E4 as one run.
+const playRun = async (page: Page) => {
+  await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="show:sh-lighthouse"]').getByTestId('poster-card-play').click()
+  const player = page.getByTestId('player')
+  await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-3')
+  await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+
+  return player
+}
+
+const transport = async (page: Page, testId: string) => {
+  await page.mouse.move(250 + Math.random() * 100, 250)
+
+  return page.getByTestId(testId)
+}
 
 test.describe('player', () => {
   test('Start over on a movie plays it from the top, and closing saves the position', async ({ page }) => {
@@ -215,5 +277,174 @@ test.describe('player', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('player')).toHaveCount(0)
     expect(demo.to('/cinema/history', 'PATCH')).toHaveLength(0)
+  })
+
+  test('Speed is in Options with the current one marked, applies at once and is remembered', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    undecodable(demo.media, 'mv-tears')
+    await signInToDemo(page)
+    await startOver(page, 'mv-sintel')
+
+    let sheet = await openSpeed(page)
+    await expect(sheet.locator('[data-option]')).toHaveCount(6)
+    await expect(sheet.locator('[data-option="1"]')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('player-rate')).toHaveCount(0)
+
+    await sheet.locator('[data-option="1.5"]').click()
+    await expect.poll(() => videoRate(page)).toBe(1.5)
+    await expect(page.getByTestId('player-rate')).toBeVisible()
+    await expect.poll(() => savedRate(page)).toBe('1.5')
+
+    await closePlayer(page)
+    await startOver(page, 'mv-sintel')
+    await expect.poll(() => videoRate(page)).toBe(1.5)
+    sheet = await openSpeed(page)
+    await expect(sheet.locator('[data-option="1.5"]')).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('Escape')
+    await closePlayer(page)
+
+    // A converted stream plays at the chosen speed too.
+    await openInApp(page, '/movies/mv-tears')
+    await page.getByTestId('movie-page-play').click()
+    await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+    await expect.poll(() => video(page).evaluate((node: HTMLVideoElement) => node.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.5)
+    expect(demo.to('/transcode/sessions/session-vid-mv-tears-1/master.m3u8')).toHaveLength(1)
+    expect(await videoRate(page)).toBe(1.5)
+    await closePlayer(page)
+
+    await reloadIntoApp(page)
+    await startOver(page, 'mv-sintel')
+    await expect.poll(() => videoRate(page)).toBe(1.5)
+  })
+
+  test('a speed the old player saved shows as chosen, and goes back to normal', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await expect.poll(() => savedRate(page)).toBe('1')
+    await page.addInitScript((key) => {
+      const raw = localStorage.getItem(key)
+      if (sessionStorage.getItem('seeded') || !raw) return
+      const cached = JSON.parse(raw)
+      cached.state.video.preferences.rate = 1.25
+      localStorage.setItem(key, JSON.stringify(cached))
+      sessionStorage.setItem('seeded', '1')
+    }, STORE)
+    await reloadIntoApp(page)
+
+    await startOver(page, 'mv-sintel')
+    await expect.poll(() => videoRate(page)).toBe(1.25)
+    await expect(page.getByTestId('player-rate')).toBeVisible()
+    const sheet = await openSpeed(page)
+    await expect(sheet.locator('[data-option="1.25"]')).toHaveAttribute('aria-checked', 'true')
+    await sheet.locator('[data-option="1"]').click()
+    await expect.poll(() => videoRate(page)).toBe(1)
+    await expect(page.getByTestId('player-rate')).toHaveCount(0)
+    await expect.poll(() => savedRate(page)).toBe('1')
+  })
+
+  test('at double speed Up Next still counts down in seconds the viewer waits, and moves on once', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    const player = await playRun(page)
+
+    const sheet = await openSpeed(page)
+    await sheet.locator('[data-option="2"]').click()
+    await expect.poll(() => videoRate(page)).toBe(2)
+
+    // Twenty seconds before the end in the viewer's time is forty in the episode's: this 30 s clip at once.
+    await expect(page.getByTestId('up-next')).toBeVisible({ timeout: 5_000 })
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-4', { timeout: 20_000 })
+    await expect(player).toHaveAttribute('data-status', 'playing')
+    expect(await videoRate(page)).toBe(2)
+  })
+
+  test('previous and next move through a run as the old player did, saving the episode left', async ({ page }) => {
+    const demo = await standInForDemo(page, { seekable: true })
+    await signInToDemo(page)
+    const player = await playRun(page)
+
+    await expect(await transport(page, 'player-previous')).toBeEnabled()
+    await expect(await transport(page, 'player-next')).toBeEnabled()
+    await expect.poll(() => videoTime(page)).toBeGreaterThan(2)
+
+    const saved = demo.to('/cinema/history', 'PATCH').length
+    await (await transport(page, 'player-next')).click()
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-4')
+    await expect.poll(() => demo.to('/cinema/history', 'PATCH').slice(saved).map((request) => (request.body as { videoId: string }).videoId)).toContain('vid-ep-sh-lighthouse-1-3')
+    const left = demo.to('/cinema/history', 'PATCH').slice(saved).find((request) => (request.body as { videoId: string }).videoId === 'vid-ep-sh-lighthouse-1-3')
+    expect((left?.body as { seconds: number }).seconds).toBeGreaterThan(2)
+
+    // The last episode has nothing after it.
+    await expect(await transport(page, 'player-next')).toBeDisabled()
+
+    // Part-way into an episode, Previous goes back to the one before rather than restarting it.
+    await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+    await expect.poll(() => videoTime(page)).toBeGreaterThan(2)
+    await (await transport(page, 'player-previous')).click()
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-3')
+
+    // At the first episode, Previous starts it again.
+    await expect(player).toHaveAttribute('data-status', 'playing', { timeout: 15_000 })
+    await expect.poll(() => videoTime(page)).toBeGreaterThan(3)
+    await (await transport(page, 'player-previous')).click()
+    await expect.poll(() => videoTime(page)).toBeLessThan(2)
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-3')
+  })
+
+  test('a single movie has no previous or next', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await startOver(page, 'mv-sintel')
+
+    await expect(await transport(page, 'player-transport')).toBeVisible()
+    await expect(page.getByTestId('player-previous')).toHaveCount(0)
+    await expect(page.getByTestId('player-next')).toHaveCount(0)
+  })
+
+  test('the account-wide next shortcut moves on through a run', async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    const player = await playRun(page)
+
+    await page.keyboard.press('ControlOrMeta+ArrowRight')
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-4')
+    await page.keyboard.press('ControlOrMeta+ArrowLeft')
+    await expect(player).toHaveAttribute('data-video-id', 'vid-ep-sh-lighthouse-1-3')
+  })
+
+  test('J and L seek 10 seconds and the arrows 5, gathering quick presses into one seek', async ({ page }) => {
+    await standInForDemo(page, { seekable: true })
+    await signInToDemo(page)
+    await startOver(page, 'mv-sintel')
+    await expect.poll(() => videoTime(page)).toBeGreaterThan(0.5)
+    await page.keyboard.press('k')
+    await expect(page.getByTestId('player')).toHaveAttribute('data-status', 'paused')
+    const from = await videoTime(page)
+    await video(page).evaluate((node: HTMLVideoElement) => {
+      (window as unknown as { seeks: number }).seeks = 0
+      node.addEventListener('seeking', () => { (window as unknown as { seeks: number }).seeks += 1 })
+    })
+    const seeks = () => page.evaluate(() => (window as unknown as { seeks: number }).seeks)
+    const near = (target: number) => async () => Math.abs(await videoTime(page) - target) < 0.3
+
+    await page.keyboard.press('l')
+    await expect.poll(near(from + 10)).toBe(true)
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(near(from + 5)).toBe(true)
+    await page.keyboard.press('l')
+    await expect.poll(near(from + 15)).toBe(true)
+    await page.keyboard.press('j')
+    await expect.poll(near(from + 5)).toBe(true)
+    await expect.poll(seeks).toBe(4)
+
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(near(from + 20)).toBe(true)
+    await page.waitForTimeout(800)
+    expect(await seeks()).toBe(5)
+
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect.poll(near(0)).toBe(true)
   })
 })

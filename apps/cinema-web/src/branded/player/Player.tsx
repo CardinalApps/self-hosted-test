@@ -27,6 +27,10 @@ type Problem = { title: string, body: string, retry: boolean }
 
 const TRANSPORT_MS = 5000
 const SEEK_COMMIT_MS = 700
+// The legacy web player's steps, which Brian kept over the TV's (W18).
+const SEEK_KEY_SECONDS = 10
+const SEEK_ARROW_SECONDS = 5
+const SEEK_SHIFT_ARROW_SECONDS = 30
 const UP_NEXT_AT = 20
 const UP_NEXT_HIDE_ABOVE = 25
 const UP_NEXT_COUNTDOWN = 10
@@ -93,6 +97,7 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
   const title = source?.title ?? ''
   const cues = useSubtitleCues(source?.videoId, player?.selectedSubtitleId ?? null, position)
   const nextIsEpisode = isEpisodeSource(source) && isEpisodeSource(next)
+  const rate = player?.rate ?? 1
 
   // A new run starts its recovery afresh; a rebuild of the same queue keeps counting.
   if (player && recovery.current.queueId !== player.queueId) {
@@ -394,7 +399,8 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
       return
     }
 
-    const left = duration - position
+    // In the viewer's seconds, so the card comes up as long before the end at any speed.
+    const left = (duration - position) / rate
 
     if (left > UP_NEXT_HIDE_ABOVE) {
       setUpNext(null)
@@ -403,7 +409,7 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
     } else if (upNext === null && !keptWatching && !paused && left <= UP_NEXT_AT && left > 1) {
       setUpNext(UP_NEXT_COUNTDOWN)
     }
-  }, [position, duration, nextIsEpisode, upNext, keptWatching, paused])
+  }, [position, duration, rate, nextIsEpisode, upNext, keptWatching, paused])
 
   useEffect(() => {
     if (upNext === null || paused || problem) {
@@ -445,14 +451,16 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
         return
       }
 
-      if (now.currentIndex > index) {
+      if (now.currentIndex !== index) {
         const { pauseAfter: hold, keptWatching: leave } = endings.current
+        // Next and Previous are the viewer's own move; only the end of an episode is held or left.
+        const fromTheEnd = now.currentIndex > index && !!getEngine(now.id)?.element.ended
 
         index = now.currentIndex
 
-        if (hold) {
+        if (fromTheEnd && hold) {
           dispatch(videoActions.pause({ playerId: now.id }))
-        } else if (leave) {
+        } else if (fromTheEnd && leave) {
           dispatch(videoActions.pause({ playerId: now.id }))
           endings.current.close()
         }
@@ -538,10 +546,10 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
       ' ': togglePlay,
       k: togglePlay,
       Enter: togglePlay,
-      ArrowLeft: () => nudge(event.shiftKey ? -30 : -10),
-      ArrowRight: () => nudge(event.shiftKey ? 30 : 10),
-      j: () => nudge(-30),
-      l: () => nudge(30),
+      ArrowLeft: () => nudge(-(event.shiftKey ? SEEK_SHIFT_ARROW_SECONDS : SEEK_ARROW_SECONDS)),
+      ArrowRight: () => nudge(event.shiftKey ? SEEK_SHIFT_ARROW_SECONDS : SEEK_ARROW_SECONDS),
+      j: () => nudge(-SEEK_KEY_SECONDS),
+      l: () => nudge(SEEK_KEY_SECONDS),
       ArrowUp: () => wake(),
       ArrowDown: () => setSheet('player'),
       o: () => setSheet('player'),
@@ -582,6 +590,13 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
 
   if (!player || !source) {
     return null
+  }
+
+  const run = player.sources.length > 1
+  const move = (to: 'next' | 'previous') => {
+    setUpNext(null)
+    dispatch(videoActions[to]({ playerId }))
+    wake()
   }
 
   const shown = !problem && (paused || awake || scrubbing || nudged !== null || !!sheet)
@@ -636,6 +651,10 @@ const Player = ({ playerId, onClose, root }: PlayerProps) => {
             dispatch(videoActions.seekBy({ playerId, seconds, from: from() }))
             wake()
           }}
+          onPrevious={run ? () => move('previous') : undefined}
+          onNext={run ? () => move('next') : undefined}
+          nextDisabled={player.currentIndex >= player.sources.length - 1}
+          rate={rate}
           onClose={close}
           onOptions={() => setSheet((was) => (was ? null : 'player'))}
           optionsRef={setOptionsButton}
