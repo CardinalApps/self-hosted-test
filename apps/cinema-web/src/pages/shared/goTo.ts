@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { generatePath, useNavigate } from 'react-router-dom'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 import strings from './i18n'
 
 // The title a viewing or a next-up is of. A movie or episode deleted from the library leaves its id empty.

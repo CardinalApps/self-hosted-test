@@ -2,7 +2,7 @@ import { lazy } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { PageAccess } from '@cardinalapps/ui/shell/PageGate'
 
-import * as routes from '../routes'
+import * as routes from './routes'
 
 export type PageRoute = {
   path: string,

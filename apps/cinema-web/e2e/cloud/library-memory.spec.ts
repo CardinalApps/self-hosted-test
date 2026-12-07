@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-import { DEFAULT_FILTERS } from '../../src/branded/pages/Library/config'
-import { hasFilters, memoryName, memoryOf, startFrom, startsFromMemory } from '../../src/branded/pages/Library/memory'
+import { DEFAULT_FILTERS } from '../../src/pages/Library/config'
+import { hasFilters, memoryName, memoryOf, startFrom, startsFromMemory } from '../../src/pages/Library/memory'
 
 /*
   The rules of the library pages' remembered filters, as pure functions. Cinema has no unit test

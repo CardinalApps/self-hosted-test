@@ -3,7 +3,7 @@ import type { PosterCardProps } from '@cardinalapps/ui/media/PosterCard'
 import { artworkVersion, movieArtworkUrl, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServer/resourceUrl'
 import type { CinemaUnsortedVideo, MovieListItem, TvShowListItem } from '@cardinalapps/ui/src/store/types/cinema'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 
 export type Card = PosterCardProps & { cardKey: string }
 

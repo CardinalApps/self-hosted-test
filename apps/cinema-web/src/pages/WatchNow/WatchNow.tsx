@@ -21,7 +21,7 @@ import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
 import { videoSelectors } from '@cardinalapps/ui/src/store/slices/video'
 import type { CinemaHistoryEntry, RecentlyAddedTvItem } from '@cardinalapps/ui/src/store/types/cinema'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { useGoTo } from '../shared/goTo'

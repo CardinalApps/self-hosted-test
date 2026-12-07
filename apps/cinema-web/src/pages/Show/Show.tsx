@@ -18,7 +18,7 @@ import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServ
 import { useGetShowEpisodesQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { TvEpisodeListItem, TvShowDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 import { ArtworkCredit, useArtworkPicker } from '../../artwork'
 import artworkStrings from '../../artwork/i18n'
 import { primaryEpisode, rememberedSeason, rememberSeason, seasonsOf } from '../../detail/episodes'

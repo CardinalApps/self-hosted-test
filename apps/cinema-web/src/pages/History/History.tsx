@@ -19,8 +19,8 @@ import {
 import { appSelectors } from '@cardinalapps/ui/src/store/slices/app'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
-import * as routes from '../../../routes'
-import { formatTimecode } from '../../../utils/duration'
+import * as routes from '../../routes'
+import { formatTimecode } from '../../utils/duration'
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
 import { useGoTo } from '../shared/goTo'

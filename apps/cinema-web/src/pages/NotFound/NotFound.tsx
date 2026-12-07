@@ -4,7 +4,7 @@ import { StateView } from '@cardinalapps/ui/feedback/StateView'
 import { gutter } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 import strings from '../../i18n'
 
 // An address inside the app that names no page.

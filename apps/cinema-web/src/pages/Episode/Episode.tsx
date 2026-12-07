@@ -10,7 +10,7 @@ import { artworkVersion, tvArtworkUrl } from '@cardinalapps/ui/src/lib/mediaServ
 import { useGetEpisodeQuery, useGetShowQuery } from '@cardinalapps/ui/src/store/apis/cinemaShows'
 import type { TvEpisodeDetail } from '@cardinalapps/ui/src/store/types/cinema'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 import { ArtworkCredit } from '../../artwork'
 import { airDate, duration, joinFacts } from '../../detail/format'
 import { Actions, ArtFrame, Body, DetailHead, detailPage, Eyebrow, Facts, Title, useDetailWords, useVersionsSheet } from '../../detail/kit'

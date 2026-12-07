@@ -3,7 +3,7 @@ import { matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowClockwiseIcon, FilmSlateIcon, HouseIcon, TelevisionIcon } from '@cardinalapps/branding/icon'
 import type { Glyph } from '@cardinalapps/branding/icon'
 
-import * as routes from '../../routes'
+import * as routes from '../routes'
 
 export type TabId = 'watch-now' | 'movies' | 'tv' | 'history'
 

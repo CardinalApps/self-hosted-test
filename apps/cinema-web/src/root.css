@@ -3,7 +3,7 @@
 @import "@cardinalapps/branding/tokens.css";
 @import "@cardinalapps/branding/fonts.css";
 @source ".";
-@source "../../../../libraries/ui/src/branded";
+@source "../../../libraries/ui/src/branded";
 
 /*
   Theater's spacing and corners are set for a TV across the room. The signed-in app takes a web

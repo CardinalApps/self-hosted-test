@@ -17,7 +17,7 @@ import type {
   TvEpisodeListItem,
 } from '@cardinalapps/ui/src/store/types/cinema'
 
-import { toVideoSource } from '../../lib/cinemaSources'
+import { toVideoSource } from '../lib/cinemaSources'
 import { forEpisode, forEpisodeRun, forExtra, forHistoryEntry, forMovie, forUnsorted, resumes } from './intents'
 import type { IntentWords, PlayIntent } from './intents'
 import { pending } from './pending'

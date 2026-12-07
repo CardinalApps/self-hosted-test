@@ -1,4 +1,4 @@
-export { formatTimecode as timecode } from '../../utils/duration'
+export { formatTimecode as timecode } from '../utils/duration'
 
 // `2h 5m`, `2h`, `45m`, as the TV writes a runtime; nothing for none.
 export const duration = (seconds?: number | null): string => {

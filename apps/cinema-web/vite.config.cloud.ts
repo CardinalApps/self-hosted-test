@@ -41,7 +41,7 @@ const cloudEntry = (): Plugin => ({
   name: 'cardinal-cloud-entry',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html: string) => html.replace('/src/branded/main.tsx', '/src/branded/cloud.tsx'),
+    handler: (html: string) => html.replace('/src/main.tsx', '/src/cloud.tsx'),
   },
 })
 

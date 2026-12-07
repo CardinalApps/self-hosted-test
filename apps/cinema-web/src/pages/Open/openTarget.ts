@@ -1,6 +1,6 @@
 import { generatePath } from 'react-router-dom'
 
-import * as routes from '../../../routes'
+import * as routes from '../../routes'
 
 export type OpenTarget = { to: string } | { error: 'unknown-type' }
 

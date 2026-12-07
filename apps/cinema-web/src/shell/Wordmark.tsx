@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { focusRing } from '@cardinalapps/ui/shell/Layout'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import * as routes from '../../routes'
+import * as routes from '../routes'
 import strings from '../i18n'
 
 // The "Cardinal / Cinema" logotype in the wordmark face, home to Watch Now.

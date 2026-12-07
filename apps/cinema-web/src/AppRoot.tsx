@@ -18,8 +18,8 @@ import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import mediaServerLogout from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/logout'
 import cloudUserLogout from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/logout'
 
-import { version } from '../../package.json'
-import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from '../env'
+import { version } from '../package.json'
+import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from './env'
 import SignedIn from './SignedIn'
 import strings from './i18n'
 
