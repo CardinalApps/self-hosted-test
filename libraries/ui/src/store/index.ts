@@ -198,6 +198,17 @@ const createStore = () => {
     }
   })
 
+  // A write still waiting out the throttle would be lost with the page: a reload straight after signing in came back without the user
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+      if (pendingSave) {
+        clearTimeout(pendingSave)
+        pendingSave = null
+        save()
+      }
+    })
+  }
+
   return store
 }
 

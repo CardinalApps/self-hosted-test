@@ -120,3 +120,17 @@ describe('store boot', () => {
     expect(saved.state.settings.current).toBeTypeOf('object')
   })
 })
+
+describe('store persistence', () => {
+  // A reload straight after signing in used to come back without the user: the write was still waiting out the throttle
+  it('writes a change still waiting out the throttle when the page is left', async () => {
+    const store = await boot()
+    const { layoutActions } = await import('./slices/layout')
+
+    store.dispatch(layoutActions.setPageTitle('First'))
+    store.dispatch(layoutActions.setPageTitle('Second'))
+    window.dispatchEvent(new Event('pagehide'))
+
+    expect(JSON.parse(localStorage.getItem(getStorageKey()) ?? '{}').state.layout.pageTitle).toBe('Second')
+  })
+})
