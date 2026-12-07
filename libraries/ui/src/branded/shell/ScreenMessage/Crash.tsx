@@ -104,7 +104,38 @@ export const PageCrashGuard = ({ appName, resetKey, clearStore = false, children
   return <Boundary key={attempt} onCrash={() => setCrashedAt(resetKey)}>{children}</Boundary>
 }
 
-// `?crash=1` in development throws while rendering, to see the crash screen; `?crash=page`, one page's.
+/*
+  Round a layer over the app that can go away, such as a player: a render error drops the layer
+  and `onCrash` tidies up after it, while the page under it keeps going. A new `resetKey` (what the
+  layer is showing) tries it again.
+*/
+export const LayerCrashGuard = ({ resetKey, onCrash, children }: { resetKey: string, onCrash: () => void, children: ReactNode }) => {
+  const [crashedAt, setCrashedAt] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+
+  if (crashedAt !== undefined && crashedAt !== resetKey) {
+    setCrashedAt(undefined)
+    setAttempt(attempt + 1)
+  }
+
+  if (crashedAt === resetKey) {
+    return null
+  }
+
+  return (
+    <Boundary
+      key={attempt}
+      onCrash={() => {
+        setCrashedAt(resetKey)
+        onCrash()
+      }}
+    >
+      {children}
+    </Boundary>
+  )
+}
+
+// `?crash=1` in development throws while rendering, to see the crash screen; `?crash=page`, one page's; another `at`, wherever it's put.
 export const DevCrash = ({ at = '1' }: { at?: string }) => {
   if (import.meta.hot && new URLSearchParams(window.location.search).get('crash') === at) {
     throw new Error(`crash=${at}`)

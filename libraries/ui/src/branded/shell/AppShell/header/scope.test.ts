@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { libraryScope } from './scope'
+import { libraryScope, switcherShown } from './scope'
 
 describe('libraryScope', () => {
   it('asks for every library when none is chosen, known or not', () => {
@@ -24,5 +24,16 @@ describe('libraryScope', () => {
 
   it('drops the scope when the server could not list its libraries', () => {
     expect(libraryScope(['a'], null)).toEqual([])
+  })
+})
+
+describe('switcherShown', () => {
+  it('shows the switcher once the account has a library, one or more', () => {
+    expect(switcherShown(1)).toBe(true)
+    expect(switcherShown(2)).toBe(true)
+  })
+
+  it('hides it with no libraries, or none listed yet', () => {
+    expect(switcherShown(0)).toBe(false)
   })
 })

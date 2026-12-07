@@ -118,7 +118,7 @@ const TabsShell = ({ brand, aside, nav, navLabel, onReselect, chrome = true, chi
             <div data-slot="app-header" className={`absolute start-0 top-0 z-10 min-w-0 ${bar} ${gutter}`}>{brand}</div>
             <div className="z-10 md:sticky md:top-[calc(var(--cb-space-xs)-var(--cb-space-m))] md:h-0">
               <div data-slot="app-pinned" data-scrolled={scrolled || undefined} className={`pointer-events-none md:justify-center ${bar} max-md:h-0 max-md:pt-0`}>
-                <Nav items={nav} label={navLabel} scrolled={scrolled} onReselect={onReselect} />
+                {nav.length > 0 && <Nav items={nav} label={navLabel} scrolled={scrolled} onReselect={onReselect} />}
               </div>
             </div>
             <div className={`absolute end-0 top-0 z-10 ${bar} ${gutter}`}>{aside}</div>

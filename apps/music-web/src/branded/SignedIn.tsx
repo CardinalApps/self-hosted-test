@@ -1,11 +1,6 @@
 import { Suspense } from 'react'
-import type { ReactNode } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { LockSimpleIcon } from '@cardinalapps/branding/icon'
-import type { MediaServerCapability } from '@cardinalapps/access-control/src'
-import { EmptyState } from '@cardinalapps/ui/feedback/EmptyState'
-import { useLoadError } from '@cardinalapps/ui/feedback/StateView'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
 import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
 import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
@@ -13,14 +8,12 @@ import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
 import { ActivityButton, AppShell, HeaderButton, KioskNote, LibraryMenu, NotificationsButton } from '@cardinalapps/ui/shell/AppShell'
 import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
 import { QueueIcon } from '@cardinalapps/ui/shell/Glyphs'
-import { gutter } from '@cardinalapps/ui/shell/Layout'
-import { pageArrival } from '@cardinalapps/ui/shell/Page'
+import { PageGate } from '@cardinalapps/ui/shell/PageGate'
 import { DevCrash, PageCrashGuard, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
 import { UserMenu } from '@cardinalapps/ui/shell/UserMenu'
 import type { UserMenuProps } from '@cardinalapps/ui/shell/UserMenu'
 import useStartPage from '@cardinalapps/ui/src/components/features/AppBase/useStartPage'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
-import { useHasCapability } from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
 import { shortcutActions } from '@cardinalapps/ui/src/store/constants/actions'
@@ -41,31 +34,6 @@ import Wordmark from './shell/Wordmark'
 
 export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children' | 'layout' | 'actions' | 'about' | 'switchUserLabel'>
 
-/*
-  A page the account's roles don't allow, as the legacy page frame refused it: what can't be used,
-  and the capability it takes.
-*/
-const Gate = ({ capability, what, children }: { capability: MediaServerCapability, what: string, children: ReactNode }) => {
-  const t = useStrings(strings)
-  const allowed = useHasCapability(capability)
-  const loadError = useLoadError()
-
-  if (allowed) {
-    return children
-  }
-
-  const refused = loadError({ status: 403 }, t(`branded.what.${what}`))
-
-  return (
-    <div data-testid="access-denied" data-slot="state-view" data-state="forbidden" className={`flex flex-1 flex-col items-center justify-center py-xl ${gutter} ${pageArrival}`}>
-      <EmptyState icon={LockSimpleIcon} title={refused.title}>
-        {refused.message}
-        <span className="mt-2xs block type-body-s text-text-soft" data-testid="access-denied-capability">{capability}</span>
-      </EmptyState>
-    </div>
-  )
-}
-
 const Pages = () => {
   const t = useStrings(strings)
   const { pathname } = useLocation()
@@ -79,7 +47,7 @@ const Pages = () => {
             <Route
               key={path}
               path={path}
-              element={capability ? <Gate capability={capability} what={what ?? ''}><Page /></Gate> : <Page />}
+              element={<PageGate access={capability} what={what ? t(`branded.what.${what}`) : ''}><Page /></PageGate>}
             />
           ))}
         </Routes>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Button } from '@cardinalapps/branding/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@cardinalapps/branding/popover'
@@ -133,11 +133,14 @@ const useArrivals = (unread: NotificationView[], lang: Languages, newTab: boolea
 }
 
 /*
-  The header's notifications: a bell, shown while some are unread, that opens the history. Each
-  one that arrives shows once as a toast.
+  The header's notifications: a bell, shown while some are unread, that opens the history. Once
+  open it stays until it's closed, though the last unread one is read in it. Each one that arrives
+  shows once as a toast. `className` goes on the bell, for a header whose controls are shaped
+  differently.
 */
-export const NotificationsButton = () => {
+export const NotificationsButton = ({ className = '' }: { className?: string }) => {
   const t = useStrings(strings)
+  const [open, setOpen] = useState(false)
   const canRead = useHasCapability('Notifications.Read')
   const { lang, open_apps_in_new_tab: newTab } = useSelector(settingsSelectors.current) as { lang: Languages, open_apps_in_new_tab?: boolean }
   const { data } = useGetNotificationsQuery(TICKER_QUERY_ARGS, { skip: !canRead })
@@ -145,13 +148,13 @@ export const NotificationsButton = () => {
   const unread = unreadNotifications(notifications)
   useArrivals(unread, lang, Boolean(newTab))
 
-  if (!canRead || !unreadCount) {
+  if (!canRead || (!unreadCount && !open)) {
     return null
   }
 
   return (
-    <Popover>
-      <PopoverTrigger render={<HeaderButton icon={BellIcon} label={t('header.notifications.unread', { count: unreadCount })} marked data-testid="header-notifications" />} />
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<HeaderButton icon={BellIcon} label={t('header.notifications.unread', { count: unreadCount })} marked={unreadCount > 0} className={className} data-unread={unreadCount} data-testid="header-notifications" />} />
       <PopoverContent align="end" data-testid="header-notifications-popover" className="w-[min(calc(100vw-2*var(--cb-space-s)),22rem)] max-w-none">
         <PopoverTitle className="m-0 type-label text-label">{t('header.notifications')}</PopoverTitle>
         <History lang={lang} newTab={Boolean(newTab)} />

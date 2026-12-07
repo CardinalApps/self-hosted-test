@@ -14,3 +14,6 @@ export const libraryScope = (chosen: string[], known: string[] | null | undefine
 
   return chosen.filter((id) => known.includes(id))
 }
+
+// The switcher shows whenever the account sees a library, even one: it says what the app is showing.
+export const switcherShown = (libraryCount: number) => libraryCount > 0

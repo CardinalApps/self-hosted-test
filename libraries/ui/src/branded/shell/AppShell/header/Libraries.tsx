@@ -11,7 +11,7 @@ import { libraryActions, librarySelectors } from '../../../../store/slices/libra
 import { StackIcon } from '../../Glyphs'
 import { focusRing } from '../../Layout'
 import strings from './i18n'
-import { libraryScope } from './scope'
+import { libraryScope, switcherShown } from './scope'
 
 const ALL_LIBRARIES = { take: 9999, skip: 0, order: 'ASC' } as const
 
@@ -41,8 +41,6 @@ export const useLibrarySelection = () => {
     options,
     // The server answered and this account sees no libraries: there is nothing to switch between.
     empty: isSuccess && options.length === 0,
-    // More than one library to choose between.
-    switchable: options.length > 1,
     value,
     // What a library-scoped list sends as `libraries`; undefined until a choice can be checked.
     scope,
@@ -63,19 +61,19 @@ export const useLibraryScope = () => {
 
 /*
   The header's library switcher: what it's showing in a word ("All libraries", a library's name,
-  "2 libraries"), a menu of the libraries to tick. On a phone only its glyph shows, with a dot while it narrows. With one library
-  or none there is nothing to switch, so it isn't shown.
+  "2 libraries"), a menu of the libraries to tick. On a phone only its glyph shows, with a dot while
+  it narrows. An account that sees no libraries has nothing to switch, so it isn't shown.
 */
 // `className` goes on the trigger, for a header whose controls are shaped differently.
 export const LibraryMenu = ({ className = '' }: { className?: string }) => {
   const t = useStrings(strings)
-  const { options, value, toggle, set, switchable } = useLibrarySelection()
+  const { options, value, toggle, set } = useLibrarySelection()
   const chosen = options.filter((option) => value.includes(option.value))
   const summary = chosen.length === 0 ? t('header.libraries.all')
     : chosen.length === 1 ? chosen[0].label
       : t('header.libraries.some', { count: chosen.length })
 
-  if (!switchable) {
+  if (!switcherShown(options.length)) {
     return null
   }
 
