@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs'
+import path from 'node:path'
 import { test, expect } from '@playwright/test'
 
 import { DEMO, openCard, openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
@@ -10,11 +11,12 @@ import type { DemoOptions } from './fixtures/demo'
 
 /*
   The review set: every page and state at desktop, phone and Theater widths, written as
-  <state>-<width>.png to SHOTS_DIR. Skipped unless SHOTS=1, as it asserts nothing of its own:
-  SHOTS=1 PLAYWRIGHT_BASE_URL=http://localhost:3206 pnpm test:e2e:cloud shots
+  <state>-<width>.png to SHOTS_DIR (e2e/test-results/shots when unset). Skipped unless SHOTS=1, as
+  it asserts nothing of its own:
+  SHOTS=1 pnpm test:e2e:cloud shots
 */
 
-const OUT = process.env.SHOTS_DIR ?? '/home/briiian/Projects/cinema-parity-shots/final'
+const OUT = process.env.SHOTS_DIR ?? path.join(__dirname, '..', 'test-results', 'shots')
 const SIZES = [[1440, 900], [390, 844], [1920, 1080]] as const
 
 type Shot = {
@@ -360,7 +362,6 @@ const SHOTS: Shot[] = [
 test.describe('review screenshots', () => {
   test.skip(!process.env.SHOTS, 'Set SHOTS=1 to take the review screenshots')
   test.describe.configure({ mode: 'parallel' })
-  mkdirSync(OUT, { recursive: true })
 
   for (const shot of SHOTS) {
     for (const [width, height] of SIZES) {
@@ -376,6 +377,7 @@ test.describe('review screenshots', () => {
         await shot.go?.(page)
         // Let art load and popouts finish fading in
         await page.waitForTimeout(900)
+        mkdirSync(OUT, { recursive: true })
         await page.screenshot({ path: `${OUT}/${shot.name}-${width}.png`, fullPage: shot.fullPage ?? false })
         await context.close()
       })

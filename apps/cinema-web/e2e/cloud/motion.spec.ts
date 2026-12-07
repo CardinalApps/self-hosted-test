@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs'
+import path from 'node:path'
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
@@ -136,10 +137,10 @@ test.describe('shelf drag', () => {
 
 /*
   Frames of each entrance, for review: the transitions paused at 0, 120 and 400 ms in. Skipped
-  unless FRAMES=1; written to FRAMES_DIR.
+  unless FRAMES=1; written to FRAMES_DIR (e2e/test-results/frames when unset).
 */
 test.describe('frames', () => {
-  const OUT = process.env.FRAMES_DIR ?? '/home/briiian/Projects/cinema-parity-shots/motion'
+  const OUT = process.env.FRAMES_DIR ?? path.join(__dirname, '..', 'test-results', 'frames')
   test.skip(!process.env.FRAMES, 'FRAMES=1 writes the motion frames')
   test.use({ contextOptions: { reducedMotion: 'no-preference' }, viewport: { width: 1440, height: 900 } })
 
