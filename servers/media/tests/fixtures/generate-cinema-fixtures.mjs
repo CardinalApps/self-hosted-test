@@ -13,6 +13,9 @@
                 into the fixtures directory
   --playable    10 seconds of moving picture and tone per file instead of 1
                 second at 128x96, for a browsable sample library (a few MB)
+  --seconds <n> with --playable, n seconds per file instead of 10 (about 100 KB
+                a second). Continue Watching only lists what was watched past
+                its first minute, so cinema-web's self-hosted e2e suite uses 75
 */
 
 import { execFileSync } from 'node:child_process'
@@ -27,6 +30,8 @@ const FFMPEG = process.env.FFMPEG_BIN
 
 const args = process.argv.slice(2)
 const playable = args.includes('--playable')
+const secondsIndex = args.indexOf('--seconds')
+const playableSeconds = secondsIndex === -1 ? 10 : Number(args[secondsIndex + 1])
 const outIndex = args.indexOf('--out')
 const outDir = outIndex === -1 ? HERE : path.resolve(args[outIndex + 1])
 
@@ -139,10 +144,10 @@ const SUBTITLE_BODY = [
 
 /**
  * Muxes one video file. The tiny variant is one second of 128x96 test pattern
- * with a tone; the playable variant is ten seconds at 640x360.
+ * with a tone; the playable variant is ten seconds (or --seconds) at 640x360.
  */
 function writeVideo(target) {
-  const duration = playable ? 10 : 1
+  const duration = playable ? playableSeconds : 1
   const size = playable ? '640x360' : '128x96'
   const rate = playable ? 24 : 10
   const source = playable ? 'testsrc2' : 'testsrc'
@@ -186,6 +191,11 @@ function write(root, relativePath) {
   } else {
     fs.writeFileSync(target, SUBTITLE_BODY)
   }
+}
+
+if (!(playableSeconds > 0)) {
+  console.error('--seconds takes a number of seconds greater than zero.')
+  process.exit(1)
 }
 
 if (!fs.existsSync(FFMPEG)) {
