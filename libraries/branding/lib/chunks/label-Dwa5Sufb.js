@@ -1,0 +1,2 @@
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
+import{t as e}from"./cn-B2tva0Ik.js";import{useRender as t}from"@base-ui/react/use-render";function n({render:n,className:r,...i}){return t({render:n,defaultTagName:`span`,props:{...i,"data-slot":`label`,className:e(`type-label text-label`,r)}})}export{n as t};

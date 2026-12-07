@@ -1,4 +1,4 @@
-/*! @cardinalapps/branding 0.13.0 | Freehold License | (c) Cardinal Apps Inc. */
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
 :root:not([data-theme]),
 [data-theme="haus"] {
   color-scheme: light;
@@ -166,6 +166,8 @@
   --cb-depth-shadow-raised: none;
 
   --cb-font-display: "Jost", "Futura", sans-serif;
+
+  --cb-font-icon: regular;
 
   --cb-font-mono: "DM Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
 
@@ -516,6 +518,8 @@
   --cb-depth-shadow-raised: 0px 12px 40px rgb(0% 0% 0% / 0.55);
 
   --cb-font-display: "Young Serif", "Georgia", serif;
+
+  --cb-font-icon: light;
 
   --cb-font-mono: "DM Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
 

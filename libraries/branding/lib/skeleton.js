@@ -1,0 +1,2 @@
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
+import{t as e}from"./chunks/cn-B2tva0Ik.js";import{t}from"./chunks/loop-DoRwIjsm.js";import{jsx as n}from"react/jsx-runtime";import{useRef as r}from"react";var i=[{opacity:1},{opacity:.45},{opacity:1}],a=1800;function o({className:o,...s}){let c=r(null);return t(c,i,a),n(`span`,{ref:c,"data-slot":`skeleton`,"aria-hidden":`true`,className:e(`block rounded-progress bg-surface-hover`,o),...s})}export{o as Skeleton};

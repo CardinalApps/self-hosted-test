@@ -2,16 +2,24 @@
   "name": "@cardinalapps/branding",
   "description": "The compiled distribution of Cardinal's design system. Generated, do not edit.",
   "license": "Licensed under the Freehold License (freeholdlicense.com)",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
   "exports": {
+    "./alert": {
+      "types": "./lib/alert.d.ts",
+      "default": "./lib/alert.js"
+    },
     "./avatar": {
       "types": "./lib/avatar.d.ts",
       "default": "./lib/avatar.js"
+    },
+    "./badge": {
+      "types": "./lib/badge.d.ts",
+      "default": "./lib/badge.js"
     },
     "./button": {
       "types": "./lib/button.d.ts",
@@ -21,9 +29,21 @@
       "types": "./lib/card.d.ts",
       "default": "./lib/card.js"
     },
+    "./combobox": {
+      "types": "./lib/combobox.d.ts",
+      "default": "./lib/combobox.js"
+    },
     "./dialog": {
       "types": "./lib/dialog.d.ts",
       "default": "./lib/dialog.js"
+    },
+    "./icon": {
+      "types": "./lib/icon.d.ts",
+      "default": "./lib/icon.js"
+    },
+    "./icon-button": {
+      "types": "./lib/icon-button.d.ts",
+      "default": "./lib/icon-button.js"
     },
     "./input": {
       "types": "./lib/input.d.ts",
@@ -41,17 +61,53 @@
       "types": "./lib/menu.d.ts",
       "default": "./lib/menu.js"
     },
+    "./popover": {
+      "types": "./lib/popover.d.ts",
+      "default": "./lib/popover.js"
+    },
     "./rule": {
       "types": "./lib/rule.d.ts",
       "default": "./lib/rule.js"
+    },
+    "./select": {
+      "types": "./lib/select.d.ts",
+      "default": "./lib/select.js"
+    },
+    "./sheet": {
+      "types": "./lib/sheet.d.ts",
+      "default": "./lib/sheet.js"
     },
     "./sign-in": {
       "types": "./lib/sign-in.d.ts",
       "default": "./lib/sign-in.js"
     },
+    "./skeleton": {
+      "types": "./lib/skeleton.d.ts",
+      "default": "./lib/skeleton.js"
+    },
+    "./spinner": {
+      "types": "./lib/spinner.d.ts",
+      "default": "./lib/spinner.js"
+    },
     "./status": {
       "types": "./lib/status.d.ts",
       "default": "./lib/status.js"
+    },
+    "./tabs": {
+      "types": "./lib/tabs.d.ts",
+      "default": "./lib/tabs.js"
+    },
+    "./text": {
+      "types": "./lib/text.d.ts",
+      "default": "./lib/text.js"
+    },
+    "./tile": {
+      "types": "./lib/tile.d.ts",
+      "default": "./lib/tile.js"
+    },
+    "./toast": {
+      "types": "./lib/toast.d.ts",
+      "default": "./lib/toast.js"
     },
     "./tooltip": {
       "types": "./lib/tooltip.d.ts",
@@ -69,6 +125,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
+    "@phosphor-icons/react": "2.1.10",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.0"
   },

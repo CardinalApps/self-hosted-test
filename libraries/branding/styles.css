@@ -1,4 +1,4 @@
-/*! @cardinalapps/branding 0.13.0 | Freehold License | (c) Cardinal Apps Inc. */
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
 @import "./theme.css";
 @source "./lib";
 @custom-variant dark (&:not(*));

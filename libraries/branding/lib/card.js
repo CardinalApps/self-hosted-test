@@ -1,2 +1,2 @@
-/*! @cardinalapps/branding 0.13.0 | Freehold License | (c) Cardinal Apps Inc. */
-export{t as Card,n as CardBody,r as CardContent,i as CardFooter,a as CardHeader,o as CardMedia}from"./chunks/card-DXptIkb2.js";
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
+export{t as Card,n as CardBody,r as CardContent,i as CardFooter,a as CardHeader,o as CardMedia}from"./chunks/card-CHUTvPyY.js";
