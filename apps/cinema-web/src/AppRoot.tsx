@@ -20,13 +20,12 @@ import cloudUserLogout from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/
 
 import { version } from '../package.json'
 import { CARDINAL_CLOUD_APP_ID, CARDINAL_PUBLIC_APP_ID } from './env'
+import { LOGIN } from './routes'
 import SignedIn from './SignedIn'
 import strings from './i18n'
 
-const LOGIN = '/login'
-
 // Before the strings load: the crash screen names the app.
-const APP_NAME = strings['branded.app-name'].en
+const APP_NAME = strings['app.name'].en
 
 /*
   What the legacy AppBase runs before it draws anything, the same hook: token refresh, the 401 and
@@ -60,7 +59,7 @@ const SelfHosted = () => {
   const router = useRouterContext()
 
   if (!session.ready) {
-    return <GateLoading app={{ name: t('branded.app-name') }} words={t('branded.loading')} slow />
+    return <GateLoading app={{ name: t('app.name') }} words={t('app.loading')} slow />
   }
 
   // Signed in, the shell shows this itself, so a server that goes away mid-session is caught there too.
@@ -75,7 +74,7 @@ const SelfHosted = () => {
           path={LOGIN}
           element={(
             <BrandedLogin
-              appName={t('branded.app-name')}
+              appName={t('app.name')}
               cardinalAppId={CARDINAL_PUBLIC_APP_ID}
             />
           )}
@@ -125,7 +124,7 @@ const Cloud = () => {
   return (
     <BrandedCloudGate
       app={CardinalApp.CINEMA}
-      appName={t('branded.app-name')}
+      appName={t('app.name')}
       cardinalAppId={CARDINAL_CLOUD_APP_ID}
     >
       <CloudApp />

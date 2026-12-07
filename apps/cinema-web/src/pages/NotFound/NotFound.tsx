@@ -16,11 +16,11 @@ const NotFound = () => {
       <StateView
         kind="empty"
         state="not-found"
-        title={t('branded.not-found.title')}
-        message={t('branded.not-found.message')}
+        title={t('app.not-found.title')}
+        message={t('app.not-found.message')}
         action={(
           <Link to={routes.ROOT} className={`${buttonVariants({ intent: 'primary', size: 'md' })} no-underline`} data-testid="not-found-home">
-            {t('branded.not-found.home')}
+            {t('app.not-found.home')}
           </Link>
         )}
       />

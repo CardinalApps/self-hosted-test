@@ -2,52 +2,52 @@ import type { StringList } from '@cardinalapps/ui/src/types/i18n'
 
 // The app shell's strings. A page keeps its own in `pages/<Page>/i18n.ts`.
 const i18n: StringList = {
-  "branded.app-name": {
+  "app.name": {
     "en": "Cardinal Cinema",
   },
-  "branded.wordmark.brand": {
+  "app.wordmark.brand": {
     "en": "Cardinal",
   },
-  "branded.wordmark.app": {
+  "app.wordmark.app": {
     "en": "Cinema",
   },
-  "branded.loading": {
+  "app.loading": {
     "en": "Loading...",
   },
-  "branded.nav.label": {
+  "app.nav.label": {
     "en": "Sections",
   },
-  "branded.nav.watch-now": {
+  "app.nav.watch-now": {
     "en": "Watch Now",
   },
-  "branded.nav.movies": {
+  "app.nav.movies": {
     "en": "Movies",
   },
-  "branded.nav.tv": {
+  "app.nav.tv": {
     "en": "TV",
   },
-  "branded.nav.history": {
+  "app.nav.history": {
     "en": "History",
   },
-  "branded.signed-in.title": {
+  "app.signed-in.title": {
     "en": "Watching as {name}",
   },
-  "branded.signed-in.server": {
+  "app.signed-in.server": {
     "en": "On {server}.",
   },
-  "branded.signed-in.server-unnamed": {
+  "app.signed-in.server-unnamed": {
     "en": "On this server.",
   },
-  "branded.not-found.title": {
+  "app.not-found.title": {
     "en": "Nothing here",
   },
-  "branded.not-found.message": {
+  "app.not-found.message": {
     "en": "Cardinal Cinema has no page at this address.",
   },
-  "branded.not-found.home": {
+  "app.not-found.home": {
     "en": "Go to Watch Now",
   },
-  "branded.placeholder.message": {
+  "app.placeholder.message": {
     "en": "This page isn't in the new look yet.",
   },
 }

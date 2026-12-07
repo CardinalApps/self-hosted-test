@@ -59,8 +59,8 @@ const useWelcome = (name: string | undefined, serverName?: string) => {
     toast.add({
       id: 'welcome',
       tone: 'info',
-      title: t('branded.signed-in.title', { name }),
-      body: serverName ? t('branded.signed-in.server', { server: serverName }) : t('branded.signed-in.server-unnamed'),
+      title: t('app.signed-in.title', { name }),
+      body: serverName ? t('app.signed-in.server', { server: serverName }) : t('app.signed-in.server-unnamed'),
     })
   }, [name, origin, serverName, t, toast])
 }
@@ -72,7 +72,7 @@ const Pages = () => {
   const { pathname } = useLocation()
 
   return (
-    <PageCrashGuard resetKey={pathname} appName={t('branded.app-name')}>
+    <PageCrashGuard resetKey={pathname} appName={t('app.name')}>
       <DevCrash at="page" />
       <Suspense fallback={<StateView kind="loading" />}>
         <Routes>
@@ -114,7 +114,7 @@ const SignedIn = (props: SignedInProps) => {
   const at = tabAt(pathname, tabs)
   const nav: NavItem[] = tabs.map((tab) => ({
     id: tab.id,
-    label: t(`branded.nav.${tab.id}`),
+    label: t(`app.nav.${tab.id}`),
     to: tab.root,
     icon: tab.icon,
     active: at?.tab.id === tab.id,
@@ -134,7 +134,7 @@ const SignedIn = (props: SignedInProps) => {
 
   return (
     <OptionsSheetProvider>
-      <div data-testid="branded-signed-in" className="contents">
+      <div data-testid="signed-in" className="contents">
         <AppShell
           data-testid="app-shell"
           brand={<Wordmark />}
@@ -142,11 +142,11 @@ const SignedIn = (props: SignedInProps) => {
             <div className="flex items-center gap-2xs">
               {at?.atRoot && SCOPED_TABS.includes(at.tab.id) && <LibraryMenu className="rounded-[calc(infinity*1px)] md:px-s" />}
               <NotificationsButton className="rounded-[calc(infinity*1px)]" />
-              <UserMenu appName={t('branded.app-name')} version={version} actions={<SettingsMenuItem />} {...props} />
+              <UserMenu appName={t('app.name')} version={version} actions={<SettingsMenuItem />} {...props} />
             </div>
           )}
           nav={nav}
-          navLabel={t('branded.nav.label')}
+          navLabel={t('app.nav.label')}
           onReselect={(id) => announceReselect(id as TabId)}
         >
           <DevCrash />

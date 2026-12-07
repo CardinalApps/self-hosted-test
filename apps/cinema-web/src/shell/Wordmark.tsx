@@ -12,12 +12,12 @@ const Wordmark = () => {
   return (
     <Link
       to={routes.ROOT}
-      aria-label={t('branded.app-name')}
+      aria-label={t('app.name')}
       data-testid="app-wordmark"
       className={`flex flex-col rounded-thumbnail font-wordmark leading-[0.9] tracking-[-0.01em] text-text no-underline ${focusRing}`}
     >
-      <span aria-hidden="true" className="text-(length:--cb-type-title-font-size) md:text-(length:--cb-type-heading-font-size)">{t('branded.wordmark.brand')}</span>
-      <span aria-hidden="true" className="text-(length:--cb-type-body-font-size) md:text-(length:--cb-type-wordmark-font-size)">{t('branded.wordmark.app')}</span>
+      <span aria-hidden="true" className="text-(length:--cb-type-title-font-size) md:text-(length:--cb-type-heading-font-size)">{t('app.wordmark.brand')}</span>
+      <span aria-hidden="true" className="text-(length:--cb-type-body-font-size) md:text-(length:--cb-type-wordmark-font-size)">{t('app.wordmark.app')}</span>
     </Link>
   )
 }

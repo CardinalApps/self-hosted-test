@@ -58,7 +58,7 @@ test('a visitor opens the demo from the server list and comes back to it from th
   await page.getByTestId('cloud-gate-demo').click()
 
   await expect(page.getByTestId('user-menu-avatar')).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByTestId('branded-signed-in')).toBeVisible()
+  await expect(page.getByTestId('signed-in')).toBeVisible()
 
   const login = demoRequests.find((request) => request.path === '/api/v1/auth/login')
   expect(JSON.parse(login?.body ?? '{}')).toEqual({ username: 'everyone', password: 'demo' })
