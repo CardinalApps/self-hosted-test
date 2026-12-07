@@ -8,7 +8,7 @@ import type {
   VideoChapterMarker,
   VideoSource,
   VideoSubtitleTrack,
-} from '@cardinalapps/ui/src/components/features/VideoPlayer'
+} from '@cardinalapps/ui/src/components/features/VideoPlayer/types'
 
 import type {
   CinemaVideo,

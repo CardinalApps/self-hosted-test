@@ -8,6 +8,7 @@
   "private": true,
   "exports": {
     "./base": "./base.js",
+    "./brand": "./brand.js",
     "./client": "./client.js",
     "./next": "./next.js",
     "./react": "./react.js",

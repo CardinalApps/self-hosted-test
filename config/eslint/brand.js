@@ -4,21 +4,21 @@ const legacy =
 
 const css =
   'Branded code has no stylesheets: style with the brand\'s Tailwind names. The app\'s root ' +
-  'stylesheet, src/branded/root.css, is the one exception.'
+  'stylesheet, root.css beside its entries, is the one exception.'
 
 const subpaths =
   'Reach the branded layer through its subpaths (@cardinalapps/ui/shell/*, /media/*, /players/*, ' +
   '/forms/*, /feedback/*), never by its folder.'
 
 /**
- * Tier 1 of the branded layer's lint, over every `src/branded` folder: the ui library's and each
- * app's. docs/branding.md explains each rule.
+ * The brand's lint over the given files. docs/branding.md explains each rule.
  *
- * @type {import("eslint").Linter.Config[]}
+ * @param {string[]} files Globs, resolved against the linting package's directory.
+ * @returns {import("eslint").Linter.Config[]}
  * */
-export const config = [
+export const brandRules = (files) => [
   {
-    files: ['src/branded/**/*.{js,jsx,ts,tsx}'],
+    files,
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -49,3 +49,11 @@ export const config = [
     },
   },
 ]
+
+/**
+ * The brand's lint over every `src/branded` folder: the ui library's and each app's that is still
+ * mid-rebrand. An app that has cut over adds its whole `src` with `brandRules`.
+ *
+ * @type {import("eslint").Linter.Config[]}
+ * */
+export const config = brandRules(['src/branded/**/*.{js,jsx,ts,tsx}'])
