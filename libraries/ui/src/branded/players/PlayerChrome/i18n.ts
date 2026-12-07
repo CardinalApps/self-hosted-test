@@ -19,6 +19,12 @@ const i18n = {
   "player.forward": {
     "en": "Forward 10 seconds",
   },
+  "player.previous": {
+    "en": "Previous",
+  },
+  "player.next": {
+    "en": "Next",
+  },
   "player.mute": {
     "en": "Mute",
   },

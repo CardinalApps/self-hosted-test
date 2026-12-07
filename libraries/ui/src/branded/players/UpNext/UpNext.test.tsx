@@ -110,6 +110,34 @@ describe('PlayerChrome', () => {
     expect(onOptions).toHaveBeenCalledOnce()
     expect(onFullscreen).toHaveBeenCalledOnce()
   })
+
+  it('has previous and next only for a run, with next held at its last item', () => {
+    const onPrevious = vi.fn()
+    const onNext = vi.fn()
+    const { rerender } = render(<PlayerChrome {...chrome} paused />)
+
+    expect(screen.queryByTestId('player-previous')).toBeNull()
+    expect(screen.queryByTestId('player-next')).toBeNull()
+
+    rerender(<PlayerChrome {...chrome} paused onPrevious={onPrevious} onNext={onNext} />)
+    fireEvent.click(screen.getByTestId('player-previous'))
+    fireEvent.click(screen.getByTestId('player-next'))
+    expect(onPrevious).toHaveBeenCalledOnce()
+    expect(onNext).toHaveBeenCalledOnce()
+
+    rerender(<PlayerChrome {...chrome} paused onPrevious={onPrevious} onNext={onNext} nextDisabled />)
+    expect((screen.getByTestId('player-next') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('player-previous') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('marks a speed other than normal on the transport', () => {
+    const { rerender } = render(<PlayerChrome {...chrome} paused rate={1} />)
+
+    expect(screen.queryByTestId('player-rate')).toBeNull()
+
+    rerender(<PlayerChrome {...chrome} paused rate={1.5} />)
+    expect(screen.getByTestId('player-rate').textContent).toBe('1.5×')
+  })
 })
 
 describe('PlayerError', () => {

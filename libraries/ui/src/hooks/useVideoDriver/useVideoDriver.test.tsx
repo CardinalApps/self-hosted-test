@@ -310,6 +310,31 @@ describe('useVideoDriver', () => {
       expect(engine.calls.at(-2)).toBe('load:b')
     })
 
+    it('saves where the viewer left a video for the next or the previous one', async () => {
+      const { store, dispatch } = setup()
+      const engine = openPlayer(dispatch)
+
+      engine.position = 120
+      await act(async () => { store.dispatch(videoActions.next({ playerId: 'p1' })) })
+      expect(upsertHistory.mock.calls).toEqual([[historySaved('a', 120)]])
+      expect(invalidateTags).toHaveBeenCalledWith(['CinemaHistory', 'CinemaWatchState'])
+
+      engine.position = 30
+      await act(async () => { store.dispatch(videoActions.previous({ playerId: 'p1' })) })
+      expect(upsertHistory.mock.calls.at(-1)).toEqual([historySaved('b', 30)])
+      expect(store.getState().video.players.p1.currentIndex).toBe(0)
+    })
+
+    it('saves the end of a video once when it moves on by itself', async () => {
+      const { dispatch } = setup()
+      const engine = openPlayer(dispatch)
+
+      engine.position = 600
+      await act(async () => { engine.handlers.onEnded?.() })
+
+      expect(upsertHistory.mock.calls).toEqual([[historySaved('a', 600)]])
+    })
+
     it('saves the position and destroys the engine when a player closes', async () => {
       const { dispatch } = setup()
       const engine = openPlayer(dispatch)

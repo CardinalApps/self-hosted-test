@@ -52,6 +52,8 @@ export default function useVideoDriver() {
   const appliedRef = useRef<Record<string, VideoPlayerState>>({})
   const conversions = useRef<Record<string, Conversion>>({})
   const requests = useRef(0)
+  // Players whose video has just ended, so the move to the next one doesn't save the end twice
+  const ended = useRef(new Set<string>())
   const [upsertHistory] = useUpsertCinemaHistoryEntryMutation()
 
   // The store as it is now, for engine callbacks that outlive the render they were made in
@@ -100,6 +102,7 @@ export default function useVideoDriver() {
       onDuration: (seconds) => dispatch(videoActions.reportDuration({ playerId, seconds })),
       onEnded: () => {
         reportProgress(livePlayer(playerId), 'ended')
+        ended.current.add(playerId)
         dispatch(videoActions.next({ playerId }))
       },
       onError: (message) => dispatch(videoActions.reportError({ playerId, message })),
@@ -189,6 +192,7 @@ export default function useVideoDriver() {
     const engine = ensureEngine(player.id)
     const source = sourceOf(player)
     const sourceChanged = isNew || sourceOf(previous)?.src !== source?.src
+    const justEnded = ended.current.delete(player.id)
 
     if (isNew) {
       bindHandlers(player.id)
@@ -199,6 +203,11 @@ export default function useVideoDriver() {
     engine.setRate(player.rate)
 
     if (sourceChanged) {
+      // A viewer who moves on part-way leaves the video where it was, before the element lets go of it
+      if (previous && !justEnded) {
+        reportProgress(previous, 'close')
+      }
+
       if (!source) {
         endConversion(player.id)
         engine.unload()

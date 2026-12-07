@@ -7,10 +7,12 @@ import type { Glyph } from '@cardinalapps/branding/icon'
 import { useStrings } from '../../../hooks/useStrings'
 import { cn } from '../../forms/recipes'
 import { Slider } from '../../forms/Slider'
-import { CornersInIcon, CornersOutIcon, SpeakerHighIcon, SpeakerXIcon } from '../glyphs'
+import { CornersInIcon, CornersOutIcon, SkipBackIcon, SkipForwardIcon, SpeakerHighIcon, SpeakerXIcon } from '../glyphs'
 import { remaining, timecode } from '../timecode'
 
 import strings from './i18n'
+
+export const formatRate = (rate: number) => `${rate}×`
 
 export type PlayerChromeProps = {
   title: string,
@@ -30,6 +32,12 @@ export type PlayerChromeProps = {
   onScrub?: (seconds: number | null) => void,
   onTogglePlay: () => void,
   onSkip: (seconds: number) => void,
+  // For a run of more than one item. Previous stays live at the first, where it starts it again.
+  onPrevious?: () => void,
+  onNext?: () => void,
+  nextDisabled?: boolean,
+  // The playback speed, marked beside the time left when it isn't 1.
+  rate?: number,
   onClose: () => void,
   onOptions?: () => void,
   // The Options button, which its popout is anchored to.
@@ -48,13 +56,17 @@ export type PlayerChromeProps = {
 }
 
 const SKIP_SECONDS = 10
+// The seek bar's arrow keys, as the player's own: 5 s, and 30 s with Shift.
+const SEEK_STEP = 5
+const SEEK_LARGE_STEP = 30
 
-const ControlButton = ({ ref, icon, label, onClick, mirrored, className, 'data-testid': testId }: {
+const ControlButton = ({ ref, icon, label, onClick, mirrored, disabled, className, 'data-testid': testId }: {
   ref?: Ref<HTMLButtonElement>,
   icon: Glyph,
   label: string,
   onClick?: () => void,
   mirrored?: boolean,
+  disabled?: boolean,
   className?: string,
   'data-testid'?: string,
 }) => (
@@ -65,8 +77,9 @@ const ControlButton = ({ ref, icon, label, onClick, mirrored, className, 'data-t
     aria-label={label}
     title={label}
     data-testid={testId}
+    disabled={disabled}
     onClick={onClick}
-    className={cn('p-xs type-title', className)}
+    className={cn('p-2xs type-title md:p-xs', className)}
   >
     <Icon icon={icon} mirrored={mirrored} />
   </Button>
@@ -91,6 +104,10 @@ export const PlayerChrome = ({
   onScrub,
   onTogglePlay,
   onSkip,
+  onPrevious,
+  onNext,
+  nextDisabled = false,
+  rate = 1,
   onClose,
   onOptions,
   optionsRef,
@@ -144,8 +161,8 @@ export const PlayerChrome = ({
               label={t('player.seek')}
               min={0}
               max={duration > 0 ? duration : 1}
-              step={SKIP_SECONDS}
-              largeStep={30}
+              step={SEEK_STEP}
+              largeStep={SEEK_LARGE_STEP}
               value={Math.min(at, duration > 0 ? duration : 1)}
               buffered={buffered}
               disabled={duration <= 0}
@@ -160,7 +177,10 @@ export const PlayerChrome = ({
             />
             <div className="flex justify-between tabular-nums type-body-s">
               <span data-testid="player-elapsed" className="text-text-body">{timecode(at)}</span>
-              <span data-testid="player-remaining" className="text-text-soft">{remaining(at, duration)}</span>
+              <span className="flex gap-s">
+                {rate !== 1 && <span data-testid="player-rate" className="text-text-body">{formatRate(rate)}</span>}
+                <span data-testid="player-remaining" className="text-text-soft">{remaining(at, duration)}</span>
+              </span>
             </div>
             <div className="flex items-center justify-between gap-xs">
               <div className="flex items-center gap-2xs">
@@ -171,6 +191,8 @@ export const PlayerChrome = ({
                   data-testid="player-play-pause"
                   className="type-heading"
                 />
+                {onPrevious && <ControlButton icon={SkipBackIcon} label={t('player.previous')} onClick={onPrevious} data-testid="player-previous" />}
+                {onNext && <ControlButton icon={SkipForwardIcon} label={t('player.next')} onClick={onNext} disabled={nextDisabled} data-testid="player-next" />}
                 <ControlButton icon={ArrowClockwiseIcon} mirrored label={t('player.back')} onClick={() => onSkip(-SKIP_SECONDS)} data-testid="player-back" />
                 <ControlButton icon={ArrowClockwiseIcon} label={t('player.forward')} onClick={() => onSkip(SKIP_SECONDS)} data-testid="player-forward" />
                 <ControlButton
