@@ -8,7 +8,9 @@ import { deleteLocalUser, MEDIA_SERVER_ORIGIN, seedLocalUser } from '@cardinalap
 
 const API = `${MEDIA_SERVER_ORIGIN}/api/v1`
 
-export const api = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+type Init = NonNullable<Parameters<typeof fetch>[1]>
+
+export const api = async <T>(path: string, init: Init = {}): Promise<T> => {
   const res = await fetch(`${API}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...init.headers } })
   if (!res.ok) {
     throw new Error(`${init.method ?? 'GET'} ${path} failed (${res.status}): ${await res.text()}`)
@@ -31,7 +33,7 @@ export const guestToken = async (): Promise<string> => {
   return JWT
 }
 
-export const asGuest = async <T>(path: string, init: RequestInit = {}): Promise<T> => (
+export const asGuest = async <T>(path: string, init: Init = {}): Promise<T> => (
   api<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await guestToken()}` } })
 )
 
