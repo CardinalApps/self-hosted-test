@@ -10,7 +10,10 @@ import type { Page } from '@playwright/test'
   signal a caller should restart the server with the dev flag.
 */
 
-const MEDIA_BASE = 'http://localhost:3080/api/v1'
+// The developer's own server unless a suite runs its own, as cinema-web's self-hosted suite does
+export const MEDIA_SERVER_ORIGIN = (process.env.CARDINAL_MEDIA_SERVER_ORIGIN ?? 'http://localhost:3080').replace(/\/$/, '')
+
+const MEDIA_BASE = `${MEDIA_SERVER_ORIGIN}/api/v1`
 
 // Match the UA used by the auth helpers so any UA-pinning middleware sees
 // the same browser fingerprint across both servers.

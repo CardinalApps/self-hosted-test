@@ -13,6 +13,10 @@ import { getMode, MODE_DEV } from './src/lib/env/mode'
 
 const mode = getMode()
 
+// A self-hosted dev server started with CARDINAL_MEDIA_SERVER_ORIGIN set talks to that Media Server instead.
+declare const __CARDINAL_DEV_MEDIA_SERVER__: string | undefined
+const DEV_MEDIA_SERVER = typeof __CARDINAL_DEV_MEDIA_SERVER__ === 'undefined' ? 'http://localhost:3080' : __CARDINAL_DEV_MEDIA_SERVER__
+
 export const CLOUD_AUTH_HOST = getCloudServiceURL(mode, CloudService.AUTH)
 
 export const ACCOUNT_APP_HOST = getCloudServiceURL(mode, CloudService.ACCOUNT)
@@ -24,7 +28,7 @@ export const ACCOUNT_APP_HOST = getCloudServiceURL(mode, CloudService.ACCOUNT)
   and no media server to call.
 */
 export const MEDIA_SERVER_HOST =
-  mode === MODE_DEV ? onDevPageHost('http://localhost:3080')
+  mode === MODE_DEV ? onDevPageHost(DEV_MEDIA_SERVER)
     : typeof window === 'undefined' ? ''
       : window.location.origin
 
