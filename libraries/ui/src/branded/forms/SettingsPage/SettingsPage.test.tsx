@@ -13,6 +13,10 @@ import { shortcutActions } from '../../../store/constants/actions'
 import { appActions } from '../../../store/slices/app'
 import { layoutSelectors } from '../../../store/slices/layout'
 import * as stories from './SettingsPage.stories'
+import { CardinalApp } from '../../../lib/env/cardinal'
+import { ShortcutsTab } from '../SettingsTabs'
+import { SettingsPage } from './SettingsPage'
+import type { SettingsTab } from './SettingsPage'
 import { useOpenSettings, useSettingsShortcut } from './useOpenSettings'
 
 const { api } = vi.hoisted(() => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -22,7 +26,7 @@ vi.mock('../../../lib/mediaServer/mediaServerAPI', async (importOriginal) => ({
   default: api,
 }))
 
-const { Cinema, WithSections, AtSettings, UnknownTab } = composeStories(stories)
+const { Cinema, WithSections, AtSettings, UnknownTab, OpenedFromAPage } = composeStories(stories)
 
 const inStore = (node: ReactNode) => render(<Provider store={store}>{node}</Provider>)
 
@@ -120,7 +124,7 @@ describe('the ways to the settings page', () => {
 
     render(<Harness at="/movies"><Spy /></Harness>)
     fireEvent.click(screen.getByRole('button'))
-    expect(navigate).toHaveBeenCalledWith('/settings')
+    expect(navigate).toHaveBeenCalledWith('/settings', expect.objectContaining({ state: expect.anything() }))
     cleanup()
 
     navigate.mockClear()
@@ -137,5 +141,185 @@ describe('the ways to the settings page', () => {
 
     expect(screen.getByTestId('where').textContent).toBe('/settings')
     expect(layoutSelectors.settingsPanelOpen(store.getState())).toBe(false)
+  })
+})
+
+const tabs: SettingsTab[] = [
+  { id: 'general', name: 'General', content: <input aria-label="A field" data-testid="a-field" /> },
+  { id: 'keyboard-shortcuts', name: 'Keyboard Shortcuts', content: <ShortcutsTab app={CardinalApp.CINEMA} /> },
+  { id: 'theme', name: 'Theme', content: <><button type="button" aria-haspopup="menu" aria-expanded="true">Pick</button><button type="button" aria-expanded="true">Edit</button></> },
+]
+
+const Shortcut = () => {
+  useSettingsShortcut()
+
+  return null
+}
+
+const Elsewhere = () => {
+  const { navigate } = useContext(RouterContext)
+  const open = useOpenSettings()
+
+  return (
+    <>
+      <button type="button" onClick={open}>Open</button>
+      <button type="button" onClick={() => navigate(1)}>Forward</button>
+      <button type="button" onClick={() => navigate(-1)}>Back</button>
+    </>
+  )
+}
+
+// An app's routes: settings, and every other page with a way into it and the browser's Back and Forward.
+const App = ({ entries }: { entries: string[] }) => (
+  <Provider store={store}>
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+      <Routed>
+        <Shortcut />
+        <Routes>
+          <Route path="/settings/*" element={<SettingsPage title="Settings" tabs={tabs} notFound={<p>Not found</p>} />} />
+          <Route path="*" element={<Elsewhere />} />
+        </Routes>
+      </Routed>
+    </MemoryRouter>
+  </Provider>
+)
+
+const where = () => screen.getByTestId('where').textContent
+const close = () => screen.getByTestId('settings-close')
+
+describe('leaving the settings page', () => {
+  afterEach(cleanup)
+
+  it('has a named button for it', () => {
+    inStore(<Cinema />)
+
+    expect(close().tagName).toBe('BUTTON')
+    expect(close().getAttribute('type')).toBe('button')
+    expect(screen.getByRole('button', { name: 'Close settings' })).toBe(close())
+  })
+
+  it('goes back to the page settings was opened from, as one Back does', () => {
+    render(<App entries={['/', '/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(where()).toBe('/settings/general')
+
+    fireEvent.click(close())
+
+    expect(where()).toBe('/movies')
+    fireEvent.click(screen.getByRole('button', { name: 'Forward' }))
+    expect(where()).toBe('/settings/general')
+  })
+
+  it('goes back in one step after several tab switches', () => {
+    render(<App entries={['/', '/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    fireEvent.click(screen.getByTestId('settings-tab-keyboard-shortcuts'))
+    fireEvent.click(screen.getByTestId('settings-tab-theme'))
+    fireEvent.click(screen.getByTestId('settings-tab-general'))
+    fireEvent.click(screen.getByTestId('settings-tab-keyboard-shortcuts'))
+    expect(where()).toBe('/settings/keyboard-shortcuts')
+
+    fireEvent.click(close())
+
+    expect(where()).toBe('/movies')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(where()).toBe('/')
+  })
+
+  it("goes to the app's home when settings was the address it was opened at, in place of it", () => {
+    render(<App entries={['/movies', '/settings/keyboard-shortcuts']} />)
+    fireEvent.click(screen.getByTestId('settings-tab-general'))
+
+    fireEvent.click(close())
+
+    expect(where()).toBe('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(where()).toBe('/movies')
+  })
+
+  it('leaves with Esc from the page', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+    fireEvent.keyDown(screen.getByTestId('settings-tab-general'), { key: 'Escape' })
+
+    expect(where()).toBe('/movies')
+  })
+
+  it('leaves with Esc when nothing has focus', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(where()).toBe('/movies')
+  })
+
+  it('stays on Esc that a field, an open popup or a modifier has', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+    fireEvent.keyDown(screen.getByTestId('a-field'), { key: 'Escape' })
+    expect(where()).toBe('/settings/general')
+
+    fireEvent.keyDown(document.body, { key: 'Escape', shiftKey: true })
+    expect(where()).toBe('/settings/general')
+
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    handled.preventDefault()
+    act(() => { screen.getByTestId('a-field').dispatchEvent(handled) })
+    expect(where()).toBe('/settings/general')
+
+    fireEvent.click(screen.getByTestId('settings-tab-theme'))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(where()).toBe('/settings/theme')
+  })
+
+  it('stays on Esc while a shortcut is being recorded, which Esc calls off', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    fireEvent.click(screen.getByTestId('settings-tab-keyboard-shortcuts'))
+    const keys = screen.getByTestId('shortcut-keys-0')
+    fireEvent.click(keys)
+    expect(keys.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.keyDown(keys, { key: 'Escape' })
+
+    expect(where()).toBe('/settings/keyboard-shortcuts')
+    expect(screen.getByTestId('shortcut-keys-0').getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.keyDown(screen.getByTestId('shortcut-keys-0'), { key: 'Escape' })
+    expect(where()).toBe('/movies')
+  })
+
+  it('stays on Esc from outside the page, as a popup drawn over it is', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    const popup = document.createElement('div')
+    popup.tabIndex = -1
+    document.body.append(popup)
+
+    fireEvent.keyDown(popup, { key: 'Escape' })
+
+    expect(where()).toBe('/settings/general')
+    popup.remove()
+  })
+
+  it('stays where it is when the open-settings shortcut is pressed again', () => {
+    render(<App entries={['/movies']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    fireEvent.click(screen.getByTestId('settings-tab-keyboard-shortcuts'))
+
+    act(() => { store.dispatch({ type: shortcutActions.OPEN_SETTINGS }) })
+
+    expect(where()).toBe('/settings/keyboard-shortcuts')
+    expect(layoutSelectors.settingsPanelOpen(store.getState())).toBe(false)
+  })
+
+  it('shows the way back in its story', () => {
+    inStore(<OpenedFromAPage />)
+    fireEvent.click(close())
+
+    expect(screen.getByTestId('elsewhere')).toBeTruthy()
   })
 })

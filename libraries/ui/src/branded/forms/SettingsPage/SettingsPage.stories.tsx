@@ -9,6 +9,7 @@ import { SettingRow, SettingsSection } from '../SettingRow'
 import { GeneralTab, ShortcutsTab } from '../SettingsTabs'
 import { SettingsPage } from './SettingsPage'
 import type { SettingsTab } from './SettingsPage'
+import { OPENED_IN_APP } from './useOpenSettings'
 
 // The router an app's root gives ui, around the route an app mounts the page on.
 const Routed = ({ tabs }: { tabs: SettingsTab[] }) => {
@@ -31,8 +32,9 @@ const Routed = ({ tabs }: { tabs: SettingsTab[] }) => {
   )
 }
 
-const Frame = ({ at, tabs }: { at: string, tabs: SettingsTab[] }) => (
-  <MemoryRouter initialEntries={[at]}>
+// `from`: the page settings was opened from, as the user menu and the shortcut open it.
+const Frame = ({ at, from, tabs }: { at: string, from?: string, tabs: SettingsTab[] }) => (
+  <MemoryRouter initialEntries={from ? [from, { pathname: at, state: OPENED_IN_APP }] : [at]} initialIndex={from ? 1 : 0}>
     <Routed tabs={tabs} />
   </MemoryRouter>
 )
@@ -72,3 +74,6 @@ export const AtSettings: Story = { args: { at: '/settings', tabs: [general, shor
 
 /** An address under /settings that names no tab is the app's not-found page. */
 export const UnknownTab: Story = { args: { at: '/settings/theme', tabs: [general, shortcuts] } }
+
+/** Opened from a page of the app: Close (and Esc) go back to it. */
+export const OpenedFromAPage: Story = { args: { at: '/settings/keyboard-shortcuts', from: '/movies', tabs: [general, shortcuts] } }
