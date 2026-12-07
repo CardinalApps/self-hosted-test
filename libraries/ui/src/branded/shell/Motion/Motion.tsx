@@ -82,15 +82,17 @@ export const useEntrance = (ready: boolean, resetKey?: unknown) => {
 
     const settle = () => setState((was) => (was.entering ? { ...was, entering: false } : was))
     const timer = window.setTimeout(settle, SETTLE_MS)
-    // Scrolling the page settles it at once, so rows a scroll brings in don't enter; armed a frame on, past the content's first paint.
+    /* Scrolling the page settles it at once, so rows a scroll brings in don't enter; armed a frame on,
+       past the content's first paint. In the capture phase, because a virtual grid draws its new rows
+       in its own scroll listener, and has to find the page already settled. */
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => window.addEventListener('scroll', settle, { passive: true, once: true }))
+      frame = requestAnimationFrame(() => window.addEventListener('scroll', settle, { passive: true, once: true, capture: true }))
     })
 
     return () => {
       window.clearTimeout(timer)
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', settle)
+      window.removeEventListener('scroll', settle, { capture: true })
     }
   }, [entering, ready])
 
