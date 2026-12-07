@@ -59,19 +59,25 @@ const useRuntime = ({ basePath, cardinalAppId, adminUrl }: { basePath: string, c
   })
 }
 
+// The router ui's components use, for both builds.
+const useRouterContext = () => {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  return useMemo<RouterContextType>(() => ({
+    Router, Routes, Route, Navigate, Link, useParams, useLocation, navigate, location,
+  }), [navigate, location])
+}
+
 // The app as the Media Server serves it: its own login route, and the signed-in app behind it.
 const SelfHosted = () => {
   const t = useStrings(strings)
   const navigate = useNavigate()
-  const location = useLocation()
   const runtime = useRuntime({ basePath: '/music', cardinalAppId: CARDINAL_PUBLIC_APP_ID })
   const cardinalSignIn = useSelfHostedCardinalSignIn(CARDINAL_PUBLIC_APP_ID)
   const reach = useReachability()
   const wasSignedIn = Boolean(useSelector(mediaServerUserSelectors.loggedIn))
-
-  const router = useMemo<RouterContextType>(() => ({
-    Router, Routes, Route, Navigate, Link, useParams, useLocation, navigate, location,
-  }), [navigate, location])
+  const router = useRouterContext()
 
   // Coming back signed in, the shell is drawn at once while the session is checked.
   if (!runtime.ready) {
@@ -107,15 +113,18 @@ const SelfHosted = () => {
 const CloudApp = () => {
   const gate = useBrandedCloudGate()
   const origin = gate?.connection.origin
+  const router = useRouterContext()
   useRuntime({ basePath: '/', cardinalAppId: CARDINAL_CLOUD_APP_ID, adminUrl: origin ? `${origin}/admin` : undefined })
 
   return (
-    <SignedIn
-      serverName={gate?.connection.serverName}
-      onWhosWatching={() => gate?.switchUser()}
-      onSwitchServer={gate?.switchServer}
-      onCardinalSignIn={gate?.signIn}
-    />
+    <RouterContext.Provider value={router}>
+      <SignedIn
+        serverName={gate?.connection.serverName}
+        onWhosWatching={() => gate?.switchUser()}
+        onSwitchServer={gate?.switchServer}
+        onCardinalSignIn={gate?.signIn}
+      />
+    </RouterContext.Provider>
   )
 }
 

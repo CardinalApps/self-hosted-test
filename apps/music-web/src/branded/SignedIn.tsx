@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { useSettingsShortcut } from '@cardinalapps/ui/forms/SettingsPage'
 import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
 import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
 import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
@@ -24,7 +25,7 @@ import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/medi
 import { version } from '../../package.json'
 import strings from './i18n'
 import { PAGES } from './pages'
-import { SettingsLayer } from './settings'
+import { StreamLimits } from './settings'
 import AppearanceRow from './shell/AppearanceRow'
 import { SECTIONS, sectionAt } from './shell/navigation'
 import PageSkeleton from './shell/PageSkeleton'
@@ -104,6 +105,7 @@ const SignedIn = (props: SignedInProps) => {
   const libraries = useLibrariesHere()
   useStartPage(navigate)
   usePageAnnouncement(t('branded.app-name'))
+  useSettingsShortcut()
 
   const at = sectionAt(pathname)
   const nav: NavItem[] = SECTIONS.map((section) => ({
@@ -166,7 +168,7 @@ const SignedIn = (props: SignedInProps) => {
           <DevCrash />
           <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
         </AppShell>
-        <SettingsLayer />
+        <StreamLimits />
       </div>
     </OptionsSheetProvider>
   )

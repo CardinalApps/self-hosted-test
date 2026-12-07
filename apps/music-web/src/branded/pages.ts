@@ -27,5 +27,6 @@ export const PAGES: PageRoute[] = [
   { path: MusicRoutes.tracks, Page: lazy(() => import('./pages/Tracks')), capability: 'MusicTracks.Read', what: 'tracks', libraries: true },
   { path: MusicRoutes.history, Page: lazy(() => import('./pages/History')), capability: 'MusicHistory.Read', what: 'history' },
   { path: MusicRoutes.playlists, Page: lazy(() => import('./pages/Playlists')) },
+  { path: `${MusicRoutes.settings}/*`, Page: lazy(() => import('./pages/Settings')) },
   { path: '*', Page: lazy(() => import('./shell/NotFound')) },
 ]

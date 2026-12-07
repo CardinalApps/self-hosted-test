@@ -1,1 +1,1 @@
-export { SettingsLayer, useSettingsTabs } from './SettingsLayer'
+export { StreamLimits, useSettingsTabs } from './useSettingsTabs'
