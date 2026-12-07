@@ -110,10 +110,17 @@ export function VirtualGrid<T>({
     return Boolean(target)
   }
 
-  // A card asked for before its row was in the page takes focus once it is.
+  /* A card asked for before its row was in the page takes focus once it is. Until then, the card
+     that had focus can leave the page with its row: focus would fall to the body and the next arrow
+     key would never reach the grid, so the grid holds it meanwhile. */
   useEffect(() => {
-    if (pendingFocus.current !== null && focusItem(pendingFocus.current)) {
+    if (pendingFocus.current === null) {
+      return
+    }
+    if (focusItem(pendingFocus.current)) {
       pendingFocus.current = null
+    } else if (!container.current?.contains(document.activeElement)) {
+      container.current?.focus({ preventScroll: true })
     }
   })
 
@@ -132,13 +139,17 @@ export function VirtualGrid<T>({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = steps[event.key]
-    const cell = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-item]')
-    if (!step || !cell || !container.current?.contains(cell)) {
+    const grid = container.current
+    const active = document.activeElement as HTMLElement | null
+    const cell = active?.closest<HTMLElement>('[data-item]')
+    // While a target's row is still to mount, the grid itself may be holding focus.
+    const waiting = pendingFocus.current !== null && active === grid
+    if (!step || !grid || !(waiting || (cell && grid.contains(cell)))) {
       return
     }
-    const rtl = getComputedStyle(container.current).direction === 'rtl' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    const rtl = getComputedStyle(grid).direction === 'rtl' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
     // A key pressed before the last target's row mounted steps from that target, not from the stale focus.
-    const from = pendingFocus.current ?? Number(cell.dataset.item)
+    const from = pendingFocus.current ?? Number(cell?.dataset.item)
     const next = from + (rtl ? -1 : 1) * step(columns)
     if (next < 0 || next >= totalItems) {
       return
@@ -173,8 +184,9 @@ export function VirtualGrid<T>({
       data-slot="virtual-grid"
       data-testid={testId}
       data-columns={columns}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="relative"
+      className="relative outline-none"
       // eslint-disable-next-line no-restricted-syntax -- runtime virtual geometry, not a token
       style={{ height: `${virtualizer.getTotalSize()}px` }}
     >
