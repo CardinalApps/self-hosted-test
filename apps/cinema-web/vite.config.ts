@@ -1,10 +1,9 @@
+import tailwindcss from '@tailwindcss/vite'
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
-import { branded } from './vite.branded'
-
 export default defineConfig({
-  plugins: [react(), branded()],
+  plugins: [react(), tailwindcss()],
   base: '/cinema',
   // The Media Server the dev build talks to, when it is not the developer's own on :3080 (libraries/ui/env.ts)
   define: process.env.CARDINAL_MEDIA_SERVER_ORIGIN

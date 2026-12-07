@@ -1,11 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import tailwindcss from '@tailwindcss/vite'
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import type { Plugin } from "vite"
-
-import { branded } from './vite.branded'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const uiRoot = path.resolve(here, '../../libraries/ui')
@@ -42,12 +41,12 @@ const cloudEntry = (): Plugin => ({
   name: 'cardinal-cloud-entry',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html: string) => html.replace('/src/main.tsx', '/src/cloud.tsx'),
+    handler: (html: string) => html.replace('/src/branded/main.tsx', '/src/branded/cloud.tsx'),
   },
 })
 
 export default defineConfig({
-  plugins: [cloudEnv(), cloudEntry(), react(), branded()],
+  plugins: [cloudEnv(), cloudEntry(), react(), tailwindcss()],
   base: '/',
   /*
     The self-hosted dev server runs beside this one. Sharing a dependency cache, each re-optimises

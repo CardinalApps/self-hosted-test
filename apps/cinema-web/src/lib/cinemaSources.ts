@@ -11,7 +11,6 @@ import type {
 } from '@cardinalapps/ui/src/components/features/VideoPlayer'
 
 import type {
-  CinemaVersion,
   CinemaVideo,
   CinemaVideoDetail,
 } from '@cardinalapps/ui/src/store/types/cinema'
@@ -127,43 +126,4 @@ export const toVideoSource = (playable: CinemaPlayable): VideoSource => {
     chapters: chaptersOf(part),
     resumeAtSeconds: playable.resumeAtSeconds,
   }
-}
-
-/*
- * A version's parts, in order, as one run of playables. Only the part the viewer stopped in
- * carries the resume position; the ones after it start from the top.
- */
-export const versionToPlayables = (
-  version: CinemaVersion,
-  context: {
-    kind: CinemaMediaKind,
-    title: string,
-    subtitle?: string,
-    poster?: string,
-    resume?: { videoId: string, positionSeconds: number, completed: boolean } | null,
-  },
-): CinemaPlayable[] => (
-  (version?.parts ?? []).map((part) => ({
-    kind: context.kind,
-    part,
-    title: context.title,
-    subtitle: context.subtitle,
-    poster: context.poster,
-    resumeAtSeconds: context.resume
-      && !context.resume.completed
-      && context.resume.videoId === part.videoId
-      && context.resume.positionSeconds > 0
-      ? context.resume.positionSeconds
-      : undefined,
-  }))
-)
-
-// The version to play when nobody picked one: the first the server listed, which is the primary
-export const primaryVersion = (versions?: CinemaVersion[]): CinemaVersion | undefined => versions?.[0]
-
-// Whether the browser can decode this version without the transcoder that is not built yet
-export const versionSourceShape = (version?: CinemaVersion) => {
-  const video = version?.parts?.[0]?.video
-
-  return video ? { mimeType: mimeTypeOf(video), codecString: codecStringOf(video) } : null
 }
