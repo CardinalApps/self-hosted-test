@@ -156,11 +156,11 @@ test.describe('Watch Now', () => {
 
     await page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="show:sh-lighthouse"]').getByTestId('poster-card-options').click()
     const options = page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"]')
-    await expect(options.locator('[data-option]')).toHaveCount(2)
     await expect(options.locator('[data-option="play"]')).toBeVisible()
+    expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['play', 'go-to-episode', 'go-to-show'])
     await expect(page).toHaveURL(/\/$/)
 
-    await options.locator('[data-option="page"]').click()
+    await options.locator('[data-option="go-to-show"]').click()
     await expect(page).toHaveURL(/\/tv\/sh-lighthouse$/)
     await expect(page.getByTestId('show-page')).toHaveAttribute('data-show-id', 'sh-lighthouse')
   })
@@ -180,8 +180,21 @@ test.describe('Watch Now', () => {
     await expect(page.getByTestId('player')).toHaveCount(0)
 
     await card.getByTestId('poster-card-options').click()
-    await options.locator('[data-option="page"]').click()
+    await options.locator('[data-option="go-to-movie"]').click()
     await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-sintel')
+  })
+
+  test("an episode under way goes to its episode or its show from its options, as History's rows do", async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    const card = page.locator('[data-testid="shelf"][data-shelf="continue-watching"] [data-key="show:sh-stickman"]')
+    const options = page.locator('[data-testid="options-sheet"][data-sheet="continue-watching"]')
+
+    await card.getByTestId('poster-card-options').click()
+    await expect(options).toBeVisible()
+    expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['play', 'start-over', 'go-to-episode', 'go-to-show', 'remove'])
+    await options.locator('[data-option="go-to-episode"]').click()
+    await expect(page.getByTestId('episode-page')).toHaveAttribute('data-episode-id', 'ep-sh-stickman-1-2')
   })
 
   test("a card under way leaves Continue Watching when its options remove it", async ({ page }) => {
@@ -450,3 +463,4 @@ test.describe('Movies and TV', () => {
     await expect(page.getByTestId('library-grid').getByTestId('poster-card').first()).toBeVisible()
   })
 })
+

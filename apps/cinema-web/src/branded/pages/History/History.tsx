@@ -23,6 +23,7 @@ import * as routes from '../../../routes'
 import { formatTimecode } from '../../../utils/duration'
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
+import { useGoTo } from '../shared/goTo'
 import { FACT_SEPARATOR, historyItem } from './historyItem'
 import type { HistoryItem } from './historyItem'
 import { HistoryRow, HistoryRowSkeleton } from './HistoryRow'
@@ -35,8 +36,8 @@ const SKELETON_ROWS = 5
 
 /*
   The History tab (the TV's §3.7): every viewing, newest first, forty at a time as the list is
-  scrolled. A row plays its viewing; the caption's and each row's options remove one, clear them
-  all, or turn the order round. Removing and clearing need CinemaHistory.Delete and a server that
+  scrolled. A row plays its viewing, and its options go to its title. The caption's and each row's
+  options remove one, clear them all, or turn the order round. Removing and clearing need CinemaHistory.Delete and a server that
   isn't in kiosk mode.
 */
 const History = () => {
@@ -44,6 +45,7 @@ const History = () => {
   const navigate = useNavigate()
   const toast = useToast()
   const openSheet = useOptionsSheet()
+  const goTo = useGoTo()
   const loadError = useLoadError()
   const { lang } = useSelector(settingsSelectors.current)
   const kiosk = useAppSelector(appSelectors.kioskMode)
@@ -147,6 +149,7 @@ const History = () => {
       id: 'history',
       title: t('history.sheet.title'),
       options: [
+        ...(target ? goTo.options(target) : []),
         ...(canDelete && item ? [
           { id: 'remove', label: t('history.sheet.remove'), detail: titleOf(item) },
           { id: 'clear-all', label: t('history.sheet.clear-all') },
@@ -154,6 +157,9 @@ const History = () => {
         { id: 'sort-order', label: t('history.sheet.sort-order'), detail: orderLabel(order), chevron: true },
       ],
     }, (picked) => {
+      if (target && goTo.go(target, picked)) {
+        return
+      }
       if (picked === 'remove' && item) {
         remove(item)
       } else if (picked === 'clear-all') {

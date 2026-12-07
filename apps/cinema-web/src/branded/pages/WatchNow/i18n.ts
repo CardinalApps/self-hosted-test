@@ -50,15 +50,6 @@ const i18n: StringList = {
   "watch-now.options.start-over": {
     "en": "Start over",
   },
-  "watch-now.options.movie": {
-    "en": "Go to movie",
-  },
-  "watch-now.options.episode": {
-    "en": "Go to episode",
-  },
-  "watch-now.options.show": {
-    "en": "Go to show",
-  },
   "watch-now.options.remove": {
     "en": "Remove from Continue Watching",
   },

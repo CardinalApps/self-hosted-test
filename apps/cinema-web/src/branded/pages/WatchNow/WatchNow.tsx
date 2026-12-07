@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { generatePath, useNavigate } from 'react-router-dom'
+import { generatePath } from 'react-router-dom'
 import { FilmSlateIcon } from '@cardinalapps/branding/icon'
 import { useToast } from '@cardinalapps/branding/toast'
 import { StateView, useLoadError } from '@cardinalapps/ui/feedback/StateView'
@@ -24,6 +24,8 @@ import type { CinemaHistoryEntry, RecentlyAddedTvItem } from '@cardinalapps/ui/s
 import * as routes from '../../../routes'
 import { usePlay } from '../../player'
 import { useTabReselect } from '../../shell/navigation'
+import { useGoTo } from '../shared/goTo'
+import type { GoToTarget } from '../shared/goTo'
 import { episodeCode, movieCard } from '../Library/cards'
 import type { Card } from '../Library/cards'
 import { continueWatching, SHELF_SIZE } from './continueWatching'
@@ -46,9 +48,9 @@ type Query = { isError: boolean, isFetching: boolean, error?: unknown, refetch: 
 const WatchNow = () => {
   const t = useStrings(strings)
   const loadError = useLoadError()
-  const navigate = useNavigate()
   const play = usePlay()
   const openSheet = useOptionsSheet()
+  const goTo = useGoTo()
   const toast = useToast()
   const kiosk = useAppSelector(appSelectors.kioskMode)
   const canDelete = useHasCapability('CinemaHistory.Delete') && !kiosk
@@ -181,9 +183,9 @@ const WatchNow = () => {
 
   /*
     A Continue Watching card's options: what a click does, the same from the top, the title's own
-    page (where the TV's Menu key goes), and, for a viewing under way, taking it off the shelf.
+    pages (where the TV's Menu key goes), and, for a viewing under way, taking it off the shelf.
   */
-  const openOptions = (item: ContinueEntry, card: { title: string, subtitle: string }, page: { label: string, to: string } | null, anchor: Anchor) => {
+  const openOptions = (item: ContinueEntry, card: { title: string, subtitle: string }, target: GoToTarget, anchor: Anchor) => {
     const heading = [card.title, card.subtitle].filter(Boolean).join(t('watch-now.options.separator'))
     const entry = item.kind === 'progress' ? item.entry : null
 
@@ -193,13 +195,14 @@ const WatchNow = () => {
       options: [
         { id: 'play', label: t(entry ? 'watch-now.options.resume' : 'watch-now.options.play') },
         ...(entry ? [{ id: 'start-over', label: t('watch-now.options.start-over') }] : []),
-        ...(page ? [{ id: 'page', label: page.label }] : []),
+        ...goTo.options(target),
         ...(entry && canDelete ? [{ id: 'remove', label: t('watch-now.options.remove') }] : []),
       ],
     }, (picked) => {
-      if (picked === 'page' && page) {
-        navigate(page.to)
-      } else if (picked === 'remove' && entry) {
+      if (goTo.go(target, picked)) {
+        return
+      }
+      if (picked === 'remove' && entry) {
         remove(entry, heading)
       } else if (picked === 'start-over' && entry) {
         void play.historyEntry(entry, { fromStart: true })
@@ -228,7 +231,7 @@ const WatchNow = () => {
         badge: t('watch-now.up-next'),
         to: showPage,
         onPlay: () => { void play.nextUp(item.entry) },
-        onOptions: (event) => openOptions(item, { title, subtitle }, { label: t('watch-now.options.show'), to: showPage }, event),
+        onOptions: (event) => openOptions(item, { title, subtitle }, { episodeId: episode?.tvEpisodeId, showId: show.tvShowId }, event),
       }
     }
 
@@ -242,9 +245,6 @@ const WatchNow = () => {
       const subtitle = code(episode.season?.number, episode.number, episode.endNumber, episode.title)
       const showPage = show?.tvShowId ? generatePath(routes.SHOW, { id: show.tvShowId }) : null
       const episodePage = episode.tvEpisodeId ? generatePath(routes.EPISODE, { id: episode.tvEpisodeId }) : null
-      const page = episodePage
-        ? { label: t('watch-now.options.episode'), to: episodePage }
-        : showPage ? { label: t('watch-now.options.show'), to: showPage } : null
       return {
         cardKey: item.key,
         shape: 'landscape',
@@ -254,14 +254,14 @@ const WatchNow = () => {
         progress: entry.progress,
         ...(showPage ?? episodePage ? { to: (showPage ?? episodePage) as string } : { onClick: playIt }),
         onPlay: playIt,
-        onOptions: (event) => openOptions(item, { title, subtitle }, page, event),
+        onOptions: (event) => openOptions(item, { title, subtitle }, { episodeId: episode.tvEpisodeId, showId: show?.tvShowId }, event),
       }
     }
 
     const movie = entry.movie
     const title = movie?.title ?? t('watch-now.untitled')
     const subtitle = movie?.year ? String(movie.year) : ''
-    const page = movie?.movieId ? { label: t('watch-now.options.movie'), to: generatePath(routes.MOVIE, { id: movie.movieId }) } : null
+    const moviePage = movie?.movieId ? generatePath(routes.MOVIE, { id: movie.movieId }) : null
     return {
       cardKey: item.key,
       shape: 'landscape',
@@ -269,9 +269,9 @@ const WatchNow = () => {
       subtitle,
       art: movie?.movieId ? movieArtworkUrl(movie.movieId, 'backdrop', 'small_nocrop') : null,
       progress: entry.progress,
-      ...(page ? { to: page.to } : { onClick: playIt }),
+      ...(moviePage ? { to: moviePage } : { onClick: playIt }),
       onPlay: playIt,
-      onOptions: (event) => openOptions(item, { title, subtitle }, page, event),
+      onOptions: (event) => openOptions(item, { title, subtitle }, { movieId: movie?.movieId }, event),
     }
   }
 

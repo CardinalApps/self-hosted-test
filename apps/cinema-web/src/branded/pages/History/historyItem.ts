@@ -19,6 +19,7 @@ export type HistoryItem = {
   createdAt: string,
   videoId?: string,
   movieId?: string,
+  episodeId?: string,
   showId?: string,
 }
 
@@ -62,6 +63,7 @@ export const historyItem = (entry: CinemaHistoryEntry): HistoryItem => {
       title: [show?.title, code, episode.title].filter(Boolean).join(' · ') || String(entry.video?.title ?? '').trim(),
       placeholder: code,
       art,
+      episodeId: episode.tvEpisodeId,
       showId: show?.tvShowId,
     }
   }

@@ -117,6 +117,23 @@ test('the options popout is axe clean, opens on the keyboard and closes on Esc w
   await expect(trigger).toBeFocused()
 })
 
+test("a History row's options, with its Go to items, are axe clean and give focus back on Esc", async ({ page }) => {
+  await standInForDemo(page)
+  await signInToDemo(page)
+  await openInApp(page, '/history')
+  const trigger = page.locator('[data-entry-id="he-stickman-2"]').getByTestId('history-row-options')
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+
+  const sheet = page.getByTestId('options-sheet')
+  await expect(sheet.locator('[data-option="go-to-episode"]')).toBeFocused()
+  await expectClean(page)
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+})
+
 for (const width of [1440, 390]) {
   test(`the artwork picker is axe clean at ${width} wide, opens on the keyboard and closes on Esc with focus back`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })

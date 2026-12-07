@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test'
 import { attributes, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
-  History journeys (Fire TV §3.7): rows newest first, the options popout, removing one entry, clearing
-  everything, and a row playing.
+  History journeys (Fire TV §3.7): rows newest first, the options popout, going to a row's title,
+  removing one entry, clearing everything, and a row playing.
 */
 
 const NEWEST_FIRST = ['he-sintel', 'he-lighthouse-2', 'he-stickman-2', 'he-lighthouse-1', 'he-stickman-1', 'he-bbb']
@@ -91,6 +91,87 @@ test.describe('History', () => {
     await expect.poll(() => demo.to('/cinema/history', 'DELETE').length).toBe(1)
     expect(demo.to('/cinema/history', 'DELETE')[0].body).toEqual({ all: true })
     await expect(page.getByTestId('history-page').getByTestId('state-view')).toHaveAttribute('data-state', 'empty')
+  })
+
+  test("a movie's row options go to its movie", async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.locator('[data-entry-id="he-sintel"]').getByTestId('history-row-options').click()
+    const sheet = page.locator('[data-testid="options-sheet"][data-sheet="history"]')
+    await expect(sheet).toBeVisible()
+    expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['go-to-movie', 'remove', 'clear-all', 'sort-order'])
+
+    await sheet.locator('[data-option="go-to-movie"]').click()
+    await expect(page).toHaveURL(/\/movies\/mv-sintel$/)
+    await expect(page.getByTestId('movie-page')).toHaveAttribute('data-movie-id', 'mv-sintel')
+  })
+
+  test("an episode's row options go to its episode or its show, by keyboard too", async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    const options = page.locator('[data-entry-id="he-stickman-2"]').getByTestId('history-row-options')
+    await options.focus()
+    await page.keyboard.press('Enter')
+    const sheet = page.locator('[data-testid="options-sheet"][data-sheet="history"]')
+    await expect(sheet).toBeVisible()
+    expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['go-to-episode', 'go-to-show', 'remove', 'clear-all', 'sort-order'])
+    await expect(sheet.locator('[data-option="go-to-episode"]')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/episodes\/ep-sh-stickman-1-2$/)
+    await expect(page.getByTestId('episode-page')).toHaveAttribute('data-episode-id', 'ep-sh-stickman-1-2')
+
+    await page.goBack()
+    await page.locator('[data-entry-id="he-stickman-2"]').getByTestId('history-row-options').click()
+    await sheet.locator('[data-option="go-to-show"]').click()
+    await expect(page).toHaveURL(/\/tv\/sh-stickman$/)
+    await expect(page.getByTestId('show-page')).toHaveAttribute('data-show-id', 'sh-stickman')
+  })
+
+  test('on a phone, a row\'s options go to its title', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.locator('[data-entry-id="he-lighthouse-2"]').getByTestId('history-row-options').click()
+    const sheet = page.locator('[data-testid="options-sheet"][data-sheet="history"]')
+    await sheet.locator('[data-option="go-to-show"]').click()
+    await expect(page).toHaveURL(/\/tv\/sh-lighthouse$/)
+  })
+
+  test('a viewing whose title was deleted from the library has nowhere to go', async ({ page }) => {
+    const demo = await standInForDemo(page)
+    for (const id of ['he-sintel', 'he-stickman-2']) {
+      const entry = demo.media.history.find((each) => each.playbackEntryId === id)
+      if (entry) {
+        entry.movie = null
+        entry.episode = null
+      }
+    }
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    for (const id of ['he-sintel', 'he-stickman-2']) {
+      await page.locator(`[data-entry-id="${id}"]`).getByTestId('history-row-options').click()
+      await expect(page.locator('[data-testid="options-sheet"][data-sheet="history"]')).toBeVisible()
+      expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['remove', 'clear-all', 'sort-order'])
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('options-sheet')).toHaveCount(0)
+    }
+  })
+
+  test("the page's own Options don't offer a title to go to", async ({ page }) => {
+    await standInForDemo(page)
+    await signInToDemo(page)
+    await page.getByTestId('nav-tab-history').click()
+
+    await page.getByTestId('history-options').click()
+    await expect(page.locator('[data-testid="options-sheet"][data-sheet="history"]')).toBeVisible()
+    expect(await attributes(page, 'options-sheet-option', 'data-option')).toEqual(['remove', 'clear-all', 'sort-order'])
   })
 
   test('a row plays its entry from where it stopped', async ({ page }) => {
