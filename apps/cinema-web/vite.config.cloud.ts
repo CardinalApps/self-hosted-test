@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import type { Plugin } from "vite"
 
+import { icons } from './vite.icons'
+
 const here = path.dirname(fileURLToPath(import.meta.url))
 const uiRoot = path.resolve(here, '../../libraries/ui')
 const SELF_HOSTED_ENV = path.join(uiRoot, 'env.ts')
@@ -46,7 +48,7 @@ const cloudEntry = (): Plugin => ({
 })
 
 export default defineConfig({
-  plugins: [cloudEnv(), cloudEntry(), react(), tailwindcss()],
+  plugins: [cloudEnv(), cloudEntry(), react(), tailwindcss(), icons()],
   base: '/',
   /*
     The self-hosted dev server runs beside this one. Sharing a dependency cache, each re-optimises
