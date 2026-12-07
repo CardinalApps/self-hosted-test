@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import { openInApp, signInToDemo, standInForDemo } from './fixtures/demo'
+import { openInApp, reloadIntoApp, signInToDemo, standInForDemo } from './fixtures/demo'
 
 /*
   The settings page: the ways to it and back, each tab at its own address, what it holds for Cinema,
@@ -18,19 +18,6 @@ const openFromMenu = async (page: Page) => {
 const pathname = (page: Page) => new URL(page.url()).pathname
 
 const settingsWrites = (demo: Awaited<ReturnType<typeof standInForDemo>>) => demo.to('/settings', 'PATCH')
-
-// A reload restarts the gate, which goes back into the remembered demo or lists it to choose again.
-const reloadIntoApp = async (page: Page) => {
-  await page.reload()
-  const avatar = page.getByTestId('user-menu-avatar')
-  const demoRow = page.getByTestId('cloud-gate-demo-row')
-  await expect(avatar.or(demoRow)).toBeVisible({ timeout: 20_000 })
-  if (!(await avatar.isVisible())) {
-    await expect(demoRow).toHaveAttribute('data-status', 'reachable', { timeout: 20_000 })
-    await page.getByTestId('cloud-gate-demo').click()
-    await expect(avatar).toBeVisible({ timeout: 20_000 })
-  }
-}
 
 test.describe('settings page', () => {
   test('the user menu opens it at General, no nav tab is lit, and Back returns to the page before', async ({ page }) => {
