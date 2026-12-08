@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { libraryScope, switcherShown } from './scope'
+import { CardinalApp } from '../../../../lib/env/cardinal'
+
+import { librariesFor, libraryScope, switcherShown } from './scope'
 
 describe('libraryScope', () => {
   it('asks for every library when none is chosen, known or not', () => {
@@ -35,5 +37,30 @@ describe('switcherShown', () => {
 
   it('hides it with no libraries, or none listed yet', () => {
     expect(switcherShown(0)).toBe(false)
+  })
+})
+
+describe('librariesFor', () => {
+  const movies = { libraryId: 'm', mediaTypes: ['movies'] }
+  const tv = { libraryId: 't', mediaTypes: ['tv'] }
+  const music = { libraryId: 'a', mediaTypes: ['music'] }
+  const photos = { libraryId: 'p', mediaTypes: ['photos'] }
+  const mixed = { libraryId: 'x', mediaTypes: ['music', 'tv'] }
+  const all = [movies, tv, music, photos, mixed]
+
+  it('keeps the libraries with a folder of the app\'s media', () => {
+    expect(librariesFor(CardinalApp.CINEMA, all)).toEqual([movies, tv, mixed])
+    expect(librariesFor(CardinalApp.MUSIC, all)).toEqual([music, mixed])
+    expect(librariesFor(CardinalApp.PHOTOS, all)).toEqual([photos])
+  })
+
+  it('keeps every library for an app with no media of its own', () => {
+    expect(librariesFor(CardinalApp.ADMIN, all)).toEqual(all)
+    expect(librariesFor(null, all)).toEqual(all)
+  })
+
+  it('keeps a library whose server did not say what it holds', () => {
+    const untyped: { libraryId: string, mediaTypes?: string[] } = { libraryId: 'old' }
+    expect(librariesFor(CardinalApp.CINEMA, [untyped, music])).toEqual([untyped])
   })
 })

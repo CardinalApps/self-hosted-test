@@ -6,26 +6,27 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '@cardinalapps/branding
 import { useAppDispatch } from '../../../../hooks/useAppDispatch'
 import { useStrings } from '../../../../hooks/useStrings'
 import { useGetLibrariesQuery } from '../../../../store/apis/libraries'
+import { appSelectors } from '../../../../store/slices/app'
 import { libraryActions, librarySelectors } from '../../../../store/slices/library'
 
 import { StackIcon } from '../../Glyphs'
 import { focusRing } from '../../Layout'
 import strings from './i18n'
-import { libraryScope, switcherShown } from './scope'
+import { librariesFor, libraryScope, switcherShown } from './scope'
 
 const ALL_LIBRARIES = { take: 9999, skip: 0, order: 'ASC' } as const
 
 /*
-  The libraries the server has and the ones the app is showing, as the legacy library switcher read
-  and set them. None chosen means all of them; changing it refetches every library-scoped list. A
+  The app's own libraries on the server and the ones it is showing. None chosen means all of them; changing it refetches every library-scoped list. A
   chosen library the server no longer lists is let go of, so the app is never left narrowed to
   nothing with no way back.
 */
 export const useLibrarySelection = () => {
   const dispatch = useAppDispatch()
   const chosen = useSelector(librarySelectors.current)
+  const app = useSelector(appSelectors.app)
   const { data, isSuccess, isError } = useGetLibrariesQuery(ALL_LIBRARIES)
-  const options = Array.isArray(data) ? data.map((library) => ({ label: library.name, value: library.libraryId })) : []
+  const options = Array.isArray(data) ? librariesFor(app, data).map((library) => ({ label: library.name, value: library.libraryId })) : []
   const known = isSuccess ? options.map((option) => option.value) : isError ? null : undefined
   const scope = libraryScope(chosen, known)
   const value = scope ?? chosen

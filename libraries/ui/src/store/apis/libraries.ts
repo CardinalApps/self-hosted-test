@@ -3,11 +3,15 @@ import queryParams from '../../lib/net/queryParams'
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { baseMediaServerApi } from './baseMediaServerApi'
 
+export type LibraryMediaType = 'music' | 'photos' | 'movies' | 'tv'
+
 export type Library = {
   id: number
   libraryId: string,
   name: string,
   paths: string[],
+  // The media directories its paths sit in. Absent from a Media Server that predates the field.
+  mediaTypes?: LibraryMediaType[],
   [key: string]: unknown,
 }
 

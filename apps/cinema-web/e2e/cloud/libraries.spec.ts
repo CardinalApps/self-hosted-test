@@ -139,6 +139,37 @@ test.describe('library switcher', () => {
     expect(await attributes(page, 'header-library', 'data-library')).toEqual(demo.media.libraries.map((library) => library.libraryId))
   })
 
+  test('only the libraries of movies and TV are offered, and a stored one that is no longer Cinema\'s is let go of', async ({ page }) => {
+    const media = twoLibraries()
+    media.libraries[0].mediaTypes = ['movies', 'tv']
+    media.libraries[1].mediaTypes = ['tv', 'music']
+    media.libraries.push(
+      { id: 3, libraryId: 'lib-albums', name: 'Albums', paths: ['/music'], mediaTypes: ['music'] },
+      { id: 4, libraryId: 'lib-holidays', name: 'Holidays', paths: ['/photos'], mediaTypes: ['photos'] })
+    const demo = await standInForDemo(page, { media })
+    await signInToDemo(page)
+
+    await page.getByTestId('header-libraries').click()
+    await expect(page.getByTestId('header-libraries-menu')).toBeVisible()
+    expect(await attributes(page, 'header-library', 'data-library')).toEqual(['lib-main', KIDS_LIBRARY])
+    await page.keyboard.press('Escape')
+
+    await choose(page, KIDS_LIBRARY)
+    await expect.poll(() => persisted(page)).toBe(JSON.stringify([KIDS_LIBRARY]))
+
+    media.libraries[1].mediaTypes = ['music']
+    const before = demo.to('/cinema/movies').length
+    await reloadIntoApp(page)
+    await openInApp(page, '/movies')
+
+    await expect(page.getByTestId('library-status')).toHaveAttribute('data-total', '8')
+    expect(scopes(demo, '/cinema/movies', before)).not.toContain(KIDS_LIBRARY)
+    await expect.poll(() => persisted(page)).toBe('[]')
+    await page.getByTestId('header-libraries').click()
+    await expect(page.getByTestId('header-libraries-menu')).toBeVisible()
+    expect(await attributes(page, 'header-library', 'data-library')).toEqual(['lib-main'])
+  })
+
   test('with no libraries there is no switcher', async ({ page }) => {
     const demo = await standInForDemo(page)
     demo.media.libraries.splice(0)

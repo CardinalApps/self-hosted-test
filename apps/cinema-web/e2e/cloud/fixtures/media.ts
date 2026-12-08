@@ -181,7 +181,7 @@ export const episodeVideoId = (id: string) => `vid-${id}`
 
 export type MediaFixture = ReturnType<typeof createMedia>
 
-export type MediaLibrary = { id: number, libraryId: string, name: string, paths: string[] }
+export type MediaLibrary = { id: number, libraryId: string, name: string, paths: string[], mediaTypes?: string[] }
 
 export const MAIN_LIBRARY = 'lib-main'
 export const KIDS_LIBRARY = 'lib-kids'
