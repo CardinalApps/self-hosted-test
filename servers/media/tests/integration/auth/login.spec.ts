@@ -7,7 +7,7 @@ import { UserService } from '../../../src/modules/user/user.service'
 import { CloudUserService } from '../../../src/modules/user/cloud-user.service'
 import { User } from '../../../src/modules/user/user.entity'
 import { TestApp, createTestApp, destroyTestApp } from '../../helpers/create-app'
-import { findSetCookie, getRefreshCookieName, OLD_SHARED_COOKIE_NAME } from '../../helpers/refresh-cookie'
+import { findSetCookie, getRefreshCookieName, getSetCookies, OLD_SHARED_COOKIE_NAME } from '../../helpers/refresh-cookie'
 
 /**
  * Creates a minimal JWT-shaped string that jwtDecode can parse. The cloud auth
@@ -88,6 +88,54 @@ describe('POST /api/v1/auth/login', () => {
       expect(refreshCookie).toBeDefined()
       expect(refreshCookie).toContain('HttpOnly')
       expect(refreshCookie).toContain('Path=/api/v1/auth')
+    })
+
+    /*
+     * A browser on another site never sends the cookie back, so setting it only earns a "foreign
+     * cookie" warning. The session still comes back whole; it is kept alive by the cloud token.
+     */
+    it('sets no cookie for a cross-site login', async () => {
+      const userService = moduleRef.get(UserService)
+      const guestAccount = await userService.getGuestAccount()
+      const cookieName = await getRefreshCookieName(testApp)
+
+      const response = await request(testApp.app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('cardinal-app', 'admin')
+        .set('Sec-Fetch-Site', 'cross-site')
+        .send({ userId: guestAccount.userId })
+        .expect(201)
+
+      expect(response.body).toHaveProperty('JWT')
+      expect(response.body).not.toHaveProperty('refreshToken')
+      expect(findSetCookie(response, cookieName)).toBeUndefined()
+      expect(getSetCookies(response)).toHaveLength(0)
+    })
+
+    it('decides cross-site from the Origin when the browser sends no Sec-Fetch-Site', async () => {
+      const userService = moduleRef.get(UserService)
+      const guestAccount = await userService.getGuestAccount()
+      const cookieName = await getRefreshCookieName(testApp)
+
+      const crossSite = await request(testApp.app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('cardinal-app', 'admin')
+        .set('Origin', 'https://music.cardinalapps.cloud')
+        .send({ userId: guestAccount.userId })
+        .expect(201)
+
+      expect(findSetCookie(crossSite, cookieName)).toBeUndefined()
+
+      // An Origin that names the very host the request went to is the same site
+      const sameSite = await request(testApp.app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('cardinal-app', 'admin')
+        .set('Origin', 'http://192.168.1.5:3080')
+        .set('Host', '192.168.1.5:3080')
+        .send({ userId: guestAccount.userId })
+        .expect(201)
+
+      expect(findSetCookie(sameSite, cookieName)).toBeDefined()
     })
 
     it('returns a short-lived JWT with exp in seconds (not milliseconds)', async () => {
@@ -223,6 +271,7 @@ describe('POST /api/v1/auth/login', () => {
     const cloudUserId = 'test-cloud-user-abc123'
 
     const fakeCloudJWT = buildFakeCloudJWT({
+      sub: cloudUserId,
       userId: cloudUserId,
       role: 'active',
       sso: true,
@@ -251,6 +300,8 @@ describe('POST /api/v1/auth/login', () => {
       expect(response.body).toHaveProperty('JWT')
       expect(response.body).toHaveProperty('user')
       expect(response.body).toHaveProperty('cloudJWT', fakeCloudJWT)
+      expect(response.body.user.cardinalId).toBe(cloudUserId)
+      expect((await moduleRef.get(UserService).getServerOwner())?.cardinalId).toBe(cloudUserId)
     })
 
     it('returns 201 when the SSO user already has a local account', async () => {

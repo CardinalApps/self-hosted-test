@@ -25,11 +25,21 @@ These are the packages in this monorepo.
 | `typescript`       | `/config`    | -               | TypeScript configurations                                                            |
 | `access-control`   | `/libraries` | -               | Access Control (RBAC) core                                                           |
 | `app-settings`     | `/libraries` | -               | App settings and utils                                                               |
+| `branding`         | `/libraries` | -               | Compiled design system: components, themes, tokens and fonts (generated)             |
 | `e2e-helpers`      | `/libraries` | -               | Used for end-to-end testing                                                          |
+| `oauth-resource`   | `/libraries` | -               | Verifies Cardinal OAuth access tokens                                                |
 | `products`         | `/libraries` | -               | Data about Cardinal's products                                                       |
+| `remote-access`    | `/libraries` | -               | Supporting library for the Remote Access cloud service                               |
 | `topology`         | `/libraries` | -               | Infrastructure topology                                                              |
 | `ui`               | `/libraries` | `3099`          | UI layer & React component library with Storybook                                    |
 | `media`            | `/servers`   | `3080`, `24800` | Monolithic [Media Server](https://cardinalapps.io/cardinal-media-server)             |
+
+`libraries/branding` is the compiled distribution of Cardinal's design system, whose source is
+developed in a private repository. It is generated: its JavaScript is minified and has no source
+maps, and changes to it are made upstream and arrive here as a new vendored release, recorded in its
+`VENDOR.json`. Please do not send changes to it, since the next release replaces them. It is under
+the Freehold License like the rest of this repository, and its fonts are under the SIL Open Font
+License 1.1, whose text is kept beside each font family.
 
 ## About This Repository
 

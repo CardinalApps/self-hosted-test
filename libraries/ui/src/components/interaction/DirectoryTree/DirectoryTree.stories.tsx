@@ -157,7 +157,7 @@ export const SelectFiles: Story = {
 export function RealMusic() {
   return (
     <>
-      <p>Uses real music from the dev home server if you are logged in here.</p>
+      <p>Uses real music from the dev Media Server if you are logged in here.</p>
       <DirectoryTree
         rootDir="music"
         style={{ display: 'inline-flex' }}

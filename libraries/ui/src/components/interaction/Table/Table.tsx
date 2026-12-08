@@ -1,5 +1,5 @@
 import react, { useState } from 'react'
-import type { JSXElementConstructor, PropsWithChildren, ReactElement } from 'react'
+import type { JSXElementConstructor, PropsWithChildren, ReactElement, ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
@@ -28,7 +28,9 @@ type TableProps = {
   className?: string,
   headerRowClassName?: string,
   bodyRowClassName?: string,
-  header?: TableColumn[],
+  /* Header cells render straight into <th>, so they are whatever React can render - in practice a
+     string, or null for a column of controls. Body cells are Table.Col elements, which is narrower. */
+  header?: ReactNode[],
   body?: TableRow[],
   page?: number,
   maxPages?: number,

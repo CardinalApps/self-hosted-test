@@ -8,6 +8,6 @@ export const maxConcurrentAudioStreamsFactory: SettingsFieldFactory = (app: Supp
   label: i18n?.['settings.max-concurrent-audio-streams.label']?.[lang],
   description: i18n?.['settings.max-concurrent-audio-streams.desc']?.[lang],
   type: 'number',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: 1,
 })

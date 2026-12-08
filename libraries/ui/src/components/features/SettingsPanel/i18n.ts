@@ -79,6 +79,15 @@ const i18n: StringList = {
   "settings.language.title": {
     "en": "Language",
   },
+  "settings.tab-name-cinema-playback": {
+    "en": "Video Playback",
+  },
+  "settings.cinema.picture-in-picture": {
+    "en": "Picture-in-Picture",
+  },
+  "settings.cinema.multi-player": {
+    "en": "Multi-Player",
+  },
   "settings.music.players": {
     "en": "Music Player",
   },

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { RouterContext, RouterContextType } from '../../../context/router'
 import clsx from 'clsx'
 
@@ -15,16 +14,6 @@ import { MenuItemGroup } from '../../interaction/ContextMenu/ContextMenuDOMLayer
 import { ModalLayer } from '../../layout/Modal'
 import { DrawerLayer } from '../../layout/Drawer'
 import PhotoViewerLayer from '../PhotoViewer/PhotoViewerLayer'
-import
-{
-  registerHomeServerAPIMiddleware,
-  removeHomeServerAPIMiddleware,
-  registerTokenRefreshProvider,
-} from '../../../lib/homeserver/homeServerAPI'
-import { registerCloudBearerTokenProvider } from '../../../lib/auth/cloudBearerToken'
-import refreshToken from '../../../store/slices/homeServerUser/thunks/refreshToken'
-import handle401 from './middleware/handle401'
-import handle410 from './middleware/handle410'
 
 import AppHeader from '../AppHeader'
 
@@ -34,30 +23,18 @@ import AppPublic from './AppPublic'
 import type { SidebarOptions } from './AppScaffold'
 import DevTools from './DevTools'
 
-import { globalActions } from '../../../store/constants/actions'
-import healthCheck from '../../../store/slices/homeServer/thunks/healthCheck'
-import reloadHomeServerUser from '../../../store/slices/homeServerUser/thunks/reload'
-import { appSelectors, appActions } from '../../../store/slices/app'
-import { layoutSelectors, layoutActions } from '../../../store/slices/layout'
-import { homeServerSelectors, homeServerActions } from '../../../store/slices/homeServer'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
-import { toastActions } from '../../../store/slices/toast'
+import { layoutSelectors } from '../../../store/slices/layout'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { settingsSelectors } from '../../../store/slices/settings'
-import syncSettings from '../../../store/slices/settings/thunks/sync'
-import { useGetInstanceQuery } from '../../../store/apis/instance'
 
-import useServerSideEvents from '../../../hooks/useServerSideEvents'
-import useHowler from '../../../hooks/useHowler'
 import useAppliedTheme from '../../../hooks/useAppliedTheme'
 import useCanLogIntoApp from '../../../hooks/useCanLogIntoApp'
-import useKeyboardShortcuts from '../../../hooks/useKeyboardShortcuts'
 
-import { getJWT, isJwtExpired, JWT_TYPE } from '../../../lib/auth/jwt'
 import { CardinalApp } from '../../../lib/env/cardinal'
 
 import { routes } from './routes'
-
-import i18n from './i18n'
+import useAppRuntime from './useAppRuntime'
+import useHealthErrorToast from './useHealthErrorToast'
 
 import './AppBase.css'
 
@@ -73,7 +50,7 @@ type AppBaseProps = {
   initialDeveloperMode?: boolean,
   basePath?: string,
   topLevelContextMenuItems?: MenuItemGroup[],
-  onHomeServerRequiresFirstTimeSetup?: () => void,
+  onMediaServerRequiresFirstTimeSetup?: () => void,
   header?: ReactNode,
   sidebarOptions?: SidebarOptions,
   enableGlobalAudioPlayer?: boolean,
@@ -101,8 +78,8 @@ function AppBase({
   initialDeveloperMode = false,
   basePath = '',
   topLevelContextMenuItems,
-  onHomeServerRequiresFirstTimeSetup = () => console.log('a'),
-  //onHomeServerRequiresFirstTimeSetup = () => window.location.href = window.location.origin + AppBasePaths[CardinalApp.ADMIN],
+  onMediaServerRequiresFirstTimeSetup = () => console.log('a'),
+  //onMediaServerRequiresFirstTimeSetup = () => window.location.href = window.location.origin + AppBasePaths[CardinalApp.ADMIN],
   header,
   sidebarOptions,
   enableGlobalAudioPlayer,
@@ -113,11 +90,6 @@ function AppBase({
   privateScaffoldRoutes,
   ssoButton,
 }: AppBaseProps) {
-  useServerSideEvents()
-  useHowler()
-  useKeyboardShortcuts()
-  const dispatch = useAppDispatch()
-  const [tokenReady, setTokenReady] = useState(false)
   const { navigate, location } = router
   const appRef = useRef(null)
   const sidebarMode = useSelector(layoutSelectors.sidebarMode)
@@ -128,21 +100,24 @@ function AppBase({
   // skip the slide-in animation. Cleared after the first commit so subsequent
   // opens animate normally.
   const skipSettingsPanelEnter = useRef(settingsPanelOpen)
-  const appVersionInStore = useSelector(appSelectors.version)
-  const health = useSelector(homeServerSelectors.health)
-  const latestHealthResponse = useSelector(homeServerSelectors.latestHealthResponse)
-  const firstTimeSetupComplete = useSelector(homeServerSelectors.firstTimeSetupComplete)
-  const homeServerUserLoggedIn = useSelector(homeServerUserSelectors.loggedIn)
+  const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   const canLoginToApp = useCanLogIntoApp(app)
   const {
-    lang,
     enable_custom_context_menu,
     developer_mode = initialDeveloperMode,
-  } = useSelector(settingsSelectors.current) as unknown as { lang: string, [key: string]: unknown }
+  } = useSelector(settingsSelectors.current) as unknown as { [key: string]: unknown }
   const { resolvedBaseTheme } = useAppliedTheme(appRef)
-
-  const instanceQuery = useGetInstanceQuery()
-  const { data: instanceData } = instanceQuery
+  const onHealthError = useHealthErrorToast()
+  const { tokenReady, health } = useAppRuntime({
+    app,
+    cardinalAppId,
+    basePath,
+    name,
+    version,
+    location,
+    onMediaServerRequiresFirstTimeSetup,
+    onHealthError,
+  })
 
   const defaultHeader = (
     <AppHeader
@@ -153,136 +128,11 @@ function AppBase({
   )
 
   /**
-   * Register Media Server API middleware with the app.
-   */
-  useEffect(() => {
-    registerHomeServerAPIMiddleware('handle_401', (...args) => handle401(args[0], args[1], args[2], args[3], dispatch, lang))
-    registerHomeServerAPIMiddleware('handle_410', (...args) => handle410(args[0], args[1], args[2], args[3], dispatch, lang))
-    registerTokenRefreshProvider(() => dispatch(refreshToken()).unwrap())
-    registerCloudBearerTokenProvider()
-    return () => {
-      removeHomeServerAPIMiddleware('handle_401')
-      removeHomeServerAPIMiddleware('handle_410')
-    }
-  }, [])
-
-  /**
-   * On app init, attempt a silent token refresh if the access token is missing
-   * or expired.
-   */
-  useEffect(() => {
-    const token = getJWT(JWT_TYPE.HOME_SERVER_USER)
-    if (!token || isJwtExpired(token)) {
-      dispatch(refreshToken()).finally(() => setTokenReady(true))
-    } else {
-      setTokenReady(true)
-    }
-  }, [])
-
-  /**
-   * Ensure that the local storage state is valid.
-   */
-  useEffect(() => {
-    // If the store contains a user object, we must be holding a token.
-    if (homeServerUserLoggedIn && !getJWT(JWT_TYPE.HOME_SERVER_USER)) {
-      console.warn('Invalid local state, app has been reset.')
-      dispatch({ type: globalActions.RESET })
-    }
-  }, [location.pathname])
-
-  /**
-   * Perform regular health checks.
-   */
-  useEffect(() => {
-    // On app init, when there is no known health status
-    if (!health) {
-      dispatch(healthCheck())
-    }
-    // Every time we load the login page
-    if (location.pathname === routes.LOGIN) {
-      dispatch(healthCheck())
-    }
-    // Every x seconds
-    const heartbeat = setInterval(() => dispatch(healthCheck()), 5000)
-    return () => clearInterval(heartbeat)
-  }, [location])
-
-  /**
-   * On app init, perform a settings sync.
-   */
-  useEffect(() => {
-    if (homeServerUserLoggedIn && firstTimeSetupComplete) {
-      dispatch(syncSettings(app))
-    }
-  }, [homeServerUserLoggedIn])
-
-  /**
-   * Clear all old scroll restoration points on app startup.
-   */
-  useEffect(() => {
-    dispatch(layoutActions.removeAllScrollPoints())
-  }, [])
-
-  /**
    * Consume the "skip settings panel enter animation" flag after first commit.
    */
   useEffect(() => {
     skipSettingsPanelEnter.current = false
   }, [])
-
-  /**
-   * Handle changes to the home server health.
-   */
-  useEffect(() => {
-    if (health === 'normal') {
-      dispatch(homeServerActions.setFirstTimeSetupComplete(true))
-    } else if (health === 'not_setup') {
-      dispatch(homeServerActions.setFirstTimeSetupComplete(false))
-      onHomeServerRequiresFirstTimeSetup?.()
-    } else if (health === 'error') {
-      dispatch(toastActions.addToQueue({
-        type: 'danger',
-        title: i18n['health.network-error.title'][lang],
-        body: i18n['health.network-error.body'][lang].replace('{error}', latestHealthResponse?.response ? `<p>${latestHealthResponse?.response}</p>` : ''),
-        ttl: 5000,
-      }))
-    }
-  }, [health])
-
-  /**
-   * Re-fetch to validate the local user token on app init.
-   */
-  useEffect(() => {
-    if (homeServerUserLoggedIn) {
-      dispatch(reloadHomeServerUser())
-    }
-  }, [homeServerUserLoggedIn])
-
-  /**
-   * Sync some props to the store.
-   */
-  useEffect(() => { dispatch(appActions.setCardinalApp(app)) }, [app])
-  useEffect(() => { dispatch(appActions.setCardinalAppId(cardinalAppId)) }, [cardinalAppId])
-  useEffect(() => { dispatch(appActions.setBasePath(basePath)) }, [basePath])
-  useEffect(() => { dispatch(appActions.setAppName(name)) }, [name])
-
-  /**
-   * Kiosk mode is set server side.
-   */
-  useEffect(() => {
-    if (instanceData?.kioskMode !== undefined) {
-      dispatch(appActions.setKioskMode(instanceData.kioskMode))
-    }
-  }, [instanceData?.kioskMode])
-
-  /**
-   * Set the app verison in the store on first startup.
-   */
-  useEffect(() => {
-    if (!appVersionInStore) {
-      dispatch(appActions.setVersion(version))
-    }
-  }, [version])
 
   return (
     <RouterContext.Provider value={router}>
@@ -305,7 +155,7 @@ function AppBase({
               <DrawerLayer />
               {!!developer_mode && <DevTools />}
               {health && tokenReady
-                ? homeServerUserLoggedIn && canLoginToApp
+                ? mediaServerUserLoggedIn && canLoginToApp
                   ? <AppPrivate
                       header={header || defaultHeader}
                       sidebarOptions={sidebarOptions}

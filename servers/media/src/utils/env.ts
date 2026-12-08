@@ -31,14 +31,18 @@ export type ENV_VAR =
   'NODE_ENV' |
   'BUILD_TAG' |
   'RELEASE_CHANNEL' |
-  'CARDINAL_HOME_SERVER_PORT' |
   'CARDINAL_CONTAINER' |
   'CARDINAL_ENABLE_DEV_ENDPOINTS' |
+  'CARDINAL_APP_DIR' |
   'KIOSK_MODE' |
   'CONNECT_HOST' |
   'CONNECT_RELAY_HOST' |
+  'CONNECT_HTTPS_PORT' |
+  'FFMPEG_BIN' |
+  'FFPROBE_BIN' |
 
   // Publicly documented
+  'CARDINAL_MEDIA_SERVER_PORT' |
   'CARDINAL_POSTGRES' |
   'POSTGRES_HOST' |
   'POSTGRES_PORT' |
@@ -56,7 +60,11 @@ export type ENV_VAR =
   'INDEXING_SCAN_VERIFY_PASSES' |
   'HEIF_CONVERSION_TIMEOUT' |
   'MAX_CONCURRENT_JOBS' |
+  'TRANSCODE_MAX_FULL_SESSIONS' |
+  'TRANSCODE_MAX_LIGHT_SESSIONS' |
+  'TRANSCODE_DISK_BUDGET_GB' |
   'FFMPEG_PATH' |
+  'FFPROBE_PATH' |
   'MUSIC_DIR' |
   'PHOTOS_DIR' |
   'MOVIES_DIR' |
@@ -66,7 +74,6 @@ export type ENV_VAR =
   'SQLITE_WAL' |
   'SQLITE_PATH' |
   'SECURE_COOKIES' |
-  'CONNECT_HTTPS_PORT' |
   'CONNECT_LAN_IPS'
 
 /**
@@ -109,6 +116,15 @@ export function isContainerEnv(): boolean {
 }
 
 /**
+ * Checks whether this process is a packaged single-file binary. yao-pkg sets
+ * `process.pkg` on the snapshot filesystem it boots from; a regular Node.js
+ * process never has it.
+ */
+export function isPackagedBinary(): boolean {
+  return !!(process as NodeJS.Process & { pkg?: unknown })?.pkg
+}
+
+/**
  * Returns the name of the current environment. A container running in another
  * env will still resolve to the `container` env.
  */
@@ -133,6 +149,13 @@ export function getCurrentMode(): Mode {
  * @param suffix - An array of paths to add to the end.
  */
 export function getAppDir(...args): string {
+  // Integration tests point this at a temp dir so they never touch the developer's real app data. Ignored in production,
+  // so it is not a user-facing setting.
+  const override = getCurrentMode() !== Mode.PRODUCTION ? envVar('CARDINAL_APP_DIR', null) as string | null : null
+  if (override) {
+    return path.join(override, ...args)
+  }
+
   switch (getCurrentEnv()) {
     case Env.CONTAINER:
       return path.join('/config', ...args)

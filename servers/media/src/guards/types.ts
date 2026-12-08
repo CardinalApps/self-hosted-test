@@ -1,4 +1,5 @@
 export enum ApiSecurityTypes {
-  LOCAL_USER_JWT = 'Local User JWT',
-  LOCAL_USER_JWT_QUERY = 'Local User JWT (Query Parameter)',
+  LOCAL_USER_JWT = 'Local-User-JWT',
+  LOCAL_USER_JWT_QUERY = 'Local-User-JWT-Query-Parameter',
+  PERSONAL_ACCESS_TOKEN = 'Personal-Access-Token',
 }

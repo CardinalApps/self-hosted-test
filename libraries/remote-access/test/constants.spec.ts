@@ -47,7 +47,14 @@ describe('MESSAGE_TYPES', () => {
     expect(MESSAGE_TYPES.PONG).toBe('pong')
     expect(MESSAGE_TYPES.CONFIG_UPDATE).toBe('config:update')
     expect(MESSAGE_TYPES.CERT_UPDATE).toBe('cert:update')
+    expect(MESSAGE_TYPES.CERT_PENDING).toBe('cert:pending')
+    expect(MESSAGE_TYPES.CERT_FAILED).toBe('cert:failed')
     expect(MESSAGE_TYPES.RELAY_HTTP_REQUEST).toBe('relay:http:request')
+  })
+
+  // The issuance narration is a separate stage from the cert itself; three distinct strings or the switch collapses.
+  test('the certificate lifecycle types are distinct', () => {
+    expect(new Set([MESSAGE_TYPES.CERT_UPDATE, MESSAGE_TYPES.CERT_PENDING, MESSAGE_TYPES.CERT_FAILED]).size).toBe(3)
   })
 })
 

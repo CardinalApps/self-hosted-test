@@ -7,6 +7,8 @@ import { SettingsService } from '../../../src/modules/settings/settings.service'
 import { User } from '../../../src/modules/user/user.entity'
 import { Library } from '../../../src/modules/library/library.entity'
 import { Setting } from '../../../src/modules/settings/setting.entity'
+import { CinemaMatchOverride } from '../../../src/modules/cinema-match/cinema-match-override.entity'
+import { MatchOverrideTarget } from '../../../src/modules/cinema-match/enums'
 import { OPTIONS } from '../../../src/utils/options'
 import { Designations } from '../../../src/modules/user/types'
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
@@ -162,8 +164,8 @@ describe('POST /api/v1/reset', () => {
       const settingsService = testApp.moduleRef.get(SettingsService)
       const userService = testApp.moduleRef.get(UserService)
 
-      // Everything a used server accumulates: accounts, a library, and a setting saved
-      // against one of those accounts
+      // Everything a used server accumulates: accounts, a library, a match correction, and a
+      // setting saved against one of those accounts
       const guestAccount = await userService.getGuestAccount()
       const instanceIdBefore = await databaseService.getOption(OPTIONS.INSTANCE_ID.name)
       await request(testApp.app.getHttpServer())
@@ -172,6 +174,13 @@ describe('POST /api/v1/reset', () => {
         .send({ name: 'My Music', paths: ['/music'] })
         .expect(201)
       await settingsService.set(null, { theme: 'dark' }, guestAccount.userId)
+      await dataSource.getRepository(CinemaMatchOverride).save({
+        mediaType: 'movies',
+        target: MatchOverrideTarget.FILE,
+        path: '/Resevoir Dogs (1992)/Resevoir Dogs (1992).mkv',
+        title: 'Reservoir Dogs',
+        createdBy: guestAccount.userId,
+      })
 
       expect(await dataSource.getRepository(User).count()).toBeGreaterThan(1)
       expect(await dataSource.getRepository(Library).count()).toBe(1)
@@ -190,6 +199,7 @@ describe('POST /api/v1/reset', () => {
       expect(users[0].userId).not.toBe(guestAccount.userId)
 
       expect(await dataSource.getRepository(Library).count()).toBe(0)
+      expect(await dataSource.getRepository(CinemaMatchOverride).count()).toBe(0)
 
       // Only the server-wide defaults are left; nothing that was saved for an account
       const settings = await dataSource.getRepository(Setting).find()

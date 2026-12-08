@@ -13,7 +13,7 @@ import {
 } from '../src/bearerToken'
 import { fetchRemoteAccessAPI } from '../src/remote-access/edge/fetchRemoteAccessAPI'
 import { fetchPopularityAPI } from '../src/popularity/edge/fetchPopularityAPI'
-import { fetchFeedbackAPI } from '../src/feedback/edge/fetchFeedbackAPI'
+import { fetchIntakeAPI } from '../src/intake/edge/fetchIntakeAPI'
 
 const CLOUD_USER_JWT_LOCALSTORAGE_KEY = '@cardinal/cloud_user_tolkien'
 
@@ -99,7 +99,7 @@ describe('the edge fetchers', () => {
 
     await fetchRemoteAccessAPI('/admin/servers', 'GET', 'prod', { accessToken: true })
     await fetchPopularityAPI('/api/stats', 'GET', 'prod', { accessToken: true })
-    await fetchFeedbackAPI('/query', 'GET', 'prod', { accessToken: true })
+    await fetchIntakeAPI('/feedback/query', 'GET', 'prod', { accessToken: true })
 
     expect(requests).toHaveLength(3)
     expect(headersOf(0).Authorization).toBe('Bearer refreshed-token')

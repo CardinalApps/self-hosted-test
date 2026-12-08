@@ -9,7 +9,7 @@ import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 /**
  * Custom settings pages for the Media Server.
  */
-function HomeServerSettingsPanel() {
+function MediaServerSettingsPanel() {
   const { lang } = useSelector(settingsSelectors.current)
 
   return (
@@ -20,4 +20,4 @@ function HomeServerSettingsPanel() {
   )
 }
 
-export default HomeServerSettingsPanel
+export default MediaServerSettingsPanel

@@ -1,10 +1,13 @@
 import { RootState } from '../../..'
 
-// A negotiation cannot survive a reload, so anything persisted mid-flight starts over
+/*
+ * Nothing about how a server was reached survives a reload. The plan is a snapshot the matchmaker
+ * only vouches for seconds at a time, and the walk's verdict is about a network the browser may not
+ * even be on any more — a laptop that closed the tab offline and opened it on the LAN would
+ * otherwise be told its server is unreachable without anything re-checking.
+ */
 export default function beforeStoreInit(state: RootState) {
-  Object.values(state.remoteAccess ?? {}).forEach((entry) => {
-    if (entry.status === 'negotiating') {
-      entry.status = 'idle'
-    }
-  })
+  if (state.remoteAccess) {
+    state.remoteAccess = {}
+  }
 }

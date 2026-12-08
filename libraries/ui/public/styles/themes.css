@@ -2,6 +2,7 @@
 [data-theme] {
   /* Typography */
   --font-family: 'Heebo', 'Helvetica', 'Arial', sans-serif;
+  --font-family-mono: 'DM Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   
   /* Spacing & Sizes */
   --gutter: 20px;
@@ -11,6 +12,12 @@
 
   /* Colors */
   --accent-color: #cc4c43;
+  --brand-cream: #f3e2b8;
+  --brand-paper: color-mix(in srgb, var(--brand-cream), white 62%);
+  --brand-face: color-mix(in srgb, var(--brand-cream), white 30%);
+  --brand-ink: color-mix(in srgb, var(--accent-color), black 65%);
+  --brand-rule: color-mix(in srgb, var(--brand-ink), transparent 82%);
+  --solid-depth-color: color-mix(in srgb, var(--accent-color), black 32%);
 
   /* Glass */
   --glass-bg: rgba(255, 255, 255, 0.2);

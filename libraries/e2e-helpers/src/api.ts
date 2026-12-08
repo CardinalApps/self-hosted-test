@@ -85,10 +85,11 @@ export async function enableEmailMfa(jwt: string): Promise<void> {
   }
 }
 
-// Read the latest unused MFA code for a user via the dev-only helper endpoint.
-// Returns undefined if no code is queued (caller should poll).
-export async function getLatestMfaCode(userId: string): Promise<string | undefined> {
-  const res = await fetch(`${AUTH_BASE}/dev/sso/last-mfa-code/${encodeURIComponent(userId)}`, {
+// Read the latest unused MFA code (or, with kind 'step-up', session step-up code) for a user via the
+// dev-only helper endpoint. Returns undefined if no code is queued (caller should poll).
+export async function getLatestMfaCode(userId: string, kind?: 'step-up'): Promise<string | undefined> {
+  const query = kind ? `?kind=${kind}` : ''
+  const res = await fetch(`${AUTH_BASE}/dev/sso/last-mfa-code/${encodeURIComponent(userId)}${query}`, {
     headers: { 'User-Agent': BROWSER_UA },
   })
   if (res.status === 404) return undefined
@@ -101,10 +102,10 @@ export async function getLatestMfaCode(userId: string): Promise<string | undefin
 }
 
 // Poll the dev MFA endpoint until a code arrives, or throw on timeout.
-export async function waitForMfaCode(userId: string, timeoutMs = 5_000): Promise<string> {
+export async function waitForMfaCode(userId: string, timeoutMs = 5_000, kind?: 'step-up'): Promise<string> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    const code = await getLatestMfaCode(userId)
+    const code = await getLatestMfaCode(userId, kind)
     if (code) return code
     await new Promise((r) => setTimeout(r, 100))
   }
@@ -258,6 +259,8 @@ export async function loginViaApi(
   page: Page,
   email: string,
   password: string,
+  // The app whose session to sign in to; the auth server defaults to the account portal.
+  appId?: string,
 ): Promise<{ jwt: string, exchangeToken: string }> {
   const res = await fetch(`${AUTH_BASE}/dev/login`, {
     method: 'POST',
@@ -265,7 +268,7 @@ export async function loginViaApi(
       'Content-Type': 'application/json',
       'User-Agent': BROWSER_UA,
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, ...(appId ? { appId } : {}) }),
   })
   if (!res.ok) {
     const text = await res.text()

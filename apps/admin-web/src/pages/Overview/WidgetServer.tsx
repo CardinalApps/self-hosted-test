@@ -13,6 +13,7 @@ import { useGetReleaseChannelQuery, useGetVersionsQuery, useLazyGetUpdatesQuery 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { useGetLicensingSubscriptionQuery } from '@cardinalapps/ui/src/store/apis/licensing'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
+import { escapeHtml } from '@cardinalapps/ui/src/lib/formatting/text'
 
 import i18n from './i18n.json'
 import './styles.css'
@@ -52,7 +53,8 @@ function WidgetServer() {
       if (getUpdatesResult.data?.updateIsAvailable) {
         dispatch(toastActions.addToQueue({
           title: i18n['server.update-is-available'][lang],
-          body: i18n['server.update-is-available.links'][lang].replaceAll('{version}', getUpdatesResult.data?.latestVersion),
+          trustedHtmlBody: i18n['server.update-is-available.links'][lang]
+            .replaceAll('{version}', () => escapeHtml(getUpdatesResult.data?.latestVersion)),
         }))
       } else if (getUpdatesResult.data?.updateIsAvailable === false) {
         dispatch(toastActions.addToQueue({
@@ -104,7 +106,7 @@ function WidgetServer() {
             },
             {
               label: i18n['server.version'][lang],
-              value: `v${versionsData?.cardinal_home_server}`,
+              value: `v${versionsData?.cardinal_media_server}`,
             },
             {
               label: i18n['server.build'][lang],

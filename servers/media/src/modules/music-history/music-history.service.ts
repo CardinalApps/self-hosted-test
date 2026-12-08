@@ -32,19 +32,30 @@ export class MusicHistoryService {
    * Add an entry to a user's playback history.
    */
   async upsertPlaybackEntry(user: User, createMusicHistoryEntryDto: CreateMusicHistoryEntryDto): Promise<MusicHistory> {
+    // Another user's queue item is treated like an unknown one: the listen is saved, but not linked to it
     const queueItem = await this.playbackQueueItemRepository.findOne({
       where: {
         queueItemId: createMusicHistoryEntryDto.queueItemId,
-      },
-    })
-
-    const historyEntry = await this.musicHistoryRepository.findOne({
-      where: {
-        queueItem: {
-          queueItemId: createMusicHistoryEntryDto.queueItemId,
+        queue: {
+          user: {
+            id: user.id,
+          },
         },
       },
     })
+
+    const historyEntry = queueItem
+      ? await this.musicHistoryRepository.findOne({
+          where: {
+            queueItem: {
+              id: queueItem.id,
+            },
+            user: {
+              id: user.id,
+            },
+          },
+        })
+      : null
 
     const track = await this.musicTrackService.get(createMusicHistoryEntryDto.trackId)
     const progress = track?.duration

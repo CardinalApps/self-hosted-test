@@ -16,6 +16,33 @@ const i18n: StringList = {
   "mobile-toggle-label": {
     "en": "Files",
   },
+  "root.movies": {
+    "en": "Movies",
+  },
+  "root.tv": {
+    "en": "TV",
+  },
+  "root.music": {
+    "en": "Music",
+  },
+  "root.photos": {
+    "en": "Photos",
+  },
+  "error.forbidden": {
+    "en": "You don't have permission to browse this server's folders.",
+  },
+  "error.not-found": {
+    "en": "This folder isn't available. It may not be mounted on the server.",
+  },
+  "error.timeout": {
+    "en": "This folder took too long to load. The storage behind it may be slow or offline.",
+  },
+  "error.generic": {
+    "en": "This folder couldn't be loaded.",
+  },
+  "error.no-roots": {
+    "en": "No media folders are mounted on this server.",
+  },
 }
 
 export default i18n

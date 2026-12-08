@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import { getStoredSlugs } from '@cardinalapps/app-settings/src'
 
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
 import { toastActions } from '../../toast'
 
 import { CardinalApp } from '../../../../lib/env/cardinal'
@@ -34,7 +34,7 @@ const sync = createAsyncThunk<
   let settings = {}
 
   try {
-    const res = await homeServerAPI(`/settings/${app}`, 'GET', {
+    const res = await mediaServerAPI(`/settings/${app}`, 'GET', {
       headers: {
         [CARDINAL_APP_HEADER]: store?.app?.app,
       },

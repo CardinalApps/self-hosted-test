@@ -6,14 +6,14 @@ import Card from '@cardinalapps/ui/src/components/layout/Card'
 import Shimmer from '@cardinalapps/ui/src/components/layout/Shimmer'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 
-import { MusicTrackType, useGetMusicTracksQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
+import { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
 import MusicTrack from '@cardinalapps/ui/src/components/interaction/MusicTrack'
 import MusicTrackGhost from '@cardinalapps/ui/src/components/interaction/MusicTrackGhost'
 import chunk from '@cardinalapps/ui/src/lib/array/chunk'
 
 import i18n from '../i18n.json'
+import { useFavoriteTracks } from './useListenNowData'
 
 // The user's favorite tracks, most recently favorited first
 function FavoriteTracks() {
@@ -21,24 +21,13 @@ function FavoriteTracks() {
   const [prevBtn, setPrevBtn] = useState<React.ReactNode>()
   const [nextBtn, setNextBtn] = useState<React.ReactNode>()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const libraries = useAppSelector(librarySelectors.current)
 
-  const {
-    data,
-    isLoading,
-  } = useGetMusicTracksQuery({
-    favorites: true,
-    orderBy: 'favoritedAt',
-    order: 'DESC',
-    take: 40,
-    ...(libraries?.length ? { libraries } : {}),
-  })
+  const { items: musicTracks, isLoading } = useFavoriteTracks()
 
   if (isLoading) {
     return <Shimmer />
   }
 
-  const musicTracks = Array.isArray(data) ? data[0] : []
   const grouped = chunk(musicTracks, 4)
 
   return (

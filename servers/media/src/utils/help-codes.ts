@@ -13,6 +13,8 @@ export enum HelpCodes {
   ERR_CHS_0016 = 'ERR_CHS_0016',
   ERR_CHS_0017 = 'ERR_CHS_0017',
   ERR_CHS_0018 = 'ERR_CHS_0018',
+  // a database migration failed at boot
+  ERR_CHS_0019 = 'ERR_CHS_0019',
 
   // Cardinal Media Server - Indexing
   ERR_CHS_0100 = 'ERR_CHS_0100',

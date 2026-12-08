@@ -56,15 +56,15 @@ const Modal = ({
   useEffect(() => {
     dispatch(modalActions.open())
 
-    // Automatically focus the close cutton
-    if (closeButtonRef.current) {
-      // Not sure why 0ms doesn't work
-      setTimeout(() => {
-        closeButtonRef.current?.focus()
-      }, 100)
-    }
+    // Not sure why 0ms doesn't work
+    const focusTimer = setTimeout(() => {
+      closeButtonRef.current?.focus()
+    }, 100)
 
-    return () => handleClose(false)
+    return () => {
+      clearTimeout(focusTimer)
+      dispatch(modalActions.close())
+    }
   }, [])
 
   /**

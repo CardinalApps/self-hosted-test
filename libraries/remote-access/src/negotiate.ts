@@ -17,8 +17,8 @@ export type ConnectionPlan =
   | { kind: 'offline' }
 
 // The port is omitted at 443, which is what a reverse proxy in front of the server would use
-function buildCandidateUrl(hostname: string, port: number): string {
-  return port === 443 ? `https://${hostname}` : `https://${hostname}:${port}`
+function buildCandidateUrl(hostname: string, port: number, scheme: 'https' | 'http' = 'https'): string {
+  return port === 443 && scheme === 'https' ? `https://${hostname}` : `${scheme}://${hostname}:${port}`
 }
 
 /*
@@ -67,7 +67,7 @@ export async function negotiateConnection(
   if (candidates.length) {
     const dialable = candidates.map((candidate) => ({
       ...candidate,
-      url: buildCandidateUrl(candidate.hostname, candidate.port),
+      url: buildCandidateUrl(candidate.hostname, candidate.port, candidate.scheme ?? 'https'),
     }))
 
     return {

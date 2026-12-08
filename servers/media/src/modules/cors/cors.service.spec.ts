@@ -1,3 +1,5 @@
+import * as os from 'os'
+
 import { Repository } from 'typeorm'
 
 import { CorsService, normalizeOrigin } from './cors.service'
@@ -77,6 +79,38 @@ describe('CorsService.isOriginAllowed', () => {
       const { service } = makeService()
       expect(await service.isOriginAllowed('https://music.cardinalapps.ioz')).toBe(false)
     })
+
+    it('allows https subdomains and the apex of cardinalapps.cloud', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloud')).toBe(true)
+      expect(await service.isOriginAllowed('https://cardinalapps.cloud')).toBe(true)
+    })
+
+    it('denies lookalikes and http on cardinalapps.cloud', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://cardinalapps.cloud.evil.com')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloud.evil.com')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.cloudz')).toBe(false)
+      expect(await service.isOriginAllowed('http://music.cardinalapps.cloud')).toBe(false)
+    })
+
+    it('does not allow every TLD under the cardinalapps name', async () => {
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('https://music.cardinalapps.host')).toBe(false)
+      expect(await service.isOriginAllowed('https://music.cardinalapps.com')).toBe(false)
+    })
+  })
+
+  describe('own hostnames', () => {
+    it('lists the hostnames this server answers to, skipping unset ones', async () => {
+      const { service } = makeService([], {
+        [OPTIONS.CONNECT_HOSTNAME.name]: 'abc123.connect.cardinalapps.host',
+        [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: '',
+        [OPTIONS.CONNECT_BYO_HOSTNAME.name]: 'media.example.com',
+      })
+
+      expect(await service.getOwnHostnames()).toEqual(['abc123.connect.cardinalapps.host', 'media.example.com'])
+    })
   })
 
   describe('own hostname', () => {
@@ -136,6 +170,42 @@ describe('CorsService.isOriginAllowed', () => {
     it('denies lookalike localhost domains', async () => {
       const { service } = makeService()
       expect(await service.isOriginAllowed('http://localhost.evil.com')).toBe(false)
+    })
+  })
+
+  // A device on the LAN opens the dev servers by the dev machine's own address
+  describe("the dev machine's own addresses", () => {
+    const realNodeEnv = process.env.NODE_ENV
+
+    beforeEach(() => {
+      jest.spyOn(os, 'networkInterfaces').mockReturnValue({
+        lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true, netmask: '255.0.0.0', mac: '00:00:00:00:00:00', cidr: '127.0.0.1/8' }],
+        wlan0: [{ address: '192.168.2.236', family: 'IPv4', internal: false, netmask: '255.255.255.0', mac: '00:00:00:00:00:01', cidr: '192.168.2.236/24' }],
+      })
+    })
+
+    afterEach(() => {
+      process.env.NODE_ENV = realNodeEnv
+      jest.restoreAllMocks()
+    })
+
+    it('are allowed on any port in development', async () => {
+      process.env.NODE_ENV = 'development'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.236:3090')).toBe(true)
+      expect(await service.isOriginAllowed('http://192.168.2.236:3096')).toBe(true)
+    })
+
+    it('are not allowed in production', async () => {
+      process.env.NODE_ENV = 'production'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.236:3090')).toBe(false)
+    })
+
+    it('do not extend to another machine on the same network', async () => {
+      process.env.NODE_ENV = 'development'
+      const { service } = makeService()
+      expect(await service.isOriginAllowed('http://192.168.2.50:3090')).toBe(false)
     })
   })
 

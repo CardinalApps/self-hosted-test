@@ -17,7 +17,9 @@
     animation: remote-access-indicator-pulse 1.2s ease-in-out infinite;
   }
 
-  &[data-status="direct"] .indicator-dot {
+  &[data-status="direct"] .indicator-dot,
+  &[data-status="lan"] .indicator-dot,
+  &[data-status="wan"] .indicator-dot {
     background-color: var(--success);
   }
 

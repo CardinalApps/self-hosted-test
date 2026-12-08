@@ -1,0 +1,156 @@
+.cloud-gate {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5000;
+  padding: 20px 20px 20px 15vw;
+  display: flex;
+  align-items: center;
+  align-content: center;
+  flex-wrap: wrap;
+  overflow-y: auto;
+  background-color: var(--bg-2);
+
+  .cloud-gate-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+
+  .cloud-gate-bg-cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.3;
+    background-color: black;
+  }
+
+  .cloud-gate-panel {
+    position: relative;
+    width: 100%;
+    max-width: 410px;
+  }
+
+  .cloud-gate-card > .card-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cloud-gate-brand {
+    padding: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    h2 {
+      margin-bottom: 0;
+      user-select: none;
+      cursor: default;
+    }
+  }
+
+  .cloud-gate-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-color-1);
+  }
+
+  .cloud-gate-body {
+    padding: 10px 0;
+  }
+
+  .cloud-gate-status {
+    width: 100%;
+    padding-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* The card is already the frame the wizard would otherwise draw for itself. */
+  .cloud-gate-wizard {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Everything a step hangs off its own row: quieter than the tree it sits in, and never wider. */
+  .cloud-gate-message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 0 4px;
+
+    &[data-tone="warning"] .cloud-gate-message-title {
+      color: var(--warning-bg);
+    }
+
+    &[data-tone="danger"] .cloud-gate-message-title {
+      color: var(--danger);
+    }
+  }
+
+  .cloud-gate-message-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .cloud-gate-message-body {
+    color: var(--text-color-2);
+    font-size: 0.88rem;
+    line-height: 1.6;
+    margin: 0;
+
+    a {
+      color: var(--accent-color);
+    }
+  }
+
+  .cloud-gate-footer {
+    padding-top: 4px;
+  }
+
+  .cloud-gate-landing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 2px 0 4px;
+    text-align: center;
+
+    .cloud-gate-footer {
+      width: 100%;
+    }
+
+    /* Matches LoginScreen's account buttons, which fill the card at a comfortable tap height */
+    button, a {
+      width: 100%;
+      min-height: 50px;
+      padding: 8px 10px;
+      margin-bottom: 0;
+      justify-content: center;
+      background-color: var(--bg-2);
+
+      &:hover {
+        background-color: var(--bg-3);
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    padding: 20px;
+    align-items: flex-end;
+    align-content: flex-end;
+    justify-content: center;
+  }
+}

@@ -11,6 +11,7 @@ import {
   StreamableFile,
 } from '@nestjs/common'
 import {
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger'
 import { Request, Response } from 'express'
@@ -25,6 +26,7 @@ import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { EventService } from '../event/event.service'
 import { GetMusicReleaseCover } from './dtos/GetMusicReleaseCover.dto'
 import { getAppDir } from '../../utils/env'
+import { fileExists } from '../../utils/file'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 
 @Controller()
@@ -83,8 +85,9 @@ export class MusicReleaseController {
     summary: 'Get the cover image of a release.',
     capabilities: ['MusicReleases.Read'],
   })
+  @ApiParam({ name: 'id', type: String, description: 'The release to address, given as either its numeric row ID or its UUID release ID.' })
   async getReleaseCoverBlob(
-    @Param('id') id: string | number,
+    @Param('id') id: string,
     @Query() query: GetMusicReleaseCover,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -117,6 +120,13 @@ export class MusicReleaseController {
     }
 
     const thumbnailFile = getAppDir(thumbnail.relativeSrc)
+
+    if (!(await fileExists(thumbnailFile))) {
+      res.removeHeader('ETag')
+      res.removeHeader('Last-Modified')
+      throw new NotFoundException('The thumbnail file for this release is missing.')
+    }
+
     const file = fs.createReadStream(thumbnailFile)
 
     const format = (thumbnail.format || 'jpeg').toLowerCase()

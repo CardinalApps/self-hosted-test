@@ -1,5 +1,4 @@
 export const STORE_KEY = 'audio' as const
-export const CACHED_SEEK_SESSION_STORAGE_KEY = '@cardinalapps/music_seek_cache' as const
 
 export const PLAYBACK_STATE = Object.freeze({
   PLAYING: 'playing',

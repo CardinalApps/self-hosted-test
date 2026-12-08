@@ -1,13 +1,7 @@
 import { Transform } from 'class-transformer'
-import { IsString, IsNumber } from 'class-validator'
+import { IsString } from 'class-validator'
 
-import { toNumber, toString } from '../../../utils/transformers'
-
-export class UpdatePhotoAlbumParamsDto {
-  @Transform(toNumber)
-  @IsNumber()
-  id: number
-}
+import { toString } from '../../../utils/transformers'
 
 export class UpdatePhotoAlbumBodyDto {
   @Transform(toString)

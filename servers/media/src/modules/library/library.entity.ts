@@ -13,6 +13,7 @@ import { BaseEntity } from '../../entities/base.entity'
 
 import { User } from '../user/user.entity'
 import { PlaybackQueue } from '../playback-queue/playback-queue.entity'
+import { MediaType } from '../../utils/media'
 
 @Entity()
 export class Library extends BaseEntity {
@@ -42,6 +43,9 @@ export class Library extends BaseEntity {
   @ManyToMany(() => PlaybackQueue, (playbackQueue) => playbackQueue.libraries, { onDelete: 'CASCADE' })
   @JoinColumn()
   playbackQueues: PlaybackQueue[]
+
+  // Not a column: worked out from `paths` and the server's media directories when a library is returned.
+  mediaTypes?: MediaType[]
 
   // TODO sharedWith column or equivalent
 }

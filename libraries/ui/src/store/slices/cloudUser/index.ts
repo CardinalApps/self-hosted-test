@@ -43,6 +43,17 @@ const initialState: CloudUserSliceState = {
   },
 }
 
+/*
+ * Signed out, as opposed to not yet asked: everything the initial state clears, but with the
+ * question answered. `loggedIn: null` is what sends an app looking for a session — refresh the
+ * cookie, fetch the user — so a sign-out that landed there asked again, was refused again, and
+ * signed out again.
+ */
+const signedOutState: CloudUserSliceState = {
+  ...initialState,
+  loggedIn: false,
+}
+
 const cloudUserSlice = createSlice({
   name: STORE_KEY,
   initialState,
@@ -184,10 +195,10 @@ const cloudUserSlice = createSlice({
         return { ...state }
       })
       .addCase(cloudUserLogout.fulfilled, () => {
-        return { ...initialState }
+        return { ...signedOutState }
       })
       .addCase(cloudUserLogout.rejected, () => {
-        return { ...initialState }
+        return { ...signedOutState }
       })
   },
   selectors: {

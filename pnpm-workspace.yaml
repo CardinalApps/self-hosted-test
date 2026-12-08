@@ -3,6 +3,7 @@ packages:
   - "config/*"
   - "libraries/*"
   - "servers/*"
+  - "scripts/branding"
   - "scripts/screenshots"
 
 # Install host-platform binaries AND linux-x64 binaries for native deps with

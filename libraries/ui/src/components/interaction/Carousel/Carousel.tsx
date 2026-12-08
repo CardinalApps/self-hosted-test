@@ -123,12 +123,14 @@ const Carousel = ({
       prevBtn,
       nextBtn,
     }
-    if (emblaApi) {
-      emblaApi.on('select', () => {
-        onChange(update)
-      })
-    }
+    const onSelect = () => onChange(update)
+
+    emblaApi?.on('select', onSelect)
     onChange?.(update)
+
+    return () => {
+      emblaApi?.off('select', onSelect)
+    }
   }, [emblaApi, maxPages, glass, hasMultiplePages])
 
   return (

@@ -2,7 +2,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { STORE_KEY } from '../constants'
 
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 
 type Counts = {
   musicFiles: string,
@@ -15,7 +15,7 @@ type Counts = {
  * Fetches the indexed file count for each media type.
  */
 const fetchTotalFileCounts = createAsyncThunk(`${STORE_KEY}/fetchTotalFileCounts`, async () => {
-  const counts = await homeServerAPI<Counts>('/index/counts')
+  const counts = await mediaServerAPI<Counts>('/index/counts')
 
   return {
     musicFiles: typeof parseInt(counts?.musicFiles) === 'number' ? counts?.musicFiles : 'Could not fetch',

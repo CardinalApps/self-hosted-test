@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
@@ -11,6 +11,7 @@ import { appSelectors } from '../../../store/slices/app'
 import { settingsSelectors } from '../../../store/slices/settings'
 
 import { buildGroupColors, formatBytes, layoutDiskMap, type DiskMapBlock } from './layout'
+import { blockShadeSteps, SHADE_STEPS, useDiskMapSweep } from './useDiskMapSweep'
 
 import i18n from './i18n'
 
@@ -49,20 +50,7 @@ const DEFAULT_FRAME = { width: 400, height: 600 }
    window drag, so the measurements it keys off are rounded first. */
 const FRAME_STEP_PX = 10
 
-/* How long the mount sweep takes to cross the whole map: the last box's delay plus its own
-   animation. After this the sweep is switched off, so that its per-box delay stops applying
-   to anything else the box does. */
-const SWEEP_MS = 800
-
 const COVER_PX = 100
-
-/*
-  Blocks in a group share one color, so without this a single-release map is a flat slab of
-  one hue. Walking a short cycle of near-identical brightnesses per block keeps the
-  individual files legible as texture while still holding together as one band. Five steps
-  so no two neighbours match and the repeat is long enough not to look striped.
-*/
-const SHADE_STEPS = [1, 0.91, 1.07, 0.96, 1.03]
 
 /*
   Stands in when there is nothing to map: a kiosk server indexes no files, and a loading map
@@ -106,18 +94,7 @@ const DiskMap = ({
   const frameRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(frameRef)
   const [hoveredBlockIndex, setHoveredBlockIndex] = useState<number | null>(null)
-  const [sweeping, setSweeping] = useState(animate)
-
-  useEffect(() => {
-    if (!animate) {
-      return
-    }
-
-    setSweeping(true)
-    const timer = setTimeout(() => setSweeping(false), SWEEP_MS)
-
-    return () => clearTimeout(timer)
-  }, [animate, blocks])
+  const sweeping = useDiskMapSweep(animate, blocks)
 
   const step = (value: number) => Math.round(value / FRAME_STEP_PX) * FRAME_STEP_PX
   const frameWidth = width > 0 ? step(width) : DEFAULT_FRAME.width
@@ -135,15 +112,7 @@ const DiskMap = ({
   )
 
   // Each block's shade, by its position within its own group
-  const blockShades = useMemo(() => {
-    const countsByGroup = new Map<string, number>()
-
-    return blocks.map((block) => {
-      const ordinal = countsByGroup.get(block.groupId) ?? 0
-      countsByGroup.set(block.groupId, ordinal + 1)
-      return SHADE_STEPS[ordinal % SHADE_STEPS.length]
-    })
-  }, [blocks])
+  const blockShades = useMemo(() => blockShadeSteps(blocks).map((step) => SHADE_STEPS[step]), [blocks])
 
   const placeholderRects = useMemo(
     () => kioskMode || loading

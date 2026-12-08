@@ -42,12 +42,22 @@ const ToolbarOrderByDropdown = ({
   const { [toolbarName]: toolbarValues } = useSelector(layoutSelectors.toolbarValues)
   const slug = item?.slug || SLUG
 
+  /**
+   * The same directive can want a different label per app — `createdAt` is the
+   * indexing date to a music library but the album's own creation date to
+   * Photos — so a context-namespaced string wins over the shared one.
+   */
+  const getLabel = (option: ToolbarOrderByType) => {
+    const contextual = item.context ? i18n[`orderby.${item.context}.${option}`]?.[lang] : undefined
+    return contextual || i18n[`orderby.${option}`]?.[lang] || option
+  }
+
   const getOptions = () => {
     return item.options.map((option: ToolbarOrderByType) => {
       return {
         value: option,
-        label: i18n[`orderby.${option}`]?.[lang] || option,
-        sentenceCase: i18n[`orderby.${option}`]?.[lang] || option,
+        label: getLabel(option),
+        sentenceCase: getLabel(option),
       }
     })
   }

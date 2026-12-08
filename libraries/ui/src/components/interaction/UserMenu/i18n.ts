@@ -7,6 +7,12 @@ const i18n: StringList = {
   "user-menu.switch-account": {
     "en": "Switch User",
   },
+  "user-menu.whos-watching": {
+    "en": "Who's watching?",
+  },
+  "user-menu.switch-server": {
+    "en": "Switch Server",
+  },
   "user-menu.app-settings": {
     "en": "App Settings",
   },

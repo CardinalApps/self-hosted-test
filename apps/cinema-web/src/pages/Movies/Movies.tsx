@@ -1,39 +1,12 @@
-import AppPage from '@cardinalapps/ui/src/components/features/AppBase/AppPage'
-import Button from '@cardinalapps/ui/src/components/interaction/Button'
-import Icon from '@cardinalapps/ui/src/components/typography/Icon'
+import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import NoContentMessage from '../../components/NoContentMessage'
+import { Library } from '../Library'
+import strings from './i18n'
 
-import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
+const Movies = () => {
+  const t = useStrings(strings)
 
-import i18n from './i18n.json'
-import './styles.css'
-
-import { HOME_SERVER_HOST } from '../../env'
-
-function MoviesPage() {
-  return (
-    <AppPage
-      layout={PAGE_LAYOUT.fixed}
-      pageTitle={i18n['title']['en']}
-      capabilities={['Movies.Read']}
-    >
-      <section>
-        <NoContentMessage
-          showUnavailableMessage={true}
-          icon={<Icon fa="fas fa-upload" />}
-          title={i18n['no-history-card-title']['en']}
-          button={
-            <Button href={`${HOME_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
-              {i18n['no-history-button']['en']}
-            </Button>
-          }
-        >
-          <p>{i18n['no-history-card-message']['en']}</p>
-        </NoContentMessage>
-      </section>
-    </AppPage>
-  )
+  return <Library kind="movies" title={t('movies.title')} />
 }
 
-export default MoviesPage
+export default Movies

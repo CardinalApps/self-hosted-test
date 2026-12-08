@@ -1,3 +1,1 @@
-import HistoryPage from './History'
-
-export default HistoryPage
+export { default } from './History'

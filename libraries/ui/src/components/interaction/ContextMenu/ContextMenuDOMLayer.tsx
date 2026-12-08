@@ -1,5 +1,7 @@
-import { useRef, useEffect } from 'react'
+import { useRef } from 'react'
 import type { CSSProperties, PropsWithChildren, ReactNode } from 'react'
+
+import { CONTEXT_MENU_LAYER, useContextMenuLayer } from './useRightClickMenu'
 
 import './ContextMenu.css'
 
@@ -34,20 +36,10 @@ const ContextMenuDOMLayer = ({
 }: PropsWithChildren<ContextMenuDOMLayerProps>) => {
   const domRef = useRef(null)
 
-  /**
-   * Attach this layer's menu items to a node in the DOM.
-   *
-   * We must use the DOM node itself because function references would be lost
-   * during serialization with a data-* attribute.
-   */
-  useEffect(() => {
-    if (domRef.current) {
-      domRef.current._cardinalContextMenuItems = items
-    }
-  }, [])
+  useContextMenuLayer(domRef, items)
 
   return (
-    <div className={`context-menu-dom-layer ${className}`} {...props} ref={domRef}>
+    <div className={`${CONTEXT_MENU_LAYER} ${className}`} {...props} ref={domRef}>
       {children}
     </div>
   )

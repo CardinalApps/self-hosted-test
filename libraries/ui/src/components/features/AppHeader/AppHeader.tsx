@@ -15,7 +15,7 @@ import Modal from '../../layout/Modal'
 import AppMenu from '../../interaction/AppMenu'
 import UserMenu from '../../interaction/UserMenu'
 
-import homeServerUserLogout from '../../../store/slices/homeServerUser/thunks/logout'
+import mediaServerUserLogout from '../../../store/slices/mediaServerUser/thunks/logout'
 import { settingsSelectors } from '../../../store/slices/settings'
 import { CardinalApp } from '../../../lib/env/cardinal'
 
@@ -23,6 +23,7 @@ import LibrarySwitcher from './componenets/LibrarySwitcher'
 import CloudStatusIcon from './componenets/CloudStatusIcon'
 import ActivityIcon from './componenets/ActivityIcon'
 import PlaybackSidebarIcon from './componenets/PlaybackSidebarIcon'
+import NotificationTicker from './componenets/NotificationTicker'
 import { layoutSelectors, SIDEBAR_MODE } from '../../../store/slices/layout'
 
 import i18n from './i18n'
@@ -125,6 +126,7 @@ const AppHeader = ({
         </section>
         <section className="middle-col">
           <div id="toolbar-portal" />
+          {!isMobile && <NotificationTicker />}
         </section>
         <section className="menu-col">
           <div className="major-badges">
@@ -156,7 +158,7 @@ const AppHeader = ({
             <UserMenu
               onSwitchAccountClick={onSwitchAccountClick}
               loginButton={loginButton}
-              onLogoutClick={() => dispatch(homeServerUserLogout())}
+              onLogoutClick={() => dispatch(mediaServerUserLogout())}
             />
           </div>
         </section>
@@ -173,7 +175,7 @@ const AppHeader = ({
       {showBadgeModal === 'kiosk' && (
         <Modal onClose={() => setShowBadgeModal(null)}>
           <WrittenText>
-            <div dangerouslySetInnerHTML={{ __html: i18n['major-badge.kiosk.desc'][lang] }} />
+            <div dangerouslySetInnerHTML={{ __html: i18n[app === CardinalApp.CINEMA ? 'major-badge.kiosk.desc.cinema' : 'major-badge.kiosk.desc'][lang] }} />
           </WrittenText>
         </Modal>
       )}

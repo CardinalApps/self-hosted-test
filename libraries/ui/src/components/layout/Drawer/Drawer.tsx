@@ -54,7 +54,9 @@ const Drawer = ({
    */
   useEffect(() => {
     dispatch(drawerActions.open())
-    return () => handleClose()
+    return () => {
+      dispatch(drawerActions.close())
+    }
   }, [])
 
   /**
@@ -127,6 +129,18 @@ Drawer.Section = ({ className, title, capabilities, children }: PropsWithChildre
           {children}
         </HasCapabilities>
       </div>
+    </section>
+  )
+}
+
+type DrawerSubsectionPropsType = {
+  className?: string,
+}
+
+Drawer.Subsection = ({ className, children }: PropsWithChildren<DrawerSubsectionPropsType>) => {
+  return (
+    <section className={clsx('drawer-subsection', className)}>
+      {children}
     </section>
   )
 }

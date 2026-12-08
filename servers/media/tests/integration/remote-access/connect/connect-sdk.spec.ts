@@ -125,6 +125,8 @@ describe('ConnectSDK (integration)', () => {
     expect(await databaseService.getOption(OPTIONS.CONNECT_HOSTNAME.name)).toBe('itest-instance-1.connect.cardinalapps.host')
     expect(await databaseService.getOption(OPTIONS.CONNECT_SIGNING_KEY.name)).toBe(Buffer.alloc(32, 9).toString('base64'))
     expect((await service.getStatus()).state).toBe('connected')
+    // No certificate in the payload, so one is still expected — being connected is not being reachable
+    expect((await service.getStatus()).certificate.state).toBe('pending')
   })
 
   it('reconnects and re-registers after the server drops the connection', async () => {
@@ -151,7 +153,7 @@ describe('ConnectSDK (integration)', () => {
   it('advertises the main server port when nothing is pinned', async () => {
     delete process.env.CONNECT_HTTPS_PORT
     // eslint-disable-next-line turbo/no-undeclared-env-vars
-    process.env.CARDINAL_HOME_SERVER_PORT = '24900'
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
     const registeredFrom = connections.length
 
     connections[connections.length - 1].socket.terminate()
@@ -161,7 +163,7 @@ describe('ConnectSDK (integration)', () => {
 
     expect(register.publicPort).toBe(24900)
 
-    delete process.env.CARDINAL_HOME_SERVER_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
     // eslint-disable-next-line turbo/no-undeclared-env-vars
     process.env.CONNECT_HTTPS_PORT = String(PINNED_HTTPS_PORT)
   })
@@ -196,5 +198,33 @@ describe('ConnectSDK (integration)', () => {
 
     await waitFor(async () => (await service.getStatus()).state === 'connected')
     expect((await service.getStatus()).relayUrl).toBe('https://relay.itest.internal/relay/itest-instance-1')
+  })
+
+  /* A healthy control channel says nothing about certificate issuance, which runs cloud-side and can
+     fail on its own. The status has to carry that, or the direct URL it reports is a dead end. */
+  it('reports a certificate failure the Remote Access Server pushes, with its reason and retry time', async () => {
+    const connection = connections
+      .slice()
+      .reverse()
+      .find((candidate) => candidate.messages.some((message) => message.type === 'register'))!
+    const retryAt = new Date(Date.now() + 3_600_000).toISOString()
+
+    connection.socket.send(JSON.stringify({
+      type: 'cert:failed',
+      reason: 'dns-01 propagation timed out',
+      retryAt,
+      attempt: 1,
+    }))
+
+    const certificate = await waitFor(async () => {
+      const status = await service.getStatus()
+      return status.certificate.state === 'failed' ? status.certificate : null
+    })
+
+    expect(certificate.reason).toBe('dns-01 propagation timed out')
+    expect(certificate.retryAt).toBe(retryAt)
+    expect(Date.parse(certificate.retryAt!) - Date.now()).toBeGreaterThan(3_500_000)
+    expect(certificate.expiresAt).toBeNull()
+    expect(await databaseService.getOption(OPTIONS.CONNECT_CERT_STATE.name)).toContain('dns-01')
   })
 })

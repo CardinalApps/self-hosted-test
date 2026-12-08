@@ -4,7 +4,7 @@ import { Player, QueueItem } from '..'
 import { AppDispatch, RootState } from '../../../'
 
 import { PLAYBACK_STATE, STORE_KEY, REPEAT_MODE } from '../constants'
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import queryParams from '../../../../lib/net/queryParams'
 
 export type NextArgs = {
@@ -61,7 +61,7 @@ const next = createAsyncThunk<
   }
 
   // If we have a queue then get the next item
-  const [nextQueueItems] = await homeServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
+  const [nextQueueItems] = await mediaServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
     currentQueueItemId: player?.currentQueueItem?.queueItemId,
     leading: 1,
     includeCurrentItemInReturn: false,
@@ -72,7 +72,7 @@ const next = createAsyncThunk<
     // Loop the queue: wrap back to the first item instead of stopping. The endpoint
     // returns the queue's first item when no currentQueueItemId is passed.
     if (player.repeat === REPEAT_MODE.QUEUE) {
-      const [firstItems] = await homeServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
+      const [firstItems] = await mediaServerAPI<[QueueItem[], number]>(queryParams(`/playback-queues/${player.queue.queueId}/items`, {
         includeCurrentItemInReturn: true,
       }))
       const firstItem = firstItems?.[0]

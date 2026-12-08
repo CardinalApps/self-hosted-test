@@ -8,9 +8,9 @@ import BrandLogo from '@cardinalapps/ui/src/components/layout/BrandLogo'
 import I11nFadeIn from '@cardinalapps/ui/src/components/layout/I11nFadeIn'
 
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
-import { homeServerSelectors, homeServerActions } from '@cardinalapps/ui/src/store/slices/homeServer'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
-import homeServerLogin from '@cardinalapps/ui/src/store/slices/homeServerUser/thunks/login'
+import { mediaServerSelectors, mediaServerActions } from '@cardinalapps/ui/src/store/slices/mediaServer'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import mediaServerLogin from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/login'
 
 import Welcome from './sections/Welcome'
 import Theme from './sections/Theme'
@@ -21,7 +21,7 @@ import Privacy from './sections/Privacy'
 import Help from './sections/Help'
 import Finish from './sections/Finish'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import * as routes from '../../routes'
@@ -34,9 +34,9 @@ function FirstTimeSetup() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const { lang } = useAppSelector(settingsSelectors.current)
-  const health = useAppSelector(homeServerSelectors.health)
-  const firstTimeSetupComplete = useAppSelector(homeServerSelectors.firstTimeSetupComplete)
-  const homeServerUserLoggedIn = useAppSelector(homeServerUserSelectors.loggedIn)
+  const health = useAppSelector(mediaServerSelectors.health)
+  const firstTimeSetupComplete = useAppSelector(mediaServerSelectors.firstTimeSetupComplete)
+  const mediaServerUserLoggedIn = useAppSelector(mediaServerUserSelectors.loggedIn)
   const [finishButtonState, setFinishButtonState] = useState<string>()
   const [step, setStep] = useState(1)
   const [visibleStepNum, setVisibleStepNum] = useState(step)
@@ -76,7 +76,7 @@ function FirstTimeSetup() {
    */
   const handleFinishSetup = () => {
     setFinishButtonState('loading')
-    homeServerAPI('/setup', 'POST', {
+    mediaServerAPI('/setup', 'POST', {
       body: {
         theme,
         serverName,
@@ -86,9 +86,9 @@ function FirstTimeSetup() {
     })
       .then((res: { accountToLogInto: string }) => {
         setFinishButtonState('')
-        dispatch(homeServerActions.setFirstTimeSetupComplete(true))
+        dispatch(mediaServerActions.setFirstTimeSetupComplete(true))
         if (res?.accountToLogInto) {
-          dispatch(homeServerLogin({
+          dispatch(mediaServerLogin({
             userId: res?.accountToLogInto,
             cardinalSSOToken: ssoJWTOfFutureOwner,
           }))
@@ -120,7 +120,7 @@ function FirstTimeSetup() {
    */
   useEffect(() => {
     if (health !== 'not_setup') {
-      navigate(routes.LOGIN)
+      navigate(routes.LOGIN, { replace: true })
     }
   }, [health])
 
@@ -128,10 +128,10 @@ function FirstTimeSetup() {
    * Exit the First Time Setup once the setup is complete.
    */
   useEffect(() => {
-    if (homeServerUserLoggedIn && firstTimeSetupComplete) {
-      navigate(routes.LOGIN)
+    if (mediaServerUserLoggedIn && firstTimeSetupComplete) {
+      navigate(routes.LOGIN, { replace: true })
     }
-  }, [homeServerUserLoggedIn, firstTimeSetupComplete])
+  }, [mediaServerUserLoggedIn, firstTimeSetupComplete])
 
   return (
     <div className={'firstTimeSetup'}>

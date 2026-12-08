@@ -87,6 +87,8 @@ export type ProceduralBlockProps = {
   size: ProceduralBlockSize,
   style?: CSSProperties,
   flush?: boolean,
+  // Breaks the block out to the page's edges, behind the header and, on a full-bleed page, under the sidebar rail
+  bleed?: boolean,
 }
 
 /*
@@ -119,7 +121,7 @@ ProceduralLayout.Block = (props: PropsWithChildren<ProceduralBlockProps>) => {
   return (
     <div
       ref={blockRef}
-      className={clsx("procedural-layout-block", props.flush && 'flush')}
+      className={clsx("procedural-layout-block", props.flush && 'flush', props.bleed && 'bleed')}
       data-cols={isNatural ? 'natural' : cols}
       style={isNatural ? undefined : { '--rows': rows } as CSSProperties}
     >

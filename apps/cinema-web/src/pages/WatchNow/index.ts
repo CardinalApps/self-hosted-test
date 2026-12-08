@@ -1,3 +1,1 @@
-import WatchNow from './WatchNow'
-
-export default WatchNow
+export { default } from './WatchNow'

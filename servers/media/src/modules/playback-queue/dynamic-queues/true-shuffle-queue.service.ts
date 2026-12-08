@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { PlaybackQueue } from '../playback-queue.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 
 import { DynamicQueue } from './types'
 import { TrackSelection } from './track-selection.service'
@@ -15,7 +15,7 @@ const INIT_BATCH = 200
  */
 @Injectable()
 export class TrueShuffleQueue implements DynamicQueue {
-  readonly dynamicType: DynamicQueueType = 'true_shuffle'
+  readonly dynamicType: DynamicQueueType = DynamicQueueType.TRUE_SHUFFLE
   readonly requiresSeed = false
 
   constructor(private readonly trackSelection: TrackSelection) {}

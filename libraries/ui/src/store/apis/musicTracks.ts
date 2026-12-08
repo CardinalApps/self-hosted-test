@@ -2,7 +2,7 @@ import { ToolbarOrderByType } from '../../components/interaction/Toolbar/types'
 import queryParams from '../../lib/net/queryParams'
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type MusicTracksOrderBy = Extract<ToolbarOrderByType,
   'createdAt'
@@ -58,7 +58,7 @@ export type MusicTrackType = {
   [key: string]: unknown,
 }
 
-export const musicTracksApi = baseHomeServerApi
+export const musicTracksApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['list', 'MusicTracks'],
   })

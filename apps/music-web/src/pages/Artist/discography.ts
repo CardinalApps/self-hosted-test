@@ -5,6 +5,8 @@ import type {
 import type { MusicReleaseType } from '@cardinalapps/ui/src/store/apis/musicReleases'
 import type { MusicTrackType } from '@cardinalapps/ui/src/store/apis/musicTracks'
 
+import { plausibleYear } from './artistMeta'
+
 /**
  * One release of the artist's, with the release row, the summary's computed
  * figures and the user's listening record for it all pulled together. Every
@@ -42,7 +44,7 @@ const inAlbumOrder = (tracks: MusicTrackType[]): MusicTrackType[] => (
  * carries everything except the tracks, which fill in when the release rows
  * arrive.
  *
- * Releases with no tagged year sort to the end: a missing year says nothing
+ * Releases with no tagged year (or a broken one) sort to the end: a missing year says nothing
  * about when something came out, so guessing at a position would be worse than
  * parking it.
  */
@@ -70,7 +72,7 @@ export const buildDiscography = (
         musicReleaseId,
         title: String(figure?.title ?? release?.title ?? ''),
         releaseType: figure?.releaseType ?? (release?.releaseType as string) ?? null,
-        year: figure?.year ?? null,
+        year: plausibleYear(figure?.year),
         numTracks: figure?.numTracks ?? tracks.length,
         runtimeSeconds: figure?.runtimeSeconds ?? tracks.reduce((sum, track) => sum + (Number(track.duration) || 0), 0),
         bytes: figure?.bytes ?? 0,

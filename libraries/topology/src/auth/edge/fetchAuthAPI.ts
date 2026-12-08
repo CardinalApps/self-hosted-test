@@ -4,6 +4,12 @@ type FetchAuthAPIOptions = {
   headers?: HeadersInit,
   body?: Record<string, unknown>,
   returnRawResponse?: boolean,
+  /* The IDP address to dial instead of the server-facing one. A page has to reach the IDP on the
+     address that is same-site to it, or the browser withholds the refresh cookie. */
+  baseUrl?: string,
+  /* An already-encoded application/x-www-form-urlencoded body, sent exactly as given. The OAuth
+     endpoints that take a form read repeated parameters as an error, so re-encoding is not safe. */
+  formBody?: string,
 }
 
 const defaultsOptions = {
@@ -24,18 +30,22 @@ export function fetchAuthAPI<T>(
     if (method === 'POST' || method === 'DELETE' || method === 'PUT' || method === 'PATCH') {
       options.headers = {
         'Accept': 'application/json',
-        'Content-Type': 'application/json',
+        'Content-Type': options.formBody === undefined ? 'application/json' : 'application/x-www-form-urlencoded',
         ...options.headers,
       }
     }
 
-    const url = getCloudServiceURL(env, CloudService.AUTH)
+    const body = options.formBody !== undefined
+      ? options.formBody
+      : options?.body && Object.keys(options.body).length ? JSON.stringify(options.body) : undefined
+
+    const url = options.baseUrl ?? getCloudServiceURL(env, CloudService.AUTH)
 
     fetch(`${url}${endpoint}`, {
       method: method,
       headers: options.headers,
       credentials: 'include',
-      body: options?.body && Object.keys(options.body).length ? JSON.stringify(options.body) : undefined,
+      body,
     })
       .then((res) => {
         if (options.returnRawResponse) {
@@ -46,26 +56,20 @@ export function fetchAuthAPI<T>(
             .then((thing) => resolve(thing))
             .catch((e) => resolve(e))
         } else {
-          const textBackup = res.clone()
-          res.json()
-            .then((thing) => {
-              if (thing) {
-                reject(thing)
-              } else {
-                reject(res.statusText)
+          res.text()
+            .then((body) => {
+              if (!body) {
+                return reject(res.statusText)
+              }
+
+              try {
+                const parsed = JSON.parse(body)
+                reject(parsed ? parsed : res.statusText)
+              } catch {
+                reject(body)
               }
             })
-            .catch(() => {
-              textBackup.text()
-                .then((msg) => {
-                  if (msg) {
-                    reject(msg)
-                  } else {
-                    reject(res.statusText)
-                  }
-                })
-                .catch(() => reject(res.statusText))
-            })
+            .catch(() => reject(res.statusText))
         }
       })
       .catch((err) => {

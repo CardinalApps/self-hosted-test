@@ -1,4 +1,4 @@
-import { DynamicQueueType } from '../playback-queue/dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../playback-queue/dtos/CreatePlaybackQueue.dto'
 
 export type MusicSpotlightReasonKind =
   | 'heavy_rotation'

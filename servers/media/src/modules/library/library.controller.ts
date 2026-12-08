@@ -67,11 +67,13 @@ export class LibraryController {
     capabilities: ['Libraries.Read'],
   })
   async getLibraries(@CurrentUser() user): Promise<Library[]> {
-    return await this.libraryRepository.find({
+    const libraries = await this.libraryRepository.find({
       where: {
         user: user.id,
       },
     })
+
+    return libraries.map((library) => this.libraryService.withMediaTypes(library))
   }
 
   /**
@@ -95,7 +97,7 @@ export class LibraryController {
 
     if (!library) throw new NotFoundException()
 
-    return library
+    return this.libraryService.withMediaTypes(library)
   }
 
   /**

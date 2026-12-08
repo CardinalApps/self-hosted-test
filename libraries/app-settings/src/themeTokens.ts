@@ -57,6 +57,9 @@ export const themeTokens: ThemeToken[] = [
 
   // --- Typography (cross-theme) ---
   { varName: '--font-family', group: 'Typography', type: 'font', label: 'Font', exposed: true, perTheme: false },
+  /* The mono face is a design-system choice (it carries the CLI feel of components like MiniWizard), and the
+     editor's font picker only offers body faces, so it stays part of the contract without being editable. */
+  { varName: '--font-family-mono', group: 'Typography', type: 'font', label: 'Monospace font', exposed: false, perTheme: false },
 
   // --- Inputs (per-theme) ---
   { varName: '--input-bg', group: 'Inputs', type: 'color', label: 'Input background', exposed: true, perTheme: true },
@@ -111,6 +114,14 @@ export const themeTokens: ThemeToken[] = [
   { varName: '--transition-speed-med', group: 'Timing', type: 'length', label: 'Transition speed (medium)', exposed: false, perTheme: false },
   { varName: '--transition-speed-slow', group: 'Timing', type: 'length', label: 'Transition speed (slow)', exposed: false, perTheme: false },
   { varName: '--easing-bounce', group: 'Timing', type: 'length', label: 'Bounce easing curve', exposed: false, perTheme: false },
+
+  // --- Brand (cross-theme) - the red and cream cards; never user-facing ---
+  { varName: '--brand-cream', group: 'Brand', type: 'color', label: 'Brand cream', exposed: false, perTheme: false },
+  { varName: '--brand-paper', group: 'Brand', type: 'color', label: 'Brand paper', exposed: false, perTheme: false },
+  { varName: '--brand-face', group: 'Brand', type: 'color', label: 'Brand face', exposed: false, perTheme: false },
+  { varName: '--brand-ink', group: 'Brand', type: 'color', label: 'Brand ink', exposed: false, perTheme: false },
+  { varName: '--brand-rule', group: 'Brand', type: 'color', label: 'Brand rule', alphaAllowed: true, exposed: false, perTheme: false },
+  { varName: '--solid-depth-color', group: 'Brand', type: 'color', label: 'Solid depth', exposed: false, perTheme: false },
 ]
 
 /**

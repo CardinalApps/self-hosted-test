@@ -11,6 +11,12 @@
           "introspectComments": false
         }
       }
+    ],
+    "assets": [
+      {
+        "include": "modules/transcoding/bench/*.html",
+        "watchAssets": true
+      }
     ]
   }
 }

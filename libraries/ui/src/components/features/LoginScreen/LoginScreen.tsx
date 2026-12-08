@@ -21,12 +21,12 @@ import FormField from '../../forms/FormField'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import { appSelectors } from '../../../store/slices/app'
 //import { cloudUserSelectors } from '../../../store/slices/cloudUser'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import { settingsSelectors } from '../../../store/slices/settings'
 //import set from '../../../store/slices/settings/thunks/set'
-import logout from '../../../store/slices/homeServerUser/thunks/logout'
+import logout from '../../../store/slices/mediaServerUser/thunks/logout'
 
-import { AppBasePaths, CardinalApp } from '../../../lib/env/cardinal'
+import { CardinalApp } from '../../../lib/env/cardinal'
 
 import i18n from './i18n'
 
@@ -39,7 +39,6 @@ type LoginScreenProps = {
   onLoginWithAnonymousAccountClick: () => void,
   onLoginWithLocalAccountClick?: (username: string, password: string) => void,
   cardinalSSOLoginButton: ReactNode,
-  ownerAccount: Record<string, unknown>,
   onContinueAsCurrentUserClick: () => void,
 }
 
@@ -47,7 +46,6 @@ type LoginScreenProps = {
  * Allows the user to choose an account to log into.
  */
 const LoginScreen = ({
-  //ownerAccount,
   overrideApp,
   cardinalSSOLoginButton,
   allowGuestAccount = true,
@@ -59,16 +57,18 @@ const LoginScreen = ({
   const dispatch = useAppDispatch()
   let app = useSelector(appSelectors.app)
   if (overrideApp) app = overrideApp
+  const basePath = useSelector(appSelectors.basePath)
   //const cloudUserLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const homeServerUserLoggedIn = useSelector(homeServerUserSelectors.loggedIn)
+  const mediaServerUserLoggedIn = useSelector(mediaServerUserSelectors.loggedIn)
   //const currentCloudUser = useSelector(cloudUserSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   const { lang } = useSelector(settingsSelectors.current)
   const [showCurrentUser, setShowCurrentUser] = useState(false)
   const [showLocalAccountForm, setShowLocalAccountForm] = useState(false)
 
   const getBg = () => {
-    const base = AppBasePaths[app]
+    // Where this build is mounted, which is the app's own path on a Media Server and the root of the domain Cardinal hosts it on
+    const base = basePath === '/' ? '' : basePath
 
     switch (app) {
       case 'music':
@@ -114,13 +114,13 @@ const LoginScreen = ({
   }
 
   useEffect(() => {
-    if (homeServerUserLoggedIn) {
+    if (mediaServerUserLoggedIn) {
       // Prevent a flash of the currently logged in user info
       setTimeout(() => {
         setShowCurrentUser(true)
       }, 0)
     }
-  }, [homeServerUserLoggedIn])
+  }, [mediaServerUserLoggedIn])
 
   return (
     <div className="login-screen" style={getBg() ? { 'backgroundImage': `url('${getBg()}')` } : undefined}>
@@ -159,7 +159,7 @@ const LoginScreen = ({
             }
             <div>
               {/* Log in with SSO */}
-              {homeServerUserLoggedIn
+              {mediaServerUserLoggedIn
                 ? <H5 className="type-title">{i18n['login.title.new-session'][lang]}</H5>
                 : <H5 className="type-title">{i18n['login.title.first-session'][lang]}</H5>
               }
@@ -210,7 +210,7 @@ const LoginScreen = ({
             </div>
           </div>
           <footer>
-            {homeServerUserLoggedIn && (
+            {mediaServerUserLoggedIn && (
               <div className="log-out">
                 <Button plain onClick={() => dispatch(logout())}>{i18n['footer.log-out'][lang]}</Button>
               </div>

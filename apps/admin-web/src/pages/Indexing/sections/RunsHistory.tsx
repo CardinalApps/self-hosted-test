@@ -13,7 +13,7 @@ import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import List from '@cardinalapps/ui/src/components/interaction/List'
 import { ListItem } from '@cardinalapps/ui/src/components/interaction/List/List'
 import Confirm from '@cardinalapps/ui/src/components/interaction/Confirm'
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 
@@ -31,6 +31,15 @@ import i18n from '../i18n.json'
 const LOGS_PER_PAGE = 12
 
 const SUMMARY_KEYS = ['indexed', 'updated', 'skipped', 'errored'] as const
+
+/*
+  Why a file was unsorted, or why its name was not understood. The server writes
+  these as plain sentences, so they are shown as-is rather than looked up.
+*/
+const logReason = (log: { details: Record<string, unknown> | null }): string | null => {
+  const reason = log.details?.reason
+  return typeof reason === 'string' ? reason : null
+}
 
 const MEDIA_TYPE_ICONS: Record<string, string> = {
   music:  'fas fa-music',
@@ -90,7 +99,7 @@ function RunsHistory() {
 
   const handleResetMediaDataClick = () => {
     setDeindexingIsLoading(true)
-    homeServerAPI('/reset', 'POST', {
+    mediaServerAPI('/reset', 'POST', {
       body: {
         type: 'media',
         validationString: 'Deindex media',
@@ -212,6 +221,7 @@ function RunsHistory() {
               <Table.Col width={20} key="media-type">{i18n['run.logs.col.media-type'][lang]}</Table.Col>,
               <Table.Col key="file">{i18n['run.logs.col.file'][lang]}</Table.Col>,
               <Table.Col key="action">{i18n['run.logs.col.action'][lang]}</Table.Col>,
+              <Table.Col key="reason">{i18n['run.logs.col.reason'][lang]}</Table.Col>,
               <Table.Col key="time">{i18n['run.logs.col.time'][lang]}</Table.Col>,
             ]}
             body={(logs ?? []).map((log) => [
@@ -228,6 +238,9 @@ function RunsHistory() {
                 </Span>
               </Table.Col>,
               <Table.Col key={`${log.id}-action`}>{i18n[`run.logs.event.${log.event}`]?.[lang] ?? log.event}</Table.Col>,
+              <Table.Col key={`${log.id}-reason`} title={logReason(log) ?? undefined}>
+                <Span truncate={true}>{logReason(log) ?? '—'}</Span>
+              </Table.Col>,
               <Table.Col key={`${log.id}-time`}><Span truncate={true}>{formatTimeAgo(log.createdAt, lang, 'exact')}</Span></Table.Col>,
             ])}
             page={logsPage}

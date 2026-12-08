@@ -8,7 +8,7 @@ export const customShortcutSetsFactory: SettingsFieldFactory = (app: SupportedCa
   slug: CUSTOM_SHORTCUT_SETS_SLUG,
   label: i18n?.['settings.custom-shortcut-sets.label']?.[lang],
   type: 'json',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: [] as ShortcutSet[],
 })

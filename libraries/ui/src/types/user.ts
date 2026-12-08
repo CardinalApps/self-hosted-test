@@ -26,6 +26,7 @@ export type UserType = {
   updatedAt?: string,
   userId?: string,
   roles?: RoleAssignmentEntity[],
+  isOwner?: boolean,
 
   /**
    * @deprecated use roles instead

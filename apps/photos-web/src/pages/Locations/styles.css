@@ -1,26 +1,19 @@
 .locations {
   height: 100%;
   position: relative;
+
+  /* The app header floats over this full-bleed page, so the map's own controls
+     start below it instead of behind it. */
+  .map-controls {
+    top: 70px;
+  }
 }
 
-.photoCard {
-  width: calc(100% + 80px);
-  margin-left: -80px;
+.locations-map {
+  height: 100%;
+}
+
+.locations-state {
+  height: 100%;
   position: relative;
-  overflow-y: hidden;
-
-  header {
-    height: 280px;
-    background-position: center center;
-    background-size: cover;
-  }
-
-  @media (max-width: 768px) {
-    width: 100%;
-    margin-left: 0;
-    
-    > div {
-      padding: 0 !important;
-    }
-  }
 }

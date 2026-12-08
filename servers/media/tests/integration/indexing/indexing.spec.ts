@@ -338,4 +338,29 @@ describe('PATCH /api/v1/index/state', () => {
       .send({ action: 'pause' })
       .expect(401)
   })
+
+  /*
+    `action` is typed with the StateChangeAction enum so the generated spec can advertise the
+    three values, but it is validated as a plain string. Adding @IsEnum would turn an
+    unrecognized action into a 400 from the validation layer, which is a different contract
+    than the one below.
+  */
+  it('does not reject an unrecognized action at the validation layer', async () => {
+    const res = await request(testApp.app.getHttpServer())
+      .patch('/api/v1/index/state')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ action: 'not-a-real-action' })
+
+    expect(res.status).not.toBe(400)
+  })
+
+  it.each(['pause', 'resume', 'stop'])('recognizes the %s action rather than rejecting it', async (action) => {
+    const res = await request(testApp.app.getHttpServer())
+      .patch('/api/v1/index/state')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ action })
+
+    // idle, so every one of these is a state conflict rather than a validation failure
+    expect(res.status).toBe(409)
+  })
 })

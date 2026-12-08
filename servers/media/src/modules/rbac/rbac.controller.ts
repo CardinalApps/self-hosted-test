@@ -2,7 +2,6 @@ import {
   Controller,
   Body,
   Get,
-  InternalServerErrorException,
   Post,
   Delete,
   Param,
@@ -82,20 +81,19 @@ export class RBACController {
 
     for (const userId of userIds) {
       const entity = await this.userService.getUserByLocalId(userId)
+
+      if (!entity) {
+        throw new BadRequestException('Invalid user ID')
+      }
+
       userEntities.push(entity)
     }
 
-    if (!getMediaServerRole(role).assignable) {
+    if (!getMediaServerRole(role)?.assignable) {
       throw new ForbiddenException(`The role "${role}" is not assignable.`)
     }
 
-    const assignments = await this.rbacService.assignRole(role, userEntities)
-
-    if (!Array.isArray(assignments)) {
-      throw new InternalServerErrorException()
-    }
-
-    return assignments
+    return await this.rbacService.assignRole(role, userEntities)
   }
 
   /**

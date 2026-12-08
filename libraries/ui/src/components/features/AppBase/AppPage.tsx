@@ -8,8 +8,8 @@ import {
   layoutActions,
   layoutSelectors,
   PAGE_LAYOUT,
-  PAGE_BEHAVIORS,
   SIDEBAR_MODE,
+  resolvePageBehavior,
 } from '../../../store/slices/layout'
 import { settingsSelectors } from '../../../store/slices/settings'
 import H1 from '../../typography/H1'
@@ -31,6 +31,8 @@ const MOBILE_TITLE_LAYOUTS: string[] = [
 
 type AppPageProps = {
   layout?: string,
+  // Runs the page edge to edge under the sidebar rail, which locks the rail shut, whatever the layout
+  fullBleed?: boolean,
   pageTitle?: string,
   pageDocLink?: string,
   className?: string | string[],
@@ -54,6 +56,7 @@ type AppPageProps = {
  */
 function AppPage({
   layout = PAGE_LAYOUT.standard,
+  fullBleed = false,
   pageTitle,
   pageDocLink,
   className = [],
@@ -125,21 +128,24 @@ function AppPage({
    * App layout can change when the page changes.
    */
   useEffect(() => {
+    const behavior = resolvePageBehavior(layout, fullBleed)
+
     dispatch(layoutActions.setLayout(layout as PAGE_LAYOUT))
+    dispatch(layoutActions.setFullBleed(fullBleed))
     dispatch(layoutActions.setPageTitle(pageTitle))
     dispatch(layoutActions.setPageDocLink(pageDocLink))
     dispatch(layoutActions.setShowLibrarySwitcher(showLibrarySwitcher))
 
     // Maybe force close the sidebar
-    if (PAGE_BEHAVIORS[layout].forceSidebarCollapse) {
+    if (behavior.forceSidebarCollapse) {
       dispatch(layoutActions.setSidebarMode(SIDEBAR_MODE.collapsed))
     }
 
     // Maybe automatically reopen the sidebar
-    if (!PAGE_BEHAVIORS[layout].forceSidebarCollapse && userSelectedSidebarMode === SIDEBAR_MODE.expanded) {
+    if (!behavior.forceSidebarCollapse && userSelectedSidebarMode === SIDEBAR_MODE.expanded) {
       dispatch(layoutActions.setSidebarMode(SIDEBAR_MODE.expanded))
     }
-  }, [layout, pageTitle, pageDocLink, showLibrarySwitcher])
+  }, [layout, fullBleed, pageTitle, pageDocLink, showLibrarySwitcher])
 
   useEffect(() => {
     if (document.querySelector('#toolbar-portal')) {

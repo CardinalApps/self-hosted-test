@@ -6,8 +6,47 @@ import { Library } from './library.entity'
 
 import { EventService } from '../event/event.service'
 import { User } from '../user/user.entity'
-import { envVar } from '../../utils/env'
+import { envVar, getMediaDirs } from '../../utils/env'
 import { isRowId } from '../../utils/identifiers'
+import { MediaType } from '../../utils/media'
+
+const withoutTrailingSlash = (dir: string) => dir.length > 1 ? dir.replace(/\/+$/, '') : dir
+
+/**
+ * The media types whose directory a library's paths sit in. A path inside
+ * nested media directories belongs to the innermost one, as
+ * makeMediaFilePathRelative resolves it.
+ */
+export const mediaTypesOfPaths = (
+  paths: string[] | null,
+  mediaDirs: Partial<Record<MediaType, string | undefined>>,
+): MediaType[] => {
+  const found = new Set<MediaType>()
+
+  for (const path of paths ?? []) {
+    let longest = 0
+    let matched: MediaType[] = []
+
+    for (const mediaType of Object.values(MediaType)) {
+      const dir = mediaDirs[mediaType] && withoutTrailingSlash(mediaDirs[mediaType])
+
+      if (!dir || !(path === dir || path.startsWith(dir.endsWith('/') ? dir : `${dir}/`))) {
+        continue
+      }
+
+      if (dir.length > longest) {
+        longest = dir.length
+        matched = [mediaType]
+      } else if (dir.length === longest) {
+        matched.push(mediaType)
+      }
+    }
+
+    matched.forEach((mediaType) => found.add(mediaType))
+  }
+
+  return Object.values(MediaType).filter((mediaType) => found.has(mediaType))
+}
 
 @Injectable()
 export class LibraryService {
@@ -18,6 +57,15 @@ export class LibraryService {
     private libraryRepository: Repository<Library>,
     private readonly eventService: EventService,
   ) {}
+
+  /**
+   * Adds the media types a library holds, which is how each app picks out the
+   * libraries that are its own.
+   */
+  withMediaTypes<T extends Library>(library: T): T {
+    library.mediaTypes = mediaTypesOfPaths(library.paths, getMediaDirs())
+    return library
+  }
 
   /**
    * Creates a new library.

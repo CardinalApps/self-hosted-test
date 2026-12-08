@@ -6,6 +6,7 @@ import * as crypto from 'crypto'
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common'
 import type { WebSocket } from 'ws'
 import {
+  CertPayload,
   MediaToServerMessage,
   ServerToMediaMessage,
   WSS_CLOSE_BANNED,
@@ -32,6 +33,7 @@ import { CardinalApp } from '../../../utils/apps'
 import { OPTIONS, isOptionEnabled } from '../../../utils/options'
 import { envVar, getCurrentMode, Mode } from '../../../utils/env'
 import { outboundHeaders } from '../../../utils/cloud'
+import { INSTANCE_MISMATCH, cloudRefusalMessage, credentialKeptMessage } from '../../../utils/cloudRefusal'
 
 // The subset of the `ws` client the service uses; injectable so tests can
 // supply a fake socket
@@ -96,6 +98,29 @@ export const SLOW_RETRY_MS = 15 * 60 * 1000
 const UNKNOWN_CLOSE_CODE_FLOOR = 4006
 const APPLICATION_CLOSE_CODE_CEILING = 4999
 
+/*
+ * Where certificate issuance stands, which is a separate asynchronous stage from the control channel
+ * coming up: `none` means Remote Access is off or this server has never registered, `pending` means
+ * an order is expected or under way, `failed` means an attempt was refused or errored.
+ */
+export type ConnectCertificateState = 'none' | 'pending' | 'live' | 'failed'
+
+export type ConnectCertificateStatus = {
+  state: ConnectCertificateState,
+  reason: string | null,
+  retryAt: string | null,
+  expiresAt: string | null,
+}
+
+const CERTIFICATE_STATES: ConnectCertificateState[] = ['none', 'pending', 'live', 'failed']
+
+const NO_CERTIFICATE: ConnectCertificateStatus = {
+  state: 'none',
+  reason: null,
+  retryAt: null,
+  expiresAt: null,
+}
+
 export type ConnectStatus = {
   enabled: boolean,
   state: ConnectionState,
@@ -107,6 +132,7 @@ export type ConnectStatus = {
   directUrl: string | null,
   relayUrl: string | null,
   https: HttpsStatus,
+  certificate: ConnectCertificateStatus,
 }
 
 /**
@@ -222,13 +248,19 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     }
 
     throw new CloudEnableError(
-      body?.message || `Cloud IDP returned ${response.status} while issuing a server token`,
+      cloudRefusalMessage(body, `Cloud IDP returned ${response.status} while issuing a server token`),
       response.status,
       body?.code,
     )
   }
 
-  // Asks the cloud IDP for a long-lived server token; raw so refusals keep their status and code
+  /*
+   * Asks the cloud IDP for a long-lived server token; raw so refusals keep their status and code.
+   *
+   * `purpose` names the credential the token is for. The cloud keys server tokens by
+   * (user, instance, purpose) and a mint only revokes its own purpose's predecessor, which is what
+   * lets this token and the backups token coexist on the same server.
+   */
   private async mintServerToken(cloudJwt: string): Promise<Response> {
     const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
 
@@ -237,7 +269,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
         ...outboundHeaders(),
         Authorization: `Bearer ${cloudJwt}`,
       },
-      body: { instanceId: instanceId as string },
+      body: { instanceId: instanceId as string, purpose: 'remote_access' },
       returnRawResponse: true,
     })
   }
@@ -304,20 +336,32 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
    * Disables Remote Access and closes the control channel. When the admin's
    * cloud JWT is provided, also revokes the server token cloud-side
    * (best-effort) and forgets it locally.
+   *
+   * Throws a CloudEnableError, once Remote Access is off here, when the cloud refuses the revoke
+   * because the JWT is not a sign-in to this server: the credential is still live cloud-side.
    */
   async disable(cloudJwt?: string): Promise<void> {
     await this.disconnect()
 
+    let refusal: CloudEnableError | null = null
+
     if (cloudJwt) {
       try {
         const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
-        await fetchAuthAPI(`/user/server-tokens/${instanceId}`, 'DELETE', getCurrentMode() as MixedAppEnv, {
+        // Purpose-scoped, so turning Remote Access off leaves the server's scheduled backups running
+        const response = await fetchAuthAPI<Response>(`/user/server-tokens/${instanceId}?purpose=remote_access`, 'DELETE', getCurrentMode() as MixedAppEnv, {
           headers: {
             ...outboundHeaders(),
             Authorization: `Bearer ${cloudJwt}`,
           },
           returnRawResponse: true,
         })
+        const body = response.status === 403 ? await response.json().catch(() => null) : null
+
+        if (body?.code === INSTANCE_MISMATCH) {
+          refusal = new CloudEnableError(credentialKeptMessage('Remote Access'), 403, INSTANCE_MISMATCH)
+        }
+
         await this.databaseService.saveOption(OPTIONS.CONNECT_SERVER_TOKEN.name, '')
         this.tokenRefresher.clear()
       } catch (err) {
@@ -326,6 +370,10 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     }
 
     Logger.log('Remote Access disabled', 'ConnectSDK')
+
+    if (refusal) {
+      throw refusal
+    }
   }
 
   /**
@@ -406,8 +454,8 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
     const relayHost = await this.databaseService.getOption(OPTIONS.CONNECT_RELAY_HOST.name)
     /* The same resolution register advertises to the cloud, so the URL shown here is the one
        negotiation probes and hands out — the two surfaces can never disagree. */
-    const publicPort = (await this.getPublicPort(Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))))
-      ?? Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))
+    const publicPort = (await this.getPublicPort(Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))))
+      ?? Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))
     const verifiedExternalPort = toPort(await this.databaseService.getOption(OPTIONS.CONNECT_VERIFIED_EXTERNAL_PORT.name))
     const vanityHostname = ((await this.databaseService.getOption(OPTIONS.CONNECT_VANITY_HOSTNAME.name)) as string) || null
 
@@ -432,7 +480,64 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
         ? `https://${(relayHost as string) || envVar('CONNECT_RELAY_HOST', 'relay.cardinalapps.host')}/relay/${instanceId}`
         : null,
       https: this.httpsStatusStore.get(),
+      certificate: await this.getCertificateStatus(),
     }
+  }
+
+  // Reads the persisted certificate outcome; anything missing or unreadable means nothing is known yet
+  private async getCertificateStatus(): Promise<ConnectCertificateStatus> {
+    const stored = await this.databaseService.getOption(OPTIONS.CONNECT_CERT_STATE.name)
+
+    if (!stored) {
+      return NO_CERTIFICATE
+    }
+
+    try {
+      const parsed = JSON.parse(stored as string)
+
+      if (!CERTIFICATE_STATES.includes(parsed?.state)) {
+        return NO_CERTIFICATE
+      }
+
+      return {
+        state: parsed.state,
+        reason: parsed.reason ?? null,
+        retryAt: parsed.retryAt ?? null,
+        expiresAt: parsed.expiresAt ?? null,
+      }
+    } catch {
+      return NO_CERTIFICATE
+    }
+  }
+
+  private async setCertificateStatus(status: ConnectCertificateStatus): Promise<void> {
+    await this.databaseService.saveOption(OPTIONS.CONNECT_CERT_STATE.name, JSON.stringify(status))
+  }
+
+  // Records a certificate as serving, with the expiry the HTTPS listener reports for the same material
+  private async markCertificateLive(certPem: string): Promise<void> {
+    await this.setCertificateStatus({ ...NO_CERTIFICATE, state: 'live', expiresAt: readCertExpiry(certPem) })
+  }
+
+  /*
+   * A register is the authoritative statement about the certificate: one carried means it is live,
+   * and none carried means an order is expected to follow. The exception is a failure still inside
+   * its retry window — that is the more specific answer, and the cloud will not try again until the
+   * cooldown lapses, so replacing it with `pending` would promise progress that is not happening.
+   */
+  private async reconcileCertificateStatus(cert: CertPayload | null): Promise<void> {
+    if (cert) {
+      await this.markCertificateLive(cert.cert_pem)
+      return
+    }
+
+    const current = await this.getCertificateStatus()
+
+    if (current.state === 'failed' && current.retryAt !== null && Date.parse(current.retryAt) > Date.now()) {
+      return
+    }
+
+    await this.setCertificateStatus({ ...NO_CERTIFICATE, state: 'pending' })
   }
 
   // The externally reachable port; see resolvePublicPort for how the sources rank
@@ -447,12 +552,30 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
   }
 
   /*
+   * The port the HTTPS listener is bound to, which is what clients on the LAN have to dial: a port
+   * mapping rewrites only the external side. The listener may still be down at register time — its
+   * certificate arrives over the very channel this register opens — so fall back to the port it
+   * binds when it comes up, the same pair HttpsService resolves between.
+   */
+  private async getLocalPort(fallbackPort: number): Promise<number> {
+    const pinnedPort = getPinnedHttpsPort() ?? toPort(await this.databaseService.getOption(OPTIONS.CONNECT_HTTPS_PORT.name))
+
+    return this.httpsStatusStore.get().port ?? pinnedPort ?? fallbackPort
+  }
+
+  /*
    * Persists the enabled state and mirrors it into the setting the Admin app reads. The option
    * stays authoritative for the server's own boot decisions; the setting exists so the toggle
    * renders in the right position on first paint instead of flipping once a request comes back.
    */
   private async setEnabled(enabled: boolean): Promise<void> {
     await this.databaseService.saveOption(OPTIONS.CONNECT_ENABLED.name, String(enabled))
+
+    // Nothing is issuing for a server that is off, and a stale failure would outlive the feature
+    if (!enabled) {
+      await this.databaseService.saveOption(OPTIONS.CONNECT_CERT_STATE.name, '')
+    }
+
     await this.settingsService.set(CardinalApp.ADMIN, { [ENABLE_REMOTE_ACCESS]: enabled })
     this.events.emit('enabled:changed', enabled)
   }
@@ -599,13 +722,14 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
   private async sendRegister(): Promise<void> {
     const instanceId = await this.databaseService.getOption(OPTIONS.INSTANCE_ID.name)
     const byoHostname = await this.databaseService.getOption(OPTIONS.CONNECT_BYO_HOSTNAME.name)
-    const fallbackPort = Number(envVar('CARDINAL_HOME_SERVER_PORT', 3080))
+    const fallbackPort = Number(envVar('CARDINAL_MEDIA_SERVER_PORT', 3080))
     const publicPort = (await this.getPublicPort(fallbackPort)) ?? fallbackPort
 
     this.sendMessage({
       type: 'register',
       instanceId: instanceId as string,
       publicPort,
+      localPort: await this.getLocalPort(fallbackPort),
       localIps: resolveLanIps(),
       version: getServerVersion(),
       ...(byoHostname ? { byoHostname: byoHostname as string } : {}),
@@ -702,6 +826,7 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
           await this.databaseService.saveOption(OPTIONS.CONNECT_TLS_CERT_PEM.name, message.cert.cert_pem)
           await this.databaseService.saveOption(OPTIONS.CONNECT_TLS_KEY_PEM.name, message.cert.key_pem)
         }
+        await this.reconcileCertificateStatus(message.cert ?? null)
 
         this.reconnectAttempts = 0
         this.setState('connected')
@@ -737,7 +862,28 @@ export class ConnectSDKService implements OnApplicationBootstrap, OnApplicationS
       case 'cert:update': {
         await this.databaseService.saveOption(OPTIONS.CONNECT_TLS_CERT_PEM.name, message.cert_pem)
         await this.databaseService.saveOption(OPTIONS.CONNECT_TLS_KEY_PEM.name, message.key_pem)
+        await this.markCertificateLive(message.cert_pem)
         this.events.emit('cert:update', message)
+        break
+      }
+
+      case 'cert:pending': {
+        await this.setCertificateStatus({ ...NO_CERTIFICATE, state: 'pending' })
+        break
+      }
+
+      case 'cert:failed': {
+        await this.setCertificateStatus({
+          ...NO_CERTIFICATE,
+          state: 'failed',
+          reason: message.reason,
+          retryAt: message.retryAt ?? null,
+        })
+        Logger.warn(
+          `The Remote Access Server could not issue a certificate for this server: ${message.reason}`
+          + `${message.retryAt ? `. Retrying after ${message.retryAt}` : ''}`,
+          'ConnectSDK',
+        )
         break
       }
 
@@ -984,7 +1130,16 @@ function buildDirectUrl(hostname: string | null, publicPort: number | null): str
     : `https://${hostname}`
 }
 
-// Same resolution order as AppService.getHomeServerVersion, without the module dependency
+// The notAfter date of the PEM cert, or null when unreadable. Matches what HttpsService reports.
+function readCertExpiry(certPem: string): string | null {
+  try {
+    return new Date(new crypto.X509Certificate(certPem).validTo).toISOString()
+  } catch {
+    return null
+  }
+}
+
+// Same resolution order as AppService.getMediaServerVersion, without the module dependency
 function getServerVersion(): string {
   if (process?.env?.npm_package_version) {
     return process.env.npm_package_version

@@ -4,11 +4,14 @@ import handle401, { fullLogout } from './handle401'
 import { CLOUD_TOKEN_REQUIRED_CODE } from '../../../../lib/auth/cloudSession'
 import {
   CLOUD_USER_JWT_LOCALSTORAGE_KEY,
-  HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY,
+  MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY,
   setJWT,
   JWT_TYPE,
 } from '../../../../lib/auth/jwt'
 import { globalActions } from '../../../../store/constants/actions'
+import { pendingInvitationCode } from '../../../../lib/auth/invitationPickup'
+
+const PENDING_INVITATION_KEY = 'cardinal.pending-invitation-code'
 
 const REFRESH_ENDPOINT = '/auth/refresh'
 
@@ -20,11 +23,11 @@ const errorResponse = (status: number, body: Record<string, unknown>) =>
   })
 
 const signedIntoBoth = () => {
-  setJWT('local-token', JWT_TYPE.HOME_SERVER_USER)
+  setJWT('local-token', JWT_TYPE.MEDIA_SERVER_USER)
   setJWT('cloud-token', JWT_TYPE.CLOUD_USER)
 }
 
-const storedLocalToken = () => localStorage.getItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+const storedLocalToken = () => localStorage.getItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
 const storedCloudToken = () => localStorage.getItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY)
 
 beforeEach(() => {
@@ -127,5 +130,37 @@ describe('fullLogout', () => {
     expect(storedLocalToken()).toBeNull()
     expect(storedCloudToken()).toBe('cloud-token')
     expect(dispatch).toHaveBeenCalledWith({ type: globalActions.RESET })
+  })
+
+  it('forgets a held invitation code when a session ends', () => {
+    signedIntoBoth()
+    sessionStorage.setItem(PENDING_INVITATION_KEY, 'buaflq')
+
+    fullLogout(vi.fn(), 'en', null)
+
+    expect(pendingInvitationCode()).toBeUndefined()
+  })
+
+  /* The logged-out bootstrap refresh lands here too, and that visitor is the one who just arrived
+     with the invitation link. */
+  it('keeps a held invitation code when there was no session to end', () => {
+    sessionStorage.setItem(PENDING_INVITATION_KEY, 'buaflq')
+
+    fullLogout(vi.fn(), 'en', null)
+
+    expect(pendingInvitationCode()).toBe('buaflq')
+  })
+
+  // A server message is the server's text, not markup to render
+  it('hands the server\'s message to the toast as text', () => {
+    signedIntoBoth()
+    const dispatch = vi.fn()
+
+    fullLogout(dispatch, 'en', '<img src=x onerror=alert(1)>')
+
+    const toast = dispatch.mock.calls.map(([action]) => action).find((action) => action.type === 'toast/addToQueue')
+
+    expect(toast?.payload).toMatchObject({ body: '<img src=x onerror=alert(1)>' })
+    expect(toast?.payload).not.toHaveProperty('trustedHtmlBody')
   })
 })

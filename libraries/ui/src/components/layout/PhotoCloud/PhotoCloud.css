@@ -1,0 +1,293 @@
+.photo-cloud {
+  --photo-cloud-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --photo-cloud-expand: 550ms;
+
+  width: 100%;
+  position: relative;
+
+  &.jumping {
+
+    .photo-cloud-slot,
+    .photo-cloud-frame,
+    .photo-cloud-face,
+    .photo-cloud-caption {
+      transition: none;
+    }
+  }
+
+  &.still .photo-cloud-drift {
+    animation: none;
+  }
+}
+
+.photo-cloud-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10001;
+  background: rgba(12, 13, 15, 0.55);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 450ms ease;
+
+  &.shown {
+    opacity: 1;
+    pointer-events: auto;
+    cursor: zoom-out;
+  }
+}
+
+.photo-cloud-slot {
+  position: absolute;
+  animation: photo-cloud-appear 900ms var(--photo-cloud-ease) both;
+  transition:
+    left var(--photo-cloud-expand) var(--photo-cloud-ease),
+    top var(--photo-cloud-expand) var(--photo-cloud-ease),
+    width var(--photo-cloud-expand) var(--photo-cloud-ease),
+    height var(--photo-cloud-expand) var(--photo-cloud-ease),
+    transform 600ms var(--photo-cloud-ease);
+
+  &.hovered {
+
+    .photo-cloud-frame {
+      transform: scale(1.04);
+    }
+
+    .photo-cloud-face {
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14), 0 24px 50px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  &.open {
+
+    .photo-cloud-drift {
+      animation-play-state: paused;
+    }
+
+    .photo-cloud-face {
+      cursor: zoom-out;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    .photo-cloud-caption {
+      padding-right: 150px;
+
+      strong {
+        font-size: 16px;
+      }
+
+      span {
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+.photo-cloud-drift {
+  width: 100%;
+  height: 100%;
+  animation: photo-cloud-drift var(--drift-duration) ease-in-out var(--drift-delay) infinite;
+  will-change: transform;
+}
+
+.photo-cloud-frame {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transition: transform 350ms var(--photo-cloud-ease);
+}
+
+.photo-cloud-face {
+  --border-color-3: #e7e7e7;
+
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 14px 34px rgba(0, 0, 0, 0.22);
+  cursor: zoom-in;
+  transition:
+    box-shadow 350ms ease,
+    padding var(--photo-cloud-expand) var(--photo-cloud-ease);
+
+  &:focus-visible {
+    box-shadow: 0 0 0 3px var(--accent-color), 0 14px 34px rgba(0, 0, 0, 0.22);
+  }
+}
+
+.photo-cloud-picture {
+  min-height: 0;
+  position: relative;
+  display: block;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--border-color-3);
+  border-radius: 3px;
+  background: #e9e9e9;
+
+  img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .photo-cloud-full {
+    position: absolute;
+    top: 0;
+    left: 0;
+    animation: photo-cloud-fade-in 300ms ease both;
+  }
+}
+
+.photo-cloud-loading {
+  padding: 10px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.photo-cloud-caption {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  color: #3a3a3a;
+  text-align: left;
+  pointer-events: none;
+  transition:
+    height var(--photo-cloud-expand) var(--photo-cloud-ease),
+    left var(--photo-cloud-expand) var(--photo-cloud-ease),
+    right var(--photo-cloud-expand) var(--photo-cloud-ease);
+
+  strong,
+  span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  span {
+    font-size: 12px;
+    color: #6a6a6a;
+  }
+
+  &.compact span {
+    display: none;
+  }
+}
+
+.photo-cloud-nav {
+  position: absolute;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  button {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    color: #3a3a3a;
+    background: #f0f0f0;
+    cursor: pointer;
+
+    &:hover {
+      background: #e2e2e2;
+    }
+  }
+}
+
+.photo-cloud-counter {
+  margin-right: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #6a6a6a;
+}
+
+.photo-cloud-sr-only {
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes photo-cloud-appear {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes photo-cloud-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  25% {
+    transform: translate(var(--drift-x), calc(var(--drift-y) * -0.5));
+  }
+
+  50% {
+    transform: translate(calc(var(--drift-x) * -0.3), var(--drift-y));
+  }
+
+  75% {
+    transform: translate(calc(var(--drift-x) * -1), calc(var(--drift-y) * 0.4));
+  }
+}
+
+@keyframes photo-cloud-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-cloud-slot,
+  .photo-cloud-frame,
+  .photo-cloud-face,
+  .photo-cloud-caption {
+    transition: none;
+  }
+
+  .photo-cloud-slot,
+  .photo-cloud-drift {
+    animation: none;
+  }
+}

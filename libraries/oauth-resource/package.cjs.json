@@ -1,0 +1,8 @@
+{
+  "name": "@cardinalapps/oauth-resource",
+  "description": "Verifies Cardinal OAuth access tokens for any resource server, self-hosted or Cardinal-hosted.",
+  "license": "Licensed under the Freehold License (freeholdlicense.com)",
+  "version": "0.1.0",
+  "author": "Brian <brian@cardinalapps.io> (https://github.com/briiian)",
+  "private": true
+}

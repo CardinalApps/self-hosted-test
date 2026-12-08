@@ -4,6 +4,9 @@ import { In, Repository } from 'typeorm'
 
 import { Rating, RatingMediaType } from './rating.entity'
 import { MusicTrack } from '../music-track/music-track.entity'
+import { Movie } from '../movie/movie.entity'
+import { TvShow } from '../tv/tv-show.entity'
+import { TvEpisode } from '../tv/tv-episode.entity'
 import { User } from '../user/user.entity'
 import { SetRatingDto } from './dtos/SetRating.dto'
 import { GetRatingsDto } from './dtos/GetRatings.dto'
@@ -105,6 +108,22 @@ export class RatingService {
         .leftJoinAndSelect('track.release', 'release')
         .leftJoinAndSelect('release.thumbnails', 'thumbnails')
         .leftJoinAndSelect('track.artists', 'artists')
+    }
+
+    if (type === RatingMediaType.MOVIE) {
+      qb.leftJoinAndMapOne('rating.media', Movie, 'movie', 'movie.movie_id = rating.media_id')
+        .leftJoinAndSelect('movie.genres', 'movieGenres')
+    }
+
+    if (type === RatingMediaType.TV_SHOW) {
+      qb.leftJoinAndMapOne('rating.media', TvShow, 'show', 'show.tv_show_id = rating.media_id')
+        .leftJoinAndSelect('show.genres', 'showGenres')
+    }
+
+    if (type === RatingMediaType.TV_EPISODE) {
+      qb.leftJoinAndMapOne('rating.media', TvEpisode, 'episode', 'episode.tv_episode_id = rating.media_id')
+        .leftJoinAndSelect('episode.season', 'episodeSeason')
+        .leftJoinAndSelect('episodeSeason.show', 'episodeShow')
     }
 
     if (favorites) {

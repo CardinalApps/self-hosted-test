@@ -6,7 +6,7 @@ import './styles.css'
 /**
  * Custom settings pages for the Media Server.
  */
-function HomeServerSettingsPanel() {
+function MediaServerSettingsPanel() {
   return (
     <SettingsPanel
       app={CardinalApp.ADMIN}
@@ -15,4 +15,4 @@ function HomeServerSettingsPanel() {
   )
 }
 
-export default HomeServerSettingsPanel
+export default MediaServerSettingsPanel

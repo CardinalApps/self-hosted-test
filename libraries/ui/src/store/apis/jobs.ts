@@ -1,7 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 export type JobStatus = 'draft' | 'preparing' | 'in_queue' | 'running' | 'paused' | 'canceled' | 'completed' | 'errored'
 
@@ -21,7 +21,7 @@ export type Job = {
   completedAt: Date,
 }
 
-export const jobsApi = baseHomeServerApi
+export const jobsApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['JobQueue', 'JobHistory', 'JobTypes'],
   })

@@ -9,8 +9,11 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
 
+import OnlineArtwork from './cards/OnlineArtwork'
 import PopularityDataPool from './cards/PopularityDataPool'
 import RemoteAccess from './cards/RemoteAccess'
+import SecureBackups from './cards/SecureBackups'
+import Uptime from './cards/Uptime'
 
 import i18n from './i18n.json'
 import './styles.css'
@@ -37,9 +40,14 @@ function CloudServices() {
         />
       )}
     >
-      <CardGrid rowHeight='l'>
+      {/* The Secure Backups card carries a summary that grows with what the backup covers, so the
+          row takes its height from the tallest card rather than cropping it at a fixed one */}
+      <CardGrid rowHeight='auto'>
+        <Uptime />
         <PopularityDataPool />
+        <OnlineArtwork />
         <RemoteAccess />
+        <SecureBackups />
       </CardGrid>
     </AppPage>
   )

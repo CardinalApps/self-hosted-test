@@ -1,4 +1,6 @@
-import { getEnabledLogLevels } from './logging'
+import { Logger } from '@nestjs/common'
+
+import { getEnabledLogLevels, log, LogLevel, LogModule } from './logging'
 
 const LOG_LEVEL_VARS = [
   'HTTP_LOG_LEVEL',
@@ -49,5 +51,56 @@ describe('getEnabledLogLevels', () => {
     process.env.INDEXING_LOG_LEVEL = '10'
 
     expect(getEnabledLogLevels()).not.toContain('debug')
+  })
+})
+
+describe('log', () => {
+  const originalEnv = { ...process.env }
+  let info: jest.SpyInstance
+  let debug: jest.SpyInstance
+
+  beforeEach(() => {
+    LOG_LEVEL_VARS.forEach((name) => delete process.env[name])
+    info = jest.spyOn(Logger, 'log').mockImplementation(() => undefined)
+    debug = jest.spyOn(Logger, 'debug').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  afterAll(() => {
+    process.env = originalEnv
+  })
+
+  it('says nothing while the module is silent', () => {
+    process.env.HTTP_LOG_LEVEL = '0'
+
+    log(LogModule.HTTP, LogLevel.INFO, 'a request')
+
+    expect(info).not.toHaveBeenCalled()
+  })
+
+  it('prints info once the module asks for it', () => {
+    process.env.HTTP_LOG_LEVEL = '10'
+
+    log(LogModule.HTTP, LogLevel.INFO, 'a request')
+
+    expect(info).toHaveBeenCalled()
+  })
+
+  // Asking for info is not asking for the debug rung above it
+  it('holds debug back until the module asks for debug', () => {
+    process.env.HTTP_LOG_LEVEL = '10'
+
+    log(LogModule.HTTP, LogLevel.DEBUG, 'an arriving request')
+
+    expect(debug).not.toHaveBeenCalled()
+
+    process.env.HTTP_LOG_LEVEL = '20'
+
+    log(LogModule.HTTP, LogLevel.DEBUG, 'an arriving request')
+
+    expect(debug).toHaveBeenCalled()
   })
 })

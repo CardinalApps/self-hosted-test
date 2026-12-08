@@ -1,0 +1,412 @@
+.mini-wizard {
+  /* The theme token, with a floor for a consumer that renders outside a theme. */
+  --mini-wizard-mono: var(--font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --mini-wizard-mono-size: 13px;
+  --mini-wizard-gutter: 8px;
+
+  /* The branch geometry, as three parts that add up to the child indent. */
+  --mini-wizard-trunk-inset: 4px;
+  --mini-wizard-elbow: 11px;
+  --mini-wizard-elbow-gutter: 7px;
+  --mini-wizard-indent: calc(
+    var(--mini-wizard-trunk-inset) + var(--mini-wizard-elbow) + var(--mini-wizard-elbow-gutter)
+  );
+
+  /* How far the first row's trunk climbs into the title line above it. */
+  --mini-wizard-trunk-rise: 6px;
+
+  /*
+   * Whole pixels, so that a row boundary never lands mid-pixel and rasterizes
+   * as a seam in the trunk: every row is exactly the line box plus its padding,
+   * and every elbow meets the trunk at the line box's centre.
+   */
+  --mini-wizard-row-line: 24px;
+  --mini-wizard-row-pad: 2px;
+  --mini-wizard-elbow-y: calc(0.5 * var(--mini-wizard-row-line) + var(--mini-wizard-row-pad));
+
+  /*
+   * The wizard needs more dim tiers than the themes agree on: --text-color-3
+   * and below are mid-greys in the light theme but sit close to the dark
+   * theme's own background, so a step that only looks quiet in one theme
+   * disappears in the other. Fading one readable color instead holds the same
+   * ramp against either background.
+   */
+  --mini-wizard-fade-title: 0.8;
+  --mini-wizard-fade-upcoming: 0.72;
+  --mini-wizard-fade-body: 0.8;
+  --mini-wizard-fade-option: 0.82;
+  --mini-wizard-fade-meta: 0.72;
+  --mini-wizard-fade-disabled: 0.5;
+  --mini-wizard-fade-tree: 0.4;
+
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color-1);
+  border-radius: 4px;
+  color: var(--text-color-1);
+
+  /* Reachable only programmatically, so an outline here would read as a fault. */
+  &:focus {
+    outline: none;
+  }
+}
+
+.mini-wizard-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/*
+ * No gap between the title and its branch, and none between the branch's rows:
+ * the trunk is drawn per row, so a gap anywhere inside a step would be a gap in
+ * the line. Rows carry their own padding instead, which the trunk runs through.
+ */
+.mini-wizard-step {
+  display: flex;
+  flex-direction: column;
+}
+
+.mini-wizard-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mini-wizard-gutter);
+  margin: 0;
+  padding: var(--mini-wizard-row-pad) 0;
+  line-height: var(--mini-wizard-row-line);
+}
+
+.mini-wizard-title {
+  /* One weight for every status: a heavier current step would compete with the
+     arrow that already marks it. DM Mono's heaviest face is 500 regardless. */
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  font-weight: 500;
+}
+
+/*
+ * A finished step the user can reopen. Its affordance mirrors an option row's:
+ * the label comes up to full strength and a ghosted arrow surfaces.
+ *
+ * Scoped through the step rather than named on its own because the app's theme
+ * sets `.app button { font-family }`, which outweighs a lone class and would
+ * otherwise pull this title out of the mono face the rest of the tree is in.
+ */
+.mini-wizard-step .mini-wizard-title-back {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  color: inherit;
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  font-weight: 500;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.mini-wizard-arrow {
+  flex: none;
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  color: var(--accent-color);
+  user-select: none;
+
+  /* The step the user came from, while the step list is open elsewhere. */
+  &[data-state="muted"] {
+    opacity: var(--mini-wizard-fade-tree);
+  }
+
+  &[data-state="ghost"] {
+    opacity: 0;
+  }
+}
+
+.mini-wizard-title-back:hover + .mini-wizard-arrow[data-state="ghost"],
+.mini-wizard-title-back:focus-visible + .mini-wizard-arrow[data-state="ghost"] {
+  opacity: 0.35;
+}
+
+.mini-wizard-branch {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--mini-wizard-indent);
+}
+
+/*
+ * The tree. Each row draws the whole segment of trunk that passes it, plus the
+ * elbow that reaches it: one vertical element per row rather than one per half,
+ * which halves the number of joins. The last row's trunk stops at its own
+ * elbow, and that is what ends the branch.
+ *
+ * The segments meet edge to edge rather than overlapping. Rows are laid out
+ * with no gap between them anywhere, so an overlap is not needed to close a
+ * seam - and it would show, because two dotted borders painted over each other
+ * are half again as dark as one.
+ *
+ * Both pseudo-elements hang to the left of the row, over the branch's padding,
+ * so a row nested inside the option list still lands on the same trunk: every
+ * row's left edge is the branch's content edge.
+ */
+.mini-wizard-row {
+  position: relative;
+}
+
+.mini-wizard-row::before,
+.mini-wizard-row::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--mini-wizard-trunk-inset) - var(--mini-wizard-indent));
+  opacity: var(--mini-wizard-fade-tree);
+  pointer-events: none;
+}
+
+.mini-wizard-row::before {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dotted currentcolor;
+}
+
+.mini-wizard-row::after {
+  top: var(--mini-wizard-elbow-y);
+  width: var(--mini-wizard-elbow);
+  height: 0;
+  border-top: 1px dotted currentcolor;
+}
+
+/* The trunk starts under the title rather than at the first row's own top. */
+.mini-wizard-branch > .mini-wizard-row:first-child::before,
+.mini-wizard-branch > .mini-wizard-options:first-child > .mini-wizard-option:first-child::before {
+  top: calc(-1 * var(--mini-wizard-trunk-rise));
+}
+
+/* The last row is either the branch's own last child or, when that child is the
+   option list, its last option - the two shapes the branch is ever built from. */
+.mini-wizard-branch > .mini-wizard-row:last-child::before,
+.mini-wizard-branch > .mini-wizard-options:last-child > .mini-wizard-option:last-child::before {
+  bottom: calc(100% - var(--mini-wizard-elbow-y));
+}
+
+.mini-wizard-summary,
+.mini-wizard-pending,
+.mini-wizard-empty {
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  opacity: var(--mini-wizard-fade-body);
+}
+
+.mini-wizard-empty {
+  font-style: italic;
+}
+
+/* Its own breathing room: arbitrary content is the one row whose height the
+   wizard cannot size for. Its elbow still meets the trunk where every other
+   row's does, which puts it on the first line of the content rather than in
+   the middle of a block that may be much taller than a line. */
+.mini-wizard-content {
+  padding: 4px 0;
+}
+
+.mini-wizard-step[data-status="upcoming"] {
+
+  .mini-wizard-title {
+    opacity: var(--mini-wizard-fade-upcoming);
+  }
+}
+
+.mini-wizard-step[data-status="complete"] {
+
+  .mini-wizard-title {
+    opacity: var(--mini-wizard-fade-title);
+  }
+}
+
+/* Both of these lift a title out of the dimming above, so they have to sit
+   after it and match its weight. */
+.mini-wizard-step[data-cursor="true"] .mini-wizard-title,
+.mini-wizard-step .mini-wizard-title-back:hover,
+.mini-wizard-step .mini-wizard-title-back:focus-visible {
+  opacity: 1;
+}
+
+.mini-wizard-options {
+  display: flex;
+  flex-direction: column;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.mini-wizard-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mini-wizard-gutter);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--mini-wizard-row-pad) 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  line-height: var(--mini-wizard-row-line);
+  text-align: left;
+  cursor: pointer;
+
+  /* The marker is the focus indicator: focus rides the selected row, so a ring
+     here would double-mark it. */
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:hover:not([aria-disabled="true"]) {
+
+    .mini-wizard-option-label {
+      opacity: 1;
+    }
+
+    .mini-wizard-marker-ghost {
+      opacity: 0.35;
+    }
+  }
+
+  &[aria-selected="true"] {
+
+    .mini-wizard-option-label {
+      /* 500 is DM Mono's heaviest real face; 600 would synthesize a faux bold. */
+      font-weight: 500;
+      opacity: 1;
+    }
+  }
+
+  /* Fading the button itself would take the tree drawn in its pseudo-elements
+     with it, and the trunk has to hold one colour the whole way down. */
+  &[aria-disabled="true"] {
+    cursor: default;
+
+    .mini-wizard-marker-cell,
+    .mini-wizard-option-label,
+    .mini-wizard-option-meta {
+      opacity: var(--mini-wizard-fade-disabled);
+    }
+  }
+}
+
+.mini-wizard-marker-cell {
+  flex: none;
+  width: 1ch;
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  user-select: none;
+}
+
+.mini-wizard-marker {
+  display: inline-block;
+  color: var(--accent-color);
+}
+
+/*
+ * The marker at work: a clock hand, not a fade. The whole animation is stepped,
+ * so every keyframe is held until the next one replaces it and the marker is
+ * never caught between two positions - and each of the eight positions is
+ * reached on a frame that overshoots before settling, which is the thud that
+ * gives the tick its beat. Transform only, so a row's geometry is untouched.
+ */
+.mini-wizard-marker-busy {
+  transform-origin: 50% 50%;
+  animation: miniWizardMarkerTick 880ms steps(1, end) infinite;
+}
+
+.mini-wizard-marker-ghost {
+  display: inline-block;
+  opacity: 0;
+}
+
+.mini-wizard-option-label {
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  opacity: var(--mini-wizard-fade-option);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-wizard-option-meta {
+  flex: none;
+  font-family: var(--mini-wizard-mono);
+  font-size: 12px;
+  opacity: var(--mini-wizard-fade-meta);
+}
+
+.mini-wizard-pulse {
+  flex: none;
+  width: 1ch;
+  font-family: var(--mini-wizard-mono);
+  font-size: var(--mini-wizard-mono-size);
+  color: var(--accent-color);
+  user-select: none;
+  animation: miniWizardPulse 900ms steps(1, end) infinite;
+}
+
+.mini-wizard-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes miniWizardPulse {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes miniWizardMarkerTick {
+  0% { transform: rotate(0deg) scale(1.3); }
+  5% { transform: rotate(0deg) scale(1); }
+  12.5% { transform: rotate(45deg) scale(1.3); }
+  17.5% { transform: rotate(45deg) scale(1); }
+  25% { transform: rotate(90deg) scale(1.3); }
+  30% { transform: rotate(90deg) scale(1); }
+  37.5% { transform: rotate(135deg) scale(1.3); }
+  42.5% { transform: rotate(135deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.3); }
+  55% { transform: rotate(180deg) scale(1); }
+  62.5% { transform: rotate(225deg) scale(1.3); }
+  67.5% { transform: rotate(225deg) scale(1); }
+  75% { transform: rotate(270deg) scale(1.3); }
+  80% { transform: rotate(270deg) scale(1); }
+  87.5% { transform: rotate(315deg) scale(1.3); }
+  92.5% { transform: rotate(315deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .mini-wizard-pulse {
+    animation: none;
+  }
+
+  /* No hand and no thud. The marker only sits back, which is all that is left
+     to tell a working row from a row at rest without moving anything. */
+  .mini-wizard-marker-busy {
+    animation: none;
+    opacity: 0.45;
+  }
+}

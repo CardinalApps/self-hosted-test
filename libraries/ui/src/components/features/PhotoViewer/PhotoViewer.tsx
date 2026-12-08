@@ -72,7 +72,6 @@ export type PhotoViewerProps = {
   onImageLoad?: (img, entity) => void,
   onImageError?: (img, entity, ...other) => void,
   onOpenExternalMap?: () => void,
-  mapIconImagePath?: string,
   usePortal?: boolean,
   photoErrorMessage?: string,
 }
@@ -110,7 +109,6 @@ const PhotoViewer = ({
   onImageLoad,
   onImageError,
   onOpenExternalMap,
-  mapIconImagePath,
   usePortal,
   photoErrorMessage,
 }: PropsWithChildren<PhotoViewerProps>) => {
@@ -140,7 +138,7 @@ const PhotoViewer = ({
    * Read the various shapes that the photos can be provided in and set the data
    * in state.
    */
-  const digestPhoto = async (data?) => {
+  const digestPhoto = async (data?, isCancelled = () => false) => {
     setIsLoading(true)
 
     // Use current photo, or given data
@@ -153,6 +151,9 @@ const PhotoViewer = ({
       setCurrentPhotoEntity(null)
     } else if (typeof photoOfUnknownShape === 'function') {
       const loaded = await photoOfUnknownShape()
+      if (isCancelled()) {
+        return
+      }
       if (typeof loaded === 'string') {
         setCurrentPhotoSrc(loaded)
         setCurrentPhotoEntity(null)
@@ -218,7 +219,7 @@ const PhotoViewer = ({
   const handleImageError = (...args) => {
     dispatch(toastActions.addToQueue({
       title: i18n['photo-load-error.title'][lang],
-      body: i18n['photo-load-error.body'][lang],
+      trustedHtmlBody: i18n['photo-load-error.body'][lang],
       type: 'danger',
       ttl: 8000,
     }))
@@ -258,7 +259,7 @@ const PhotoViewer = ({
    * Init zoom.
    */
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (!imgRef.current || zoomerRef.current) return
       zoomerRef.current = zoomer.create(`#${imageElId}`, {
         type: 'image',
@@ -269,7 +270,11 @@ const PhotoViewer = ({
         smoothTime: 0,
       })
     }, 0)
-    return () => zoomerRef.current = null
+    return () => {
+      clearTimeout(timer)
+      zoomerRef.current?.destroy()
+      zoomerRef.current = null
+    }
   }, [currentPhotoSrc])
 
   /**
@@ -312,7 +317,11 @@ const PhotoViewer = ({
    * Whenever the current image index changes, set its data.
    */
   useEffect(() => {
-    digestPhoto()
+    let cancelled = false
+    digestPhoto(undefined, () => cancelled)
+    return () => {
+      cancelled = true
+    }
   }, [currentImageIndex])
 
   return inPortal(
@@ -426,7 +435,6 @@ const PhotoViewer = ({
           convertedFrom={convertedFrom}
           convertedTo={convertedTo}
           onOpenExternalMap={onOpenExternalMap}
-          mapIconImagePath={mapIconImagePath}
           reloadPhotoEntity={digestPhoto}
         />
       </div>

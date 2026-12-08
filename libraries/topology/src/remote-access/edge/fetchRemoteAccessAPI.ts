@@ -60,26 +60,20 @@ export async function fetchRemoteAccessAPI<T>(
             .then((thing) => resolve(thing))
             .catch((e) => resolve(e))
         } else {
-          const textBackup = res.clone()
-          res.json()
-            .then((thing) => {
-              if (thing) {
-                reject(thing)
-              } else {
-                reject(res.statusText)
+          res.text()
+            .then((body) => {
+              if (!body) {
+                return reject(res.statusText)
+              }
+
+              try {
+                const parsed = JSON.parse(body)
+                reject(parsed ? parsed : res.statusText)
+              } catch {
+                reject(body)
               }
             })
-            .catch(() => {
-              textBackup.text()
-                .then((msg) => {
-                  if (msg) {
-                    reject(msg)
-                  } else {
-                    reject(res.statusText)
-                  }
-                })
-                .catch(() => reject(res.statusText))
-            })
+            .catch(() => reject(res.statusText))
         }
       })
       .catch((err) => {

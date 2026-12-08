@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Provider } from 'react-redux'
@@ -21,16 +22,15 @@ const el = document.getElementById("root")
 if (el) {
   const root = createRoot(el)
   root.render(
-    // FIXME when strict mode is enabled, toasts cannot be cleared
-    // <React.StrictMode>
+    <StrictMode>
       <Provider store={store}>
         <ErrorBoundary fallback={<CrashError />}>
           <BrowserRouter basename="/photos">
             <AppRoot />
           </BrowserRouter>
         </ErrorBoundary>
-      </Provider>,
-    // </React.StrictMode>,
+      </Provider>
+    </StrictMode>,
   )
 } else {
   throw new Error("Could not find root element")

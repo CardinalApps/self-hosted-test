@@ -1,7 +1,8 @@
 import SSOLogin from '@cardinalapps/ui/src/components/interaction/SSOLogin'
+import { pendingInvitationCode, clearPendingInvitationCode } from '@cardinalapps/ui/src/lib/auth/invitationPickup'
 
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
-import homeServerLogin from '@cardinalapps/ui/src/store/slices/homeServerUser/thunks/login'
+import mediaServerLogin from '@cardinalapps/ui/src/store/slices/mediaServerUser/thunks/login'
 import redeemExchangeToken from '@cardinalapps/ui/src/store/slices/cloudUser/thunks/redeemExchangeToken'
 import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
 
@@ -10,12 +11,14 @@ import * as routes from '../../routes'
 import { CARDINAL_PUBLIC_APP_ID } from '../../env'
 
 type LoginWithCardinalProps = {
+  appId?: string,
   automaticallyLogin?: boolean,
   saveJWTInLocalStorage?: boolean,
   onSSOSuccess?: (JWT: string, exchangeToken?: string) => void,
 }
 
 export default function CardinalMusicSSOButton({
+  appId = CARDINAL_PUBLIC_APP_ID,
   automaticallyLogin = true,
   saveJWTInLocalStorage = true,
   onSSOSuccess,
@@ -34,7 +37,7 @@ export default function CardinalMusicSSOButton({
       dispatch(redeemExchangeToken({ exchangeToken, instanceId: instanceData.instanceId }))
     }
     if (automaticallyLogin) {
-      dispatch(homeServerLogin({
+      dispatch(mediaServerLogin({
         cardinalSSOToken: JWT,
         // If the login happens on any page other than the login page, we do not
         // need to automatically redirect off the login page
@@ -46,11 +49,15 @@ export default function CardinalMusicSSOButton({
   return (
     <>
       <SSOLogin
-        appId={CARDINAL_PUBLIC_APP_ID}
+        appId={appId}
         instanceId={instanceData?.instanceId}
         serverName={instanceData?.serverName}
         saveJWTInLocalStorage={saveJWTInLocalStorage}
-        onSSOSuccess={onSSOSuccess ? onSSOSuccess : handleSSOSuccess}
+        invitationCode={pendingInvitationCode()}
+        onSSOSuccess={(JWT, exchangeToken) => {
+          clearPendingInvitationCode()
+          ;(onSSOSuccess ?? handleSSOSuccess)(JWT, exchangeToken)
+        }}
       />
     </>
   )

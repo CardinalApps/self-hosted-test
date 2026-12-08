@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { PlaybackQueue } from '../playback-queue.entity'
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 
 import { freshCutoffIso } from '../../music-track/released-since.util'
 
@@ -15,7 +15,7 @@ import { TrackSelection } from './track-selection.service'
  */
 @Injectable()
 export class FreshReleaseQueue implements DynamicQueue {
-  readonly dynamicType: DynamicQueueType = 'fresh_release'
+  readonly dynamicType: DynamicQueueType = DynamicQueueType.FRESH_RELEASE
   readonly requiresSeed = false
 
   constructor(private readonly trackSelection: TrackSelection) {}

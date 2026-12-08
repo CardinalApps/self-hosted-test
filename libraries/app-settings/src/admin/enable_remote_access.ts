@@ -13,6 +13,6 @@ export const enableRemoteAccessFactory: SettingsFieldFactory = (app: SupportedCa
   label: i18n?.['settings.enable-remote-access.label']?.[lang],
   description: i18n?.['settings.enable-remote-access.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

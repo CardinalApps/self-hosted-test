@@ -17,7 +17,7 @@ import { settingsSelectors } from '../../../store/slices/settings'
 import { toastActions } from '../../../store/slices/toast'
 import { useGetPhotoAlbumsQuery } from '../../../store/apis/photoAlbums'
 
-import homeServerAPI from '../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../lib/mediaServer/mediaServerAPI'
 
 import formatMetadata from './utils/formatMetadata'
 import type { PhotoMetadata } from './utils/formatMetadata'
@@ -34,7 +34,6 @@ type PhotoViewerSidebarProps = {
   convertedFrom: string,
   convertedTo: string,
   onOpenExternalMap: () => void,
-  mapIconImagePath: string,
   photoAlbums?: unknown[],
   reloadPhotoEntity: () => void,
 }
@@ -52,7 +51,6 @@ const PhotoViewerSidebar = ({
   convertedFrom,
   convertedTo,
   onOpenExternalMap,
-  mapIconImagePath,
   //reloadPhotoEntity,
 }: PropsWithChildren<PhotoViewerSidebarProps>) => {
   const dispatch = useDispatch()
@@ -89,7 +87,7 @@ const PhotoViewerSidebar = ({
   const handlePhotoAlbumsChange = (newAlbums) => {
     if (!newAlbums?.length) return
 
-    homeServerAPI(`/photo/${photoEntity.photoId}`, 'PATCH', {
+    mediaServerAPI(`/photo/${photoEntity.photoId}`, 'PATCH', {
       body: {
         photoAlbums: newAlbums,
       },
@@ -285,16 +283,12 @@ const PhotoViewerSidebar = ({
               <div className="sidebar-map">
                 {mapLat && mapLng
                   ? <Map
-                      markers={[
-                        {
-                          popupAnchor: [mapLat, mapLng],
-                          iconSize: [40, 40],
-                        },
-                      ]}
-                      initialMapPosition={[mapLat, mapLng]}
-                      initialMapZoom={16}
+                      markers={[{ id: 'photo', position: [mapLat, mapLng] }]}
+                      defaultCenter={[mapLat, mapLng]}
+                      defaultZoom={16}
+                      fitToMarkers={false}
+                      cluster={false}
                       compactUI={true}
-                      mapIconImagePath={mapIconImagePath}
                       onOpenExternalMap={onOpenExternalMap}
                     />
                   : <p className="map-not-available">

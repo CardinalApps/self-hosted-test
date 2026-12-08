@@ -4,14 +4,14 @@
  */
 
 export const CLOUD_USER_JWT_LOCALSTORAGE_KEY = '@cardinal/cloud_user_tolkien'
-export const HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY = '@cardinal/home_server_user_tolkien'
+export const MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY = '@cardinal/media_server_user_tolkien'
 
 // In-memory store for scope === 'memory'. Intentionally cleared on page reload.
 let memoryToken: string | null = null
 
 export enum JWT_TYPE {
   CLOUD_USER = 'cloud_user',
-  HOME_SERVER_USER = 'home_server_user',
+  MEDIA_SERVER_USER = 'media_server_user',
 }
 
 /**
@@ -30,17 +30,17 @@ export function setJwt(token, type = JWT_TYPE.CLOUD_USER, scope: JwtScope = 'loc
       break
     }
 
-    case JWT_TYPE.HOME_SERVER_USER:
+    case JWT_TYPE.MEDIA_SERVER_USER:
       // Clear all storage locations so only one holds the token at a time
-      localStorage.removeItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
-      sessionStorage.removeItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+      localStorage.removeItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+      sessionStorage.removeItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
       memoryToken = null
 
       if (scope === 'memory') {
         memoryToken = token
       } else {
         const storage = scope === 'session' ? sessionStorage : localStorage
-        storage.setItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY, token)
+        storage.setItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY, token)
       }
       break
 
@@ -62,10 +62,10 @@ export function getJwt(type = JWT_TYPE.CLOUD_USER) {
     case JWT_TYPE.CLOUD_USER:
       return localStorage.getItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY)
 
-    case JWT_TYPE.HOME_SERVER_USER:
+    case JWT_TYPE.MEDIA_SERVER_USER:
       return memoryToken
-        ?? sessionStorage.getItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
-        ?? localStorage.getItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+        ?? sessionStorage.getItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+        ?? localStorage.getItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
 
     default:
       console.error('Invalid token type, use a JWT_TYPE.')
@@ -85,9 +85,9 @@ export function deleteJwt(type = JWT_TYPE.CLOUD_USER) {
     case JWT_TYPE.CLOUD_USER:
       return localStorage.removeItem(CLOUD_USER_JWT_LOCALSTORAGE_KEY)
 
-    case JWT_TYPE.HOME_SERVER_USER:
-      localStorage.removeItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
-      sessionStorage.removeItem(HOME_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+    case JWT_TYPE.MEDIA_SERVER_USER:
+      localStorage.removeItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
+      sessionStorage.removeItem(MEDIA_SERVER_USER_JWT_LOCALSTORAGE_KEY)
       memoryToken = null
       break
 
@@ -107,7 +107,7 @@ export const deleteJWT = deleteJwt
  */
 export function deleteAllJwts() {
   deleteJWT(JWT_TYPE.CLOUD_USER)
-  deleteJWT(JWT_TYPE.HOME_SERVER_USER)
+  deleteJWT(JWT_TYPE.MEDIA_SERVER_USER)
 }
 
 // Alias
@@ -174,7 +174,7 @@ export function shouldRenewJwt(token: string, secondsBuffer = 60): boolean {
  * JWTs.
  *
  * The chosen JWT will be used in the Authorization header. If the chosen JWT is
- * the home server JWT, then this will automatically look for the cloud user JWT
+ * the Media Server JWT, then this will automatically look for the cloud user JWT
  * and attach it as the CardinalTolkien for convenience.
  *
  * @param {string} JWT - Use one of the JWT_TYPES to use a JWT from local
@@ -192,11 +192,11 @@ export function authorizedFetchHeaders(JWT = JWT_TYPE.CLOUD_USER) {
           Authorization: `Bearer ${jwt}`,
         }
       }
-    } else if (JWT === JWT_TYPE.HOME_SERVER_USER) {
-      const homeJwt = getJwt(JWT_TYPE.HOME_SERVER_USER)
+    } else if (JWT === JWT_TYPE.MEDIA_SERVER_USER) {
+      const homeJwt = getJwt(JWT_TYPE.MEDIA_SERVER_USER)
       const cloudJwt = getJwt(JWT_TYPE.CLOUD_USER)
       headers = {
-        ...(homeJwt ? { Authorization: `Bearer ${getJwt(JWT_TYPE.HOME_SERVER_USER)}` } : {}),
+        ...(homeJwt ? { Authorization: `Bearer ${getJwt(JWT_TYPE.MEDIA_SERVER_USER)}` } : {}),
         ...(cloudJwt ? { CardinalTolkien: getJwt(JWT_TYPE.CLOUD_USER) } : {}),
       }
     } else {

@@ -7,7 +7,7 @@ import List from '@cardinalapps/ui/src/components/interaction/List'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 
 import i18n from '../i18n.json'
 
@@ -26,7 +26,7 @@ function MediaFolders() {
    * Fetch media directories on page load.
    */
   useEffect(() => {
-    homeServerAPI('/index/directories')
+    mediaServerAPI('/index/directories')
       .then((res: MediaDirs) => {
         setMediaDirs(res)
       })

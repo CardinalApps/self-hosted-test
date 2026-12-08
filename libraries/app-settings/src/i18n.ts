@@ -179,6 +179,24 @@ export default {
   "settings.max-concurrent-playing-audio-streams.desc": {
     "en": "How many of the current players can be playing audio at the same time.",
   },
+  "settings.max-concurrent-video-players.label": {
+    "en": "Max video players",
+  },
+  "settings.max-concurrent-video-players.desc": {
+    "en": "How many picture-in-picture players can be open at once. Opening one more closes the oldest.",
+  },
+  "settings.max-concurrent-playing-video-players.label": {
+    "en": "Max playing videos",
+  },
+  "settings.max-concurrent-playing-video-players.desc": {
+    "en": "How many of the open players can be playing at the same time. Playing one more pauses the oldest.",
+  },
+  "settings.freeform-pip.label": {
+    "en": "Freeform picture-in-picture",
+  },
+  "settings.freeform-pip.desc": {
+    "en": "Players stay wherever they are dropped instead of snapping to a corner of the screen.",
+  },
   "settings.max-rating.label": {
     "en": "Max rating",
   },
@@ -221,11 +239,71 @@ export default {
   "settings.enable-remote-access-upnp.desc": {
     "en": "Ask your router to forward a port to this Media Server so direct connections can reach it.",
   },
+  "settings.enable-cloud-backups.label": {
+    "en": "Enable Secure Backups",
+  },
+  "settings.enable-cloud-backups.desc": {
+    "en": "Back up this Media Server to Cardinal's encrypted cloud storage.",
+  },
+  "settings.enable-cloud-backups-music.label": {
+    "en": "Back up music libraries",
+  },
+  "settings.enable-cloud-backups-music.desc": {
+    "en": "Include this server's music libraries in Secure Backups.",
+  },
+  "settings.cloud-accounts-can-join.label": {
+    "en": "Let Cardinal accounts join this server",
+  },
+  "settings.cloud-accounts-can-join.desc": {
+    "en": "People with a Cardinal account can join this server with an invitation. Turning this off means nobody new can join, and existing members are unaffected.",
+  },
+  "settings.enable-backup-upload-limit.label": {
+    "en": "Limit backup upload speed",
+  },
+  "settings.enable-backup-upload-limit.desc": {
+    "en": "Cap how fast backup uploads use your internet connection, so that backing up does not slow down everything else. Restores are never limited.",
+  },
+  "settings.backup-upload-limit.label": {
+    "en": "Upload speed limit (MB/s)",
+  },
+  "settings.backup-upload-limit.desc": {
+    "en": "The most that backup uploads may use, in megabytes per second, shared across all of a run's transfers.",
+  },
+  "settings.enable-cloud-backups-photos.label": {
+    "en": "Back up photo libraries",
+  },
+  "settings.enable-cloud-backups-photos.desc": {
+    "en": "Include this server's photo libraries in Secure Backups.",
+  },
+  "settings.enable-uptime.label": {
+    "en": "Enable Uptime",
+  },
+  "settings.enable-uptime.desc": {
+    "en": "Let Cardinal watch this Media Server and email you when it stops responding.",
+  },
+  "settings.uptime-ping-interval.label": {
+    "en": "Check-in frequency",
+  },
+  "settings.uptime-ping-interval.desc": {
+    "en": "How often this Media Server tells Cardinal that it is still running.",
+  },
+  "settings.uptime-grace-period.label": {
+    "en": "Grace period",
+  },
+  "settings.uptime-grace-period.desc": {
+    "en": "How long Cardinal waits after a missed check-in before emailing you. A longer grace period means fewer emails about brief blips.",
+  },
+  "settings.uptime-recovery-email.label": {
+    "en": "Email me when it comes back",
+  },
+  "settings.uptime-recovery-email.desc": {
+    "en": "Send a second email once this Media Server starts checking in again.",
+  },
   "settings.inactive-session-timeout.label": {
     "en": "Session timeout",
   },
   "settings.inactive-session-timeout.desc": {
-    "en": "How long users stay logged in for after their last activity. Changing this setting takes up to 15 minutes to apply. Reducing the timeout will not immediately expire existing sessions.",
+    "en": "How long users stay logged in for after their last activity when they sign in through an app this server serves. Sessions opened from a Cardinal-hosted app over Remote Access follow the Cardinal Account's own session instead. Changing this setting takes up to 15 minutes to apply. Reducing the timeout will not immediately expire existing sessions.",
   },
   "settings.shortcut-set.label": {
     "en": "Shortcut set",

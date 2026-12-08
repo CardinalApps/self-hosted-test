@@ -12,9 +12,9 @@ const SQLITE_UUID_DEFAULT = `lower(hex(randomblob(4))) || '-' || lower(hex(rando
  * 
  * Why not use TypeORM's built-in `@Generated('uuid')`? Because it uses an old
  * extension called `uuid-ossp` that some newer Postgres versions don't have
- * enabled by default (e.g., Azure Flexible Postgres), and since we are using
- * TypeORM's synchronize right now (until v1.0.0) I don't have a convenient
- * place to add the SQL to enable the extension.
+ * enabled by default (e.g., Azure Flexible Postgres), and a migration can't
+ * enable it there either, because Azure only allows extensions that the server
+ * operator has allow-listed.
  * 
  * I also don't want to use a TypeORM hook like `@BeforeInsert()` because it
  * only fires if the app layer does writes using fully initialized entity

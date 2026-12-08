@@ -1,4 +1,14 @@
 {
   "extends": ["../../config/typescript/vite"],
-  "include": ["src"]
+  "include": ["src", "env.ts", "env.cloud.ts", "env.cloud.test.ts"],
+  "compilerOptions": {
+    "paths": {
+      "@cardinalapps/access-control/*": ["../access-control/*"],
+      "@cardinalapps/app-settings/*": ["../app-settings/*"],
+      "@cardinalapps/products/*": ["../products/*"],
+      "@cardinalapps/types/*": ["../types/*"],
+      "@cardinalapps/ui/src/*": ["./src/*"],
+      "@cardinalapps/ui/public/*": ["./public/*"]
+    }
+  }
 }

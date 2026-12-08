@@ -30,7 +30,7 @@ const Avatar = ({
 }: AvatarProps) => {
   // FIXME this should not be needed. The full URL should be provided to this component.
   const publicAvatarUrl = () => {
-    return `https://account.cardinalapps.io/images/avatars/${image}`
+    return `https://account.cardinalapps.cloud/images/avatars/${image}`
   }
 
   return (

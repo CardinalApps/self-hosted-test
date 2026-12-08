@@ -8,9 +8,7 @@ export interface IndexShape {
 }
 
 /**
- * Reads back the indexes that actually exist on a table, whatever created them:
- * TypeORM's synchronize (from the entity's @Index decorators) or the raw
- * statements DatabaseService runs on boot.
+ * Reads back the indexes that actually exist on a table.
  *
  * SQLite only, which is all the integration harness ever boots.
  */

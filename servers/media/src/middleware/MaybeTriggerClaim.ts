@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware } from '@nestjs/common'
+import { Injectable, Logger, NestMiddleware } from '@nestjs/common'
 import { NextFunction, Request } from 'express'
 
 import { DatabaseService } from '../modules/database/database.service'
@@ -42,11 +42,13 @@ export class MaybeTriggerClaim implements NestMiddleware {
       const cloudJWT = getCardinalTolkienFromHeaders(request.headers)
       if (cloudJWT) {
         const serverName = await this.settingsService.get(CardinalApp.ADMIN, 'server_name')
-        // Do not await
+        // Not awaited, so a failure has to be caught here or it ends the process
         this.claimService.claimServerWithCloudIfNotClaimed({
           serverName,
           jwt: cloudJWT,
-        } as CreateOwnerEventPayload)
+        } as CreateOwnerEventPayload).catch((error) => {
+          Logger.warn(`Could not claim this server with the cloud: ${error?.message ?? error}`, 'Claim')
+        })
       }
     }
 

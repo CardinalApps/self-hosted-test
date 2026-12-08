@@ -33,7 +33,15 @@ export interface CreateThumbnailsOptions {
   fit?: 'cover' | 'contain' | 'fill' | 'inside' | 'outside',
   position?: 'centre' | 'top' | 'right top' | 'right' | 'right bottom' | 'bottom' | 'left bottom' | 'left' | 'left top',
   rotate?: number, // -360 to 360
+  // Keeps a source smaller than a size at its own dimensions instead of scaling it up
+  withoutEnlargement?: boolean,
+  // JPEG by default. WebP keeps transparency.
+  outputFormat?: ThumbnailFormat,
+  // 1-100, default 100
+  quality?: number,
 }
+
+export type ThumbnailFormat = 'jpeg' | 'webp'
 
 export type HeicToJpgWorkerInput = {
   absoluteFilePath: string,
@@ -48,4 +56,7 @@ export type CreateThumbnailWorkerInput = {
   outputFileName: string,
   fit?: keyof FitEnum,
   position?: string | number,
+  withoutEnlargement?: boolean,
+  outputFormat?: ThumbnailFormat,
+  quality?: number,
 }

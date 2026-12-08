@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
+import { ModuleRef } from '@nestjs/core'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, In, FindOptionsRelations } from 'typeorm'
 import * as ms from 'ms'
@@ -10,12 +11,16 @@ import { CreateJobDto } from './dtos/CreateJob.dto'
 import { GetJobsDto } from './dtos/GetJobs.dto'
 
 import { EventService } from '../event/event.service'
+import { CatalogService } from '../catalog/catalog.service'
 import { IndexingEvents } from '../indexing/events'
 
 import { Pagination } from '../../dtos/pagination.dto'
 import { JobStatus, JobTaskType, JobType } from './enums'
 import { JobEvents } from './events'
 import { log, LogModule, LogLevel } from '../../utils/logging'
+import { isRowId } from '../../utils/identifiers'
+import { MediaType } from '../../utils/media'
+import { VideoProbeJobService } from './jobs/video-probe.service'
 
 @Injectable()
 export class JobService {
@@ -25,6 +30,7 @@ export class JobService {
     @InjectRepository(JobTask)
     private jobTaskRepository: Repository<JobTask>,
     private readonly eventService: EventService,
+    private readonly moduleRef: ModuleRef,
   ) {
     this.eventService.subscribePrivate(this, IndexingEvents.COMPLETED, this.autoStartAfterIndexing.bind(this))
     //this.eventService.subscribe(this, IndexingEvents.MUSIC_TRACK_ADDED, this.autoStartAfterIndexing.bind(this))
@@ -58,6 +64,7 @@ export class JobService {
     const job = await this.jobRepository.save({
       type: createJobDto.type,
       status: JobStatus.IN_QUEUE,
+      ...(createJobDto.parameters ? { parameters: createJobDto.parameters } : {}),
     })
 
     return job
@@ -79,7 +86,7 @@ export class JobService {
     return await this.jobRepository.findAndCount({
       where: {
         ...(status && { status: In(status) }),
-        ...(type && { status: In(type) }),
+        ...(type && { type: In(type) }),
       },
       take,
       skip,
@@ -95,13 +102,17 @@ export class JobService {
   }
 
   /**
-   * Returns a job.
+   * Returns a job by either of its identifiers: the numeric row ID (given as a
+   * number, or as the all-digits string that arrives in a URL param) or the
+   * UUID job ID.
    */
-  async getJob(id: number, relations?: FindOptionsRelations<Job>): Promise<Job> {
+  async getJob(id: number | string, relations?: FindOptionsRelations<Job>): Promise<Job> {
+    const where = isRowId(id)
+      ? { id: Number(id) }
+      : { jobId: String(id) }
+
     return await this.jobRepository.findOne({
-      where: {
-        id,
-      },
+      where,
       relations: {
         tasks: relations?.tasks || false,
       },
@@ -159,6 +170,19 @@ export class JobService {
       autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.PHOTO_THUMBNAILS } }))
     }
 
+    // For new movies or TV. Online artwork only fills what the files on disk didn't, so it goes second.
+    if (payload?.movies?.indexed || payload?.tv?.indexed) {
+      autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.CINEMA_ARTWORK_THUMBNAILS } }))
+
+      if (await this.moduleRef.get(CatalogService, { strict: false }).isActive()) {
+        autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.CINEMA_PROVIDER_ARTWORK } }))
+      }
+    }
+
+    if (await this.videosNeedProbing(payload)) {
+      autoCreatedJobs.push(await this.createJob({ createJobDto: { type: JobType.VIDEO_PROBE } }))
+    }
+
     if (autoCreatedJobs.length) {
       log(LogModule.JOBS, LogLevel.INFO, `Automatically starting jobs: ${autoCreatedJobs.map((job) => job.type).join(', ')}`)
     } else {
@@ -166,6 +190,27 @@ export class JobService {
     }
 
     this.eventService.emitPrivate(JobEvents.START)
+  }
+
+  /**
+   * Whether a run that covered movies or TV left videos that ffprobe has not read yet. New files
+   * are probed with ffprobe as they are indexed, so this is mostly the library a server built
+   * before ffprobe was installed, which the first run after installing it upgrades.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private async videosNeedProbing(payload: any): Promise<boolean> {
+    const mediaTypes = payload?.options?.mediaTypes ?? {}
+    const coveredVideo = mediaTypes[MediaType.MOVIES] || mediaTypes[MediaType.TV]
+      || payload?.movies?.indexed || payload?.tv?.indexed
+
+    if (!coveredVideo) {
+      return false
+    }
+
+    // The worker counts nothing when ffprobe is missing
+    const worker = await this.moduleRef.resolve(VideoProbeJobService)
+
+    return await worker.countWork([]) > 0
   }
 
   /**

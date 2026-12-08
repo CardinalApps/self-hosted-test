@@ -4,6 +4,7 @@ import * as request from 'supertest'
 import { createTestApp, destroyTestApp, TestApp } from '../../helpers/create-app'
 import { UserService } from '../../../src/modules/user/user.service'
 import { EventService } from '../../../src/modules/event/event.service'
+import { EventController } from '../../../src/modules/event/event.controller'
 
 let testApp: TestApp
 let authToken: string
@@ -106,5 +107,51 @@ describe('GET /api/v1/events/subscribe', () => {
     expect(JSON.parse(chunk.replace('data: ', '').trim())).toEqual({ type: 'test.ping', payload: { hello: 'world' } })
 
     res.destroy()
+  })
+})
+
+describe('SSE keep-alive', () => {
+  let controller: EventController
+  let defaultInterval: number
+
+  beforeAll(() => {
+    controller = testApp.moduleRef.get(EventController)
+    defaultInterval = controller.keepAliveIntervalMs
+    controller.keepAliveIntervalMs = 50
+  })
+
+  afterAll(() => {
+    controller.keepAliveIntervalMs = defaultInterval
+  })
+
+  it('sends a comment line periodically so idle proxies keep the stream open', async () => {
+    const res = await openSSE({ headers: { Authorization: `Bearer ${authToken}` } })
+    expect(res.statusCode).toBe(200)
+
+    const chunk = await new Promise<string>((resolve) => {
+      res.setEncoding('utf8')
+      res.on('data', (data: string) => resolve(data))
+    })
+
+    expect(chunk.startsWith(':')).toBe(true)
+    expect(chunk.endsWith('\n\n')).toBe(true)
+
+    res.destroy()
+  })
+
+  it('stops the keep-alive timer when the client disconnects', async () => {
+    const setIntervalSpy = jest.spyOn(global, 'setInterval')
+    const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
+
+    const res = await openSSE({ headers: { Authorization: `Bearer ${authToken}` } })
+    const keepAliveTimer = setIntervalSpy.mock.results.find((result) => result.type === 'return')?.value
+    res.destroy()
+
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(keepAliveTimer).toBeDefined()
+    expect(clearIntervalSpy).toHaveBeenCalledWith(keepAliveTimer)
+    setIntervalSpy.mockRestore()
+    clearIntervalSpy.mockRestore()
   })
 })

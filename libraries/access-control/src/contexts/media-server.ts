@@ -6,15 +6,19 @@ import { Role } from "../roles"
  */
 export const MediaServerAspects = [
   'CurrentUser',
+  'Notifications',
   'MediaServer',
   'AdminApp',
   'ServerSettings',
   'Users',
+  'PersonalAccessTokens',
   'Invitations',
   'RoleAssignments',
   'Indexing',
   'Jobs',
   'Libraries',
+  'Files',
+  'Backups',
   'MusicApp',
   'MusicArtists',
   'MusicReleases',
@@ -32,7 +36,10 @@ export const MediaServerAspects = [
   'CinemaCollections',
   'CinemaPlaylists',
   'Movies',
+  'TVShows',
   'TVEpisodes',
+  'CinemaGenres',
+  'CinemaArtwork',
 ] as const
 
 export type MediaServerAspect = typeof MediaServerAspects[number]
@@ -44,6 +51,9 @@ export const MediaServerCapabilities = [
   'CurrentUser.Read',
   'CurrentUser.Update',
 
+  'Notifications.Read',
+  'Notifications.Update',
+
   'MediaServer.FactoryReset',
 
   'AdminApp.Login',
@@ -54,6 +64,10 @@ export const MediaServerCapabilities = [
   'Users.Create',
   'Users.Read',
   'Users.Update',
+
+  'PersonalAccessTokens.Create',
+  'PersonalAccessTokens.Read',
+  'PersonalAccessTokens.Delete',
 
   'Invitations.Create',
   'Invitations.Read',
@@ -76,6 +90,14 @@ export const MediaServerCapabilities = [
   'Libraries.Read',
   'Libraries.Update',
   'Libraries.Delete',
+
+  'Files.List',
+
+  'Backups.Create',
+  'Backups.Read',
+  'Backups.Update',
+  'Backups.Delete',
+  'Backups.Operate',
 
   'MusicApp.Login',
 
@@ -112,15 +134,26 @@ export const MediaServerCapabilities = [
 
   'TVChannels.Read',
 
+  'CinemaHistory.Create',
   'CinemaHistory.Read',
+  'CinemaHistory.Delete',
 
   'CinemaCollections.Read',
 
   'CinemaPlaylists.Read',
 
   'Movies.Read',
+  'Movies.Play',
+
+  'TVShows.Read',
 
   'TVEpisodes.Read',
+  'TVEpisodes.Play',
+
+  'CinemaGenres.Read',
+
+  // Shared by everyone on the server, so it is left out of the Cinema roles' wildcards
+  'CinemaArtwork.Update',
 ] as const
 
 /**
@@ -152,6 +185,8 @@ export enum MediaServerRoleName {
 const MINIMALLY_NECESSARY_CAPABILITIES: CapabilityAssignments<MediaServerCapability> = [
   'CurrentUser.Read',
   'CurrentUser.Update',
+  'Notifications.Read',
+  'Notifications.Update',
 ]
 const READONLY_CROSS_APP_FEATURES: CapabilityAssignments<MediaServerCapability> = [
   'Libraries.Read',
@@ -172,7 +207,6 @@ const ALL_PHOTOS_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> 
   'Photos.*',
   'PhotoFaces.*',
   'PhotoAlbums.*',
-  'PhotoAlbums.*',
 ]
 const ALL_CINEMA_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> = [
   'CinemaApp.*',
@@ -181,8 +215,22 @@ const ALL_CINEMA_APP_CAPABILITIES: CapabilityAssignments<MediaServerCapability> 
   'CinemaCollections.*',
   'CinemaPlaylists.*',
   'Movies.*',
+  'TVShows.*',
   'TVEpisodes.*',
+  'CinemaGenres.*',
 ]
+
+/**
+ * Managing invitations is reserved for the server owner. Every other role may at most read them,
+ * so administrators get the master list minus those actions rather than a wildcard.
+ */
+const OWNER_ONLY_CAPABILITIES: MediaServerCapability[] = [
+  'Invitations.Create',
+  'Invitations.Update',
+  'Invitations.Delete',
+]
+const ALL_CAPABILITIES_EXCEPT_OWNER_ONLY: CapabilityAssignments<MediaServerCapability> =
+  MediaServerCapabilities.filter((capability) => !OWNER_ONLY_CAPABILITIES.includes(capability))
 
 /**
  * Master list of all roles and their capabilities.
@@ -203,7 +251,7 @@ export const MediaServerRoles: Record<`${MediaServerRoleName}`, Role<MediaServer
     maxUsers: null,
     name: MediaServerRoleName.ADMINISTRATIOR,
     capabilities: [
-      '*.*',
+      ...ALL_CAPABILITIES_EXCEPT_OWNER_ONLY,
     ],
   },
   [MediaServerRoleName.MEDIA_APPS_USER]: {

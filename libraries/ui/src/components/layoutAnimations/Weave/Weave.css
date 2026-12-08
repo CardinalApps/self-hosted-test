@@ -1,0 +1,32 @@
+.weave {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.weave-shade,
+.weave-sheen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--weave-z, auto);
+  visibility: hidden;
+}
+
+.weave-shade {
+  background-color: #fff;
+  background-blend-mode: multiply;
+  mix-blend-mode: multiply;
+  opacity: var(--weave-shade, 0.35);
+}
+
+.weave-sheen {
+  background-color: #000;
+  mix-blend-mode: screen;
+  opacity: var(--weave-sheen, 0.25);
+}

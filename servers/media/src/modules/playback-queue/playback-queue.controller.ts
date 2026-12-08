@@ -1,19 +1,25 @@
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Get,
   Query,
   NotFoundException,
   Param,
   Post,
   Body,
-  ForbiddenException,
   Delete,
   Patch,
 } from '@nestjs/common'
 import {
   ApiTags,
 } from '@nestjs/swagger'
+import {
+  getMediaServerRole,
+  hasCapability,
+  MediaServerCapability,
+  MediaServerRoleNames,
+} from '@cardinalapps/access-control/dist/cjs'
 
 import { PlaybackQueue } from './playback-queue.entity'
 import { QueueService } from './playback-queue.service'
@@ -23,7 +29,7 @@ import { GetPlaybackQueueDto } from './dtos/GetPlaybackQueue.dto'
 import { QueryPlaybackQueuesDto } from './dtos/QueryPlaybackQueue.dto'
 
 import { EventService } from '../event/event.service'
-import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue'
+import { CreatePlaybackQueueDto } from './dtos/CreatePlaybackQueue.dto'
 import { DeletePlaybackQueueDto } from './dtos/DeletePlaybackQueueDto'
 import { User } from '../user/user.entity'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
@@ -33,6 +39,9 @@ import { QueueItemService } from './playback-queue-item.service'
 import { DynamicPlayback } from './dynamic-playback-queue.service'
 import { ExtendPlaybackQueueDto } from './dtos/ExtendPlaybackQueue.dto'
 import { MovePlaybackQueueItemDto, MovePlaybackQueueItemParamsDto } from './dtos/MovePlaybackQueueItem.dto'
+
+const READ_MEDIA: MediaServerCapability[] = ['MusicTracks.Read', 'Movies.Read', 'TVEpisodes.Read']
+const PLAY_MEDIA: MediaServerCapability[] = ['MusicTracks.Play', 'Movies.Play', 'TVEpisodes.Play']
 
 @Controller('/playback-queues')
 @ApiTags('Playback Queues')
@@ -44,18 +53,39 @@ export class PlaybackQueueController {
     private readonly eventService: EventService,
   ) {}
 
+  /*
+    Queues are shared between the media apps, and the capabilities guard requires every
+    capability it is given, so "a Music user or a Cinema user" cannot be expressed as a
+    route-level list. It is checked here instead, the way the reset and settings endpoints
+    already do it, and declared to the docs as a manual any-of.
+  */
+  private assertAnyCapability(user: User, capabilities: MediaServerCapability[]): void {
+    const granted = (user?.roles || []).flatMap((assignment) => getMediaServerRole(assignment.role as MediaServerRoleNames)?.capabilities || [])
+
+    if (!capabilities.some((capability) => hasCapability<MediaServerCapability>(capability, granted))) {
+      throw new ForbiddenException()
+    }
+  }
+
   /**
    * Get a queue.
    */
   @Get(':id')
   @StandardEndpoint({
     summary: 'Get a queue.',
-    //capabilities: ['Invitations.Read'],
+    manualCapabilities: READ_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot read any media that plays from queues'],
+    },
   })
   async getPlaybackQueue(
     @Param() { id }: GetPlaybackQueueDto,
+    @CurrentUser() user: User,
   ): Promise<PlaybackQueue> {
-    const queue = await this.playbackQueueService.get(id)
+    this.assertAnyCapability(user, READ_MEDIA)
+
+    const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {
       throw new NotFoundException()
@@ -70,10 +100,19 @@ export class PlaybackQueueController {
   @Get('/')
   @StandardEndpoint({
     summary: 'Query queues.',
-    //capabilities: ['Invitations.Read'],
+    manualCapabilities: READ_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot read any media that plays from queues'],
+    },
   })
-  async queryPlaybackQueues(@Query() query: QueryPlaybackQueuesDto): Promise<[PlaybackQueue[], number]> {
-    return await this.playbackQueueService.query(query)
+  async queryPlaybackQueues(
+    @Query() query: QueryPlaybackQueuesDto,
+    @CurrentUser() user: User,
+  ): Promise<[PlaybackQueue[], number]> {
+    this.assertAnyCapability(user, READ_MEDIA)
+
+    return await this.playbackQueueService.query(user, query)
   }
 
   /**
@@ -81,13 +120,24 @@ export class PlaybackQueueController {
    */
   @Get('/:id/items')
   @StandardEndpoint({
-    summary: 'Query queues.',
-    //capabilities: ['Invitations.Read'],
+    summary: 'Query the items of a queue.',
+    manualCapabilities: READ_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot read any media that plays from queues'],
+    },
   })
   async queryPlaybackQueueItems(
     @Param() { id }: GetPlaybackQueueDto,
     @Query() query: QueryPlaybackQueueItemsDto,
+    @CurrentUser() user: User,
   ): Promise<[PlaybackQueueItem[], number]> {
+    this.assertAnyCapability(user, READ_MEDIA)
+
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
+      throw new NotFoundException()
+    }
+
     return await this.playbackQueueItemService.getQueueSlice(id, query)
   }
 
@@ -97,20 +147,21 @@ export class PlaybackQueueController {
   @Patch('/:id/items/:queueItemId')
   @StandardEndpoint({
     summary: 'Move a queue item behind another one.',
+    manualCapabilities: PLAY_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot play any media that plays from queues'],
+    },
   })
   async movePlaybackQueueItem(
     @Param() { id, queueItemId }: MovePlaybackQueueItemParamsDto,
     @Body() { afterQueueItemId }: MovePlaybackQueueItemDto,
     @CurrentUser() user: User,
   ): Promise<PlaybackQueueItem[]> {
-    const queue = await this.playbackQueueService.get(id)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
-    if (!queue) {
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
       throw new NotFoundException()
-    }
-
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
     }
 
     return await this.playbackQueueItemService.moveItem(id, queueItemId, afterQueueItemId)
@@ -122,12 +173,18 @@ export class PlaybackQueueController {
   @Post('/')
   @StandardEndpoint({
     summary: 'Create a new queue.',
-    //capabilities: ['Invitations.Create'],
+    manualCapabilities: PLAY_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot play any media that plays from queues'],
+    },
   })
   async createPlaybackQueue(
     @CurrentUser() user: User,
     @Body() createPlaybackQueueDto: CreatePlaybackQueueDto,
   ): Promise<PlaybackQueue> {
+    this.assertAnyCapability(user, PLAY_MEDIA)
+
     const queue = await this.playbackQueueService.create(createPlaybackQueueDto, user)
     return queue
   }
@@ -138,16 +195,20 @@ export class PlaybackQueueController {
   @Delete(':id')
   @StandardEndpoint({
     summary: 'Delete a queue.',
-    //capabilities: ['Invitations.Delete'],
+    manualCapabilities: PLAY_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot play any media that plays from queues'],
+    },
   })
   async deletePlaybackQueue(
     @Param() { id }: DeletePlaybackQueueDto,
     @CurrentUser() user: User,
   ): Promise<boolean> {
-    const queue = await this.playbackQueueService.get(id)
+    this.assertAnyCapability(user, PLAY_MEDIA)
 
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
+    if (!await this.playbackQueueService.isOwnedBy(id, user)) {
+      throw new NotFoundException()
     }
 
     return await this.playbackQueueService.delete(id)
@@ -160,21 +221,23 @@ export class PlaybackQueueController {
   @Post('/:id/extend')
   @StandardEndpoint({
     summary: 'Add items to a queue.',
-    //capabilities: ['Invitations.Create'],
+    manualCapabilities: PLAY_MEDIA,
+    manualCapabilitiesAreAllRequired: false,
+    errors: {
+      403: ['The user cannot play any media that plays from queues'],
+    },
   })
   async extend(
     @Param() { id }: GetPlaybackQueueDto,
     @CurrentUser() user: User,
     @Body() { items, insert }: ExtendPlaybackQueueDto,
   ): Promise<PlaybackQueueItem[]> {
-    const queue = await this.playbackQueueService.get(id)
+    this.assertAnyCapability(user, PLAY_MEDIA)
+
+    const queue = await this.playbackQueueService.get(id, user)
 
     if (!queue) {
       throw new NotFoundException()
-    }
-
-    if (queue?.user?.userId !== user?.userId) {
-      throw new ForbiddenException()
     }
 
     if (items?.length) {

@@ -10,9 +10,12 @@ import List from '@cardinalapps/ui/src/components/interaction/List'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { UserType } from '@cardinalapps/ui/src/types/user'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import { useGetInvitationsQuery } from '@cardinalapps/ui/src/store/apis/invitations'
+import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 
 import EnableDisable from './EnableDisable'
+import PersonalAccessTokens from './PersonalAccessTokens'
 
 import i18n from './i18n.json'
 import './styles.css'
@@ -25,12 +28,20 @@ type UserManagementDrawerProps = {
 
 function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
   const { lang } = useSelector(settingsSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   const isGuestAccount = user?.designation === 'guest_account'
   const isCurrentUser = user?.userId === currentUser.userId
   const isCloudUser = user?.cardinalId
   const isServerOwner = user?.roles.find((role) => role.role === 'owner')
   const hasPassword = !user.cardinalId && user.designation !== 'guest_account'
+  const canReadInvitations = useHasCapability('Invitations.Read')
+
+  const invitationsRes = useGetInvitationsQuery({}, {
+    skip: !isCloudUser || !!isServerOwner || !canReadInvitations,
+  })
+  const claimedInvitation = invitationsRes?.data?.[0]?.find(
+    (invitation) => invitation.claimedByUserId === user?.cardinalId,
+  )
 
   const removeUserButton = () => {
     if (isGuestAccount) {
@@ -67,7 +78,7 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
       {isCurrentUser && isCloudUser && (
         <Drawer.Section>
           <div>
-            <Button href="https://account.cardinalapps.io" arrowText={true} target='_blank'>
+            <Button href="https://account.cardinalapps.cloud" arrowText={true} target='_blank'>
               {i18n['users.settings.actions.cloud-portal-link'][lang]}
             </Button>
           </div>
@@ -95,6 +106,10 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
               label: i18n['users.settings.info.type'][lang],
               value: isCloudUser? i18n['users.settings.info.type.cloud'][lang] : i18n['users.settings.info.type.local'][lang],
             },
+            ...(claimedInvitation ? [{
+              label: i18n['users.settings.info.invited'][lang],
+              value: formatDate(claimedInvitation.createdAt),
+            }] : []),
             {
               label: i18n['users.settings.info.enabled'][lang],
               value: user?.enabled
@@ -108,6 +123,11 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
           ]}
         />
       </Drawer.Section>
+      <Drawer.Section className="user-actions" title={i18n['users.settings.actions'][lang]}>
+        {hasPassword && <UpdatePassword user={user} />}
+        <EnableDisable user={user} />
+        {removeUserButton()}
+      </Drawer.Section>
       <Drawer.Section title={i18n['users.settings.roles'][lang]} capabilities={['RoleAssignments.Read']}>
         <List
           maxHeight={220}
@@ -118,11 +138,7 @@ function UserManagementDrawer({ user, onClose }: UserManagementDrawerProps) {
           })}
         />
       </Drawer.Section>
-      <Drawer.Section className="user-actions" title={i18n['users.settings.actions'][lang]}>
-        {hasPassword && <UpdatePassword user={user} />}
-        <EnableDisable user={user} />
-        {removeUserButton()}
-      </Drawer.Section>
+      <PersonalAccessTokens user={user} />
     </Drawer>
   )
 }

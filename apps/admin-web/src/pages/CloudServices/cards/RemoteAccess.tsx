@@ -18,7 +18,9 @@ import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import useServiceAccess from '@cardinalapps/ui/src/hooks/useServiceAccess'
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
+import { formatDate, formatTimeUntil } from '@cardinalapps/ui/src/lib/formatting/time'
 
 import {
   REMOTE_ACCESS_FEATURE_SLUGS,
@@ -28,6 +30,8 @@ import {
 import type { ServiceAccessIndicator } from '@cardinalapps/ui/src/lib/auth/serviceAccess'
 
 import {
+  connectDisplay,
+  connectRefusalMessage,
   connectUrls,
   useEnableRemoteAccessMutation,
   useDisableRemoteAccessMutation,
@@ -47,6 +51,14 @@ import i18n from '../i18n.json'
 // What a row reports when there is no settled answer to give, rather than a guess
 const NO_VALUE = '-'
 
+// `title` carries the absolute time behind a relative one, for the notes that quote a deadline
+type AccessNote = {
+  text: string,
+  icon: string,
+  failed?: boolean,
+  title?: string,
+}
+
 const ENABLE_REQUIRES_SUBSCRIPTION = true
 
 const STATUS_POLL_MS = 20000
@@ -63,7 +75,7 @@ function RemoteAccess() {
   const cloudUser = useSelector(cloudUserSelectors.current)
   /* `loggedIn` only settles once a session check runs, so a pure local-IDP session sits at null
      forever. Whether this local user is cloud-linked is canonically their `cardinalId`. */
-  const localUser = useSelector(homeServerUserSelectors.current)
+  const localUser = useSelector(mediaServerUserSelectors.current)
   const cloudSignedOut = cloudLoggedIn === false || (cloudLoggedIn === null && !localUser?.cardinalId)
   const canUpdate = useHasCapability('ServerSettings.Update')
 
@@ -80,6 +92,7 @@ function RemoteAccess() {
   const [refreshing, setRefreshing] = useState(false)
 
   const enabled = settings[ENABLE_REMOTE_ACCESS_SLUG] === true
+  const directOn = settings[ENABLE_REMOTE_ACCESS_DIRECT_SLUG] === true
 
   /* Every access claim the card makes comes through here, so a row's icon and the note above it
      can never describe different states. The Media Server records a refused enable as an enable,
@@ -122,6 +135,10 @@ function RemoteAccess() {
 
   const connectionState = status?.state ?? null
   const lastConnectionState = useRef<ConnectionState | null>(null)
+
+  /* A connected channel is not a usable address: without a live certificate the server answers only
+     through the relay, which is the difference this row and the URL below it turn on. */
+  const display = connectDisplay(status)
 
   // Re-read everything the card paints from whenever the Media Server's connection changes under it
   useEffect(() => {
@@ -211,6 +228,14 @@ function RemoteAccess() {
       ? i18n['cloud-service.criteria.subscribed'][lang]
       : i18n['cloud-service.criteria.free'][lang]
 
+  const toastRefusal = (type: 'danger' | 'warning', title: string, error: unknown) => {
+    const body = connectRefusalMessage(error)
+
+    if (body) {
+      dispatch(toastActions.addToQueue({ type, title, body, ttl: 10000, showClose: true }))
+    }
+  }
+
   /* Enabling mints a cloud credential, so it goes through the connect endpoint rather than a
      settings write. The Media Server owns the setting; pull it back once the call lands. */
   const setRemoteAccess = async (value: boolean) => {
@@ -224,9 +249,14 @@ function RemoteAccess() {
         setRefused(false)
       } catch (error) {
         setRefused(isServiceAccessRefusal(error))
+        toastRefusal('danger', i18n['ra.enable.error'][lang], error)
       }
     } else {
-      const disabled = await disableRemoteAccess().unwrap().then(() => true, () => false)
+      // The server turns Remote Access off whatever the cloud says, so a refusal here is a warning.
+      const disabled = await disableRemoteAccess().unwrap().then(() => true, (error) => {
+        toastRefusal('warning', i18n['ra.disable.warning.title'][lang], error)
+        return false
+      })
 
       if (disabled) {
         setRefused(false)
@@ -253,7 +283,7 @@ function RemoteAccess() {
      first: a queue entry the card watched itself outranks anything read from grants, and a cloud
      the card could not read at all outranks a verdict it would be inventing. While Remote Access
      is on there is always something to say — silence would read as everything being fine. */
-  const accessNote = (): { text: string, icon: string, failed?: boolean } | null => {
+  const accessNote = (): AccessNote | null => {
     if (queued) {
       return { text: i18n['ra.queued.desc'][lang], icon: 'fas fa-info-circle' }
     }
@@ -262,8 +292,10 @@ function RemoteAccess() {
       return { text: i18n['ra.unknown.desc'][lang], icon: 'fas fa-question-circle' }
     }
 
+    /* A certificate is only owed an explanation while the direct path is on: with it switched off
+       the relay is carrying everything by choice, and the drawer says so. */
     if (!unavailable) {
-      return null
+      return directOn && display.state === 'relay_only' ? certificateNote() : null
     }
 
     return declined
@@ -271,16 +303,57 @@ function RemoteAccess() {
       : { text: i18n['ra.unavailable.desc'][lang], icon: 'fas fa-info-circle' }
   }
 
+  /* Why the relay is carrying everything, in the certificate's own words, and when the server will
+     try again — relative, since the exact minute is only ever read off the hover. */
+  const certificateNote = (): AccessNote => {
+    if (display.certificate === 'pending') {
+      return { text: i18n['ra.cert.pending.desc'][lang], icon: 'fas fa-info-circle' }
+    }
+
+    const parts = [i18n['ra.cert.failed.desc'][lang]]
+
+    if (display.reason) {
+      parts.push(i18n['ra.cert.failed.reason'][lang].replace('{reason}', display.reason))
+    }
+
+    if (display.retryAt) {
+      parts.push(i18n['ra.cert.retry'][lang].replace('{wait}', formatTimeUntil(display.retryAt)))
+    }
+
+    return {
+      text: parts.join(' '),
+      icon: 'fas fa-exclamation-circle',
+      failed: true,
+      ...(display.retryAt ? { title: formatDate(display.retryAt) } : {}),
+    }
+  }
+
   const note = accessNote()
+
+  /* Off is a settled answer, and a cached state from before the flip must never outrank it. The
+     channel calls a relay-only connection connected, which is not what the row is being asked. */
+  const statusLabel = (): string => {
+    if (!enabled) {
+      return i18n['ra.status.disabled'][lang]
+    }
+
+    if (!status) {
+      return NO_VALUE
+    }
+
+    return display.state === 'relay_only'
+      ? i18n['ra.status.relay-only'][lang]
+      : connectionStateLabel(status.state, lang)
+  }
 
   /* The address the outside world dials, taken from the connection itself: a live custom name has
      already replaced the assigned one there. Nothing is offered unless the server is answering on
      it, because a URL that does not resolve is worse than no URL at all. */
   const { assigned: assignedUrl, vanity: vanityUrl } = connectUrls(status, null)
-  /* Direct off means the URL is refused by policy even while the relay keeps the server connected —
-     a row this card asks users to trust cannot show an address that will not answer. */
-  const directOn = settings[ENABLE_REMOTE_ACCESS_DIRECT_SLUG] === true
-  const publicUrl = enabled && directOn && status?.state === 'connected' ? vanityUrl ?? assignedUrl : null
+  /* Direct off means the URL is refused by policy, and a certificate that is not live means nothing
+     can dial it at all — a row this card asks users to trust cannot show an address that will not
+     answer, however connected the channel is. */
+  const publicUrl = enabled && directOn && display.state === 'connected' ? vanityUrl ?? assignedUrl : null
 
   return (
     <CardGrid.Card
@@ -297,7 +370,9 @@ function RemoteAccess() {
             name="enable-remote-access"
             value={enabled}
             onChange={handleChange}
-            disabled={!cloudLoggedIn || !canUpdate}
+            /* An unqualified account cannot switch the service on; one that already has it on can
+               still switch it off after a downgrade. */
+            disabled={(!meetsCriteria && !enabled) || !canUpdate}
           />
         </span>
       }
@@ -317,7 +392,7 @@ function RemoteAccess() {
       </div>
 
       {note && (
-        <p className={clsx('access-note', note.failed && 'failed')}>
+        <p className={clsx('access-note', note.failed && 'failed')} title={note.title}>
           <Icon fa={note.icon} hoverType={null} />
           {note.text}
         </p>
@@ -331,14 +406,11 @@ function RemoteAccess() {
             id: 'connection-status',
             label: i18n['ra.connection.label'][lang],
             value: (
-              <span className="status-value">
+              <span className="status-value" data-testid="remote-access-card-status" data-state={display.state}>
                 {(refreshing || (enabled && status && ['connecting', 'disconnected'].includes(status.state))) && (
                   <Icon fa="fas fa-circle-notch fa-spin" hoverType={null} />
                 )}
-                {/* Off is a settled answer, and a cached state from before the flip must never outrank it */}
-                {!enabled
-                  ? i18n['ra.status.disabled'][lang]
-                  : status ? connectionStateLabel(status.state, lang) : NO_VALUE}
+                {statusLabel()}
               </span>
             ),
           },

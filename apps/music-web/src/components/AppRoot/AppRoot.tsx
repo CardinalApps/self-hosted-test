@@ -19,17 +19,29 @@ import CardinalMusicSSOButton from '../CardinalMusicSSOButton'
 
 import { CardinalApp } from '@cardinalapps/ui/src/lib/env/cardinal'
 import { CARDINAL_PUBLIC_APP_ID } from '../../env'
+import { topLevelContextMenuItems } from '../../constants/contextMenu'
 
-import i18n from './i18n.json'
 
 import '@cardinalapps/ui/public/styles/global.css'
 import '../../styles/app.css'
+
+type AppRootProps = {
+  // Where this build is mounted. '/' for the Cardinal-hosted build, the app's own path when the Media Server serves it.
+  basePath?: string,
+  cardinalAppId?: string,
+  // Where first-time setup lives. Only the Cardinal-hosted build has to be told, because its own origin is not the server.
+  adminUrl?: string,
+}
 
 /**
  * The app root component is the very top of this Cardinal app. It handles setting
  * up the AppBase.
  */
-function AppRoot() {
+function AppRoot({
+  basePath = '/music',
+  cardinalAppId = CARDINAL_PUBLIC_APP_ID,
+  adminUrl,
+}: AppRootProps = {}) {
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -37,7 +49,7 @@ function AppRoot() {
     <AppBase
       app={CardinalApp.MUSIC}
       id="cardinal-music"
-      basePath="/music"
+      basePath={basePath}
       router={{
         Router,
         Routes,
@@ -49,20 +61,10 @@ function AppRoot() {
         useLocation,
         useParams,
       }}
-      cardinalAppId={CARDINAL_PUBLIC_APP_ID}
-      ssoButton={<CardinalMusicSSOButton />}
-      onHomeServerRequiresFirstTimeSetup={() => window.location.href = window.location.origin + '/admin'}
-      topLevelContextMenuItems={[
-        {
-          groupName: i18n['app.context-menu-group-name']['en'],
-          items: [
-            {
-              render: () => <span>{i18n['app.context-menu.settings']['en']}</span>,
-              onClick: () => console.log('Settings clicked'),
-            },
-          ],
-        },
-      ]}
+      cardinalAppId={cardinalAppId}
+      ssoButton={<CardinalMusicSSOButton appId={cardinalAppId} />}
+      onMediaServerRequiresFirstTimeSetup={() => window.location.href = adminUrl ?? window.location.origin + '/admin'}
+      topLevelContextMenuItems={topLevelContextMenuItems}
       sidebarOptions={{
         overflow: false,
         navigation: <Nav />,

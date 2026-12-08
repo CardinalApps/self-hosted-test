@@ -27,7 +27,7 @@ import { helpCode } from '../../utils/help-codes'
 import { happensInXSeconds } from '../../utils/time'
 import { log, LogModule, LogLevel } from '../../utils/logging'
 
-import { HeicToJpgWorkerInput } from './types'
+import { HeicToJpgWorkerInput, PhotoCoordinate } from './types'
 
 /**
  * Row IDs are a 32 bit signed integer column, so an all-digits identifier that
@@ -459,6 +459,32 @@ export class PhotoService {
         [orderBy]: order,
       },
     })
+  }
+
+  /**
+   * Returns every geotagged photo as an `[id, photoId, latitude, longitude]`
+   * tuple.
+   *
+   * The map plots the whole library at once, so this reads the four columns a
+   * pin needs straight out of the row and hydrates no entities: a hundred
+   * thousand photos come back as a few megabytes of numbers rather than the
+   * hundreds of megabytes the same rows weigh as photo entities. Written with
+   * the query builder so that it stays one statement on both SQLite and
+   * Postgres, with the aliases escaped per driver.
+   */
+  async getPhotoCoordinates(): Promise<PhotoCoordinate[]> {
+    const rows = await this.photoRepository
+      .createQueryBuilder('photo')
+      .select('photo.id', 'id')
+      .addSelect('photo.photoId', 'photoId')
+      .addSelect('photo.gpsLat', 'gpsLat')
+      .addSelect('photo.gpsLng', 'gpsLng')
+      .where('photo.gpsLat IS NOT NULL')
+      .andWhere('photo.gpsLng IS NOT NULL')
+      .orderBy('photo.id', 'ASC')
+      .getRawMany<{ id: number, photoId: string, gpsLat: number, gpsLng: number }>()
+
+    return rows.map((row) => [Number(row.id), row.photoId, Number(row.gpsLat), Number(row.gpsLng)])
   }
 
   /**

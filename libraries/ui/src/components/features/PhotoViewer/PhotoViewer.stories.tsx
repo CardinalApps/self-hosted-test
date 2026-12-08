@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import PhotoViewer, { PhotoObject } from './PhotoViewer'
 
 import usePhoto from '../../../hooks/usePhoto'
-import homeServerAPI from '../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../lib/mediaServer/mediaServerAPI'
 import queryParams from '../../../lib/net/queryParams'
 
 import samplePhotos from './data/samplePhotos'
@@ -88,7 +88,7 @@ export function RealPhotos() {
   const [photoEntities, setPhotoEntities] = useState([])
 
   useEffect(() => {
-    homeServerAPI(queryParams('/photos', { take: 3, metadata: true, photoAlbumEntries: true }))
+    mediaServerAPI(queryParams('/photos', { take: 3, metadata: true, photoAlbumEntries: true }))
       .then((res) => {
         if (!res?.[0]?.length) return
         setPhotoEntities(res[0].map((photo) => () => fetchPhoto(photo.id)))

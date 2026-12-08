@@ -17,7 +17,7 @@ import {
 } from '@nestjs/swagger'
 import { Repository, In, Like } from 'typeorm'
 
-import { IndexingStates } from './enums'
+import { IndexingStates, StateChangeAction } from './enums'
 import { GETIndexStateResponse } from './types'
 
 import { IndexingService } from './indexing.service'
@@ -95,17 +95,17 @@ export class IndexingController {
   })
   @ApiConflictResponse({ description: i18n['indexing.patch.state.409']['en'] })
   async changeState(@Body() stateChangeActionDto: StateChangeActionDto): Promise<void> {
-    if (stateChangeActionDto.action === 'pause') {
+    if (stateChangeActionDto.action === StateChangeAction.PAUSE) {
       if (this.indexingService.getCurrentState() !== IndexingStates.INDEXING) {
         throw new ConflictException()
       }
       this.indexingService.pause()
-    } else if (stateChangeActionDto.action === 'resume') {
+    } else if (stateChangeActionDto.action === StateChangeAction.RESUME) {
       if (this.indexingService.getCurrentState() !== IndexingStates.PAUSED) {
         throw new ConflictException()
       }
       this.indexingService.resume()
-    } else if (stateChangeActionDto.action === 'stop') {
+    } else if (stateChangeActionDto.action === StateChangeAction.STOP) {
       if (this.indexingService.getCurrentState() !== IndexingStates.INDEXING && this.indexingService.getCurrentState() !== IndexingStates.PAUSED) {
         throw new ConflictException()
       }

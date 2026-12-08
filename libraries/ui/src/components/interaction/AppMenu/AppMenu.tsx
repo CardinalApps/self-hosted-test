@@ -5,9 +5,15 @@ import clsx from 'clsx'
 
 import { settingsSelectors } from '../../../store/slices/settings'
 
+import { CardinalApp } from '../../../lib/env/cardinal'
+import { getOtherAppUrl } from '../../../lib/net/otherAppUrl'
+
+import useMediaServerConnection from '../../../hooks/useMediaServerConnection'
+
 import Popout from '../../layout/Popout'
 import type { PopoutAnchor } from '../../layout/Popout'
 import BrandLogo from '../../layout/BrandLogo'
+import type { BrandLogoIcon } from '../../layout/BrandLogo/BrandLogo'
 import Icon from '../../typography/Icon'
 
 import i18n from './i18n'
@@ -18,6 +24,13 @@ type AppMenuProps = {
   align: 'left' | 'center' | 'right',
   target?: '_blank',
 }
+
+const APPS: { app: CardinalApp, icon: BrandLogoIcon, name: string, titleAttr: string }[] = [
+  { app: CardinalApp.ADMIN, icon: 'admin', name: 'app.name.admin', titleAttr: 'app.titleAttr.admin' },
+  { app: CardinalApp.MUSIC, icon: 'cardinal_music', name: 'app.name.music', titleAttr: 'app.titleAttr.music' },
+  { app: CardinalApp.PHOTOS, icon: 'cardinal_photos', name: 'app.name.photos', titleAttr: 'app.titleAttr.photos' },
+  { app: CardinalApp.CINEMA, icon: 'cardinal_cinema', name: 'app.name.cinema', titleAttr: 'app.titleAttr.cinema' },
+]
 
 const ALIGN_TO_ANCHOR: Record<AppMenuProps['align'], { position: PopoutAnchor, origin: PopoutAnchor }> = {
   left: { position: 'tl', origin: 'bl' },
@@ -35,6 +48,16 @@ const AppMenu = ({
   const { lang } = useSelector(settingsSelectors.current)
   const [isOpen, setIsOpen] = useState(false)
   const { position, origin } = ALIGN_TO_ANCHOR[align]
+  const connection = useMediaServerConnection()
+
+  const apps = APPS
+    .map((entry) => ({ ...entry, url: getOtherAppUrl(entry.app, '', connection) }))
+    .filter((entry): entry is typeof entry & { url: string } => !!entry.url)
+
+  // Every app here lives on the Media Server, so a session with no way to reach it has no menu
+  if (!apps.length) {
+    return null
+  }
 
   return (
     <Popout
@@ -58,38 +81,16 @@ const AppMenu = ({
     >
       <div className="app-menu">
         <div className="web-apps">
-          <div>
-            <a href="/admin" target={target} title={i18n['app.titleAttr.admin']['en']}>
-              <BrandLogo icon={'admin'} size="m" />
-              <div className="app-meta">
-                <h6 className="app-name">{i18n['app.name.admin']['en']}</h6>
-              </div>
-            </a>
-          </div>
-          <div>
-            <a href="/music" target={target} title={i18n['app.titleAttr.music']['en']}>
-              <BrandLogo icon={'cardinal_music'} size="m" />
-              <div className="app-meta">
-                <h6 className="app-name">{i18n['app.name.music']['en']}</h6>
-              </div>
-            </a>
-          </div>
-          <div>
-            <a href="/photos" target={target} title={i18n['app.titleAttr.photos']['en']}>
-              <BrandLogo icon={'cardinal_photos'} size="m" />
-              <div className="app-meta">
-                <h6 className="app-name">{i18n['app.name.photos']['en']}</h6>
-              </div>
-            </a>
-          </div>
-          <div>
-            <a href="/cinema" target={target} title={i18n['app.titleAttr.cinema']['en']}>
-              <BrandLogo icon={'cardinal_cinema'} size="m" />
-              <div className="app-meta">
-                <h6 className="app-name">{i18n['app.name.cinema']['en']}</h6>
-              </div>
-            </a>
-          </div>
+          {apps.map(({ app, icon, name, titleAttr, url }) => (
+            <div key={app}>
+              <a href={url} target={target} title={i18n[titleAttr]['en']}>
+                <BrandLogo icon={icon} size="m" />
+                <div className="app-meta">
+                  <h6 className="app-name">{i18n[name]['en']}</h6>
+                </div>
+              </a>
+            </div>
+          ))}
         </div>
       </div>
     </Popout>

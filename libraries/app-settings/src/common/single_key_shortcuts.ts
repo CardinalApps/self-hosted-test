@@ -8,7 +8,7 @@ export const singleKeyShortcutsFactory: SettingsFieldFactory = (app: SupportedCa
   label: i18n?.['settings.single-key-shortcuts.label']?.[lang],
   description: i18n?.['settings.single-key-shortcuts.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: false,
 })

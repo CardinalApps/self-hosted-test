@@ -1,17 +1,4 @@
 .create-something {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  
-  input[type="text"] {
-    font-size: 16px;
-    font-weight: 400;
-    background-color: var(--bg-1);
-
-    @media (max-width: 768px) {
-      width: 100%;
-    }
-  }
 
   .create-something-button {
     width: 70px;
@@ -37,30 +24,49 @@
     }
   }
 
+  /*
+    Below this width the app frame parks its own round nav button in the
+    bottom-right corner (56px at a 15px inset, see SidebarNav.css), so the
+    button stacks above it rather than landing on top of it.
+  */
+  @media (max-width: 768px) {
+    position: fixed;
+    right: 15px;
+    bottom: 86px;
+    z-index: 1100000;
+  }
+}
+
+.create-something-form {
+  padding: 15px;
+
   form {
+    gap: 15px;
     display: flex;
-    gap: 10px;
-    align-items: flex-end;
+    flex-direction: column;
   }
 
   label {
     display: flex;
     flex-wrap: wrap;
-    flex: 0 0;
+  }
 
-    @media (max-width: 768px) {
-      flex: 1 0;
-    }
+  input[type="text"] {
+    width: 100%;
+    font-size: 16px;
+    font-weight: 400;
+    background-color: var(--bg-2);
   }
 
   .create-something-text-label {
     width: 100%;
-    margin: 0 0 2px 5px;
-    font-weight: 800;
-    font-size: 14px;
+    margin: 0 0 10px 5px;
+    font-weight: 600;
+    font-size: 16px;
   }
 
   button[type="submit"] {
     height: 40px;
+    justify-content: center;
   }
 }

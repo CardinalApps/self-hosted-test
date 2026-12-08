@@ -11,12 +11,16 @@ import {
   InternalServerErrorException,
   ServiceUnavailableException,
   BadRequestException,
+  Req,
 } from '@nestjs/common'
 import {
   ApiTags,
   ApiOkResponse,
   ApiCreatedResponse,
   ApiServiceUnavailableResponse,
+  ApiNotFoundResponse,
+  ApiGatewayTimeoutResponse,
+  ApiExtraModels,
 } from '@nestjs/swagger'
 import { HttpAdapterHost } from '@nestjs/core'
 import { AllSettingsSlugs, getSetting } from '@cardinalapps/app-settings/dist/cjs'
@@ -35,10 +39,10 @@ import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { ServerSetupDto } from './dtos/ServerSetup.dto'
 import { ServerResetDto } from './dtos/ServerReset.dto'
 import { ListDirectoryDto } from './dtos/ListDirectory.dto'
+import { DirectoryEntryDto, DirectoryListingDto, EmptyDirectoryNodeDto, MediaRootDto } from './dtos/ListDirectoryResponse.dto'
 
 import { CardinalApp } from '../../utils/apps'
 import { helpCode } from '../../utils/help-codes'
-import { MediaType } from '../../utils/media'
 import { UserService } from '../user/user.service'
 
 import { HealthStates, ResetType, ResetValidationPhrase } from './enums'
@@ -47,13 +51,17 @@ import {
   ServerHealthStateType,
   ServerInitType,
   ServerInitResultType,
-  HomeServerAge,
-  HomeServerReleaseChannels,
+  MediaServerAge,
+  MediaServerReleaseChannels,
   Versions,
   Instance,
+  LsNode,
+  MediaRoot,
 } from './types'
-import { envVar, getMediaDirs } from '../../utils/env'
+import { getMediaRoots, listDirectory, resolveListablePath, resolveMediaRoot } from './ls'
+import { envVar } from '../../utils/env'
 import { OPTIONS } from '../../utils/options'
+import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
 
 @Controller()
 @ApiTags('General')
@@ -160,7 +168,7 @@ export class AppController {
     auth: false,
     summary: 'Get the current release channel.',
   })
-  async getCurrentReleaseChannel(): Promise<HomeServerReleaseChannels> {
+  async getCurrentReleaseChannel(): Promise<MediaServerReleaseChannels> {
     return {
       current: envVar('RELEASE_CHANNEL', null),
     }
@@ -183,11 +191,11 @@ export class AppController {
         daysBehindLatestVersion: 42,
         latestVersion: '0.0.1',
         latestVersionReleasedAt: 'Thu Jan 04 2024 21:28:00 GMT-0500 (Eastern Standard Time)',
-      } as HomeServerAge,
+      } as MediaServerAge,
     },
   })
   @ApiServiceUnavailableResponse({ description: 'Returns a 503 if the latest version cannot be fetched from the cloud, or if the server is running in development mode.' })
-  async getAvailableUpdates(): Promise<HomeServerAge> {
+  async getAvailableUpdates(): Promise<MediaServerAge> {
     const age = await this.appService.checkForUpdates()
 
     if (!age) {
@@ -289,8 +297,8 @@ export class AppController {
         nodejs: '0.0.0',
         openssl: '0.0.0',
         database: '0.0.0',
-        cardinal_home_server: '0.0.0',
-        cardinal_home_server_web_app: '0.0.0',
+        cardinal_media_server: '0.0.0',
+        cardinal_media_server_web_app: '0.0.0',
         cardinal_music_web_app: '0.0.0',
         cardinal_photos_web_app: '0.0.0',
         cardinal_cinema_web_app: '0.0.0',
@@ -303,7 +311,7 @@ export class AppController {
       nodejs: process.versions.node,
       openssl: process.versions.openssl,
       database: await this.databaseService.getVersion() as string || '0.0.0',
-      cardinal_home_server: this.appService.getHomeServerVersion(),
+      cardinal_media_server: this.appService.getMediaServerVersion(),
       cardinal_admin_web_app: this.appService.getWebAppVersion(CardinalApp.ADMIN),
       cardinal_music_web_app: this.appService.getWebAppVersion(CardinalApp.MUSIC),
       cardinal_photos_web_app: this.appService.getWebAppVersion(CardinalApp.PHOTOS),
@@ -318,9 +326,10 @@ export class AppController {
   @Post('/reset')
   @StandardEndpoint({
     summary: 'Reset server state.',
-    description: 'Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.',
+    description: 'Deindexing media requires the `Indexing.Deindex` capability; a factory reset requires `MediaServer.FactoryReset`. Both types are gated behind a validation phrase that the user must type out: `Deindex media` and `Factory reset` respectively.<br /><br />A factory reset forgets this server\'s invitations credential. Send the server owner\'s cloud account JWT header with it so the credential is also revoked in Cardinal Cloud.',
     manualCapabilities: ['Indexing.Deindex', 'MediaServer.FactoryReset'],
     manualCapabilitiesAreAllRequired: false,
+    cloudUserHeader: true,
     errors: {
       400: ['The validation phrase does not match the reset type'],
       403: ['The user lacks the capability for the requested reset type'],
@@ -329,6 +338,7 @@ export class AppController {
   async reset(
     @CurrentUser() user,
     @Body() { type, validationString }: ServerResetDto,
+    @Req() req,
   ): Promise<boolean> {
     const factoryReset = type === ResetType.FACTORY
     const required: MediaServerCapability = factoryReset ? 'MediaServer.FactoryReset' : 'Indexing.Deindex'
@@ -343,7 +353,7 @@ export class AppController {
     }
 
     const success = factoryReset
-      ? await this.appService.factoryReset()
+      ? await this.appService.factoryReset(getCardinalTolkienFromHeaders(req.headers) || undefined)
       : await this.appService.resetMediaData()
 
     // A half-finished reset leaves the server in a state the user can't see, so it must not
@@ -356,44 +366,40 @@ export class AppController {
   }
 
   /**
-   * Lists the contents of a directory. Only some directories that are owned by
-   * Cardinal Media Server can be browsed.
+   * Lists the media roots this server ships with. Only these can be browsed with /ls.
+   */
+  @Get('/ls/roots')
+  @StandardEndpoint({
+    summary: 'List the media folders that can be browsed.',
+    description: 'Returns the movies, tv, music and photos folders that are mounted or configured on this server, in that order. Unmounted folders are left out.',
+    capabilities: ['Files.List'],
+  })
+  @ApiOkResponse({ type: [MediaRootDto] })
+  lsRoots(): MediaRoot[] {
+    return getMediaRoots()
+  }
+
+  /**
+   * Lists the immediate children of a folder inside one of the media roots.
    */
   @Get('/ls')
   @StandardEndpoint({
-    summary: 'List the contents of a directory.',
+    summary: 'List the contents of a media folder.',
+    description: 'Lists one level of a folder inside a media root. The path may be relative to the root, or absolute as returned by a previous listing, and must stay inside the root.',
+    capabilities: ['Files.List'],
     errors: {
-      400: ['Missing root directory'],
+      400: ['The rootDir is not a media folder', 'The path is not a folder'],
+      403: ['The path leads outside of the media folder', 'The Media Server cannot read the folder'],
     },
   })
-  async ls(@Query() { rootDir, path, removeFileNodes, addEmptyNodes }: ListDirectoryDto): Promise<Record<string, unknown>> {
-    const mounted = getMediaDirs()
-    let rootPath
+  @ApiNotFoundResponse({ description: 'Possible reasons: The media folder is not mounted on this server; The folder does not exist.' })
+  @ApiGatewayTimeoutResponse({ description: 'The storage behind the folder did not answer in time.' })
+  @ApiExtraModels(DirectoryEntryDto, EmptyDirectoryNodeDto)
+  @ApiOkResponse({ type: DirectoryListingDto })
+  async ls(@Query() { rootDir, path, removeFileNodes, addEmptyNodes }: ListDirectoryDto): Promise<LsNode> {
+    const rootPath = resolveMediaRoot(rootDir)
+    const dir = await resolveListablePath(rootPath, path)
 
-    // Only allow certain root dirs that Cardinal should have access to
-    switch (rootDir) {
-      case MediaType.MUSIC:
-        rootPath = mounted?.music
-        break
-      case MediaType.PHOTOS:
-        rootPath = mounted?.photos
-        break
-      case MediaType.MOVIES:
-        rootPath = mounted?.movies
-        break
-      case MediaType.TV:
-        rootPath = mounted?.tv
-        break
-    }
-
-    if (!rootPath) {
-      throw new BadRequestException('Missing root path')
-    }
-
-    return await this.appService.ls({
-      dir: `${rootPath}${path ? path.replace(rootPath, '') : ''}`,
-      removeFileNodes,
-      addEmptyNodes,
-    })
+    return listDirectory(rootPath, dir, { removeFileNodes, addEmptyNodes })
   }
 }

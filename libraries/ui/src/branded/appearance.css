@@ -1,0 +1,236 @@
+/*
+  The user's appearance settings, over the brand. An app's root.css imports this after the branding
+  stylesheets; the branded shell's `useDocumentAppearance` writes the attributes it keys on to <html>.
+
+  This is a redwood-side override of Haus, kept here until it is judged and can move upstream into
+  branding's tokens. Views never branch on mode: they use the roles, and the roles move.
+*/
+
+/*
+  Haus after dark. Layers read apart: a warm near-black ground with each surface a visible step
+  lighter (L* 2.5, 5.9, 13.4, 21), rules as paper at 40%, and off-white text. Every text role
+  passes WCAG AA on every surface below, the accent included, which is lifted from the brand red so
+  that it does (soft text 5.2:1 and the accent 4.6:1 on a hovered row, the lowest pairings). A rule
+  is the edge of every field, switch and menu, so it holds 3:1 against the surfaces it bounds (3.4:1
+  on the ground and raised surfaces): at 16% fields and menus dissolved into what was behind them.
+  The shell's dividers (under the header, above the player bar, beside the sidebar) only part two
+  regions, so they take the quieter `divider`, paper at 24% (2.0:1 on the ground). Disabled text
+  (3.3:1 on a raised surface) stays well apart from soft text.
+*/
+/* Popups portal into <body> with their own `data-theme`, which re-declares the roles, so they're matched too. */
+/* Without a `data-theme` yet (the first paint, before the brand provider runs) the page is Haus. */
+:root[data-theme="haus"][data-mode="dark"],
+:root:not([data-theme])[data-mode="dark"],
+:root[data-mode="dark"] [data-theme="haus"] {
+  color-scheme: dark;
+
+  --cb-color-ground-low: #0a0908;
+  --cb-color-ground: #141312;
+  --cb-color-surface-raised: #242220;
+  --cb-color-surface-hover: #35322e;
+  --cb-color-rule: rgb(243 239 233 / 0.4);
+  --cb-color-divider: rgb(243 239 233 / 0.24);
+
+  --cb-color-text: #f3efe9;
+  --cb-color-text-body: #e4dfd8;
+  --cb-color-text-soft: #aaa49b;
+  --cb-color-label: #d9a54e;
+  --cb-color-disabled: #77716a;
+
+  --cb-color-accent: #ee7a6c;
+  --cb-color-on-accent: #141312;
+  --cb-color-focus: #f3efe9;
+  --cb-color-focus-on-accent: #141312;
+  --cb-color-depth: #0a0908;
+  --cb-color-depth-on-accent: #0a0908;
+
+  --cb-color-selection: #34507a;
+  --cb-color-selection-text: #f3efe9;
+  --cb-color-scrim: rgb(10 9 8 / 0.72);
+
+  --cb-color-status-bad: var(--cb-color-on-ink-status-bad);
+  --cb-color-status-busy: var(--cb-color-on-ink-status-busy);
+  --cb-color-status-good: var(--cb-color-on-ink-status-good);
+  --cb-color-status-info: var(--cb-color-on-ink-status-info);
+  --cb-color-status-warning: var(--cb-color-on-ink-status-warning);
+}
+
+/*
+  `divider`: the line between two regions of the shell. In light it is the rule itself, full ink;
+  after dark it steps back from the rule, which is the edge of a control and has to hold 3:1.
+*/
+@theme inline {
+  --color-divider: var(--cb-color-divider, var(--cb-color-rule));
+}
+
+/*
+  In Haus, red marks what is playing and the one primary action on a screen; nothing else. Branding's
+  menus, selects and comboboxes light the option under the pointer or keys in the accent, and its
+  tabs fill the chosen tab with it: here the option under the pointer takes the hover surface, and
+  the chosen tab is ink with paper text, as the branded switches and segments are. Unlayered, to
+  outrank the primitives' own utilities.
+*/
+[data-theme="haus"] :is([data-slot="menu-item"], [data-slot="menu-radio-item"], [data-slot="select-option"], [data-slot="combobox-option"])[data-highlighted] {
+  background-color: var(--cb-color-surface-hover);
+  color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="combobox-chip"]:focus {
+  background-color: var(--cb-color-surface-hover);
+  color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="tabs-indicator"] {
+  background-color: var(--cb-color-text);
+}
+
+[data-theme="haus"] [data-slot="tabs-trigger"][data-active] {
+  color: var(--cb-color-ground);
+}
+
+/*
+  The accent the user picked, made readable on this mode's grounds by `useDocumentAppearance`, which
+  keeps it on <html> as `--user-accent` and the ink for text on it as `--user-on-accent`.
+*/
+:root[data-accent][data-theme="haus"],
+:root[data-accent] [data-theme="haus"] {
+  --cb-color-accent: var(--user-accent);
+  --cb-color-on-accent: var(--user-on-accent);
+}
+
+/*
+  Glass, while the `enable_glass` setting is on: a surface that content really scrolls beneath (the
+  header, the player bar, a floating sidebar) turns translucent over a blur. `glass-<role>` is that
+  surface's colour, solid when glass is off: `glass-ground`, `glass-surface-raised`. Nothing else in
+  the app is glass. A reader who asks the system for less transparency gets the solid surface. A
+  custom theme's glass tint and blur, when it sets them, replace the mix and the blur.
+*/
+@utility glass-* {
+  --glass-color: --value(--color-*);
+  background-color: var(--glass-color);
+
+  :root[data-glass] & {
+    background-color: var(--user-glass-tint, color-mix(in srgb, var(--glass-color) 90%, transparent));
+    backdrop-filter: blur(var(--user-glass-blur, 24px));
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-glass] & {
+      background-color: var(--glass-color);
+      backdrop-filter: none;
+    }
+  }
+}
+
+/*
+  The header's glass, `frost-<role>`: calmer than `glass-*`, since every page scrolls under it. A
+  near-solid tint over a wide blur leaves a soft drift of colour and no shapes. The blur is drawn by
+  a layer that reaches three header-heights below the header and is masked back to it, so the content
+  just under its bottom edge is blurred as fully as the rest rather than showing through as a band.
+  The positioned element it's on gets the layer as its `::before`.
+*/
+@utility frost-* {
+  --glass-color: --value(--color-*);
+  background-color: var(--glass-color);
+
+  :root[data-glass] & {
+    background-color: transparent;
+  }
+
+  :root[data-glass] &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -300%;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--user-glass-tint, color-mix(in srgb, var(--glass-color) 92%, transparent));
+    backdrop-filter: blur(var(--user-glass-blur, 72px));
+    mask-image: linear-gradient(to bottom, #000 25%, transparent 25%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-glass] & {
+      background-color: var(--glass-color);
+    }
+
+    :root[data-glass] &::before {
+      content: none;
+    }
+  }
+}
+
+/* For the rare style that differs with glass on (a rule that only shows over a blur): `glass:…`. */
+@custom-variant glass (&:where(:root[data-glass] *));
+
+/*
+  In the sidebar shell the player bar and a phone's tab bar take the bottom of the window. Toasts
+  rise above them; the shell keeps their heights on <html>.
+*/
+body:has([data-slot="app-shell"][data-layout="sidebar"]) [data-slot="toaster"] {
+  translate: 0 calc(-1 * (var(--shell-tabs, 0px) + var(--shell-player, 0px)));
+}
+
+/*
+  The window scrolls under the header and over the player bar and tab bar, so whatever takes focus
+  (or is scrolled to) stops clear of them, by their measured heights and a step of room.
+*/
+html:has([data-slot="app-shell"][data-layout="sidebar"]) {
+  scroll-padding-top: calc(var(--shell-top, 0px) + var(--cb-space-s));
+  scroll-padding-bottom: calc(var(--shell-tabs, 0px) + var(--shell-player, 0px) + var(--cb-space-s));
+}
+
+/*
+  The shell's layers, bottom to top. Everything that stacks takes its z-index from here, by name.
+
+    page                      0
+    header, sections          --layer-header
+    player bar                --layer-player
+    playback sidebar          --layer-side
+    settings panel            --layer-panel
+    sheets                    --layer-sheet
+    dialogs                   --layer-dialog
+    menus, selects, popovers  --layer-popup   above dialogs: they belong to whatever opened them,
+                                              a dialog's select included, and close when it goes
+    toasts, the skip link     --layer-toast   what the settings panel saves can raise a toast
+
+  Branding's portalled primitives carry no layer of their own (a positioner's z-10, a dialog none),
+  so their portals are placed here; the branded pieces name their layer themselves (the toaster,
+  the settings panel, the options popout). A portal joins the stack as one piece: whatever it
+  holds, its scrim included, stays together. Two portals on one layer stack in the order they
+  opened. A popup opened inside another portal (a select in the settings panel) is portalled inside
+  it, so only a portal's own popup, a level or two down, places it.
+*/
+:root {
+  --layer-header: 10;
+  --layer-player: 20;
+  --layer-side: 30;
+  --layer-panel: 40;
+  --layer-sheet: 50;
+  --layer-dialog: 60;
+  --layer-popup: 70;
+  --layer-toast: 80;
+}
+
+[data-base-ui-portal]:has(> [data-slot="sheet"], > * > [data-slot="sheet"]) {
+  position: relative;
+  z-index: var(--layer-sheet);
+}
+
+[data-base-ui-portal]:has(> * > [data-slot="dialog-popup"]) {
+  position: relative;
+  z-index: var(--layer-dialog);
+}
+
+/*
+  A popup's positioner is placed from its portal's corner, and the popup takes focus before it is
+  placed. A portal left in the flow sits at the end of <body>, so opening a menu from the keyboard
+  scrolled the page to the end of the document. Pinned to the viewport's top, with no height to
+  cover anything, the portal keeps the popup in view from its first frame.
+*/
+[data-base-ui-portal]:has(> * > :is([data-slot="menu-content"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="popover-content"], [data-slot="tooltip-content"], [data-slot="options-popout"], [data-slot="context-menu"])) {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 0;
+  z-index: var(--layer-popup);
+}
+

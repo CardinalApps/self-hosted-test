@@ -15,13 +15,16 @@ export default function useClickOutside(selector, escToClose = true) {
     }
   }
 
-  const onClickOutside = (e) => {
+  // The path is fixed when dispatch starts, so it still holds a target that a re-render detached
+  const onClickOutside = (e: MouseEvent) => {
+    const path = e.composedPath()
+
     if (typeof selector === 'string') {
-      if (!e.target.closest(selector)) {
+      if (!path.some((node) => node instanceof Element && node.matches(selector))) {
         setClickedOutside(true)
       }
     } else if (selector?.current) {
-      if (e.target !== selector.current && !selector.current.contains(e.target)) {
+      if (!path.includes(selector.current)) {
         setClickedOutside(true)
       }
     }
@@ -32,12 +35,13 @@ export default function useClickOutside(selector, escToClose = true) {
   }
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (escToClose) document.addEventListener('keydown', onEsc)
       document.addEventListener('click', onClickOutside)
     }, 0)
 
     return () => {
+      clearTimeout(timer)
       if (escToClose) document.removeEventListener('keydown', onEsc)
       document.removeEventListener('click', onClickOutside)
     }

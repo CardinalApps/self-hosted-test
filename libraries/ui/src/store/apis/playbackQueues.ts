@@ -2,7 +2,7 @@ import queryParams from '../../lib/net/queryParams'
 import { UserType } from '../../types/user'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 import { QueueItem, ServerQueue } from '../slices/music'
 
 export type QueueType = 'static' | 'dynamic'
@@ -19,7 +19,7 @@ export type QueueT = {
   dynamicName?: DynamicQueueType,
 }
 
-export const playbackQueueApi = baseHomeServerApi
+export const playbackQueueApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['PlaybackQueue.List'],
   })
@@ -114,12 +114,7 @@ export const playbackQueueApi = baseHomeServerApi
         invalidatesTags: ['PlaybackQueue.List'],
       }),
 
-      /*
-        Adds tracks to an existing queue, either right after the current item ('next') or at
-        the end ('end'). The server's /extend endpoint is still a stub, so for now this call
-        succeeds without changing the queue — the client contract is settled here so the
-        server work can land independently.
-      */
+      // Adds tracks to an existing queue, either right after the current item ('next') or at the end ('end')
       extendQueue: builder.mutation<
         void,
         {

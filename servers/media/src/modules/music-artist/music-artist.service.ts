@@ -10,6 +10,7 @@ import { EventService } from '../event/event.service'
 import { GetMusicArtistsDto } from './dtos/GetMusicArtists.dto'
 import { sortableString } from '../../utils/string'
 import { isRowId } from '../../utils/identifiers'
+import { andWhereContains } from '../../utils/search'
 import { LibraryService } from '../library/library.service'
 import { MusicTrackService } from '../music-track/music-track.service'
 import { RatingService } from '../rating/rating.service'
@@ -67,6 +68,14 @@ export class MusicArtistService {
       relations: {
         ...relations,
       },
+      /*
+        An artist hangs several independent to-many branches off one row: its own
+        tracks, its releases, its releases' tracks and their cover thumbnails. One
+        joined query multiplies them together, so an artist with 1,336 tracks across
+        85 releases asks the driver to build 2.1 million row objects and takes the
+        heap with it. Loading each relation in its own query keeps the cost linear.
+      */
+      relationLoadStrategy: 'query',
     })
 
     if (!musicArtist.length) {
@@ -161,27 +170,43 @@ export class MusicArtistService {
       releases,
       metadata,
       libraries,
+      search,
     } = getMusicArtistsDto
 
     const qb = this.musicArtistRepository.createQueryBuilder('musicArtist')
 
-    if (metadata) qb.leftJoinAndSelect('musicArtist.metadata', 'metadata')
-    if (releases) qb.leftJoinAndSelect('musicArtist.releases', 'releases')
-    if (tracks) qb.leftJoinAndSelect('musicArtist.tracks', 'tracks')
+    // Releases times tracks per artist when joined together. See MusicTrackService.getTracksByOwner.
+    qb.setFindOptions({
+      relations: { metadata, releases },
+      relationLoadStrategy: 'query',
+    })
 
-    // When filtering by library, join files
-    if (libraries && libraries.length) {
-      const libraryEntities = await this.libraryService.getLibraries(libraries)
-      if (!tracks) qb.leftJoin('musicArtist.tracks', 'tracks')
+    const libraryEntities = libraries?.length ? await this.libraryService.getLibraries(libraries) : undefined
+
+    if (libraryEntities) {
+      qb.innerJoin('musicArtist.tracks', 'tracks')
       qb.innerJoin('tracks.file', ...this.libraryService.createJoinArgs(libraryEntities))
     }
+
+    andWhereContains(qb, 'musicArtist.name', search)
 
     qb
       .orderBy(`musicArtist.${orderBy}`, order)
       .take(take)
       .skip(skip)
 
-    return qb.getManyAndCount()
+    const [artists, count] = await qb.getManyAndCount()
+
+    if (tracks) {
+      const tracksByArtist = await this.musicTrackService.getTracksByOwner(
+        'artist',
+        artists.map((artist) => artist.id),
+        libraryEntities,
+      )
+      artists.forEach((artist) => { artist.tracks = tracksByArtist.get(artist.id) })
+    }
+
+    return [artists, count]
   }
 
   /**

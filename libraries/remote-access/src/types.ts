@@ -13,6 +13,11 @@ export interface ConnectionCandidate {
   kind: 'lan' | 'wan'
   hostname: string
   port: number
+  /*
+   * Absent means https, which every production candidate is. A local-dev matchmaker emits plain-IP
+   * http candidates - there is no cert (or DNS zone) to validate against on a dev machine.
+   */
+  scheme?: 'https' | 'http'
 }
 
 // Negotiation API: GET https://api.cardinalapps.host/connect/:instanceId
@@ -86,6 +91,27 @@ export interface CertUpdatePayload {
   key_pem: string
 }
 
+/*
+ * Certificate issuance is asynchronous and separate from the control channel coming up, so the
+ * relay narrates it: an order has started for `subject`, and `attempt` counts this instance's
+ * consecutive tries since its last success.
+ */
+export interface CertPendingPayload {
+  subject: string
+  attempt: number
+}
+
+/*
+ * An issuance attempt failed, or a ceiling suspended issuance for the account. `retryAt` is the end
+ * of the per-instance cooldown; null when nothing can be promised, which is the case for a ceiling
+ * that clears as attempts age out of their window.
+ */
+export interface CertFailedPayload {
+  reason: string
+  retryAt: string | null
+  attempt: number
+}
+
 export interface RelayHttpRequest {
   requestId: string
   method: string
@@ -121,12 +147,15 @@ export interface RelayAbort {
  * Messages the Media Server sends to the Remote Access Server. `byoHostname` is set only when the
  * user supplies their own domain. `directEnabled`/`relayEnabled` carry the server owner's per-path
  * opt-out; both are absent on Media Servers predating the setting, which means enabled.
+ * `localPort` is the port the HTTPS listener is bound to, which a port mapping leaves untouched —
+ * absent on Media Servers predating the field, and then `publicPort` is all a client gets.
  */
 export type MediaToServerMessage =
   | {
       type: 'register'
       instanceId: InstanceId
       publicPort: number
+      localPort?: number
       localIps: string[]
       version: string
       byoHostname?: string
@@ -144,6 +173,8 @@ export type ServerToMediaMessage =
   | { type: 'pong' }
   | ({ type: 'config:update' } & ConfigUpdatePayload)
   | ({ type: 'cert:update' } & CertUpdatePayload)
+  | ({ type: 'cert:pending' } & CertPendingPayload)
+  | ({ type: 'cert:failed' } & CertFailedPayload)
   | ({ type: 'relay:http:request' } & RelayHttpRequest)
   | ({ type: 'relay:http:request:end' } & RelayHttpRequestEnd)
   | ({ type: 'relay:abort' } & RelayAbort)

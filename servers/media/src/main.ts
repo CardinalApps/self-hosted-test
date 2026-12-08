@@ -29,7 +29,7 @@ import {
 import { setupOpenApiDoc } from './utils/openApi'
 import { getEnabledLogLevels } from './utils/logging'
 
-const PORT = envVar('CARDINAL_HOME_SERVER_PORT', 3080) as number
+const PORT = envVar('CARDINAL_MEDIA_SERVER_PORT', 3080) as number
 
 /**
  * Starts up Cardinal Media Server.
@@ -131,11 +131,6 @@ async function startup() {
     },
   })
 
-  if (getCurrentMode() === 'development') {
-    Logger.log('Writing openapi.json', 'Development')
-    fs.writeFileSync('./openapi.json', JSON.stringify(openAPIDocument))
-  }
-
   /**
    * Start listening on the network. The port is bound by the mux rather than
    * by Nest, so that TLS connections can be handed to Remote Access and
@@ -165,7 +160,7 @@ async function startup() {
     Logger.log(`│ Photos..........................${(ip+':'+PORT+'/photos').padEnd(31)}│`, 'Welcome')
     Logger.log(`│ Cinema..........................${(ip+':'+PORT+'/cinema').padEnd(31)}│`, 'Welcome')
     Logger.log(`│ API specification...............${(ip+':'+PORT+'/api/docs').padEnd(31)}│`, 'Welcome')
-    Logger.log('│ Manage your Cardinal account....account.cardinalapps.io        │', 'Welcome')
+    Logger.log('│ Manage your Cardinal account....account.cardinalapps.cloud     │', 'Welcome')
     Logger.log('│ Get help using your apps........help.cardinalapps.io           │', 'Welcome')
     Logger.log('│ Community Forums.......itsasmall.world/c/cardinal-media-server │', 'Welcome')
     Logger.log('╰────────────────────────────────────────────────────────────────╯', 'Welcome')

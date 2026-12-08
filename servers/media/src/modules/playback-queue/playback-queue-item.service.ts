@@ -1,14 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm'
-import { Repository, DataSource, Not, In, MoreThan, LessThan } from 'typeorm'
+import { Repository, DataSource, EntityManager, Not, In, MoreThan, LessThan } from 'typeorm'
 
 import { PlaybackQueue } from './playback-queue.entity'
 import { PlaybackQueueItem } from './playback-queue-item.entity'
 
 import { EventService } from '../event/event.service'
 import { MusicHistory } from '../music-history/music-history.entity'
+import { CinemaHistory } from '../cinema-history/cinema-history.entity'
 
 import { DynamicPlayback } from './dynamic-playback-queue.service'
+import { PlaybackQueueEvents } from './events'
 import { QueryPlaybackQueueItemsDto } from './dtos/QueryPlaybackQueueItem.dto'
 
 @Injectable()
@@ -53,6 +55,9 @@ export class QueueItemService {
       currentItem = await this.queueItemRepository.findOne({
         where: {
           queueItemId: currentQueueItemId,
+          queue: {
+            queueId,
+          },
         },
       })
     } else {
@@ -114,7 +119,8 @@ export class QueueItemService {
         },
       })
 
-      sliced.unshift(...prev)
+      // Fetched nearest-first so `take` keeps the closest items, then flipped into playback order
+      sliced.unshift(...prev.reverse())
     }
 
     const totalInQueue = await this.queueItemRepository.count({
@@ -197,7 +203,7 @@ export class QueueItemService {
       throw new BadRequestException('No valid items to insert.')
     }
 
-    return await this.dataSource.transaction(async (manager) => {
+    const inserted = await this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(PlaybackQueueItem)
 
       /*
@@ -209,22 +215,7 @@ export class QueueItemService {
         let anchor: PlaybackQueueItem | null = null
 
         if (insert === 'next') {
-          const lastPlayed = await manager.getRepository(MusicHistory).findOne({
-            where: {
-              queueItem: {
-                queue: {
-                  id: queue.id,
-                },
-              },
-            },
-            relations: {
-              queueItem: true,
-            },
-            order: {
-              updatedAt: 'desc',
-            },
-          })
-          anchor = lastPlayed?.queueItem ?? null
+          anchor = await this.lastPlayedItem(manager, queue, validItems[0].mediaType)
         }
 
         // 'end', or 'next' when nothing in this queue was played yet
@@ -276,6 +267,44 @@ export class QueueItemService {
 
       throw new BadRequestException('The queue has no room for more items.')
     })
+
+    this.eventService.emitToUser(queue.user?.userId, PlaybackQueueEvents.EXTENDED, {
+      queueId: queue.queueId,
+      addedCount: inserted.length,
+    })
+
+    return inserted
+  }
+
+  /**
+   * Returns the item in this queue the user most recently played, which is where "Play
+   * Next" inserts behind. Which history table holds that answer depends on what is being
+   * queued: a video item's viewings live in cinema history, a track's in music history.
+   */
+  private async lastPlayedItem(
+    manager: EntityManager,
+    queue: PlaybackQueue,
+    mediaType: PlaybackQueueItem['mediaType'],
+  ): Promise<PlaybackQueueItem | null> {
+    const historyEntity = mediaType === 'video' ? CinemaHistory : MusicHistory
+
+    const lastPlayed = await manager.getRepository(historyEntity).findOne({
+      where: {
+        queueItem: {
+          queue: {
+            id: queue.id,
+          },
+        },
+      },
+      relations: {
+        queueItem: true,
+      },
+      order: {
+        updatedAt: 'desc',
+      },
+    })
+
+    return lastPlayed?.queueItem ?? null
   }
 
   /**

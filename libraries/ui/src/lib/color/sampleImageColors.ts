@@ -30,8 +30,15 @@ export function sampleImageColors(src: string, numColors: number): Promise<strin
         return
       }
 
-      ctx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
-      const { data } = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+      // A canvas the browser considers tainted throws on read rather than erroring the image
+      let data: Uint8ClampedArray
+      try {
+        ctx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+        data = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data
+      } catch {
+        resolve([])
+        return
+      }
 
       // Collect all opaque pixels as [r, g, b]
       const pixels: [number, number, number][] = []

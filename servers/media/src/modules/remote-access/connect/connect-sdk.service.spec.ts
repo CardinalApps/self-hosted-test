@@ -1,4 +1,6 @@
 /* eslint-disable turbo/no-undeclared-env-vars -- tests drive the advertised port through the real env vars */
+import * as fs from 'fs'
+import * as path from 'path'
 import { EventEmitter } from 'node:events'
 import { Logger } from '@nestjs/common'
 import {
@@ -17,6 +19,7 @@ jest.mock('@cardinalapps/topology/dist/cjs', () => ({
 }))
 
 import { fetchAuthAPI, fetchRemoteAccessAPI } from '@cardinalapps/topology/dist/cjs'
+import { INSTANCE_MISMATCH, SIGN_IN_AGAIN_MESSAGE, credentialKeptMessage } from '../../../utils/cloudRefusal'
 
 import {
   CloudEnableError,
@@ -137,10 +140,13 @@ const cloudResponses = {
   expiredJwt: () => ({ status: 401, headers: new Headers(), json: async () => ({ message: 'Invalid or expired token.' }) }),
   serverError: () => ({ status: 500, headers: new Headers(), json: async () => ({ message: 'Something went wrong.' }) }),
   rateLimited: () => ({ status: 429, headers: new Headers(), json: async () => ({ message: 'Slow down.' }) }),
+  notThisServer: () => ({ status: 403, headers: new Headers(), json: async () => ({ message: 'This token was not issued for this server.', code: INSTANCE_MISMATCH }) }),
+  revoked: () => ({ status: 204, headers: new Headers(), json: async () => ({}) }),
 }
 
-// Flushes pending microtasks without advancing fake timers
-async function flush(passes = 10) {
+// Flushes pending microtasks without advancing fake timers. The budget has to clear the deepest
+// await chain any test drives, which is the option reads behind a register.
+async function flush(passes = 20) {
   for (let i = 0; i < passes; i++) {
     await Promise.resolve()
   }
@@ -156,9 +162,16 @@ async function advance(ms: number) {
   await flush()
 }
 
+const FIXTURES = path.join(__dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'certs')
+const CERT_A = fs.readFileSync(path.join(FIXTURES, 'cert-a.pem'), 'utf8')
+const KEY_A = fs.readFileSync(path.join(FIXTURES, 'key-a.pem'), 'utf8')
+
+// Remote Access only registers a canonical UUID, which is what the server generates for itself.
+const INSTANCE_ID = '6f1c2a4e-8b3d-4c5a-9e7f-0a1b2c3d4e5f'
+
 const ENABLED_OPTIONS = {
   [OPTIONS.CONNECT_ENABLED.name]: 'true',
-  [OPTIONS.INSTANCE_ID.name]: 'instance-1234',
+  [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID,
   [OPTIONS.CONNECT_SERVER_TOKEN.name]: 'server-token',
 }
 
@@ -219,7 +232,7 @@ describe('ConnectSDKService', () => {
 
     const register = sockets[0].sentMessages().find((m) => m.type === 'register')
     expect(register).toBeTruthy()
-    expect(register!.instanceId).toBe('instance-1234')
+    expect(register!.instanceId).toBe(INSTANCE_ID)
     expect(typeof register!.publicPort).toBe('number')
     expect(Array.isArray(register!.localIps)).toBe(true)
     expect(typeof register!.version).toBe('string')
@@ -240,7 +253,7 @@ describe('ConnectSDKService', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: Buffer.alloc(32, 7).toString('base64'),
       cert: { cert_pem: 'CERT', key_pem: 'KEY', not_after: new Date().toISOString() },
       config: {},
@@ -248,7 +261,7 @@ describe('ConnectSDKService', () => {
     await flush()
 
     expect(db.options[OPTIONS.CONNECT_SIGNING_KEY.name]).toBe(Buffer.alloc(32, 7).toString('base64'))
-    expect(db.options[OPTIONS.CONNECT_HOSTNAME.name]).toBe('instance-1234.connect.cardinalapps.host')
+    expect(db.options[OPTIONS.CONNECT_HOSTNAME.name]).toBe(`${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(db.options[OPTIONS.CONNECT_TLS_CERT_PEM.name]).toBe('CERT')
     expect(db.options[OPTIONS.CONNECT_TLS_KEY_PEM.name]).toBe('KEY')
     expect(registeredEvents).toHaveLength(1)
@@ -457,7 +470,7 @@ describe('ConnectSDKService', () => {
     sockets[0].receive({
       type: 'registered',
       publicIp: '203.0.113.7',
-      hostname: 'instance-1234.connect.cardinalapps.host',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
       signingKey: 'a2V5',
       config: { vanityHostname: 'brians-server.connect.cardinalapps.host' },
     })
@@ -753,7 +766,7 @@ describe('ConnectSDKService access gate', () => {
 })
 
 describe('ConnectSDKService enable', () => {
-  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: 'instance-1234' }
+  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID }
 
   beforeEach(() => {
     mockedFetchAuthAPI.mockReset()
@@ -811,6 +824,41 @@ describe('ConnectSDKService enable', () => {
 
     expect(settings.values[ENABLE_REMOTE_ACCESS]).toBe(false)
     expect(mockedFetchAuthAPI).toHaveBeenCalledTimes(1)
+  })
+
+  /* The cloud takes a mint only from a sign-in to this server. A token from before sign-ins
+     recorded their server, or from another Cardinal app, needs the owner to sign in again. */
+  it('asks the owner to sign in again when the cloud refuses a sign-in that is not this server\'s', async () => {
+    const { service, settings } = makeService(DISABLED_OPTIONS)
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.notThisServer())
+
+    await expect(service.enable('admin-jwt')).rejects.toMatchObject({
+      status: 403,
+      code: INSTANCE_MISMATCH,
+      message: SIGN_IN_AGAIN_MESSAGE,
+    })
+    expect(settings.values[ENABLE_REMOTE_ACCESS]).toBeUndefined()
+  })
+
+  it('turns off locally but reports the credential the cloud kept when it refuses the revoke', async () => {
+    const { service, db } = makeService()
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.notThisServer())
+
+    await expect(service.disable('admin-jwt')).rejects.toMatchObject({
+      status: 403,
+      code: INSTANCE_MISMATCH,
+      message: credentialKeptMessage('Remote Access'),
+    })
+    expect(db.options[OPTIONS.CONNECT_ENABLED.name]).not.toBe('true')
+  })
+
+  it('forgets the credential when the cloud revokes it', async () => {
+    const { service, db } = makeService()
+    mockedFetchAuthAPI.mockResolvedValue(cloudResponses.revoked())
+
+    await service.disable('admin-jwt')
+
+    expect(db.options[OPTIONS.CONNECT_SERVER_TOKEN.name]).toBe('')
   })
 
   it('leaves the setting off when the refusal is not something waiting can fix', async () => {
@@ -876,7 +924,7 @@ describe('ConnectSDKService enable', () => {
  * of it is not an answer — only the cloud actually deciding something ends the wait.
  */
 describe('ConnectSDKService held-open enable', () => {
-  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: 'instance-1234' }
+  const DISABLED_OPTIONS = { [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID }
 
   beforeEach(() => {
     mockedFetchAuthAPI.mockReset()
@@ -960,7 +1008,7 @@ describe('ConnectSDKService held-open enable', () => {
 describe('the advertised public port', () => {
   afterEach(() => {
     delete process.env.CONNECT_HTTPS_PORT
-    delete process.env.CARDINAL_HOME_SERVER_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
   })
 
   // Registers and returns the register message the server would have received
@@ -1010,7 +1058,7 @@ describe('the advertised public port', () => {
   /* The quick start publishes the main port 1:1 and the main port answers TLS, so a server nobody
      configured is reachable on exactly the port it already listens on. */
   it('is the main server port when nothing is pinned or mapped', async () => {
-    process.env.CARDINAL_HOME_SERVER_PORT = '24900'
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
 
     expect((await register({}))!.publicPort).toBe(24900)
   })
@@ -1021,6 +1069,65 @@ describe('the advertised public port', () => {
     const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '24901' })
 
     expect(message!.publicPort).toBe(24901)
+  })
+})
+
+/* Clients on the LAN dial the listener directly, so the port a mapping opened on the router is the
+   wrong one for them. */
+describe('the advertised local port', () => {
+  afterEach(() => {
+    delete process.env.CONNECT_HTTPS_PORT
+    delete process.env.CARDINAL_MEDIA_SERVER_PORT
+  })
+
+  // Registers with the listener in the given state and returns the register message
+  async function register(dbOptions: Record<string, string>, listenerPort: number | null = null) {
+    const { service, sockets, httpsStatusStore } = makeService({ ...ENABLED_OPTIONS, ...dbOptions })
+
+    if (listenerPort !== null) {
+      httpsStatusStore.set({ state: 'running', port: listenerPort, certExpiresAt: null, lastError: null })
+    }
+
+    await service.connect()
+    await flush()
+    sockets[0].open()
+    await flush()
+
+    return sockets[0].sentMessages().find((m) => m.type === 'register')
+  }
+
+  it('is the port the listener is bound to, not the mapped one', async () => {
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' }, 24900)
+
+    expect(message!.publicPort).toBe(41234)
+    expect(message!.localPort).toBe(24900)
+  })
+
+  /* The listener's certificate arrives over this very channel, so the first register of a fresh
+     server runs before anything is bound. */
+  it('is the port the listener will bind when it is not up yet', async () => {
+    process.env.CONNECT_HTTPS_PORT = '8443'
+
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' })
+
+    expect(message!.localPort).toBe(8443)
+  })
+
+  it('falls back to the main server port when nothing is pinned', async () => {
+    process.env.CARDINAL_MEDIA_SERVER_PORT = '24900'
+
+    const message = await register({ [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234' })
+
+    expect(message!.localPort).toBe(24900)
+  })
+
+  it('uses the stored pinned port when no env var names one', async () => {
+    const message = await register({
+      [OPTIONS.CONNECT_HTTPS_PORT.name]: '9443',
+      [OPTIONS.CONNECT_PUBLIC_PORT.name]: '41234',
+    })
+
+    expect(message!.localPort).toBe(9443)
   })
 })
 
@@ -1037,13 +1144,13 @@ describe('ConnectSDKService connection URLs', () => {
   it('builds the direct URL from the assigned hostname and the advertised port', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
     })
 
     const status = await service.getStatus()
 
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host:31000')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host:31000`)
     expect(status.publicPort).toBe(31000)
   })
 
@@ -1051,14 +1158,14 @@ describe('ConnectSDKService connection URLs', () => {
     process.env.CONNECT_HTTPS_PORT = '8443'
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
     })
 
     const status = await service.getStatus()
     delete process.env.CONNECT_HTTPS_PORT
 
     expect(status.publicPort).toBe(8443)
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host:8443')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host:8443`)
   })
 
   it('omits the port from the direct URL when it is 443', async () => {
@@ -1074,7 +1181,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('prefers the vanity hostname over the assigned one', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: 'brians-server.connect.cardinalapps.host',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
     })
@@ -1083,7 +1190,7 @@ describe('ConnectSDKService connection URLs', () => {
 
     expect(status.directUrl).toBe('https://brians-server.connect.cardinalapps.host:31000')
     // The assigned name stays reported — it is still on the certificate, and support asks for it
-    expect(status.hostname).toBe('instance-1234.connect.cardinalapps.host')
+    expect(status.hostname).toBe(`${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(status.vanityHostname).toBe('brians-server.connect.cardinalapps.host')
   })
 
@@ -1091,7 +1198,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('combines the vanity hostname with a verified port that drops', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: 'brians-server.connect.cardinalapps.host',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '31000',
       [OPTIONS.CONNECT_VERIFIED_EXTERNAL_PORT.name]: '443',
@@ -1103,14 +1210,14 @@ describe('ConnectSDKService connection URLs', () => {
   it('falls back to the assigned hostname once the vanity name is retracted', async () => {
     const { service } = makeService({
       ...ENABLED_OPTIONS,
-      [OPTIONS.CONNECT_HOSTNAME.name]: 'instance-1234.connect.cardinalapps.host',
+      [OPTIONS.CONNECT_HOSTNAME.name]: `${INSTANCE_ID}.connect.cardinalapps.host`,
       [OPTIONS.CONNECT_VANITY_HOSTNAME.name]: '',
       [OPTIONS.CONNECT_PUBLIC_PORT.name]: '443',
     })
 
     const status = await service.getStatus()
 
-    expect(status.directUrl).toBe('https://instance-1234.connect.cardinalapps.host')
+    expect(status.directUrl).toBe(`https://${INSTANCE_ID}.connect.cardinalapps.host`)
     expect(status.vanityHostname).toBeNull()
   })
 
@@ -1118,7 +1225,7 @@ describe('ConnectSDKService connection URLs', () => {
   it('builds the relay URL from the instance ID', async () => {
     const { service } = makeService()
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.cardinalapps.host/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.cardinalapps.host/relay/${INSTANCE_ID}`)
   })
 
   /* The built-in host is the production one, which is wrong on a self-contained stack. The
@@ -1139,13 +1246,13 @@ describe('ConnectSDKService connection URLs', () => {
     })
     await flush()
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.test.internal/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.test.internal/relay/${INSTANCE_ID}`)
   })
 
   it('keeps the advertised relay hostname across restarts', async () => {
     const { service } = makeService({ ...ENABLED_OPTIONS, [OPTIONS.CONNECT_RELAY_HOST.name]: 'relay.test.internal' })
 
-    expect((await service.getStatus()).relayUrl).toBe('https://relay.test.internal/relay/instance-1234')
+    expect((await service.getStatus()).relayUrl).toBe(`https://relay.test.internal/relay/${INSTANCE_ID}`)
   })
 
   it('surfaces the HTTPS listener state that the listener published', async () => {
@@ -1286,16 +1393,16 @@ describe('ConnectSDKService vanity proxy', () => {
     mockedFetchRemoteAccessAPI.mockResolvedValue(cloudAnswer(200, { labels: ['brianflix'], primary: 'brianflix', state: 'live' }))
 
     await service.getVanity()
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity`)
     expect(lastCall().method).toBe('GET')
 
     await service.setVanity('brianflix')
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity`)
     expect(lastCall().method).toBe('PUT')
     expect(lastCall().options.body).toEqual({ name: 'brianflix' })
 
     await service.releaseVanity('brian flix')
-    expect(lastCall().endpoint).toBe('/servers/instance-1234/vanity?name=brian%20flix')
+    expect(lastCall().endpoint).toBe(`/servers/${INSTANCE_ID}/vanity?name=brian%20flix`)
     expect(lastCall().method).toBe('DELETE')
   })
 
@@ -1326,7 +1433,7 @@ describe('ConnectSDKService vanity proxy', () => {
   it('does not call the owner API when no server token is stored', async () => {
     const { service } = makeService({
       [OPTIONS.CONNECT_ENABLED.name]: 'true',
-      [OPTIONS.INSTANCE_ID.name]: 'instance-1234',
+      [OPTIONS.INSTANCE_ID.name]: INSTANCE_ID,
     })
 
     await expect(service.setVanity('brianflix')).rejects.toBeInstanceOf(VanityUnavailableError)
@@ -1349,5 +1456,210 @@ describe('ConnectSDKService vanity proxy', () => {
 
     await expect(service.getVanity()).rejects.toBeInstanceOf(VanityUnavailableError)
     expect(mockedFetchRemoteAccessAPI).not.toHaveBeenCalled()
+  })
+})
+
+describe('ConnectSDKService certificate state', () => {
+  // Brings the socket up and registers, optionally with a certificate in the payload
+  async function register(cert?: { cert_pem: string, key_pem: string, not_after: string }, options = ENABLED_OPTIONS) {
+    const harness = makeService(options)
+    await harness.service.connect()
+    await flush()
+    harness.sockets[0].open()
+    await flush()
+    harness.sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      ...(cert ? { cert } : {}),
+      config: {},
+    })
+    await flush()
+    return harness
+  }
+
+  it('reports none before this server has ever registered', async () => {
+    const { service } = makeService()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'none',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  /* A register carrying no certificate is a cloud that has not issued one yet, and an order is
+     expected to follow — the whole point of the field is that `connected` does not mean reachable. */
+  it('reports pending after registering without a certificate', async () => {
+    const { service } = await register()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'pending',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  it('reports live after registering with a certificate, with the expiry the listener reports', async () => {
+    const { service } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: '2126-07-16T23:24:07.000Z' })
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: '2126-07-16T23:24:07.000Z',
+    })
+  })
+
+  it('flips to pending when the Remote Access Server announces an order', async () => {
+    const { service, sockets } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' })
+
+    sockets[0].receive({ type: 'cert:pending', subject: `*.${INSTANCE_ID}.connect.cardinalapps.host`, attempt: 1 })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('pending')
+  })
+
+  it('records a failure with its reason and retry time, and says so in the log', async () => {
+    const warn = jest.spyOn(Logger, 'warn').mockImplementation(() => undefined)
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() + 3_600_000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'dns-01 propagation timed out', retryAt, attempt: 2 })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'failed',
+      reason: 'dns-01 propagation timed out',
+      retryAt,
+      expiresAt: null,
+    })
+    expect(warn.mock.calls.flat().join(' ')).toContain('dns-01 propagation timed out')
+    warn.mockRestore()
+  })
+
+  it('accepts a failure with no retry time to promise', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'issuance is suspended for this account', retryAt: null, attempt: 9 })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toMatchObject({ state: 'failed', retryAt: null })
+  })
+
+  it('flips a failure to live when the certificate finally arrives', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt: null, attempt: 1 })
+    await flush()
+    sockets[0].receive({ type: 'cert:update', cert_pem: CERT_A, key_pem: KEY_A })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: '2126-07-16T23:24:07.000Z',
+    })
+  })
+
+  /* The cloud will not try again until the cooldown lapses, so a bare register inside that window
+     must not replace the reason the owner is looking at with an empty promise of progress. */
+  it('keeps a failure that is still inside its retry window across a re-registration', async () => {
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() + 3_600_000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt, attempt: 1 })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toMatchObject({ state: 'failed', reason: 'acme down', retryAt })
+  })
+
+  it('goes back to pending on a re-registration once the retry window has lapsed', async () => {
+    const { service, sockets } = await register()
+    const retryAt = new Date(Date.now() - 1000).toISOString()
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt, attempt: 1 })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('pending')
+  })
+
+  it('a register carrying a certificate overrides a failure that has not expired', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({
+      type: 'cert:failed',
+      reason: 'acme down',
+      retryAt: new Date(Date.now() + 3_600_000).toISOString(),
+      attempt: 1,
+    })
+    await flush()
+    sockets[0].receive({
+      type: 'registered',
+      publicIp: '203.0.113.7',
+      hostname: `${INSTANCE_ID}.connect.cardinalapps.host`,
+      signingKey: Buffer.alloc(32, 7).toString('base64'),
+      cert: { cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' },
+      config: {},
+    })
+    await flush()
+
+    expect((await service.getStatus()).certificate.state).toBe('live')
+  })
+
+  it('resets to none when Remote Access is disabled', async () => {
+    const { service, sockets } = await register({ cert_pem: CERT_A, key_pem: KEY_A, not_after: 'x' })
+
+    sockets[0].receive({ type: 'cert:failed', reason: 'acme down', retryAt: null, attempt: 1 })
+    await flush()
+    await service.disconnect()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'none',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
+  })
+
+  it('reads a stored value that is not the JSON it expects as nothing known yet', async () => {
+    const { service } = makeService({ ...ENABLED_OPTIONS, [OPTIONS.CONNECT_CERT_STATE.name]: 'not json' })
+
+    expect((await service.getStatus()).certificate.state).toBe('none')
+  })
+
+  // An unreadable certificate is still a certificate in hand; only the expiry is unknown.
+  it('reports live with a null expiry when the delivered certificate cannot be parsed', async () => {
+    const { service, sockets } = await register()
+
+    sockets[0].receive({ type: 'cert:update', cert_pem: 'NOT-A-CERT', key_pem: 'NOT-A-KEY' })
+    await flush()
+
+    expect((await service.getStatus()).certificate).toEqual({
+      state: 'live',
+      reason: null,
+      retryAt: null,
+      expiresAt: null,
+    })
   })
 })

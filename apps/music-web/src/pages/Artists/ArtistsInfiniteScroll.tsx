@@ -1,17 +1,9 @@
-import { useState } from 'react'
-import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
-import {
-  MusicArtistType,
-  MusicAritstsOrderBy,
-  useGetInfiniteMusicArtistsInfiniteQuery,
-} from '@cardinalapps/ui/src/store/apis/musicArtists'
-import { CommonOrderParams } from '@cardinalapps/ui/src/store/types/api'
-import { ITEMS_PER_RTK_PAGE } from '@cardinalapps/ui/src/store/utils/infiniteScroll'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import { MusicArtistType } from '@cardinalapps/ui/src/store/apis/musicArtists'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layouts/Virtual'
 import MusicArtist from '@cardinalapps/ui/src/components/interaction/MusicArtist'
-import { librarySelectors } from '@cardinalapps/ui/src/store/slices/library'
+
+import { useArtistsInfiniteQuery } from './useArtistsInfiniteQuery'
 
 const ITEM_WIDTH = '100%'
 const ITEM_HEIGHT = 90
@@ -25,16 +17,7 @@ function ReleasesInfiniteScroll({
   virtualViewName,
   toolbarName,
 }: TracksInfiniteScrollProps) {
-  const libraries = useAppSelector(librarySelectors.current)
-  const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
-  const { [virtualViewName]: virtualViewValues } = useAppSelector(layoutSelectors.virtualViews)
-  const [initialRow] = useState(virtualViewValues?.start || 1)
-  const initialPage = Math.floor((initialRow) / ITEMS_PER_RTK_PAGE)
-  const [initialPageParam] = useState({
-    take: ITEMS_PER_RTK_PAGE,
-    skip: initialPage * ITEMS_PER_RTK_PAGE,
-  })
-
+  const appUrl = useAppUrl()
   const {
     data,
     isSuccess,
@@ -45,17 +28,7 @@ function ReleasesInfiniteScroll({
     fetchPreviousPage,
     isFetchingNextPage,
     isFetchingPreviousPage,
-  } = useGetInfiniteMusicArtistsInfiniteQuery(
-    {
-      orderBy: toolbarValues?.orderBy as MusicAritstsOrderBy,
-      order: toolbarValues?.order as CommonOrderParams,
-      ...(libraries?.length ? { libraries } : {}),
-    },
-    {
-      initialPageParam,
-      refetchOnMountOrArgChange: true,
-    },
-  )
+  } = useArtistsInfiniteQuery(virtualViewName, toolbarName)
 
   const getItem = (musicArtist: MusicArtistType) => {
     return (
@@ -64,7 +37,7 @@ function ReleasesInfiniteScroll({
         name={musicArtist?.name}
         numReleases={musicArtist?.releases?.length || 0}
         numTracks={musicArtist?.tracks?.length || 0}
-        link={getAppUrl('artist', {
+        link={appUrl('artist', {
           params: {
             ':id': musicArtist?.musicArtistId?.toString() || '',
           },

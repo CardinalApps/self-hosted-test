@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import homeServerAPI from '../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../lib/mediaServer/mediaServerAPI'
 import queryParams from '../lib/net/queryParams'
 import { sampleImageColors } from '../lib/color/sampleImageColors'
-import type { ReleaseCoverSize } from './useReleaseCover'
+import { isCoverKnownMissing, rememberMissingCover, type ReleaseCoverSize } from './useReleaseCover'
+import { useRevokeObjectUrls } from './useRevokeObjectUrls'
 
 /* Sleeve art is often mostly white or mostly black, so the single most dominant color comes
    back as a near-neutral that no two covers can be told apart by. Sampling a few and keeping
@@ -61,21 +62,35 @@ export function useReleaseCovers(
     let stale = false
 
     Promise.all(ids.map(async (releaseId): Promise<[string, ReleaseCover | null]> => {
+      if (isCoverKnownMissing(releaseId, size)) {
+        return [releaseId, null]
+      }
+
+      let blobUrl: string
+
       try {
-        const { blobUrl } = await homeServerAPI<{ blobUrl: string }>(
+        ({ blobUrl } = await mediaServerAPI<{ blobUrl: string }>(
           queryParams(`/music/releases/${releaseId}/cover`, { size }),
           'GET',
           { blob: true },
-        )
+        ))
         const sampled = await sampleImageColors(blobUrl, CANDIDATES_PER_COVER)
         return [releaseId, { src: blobUrl, color: pickVivid(sampled) }]
-      } catch {
+      } catch (error) {
+        if (blobUrl) {
+          URL.revokeObjectURL(blobUrl)
+        }
+        rememberMissingCover(releaseId, size, error)
         return [releaseId, null]
       }
     }))
       .then((loaded) => {
-        if (!stale) {
-          setCovers(Object.fromEntries(loaded.filter(([, cover]) => !!cover)))
+        const found = loaded.filter(([, cover]) => !!cover)
+
+        if (stale) {
+          found.forEach(([, cover]) => URL.revokeObjectURL(cover.src))
+        } else {
+          setCovers(Object.fromEntries(found))
         }
       })
 
@@ -83,6 +98,8 @@ export function useReleaseCovers(
       stale = true
     }
   }, [ids, size])
+
+  useRevokeObjectUrls(Object.values(covers).map(({ src }) => src))
 
   return covers
 }

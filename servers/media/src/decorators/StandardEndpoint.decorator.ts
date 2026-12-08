@@ -12,6 +12,7 @@ import { Capabilities } from './Capabilities.decorator'
 import { CapabilitiesGuard } from '../guards/capabilities.guard'
 import { AuthGuard } from '../guards/auth.guard'
 import { ApiSecurityTypes } from '../guards/types'
+import { RefusePersonalAccessTokenGuard } from '../modules/user/pat/refuse-personal-access-token.guard'
 
 const ICON = '🛡️'
 
@@ -23,6 +24,7 @@ export type StandardEndpointOptionsType = {
   manualCapabilities?: MediaServerCapability[],
   manualCapabilitiesAreAllRequired?: boolean,
   cloudUserHeader?: boolean,
+  allowPersonalAccessToken?: boolean,
   errors?: {
     400?: string[],
     401?: string[],
@@ -56,6 +58,9 @@ export type StandardEndpointOptionsType = {
  * @param [options.description] - OpenAPI docs description text (publicly viewable).
  * @param [options.cloudUserHeader] - Enables the Cardinal Account JWT header
  * for receiving the cloud user JWT from a local user. Disabled by default.
+ * @param [options.allowPersonalAccessToken] - Whether a personal access token
+ * may stand in for an interactive session on this endpoint. Enabled by default;
+ * set it to false on endpoints that require a human at the keyboard.
  * @param [options.errorReasons] - Provide error messages to concatenate with
  * internal error messages. Use an array of present-tense strings, or provide an
  * empty array to just enable the built-in message for that code.
@@ -69,6 +74,7 @@ export function StandardEndpoint(options: StandardEndpointOptionsType) {
     summary = '',
     description = '',
     cloudUserHeader = false,
+    allowPersonalAccessToken = true,
     errors,
   } = options
 
@@ -118,6 +124,11 @@ export function StandardEndpoint(options: StandardEndpointOptionsType) {
     // Authentication guard and docs
     ...(auth ? [UseGuards(AuthGuard)] : []),
     ...(auth ? [ApiSecurity(ApiSecurityTypes.LOCAL_USER_JWT)] : []),
+
+    // A personal access token stands in for a session unless this endpoint says otherwise
+    ...(auth && allowPersonalAccessToken ? [ApiSecurity(ApiSecurityTypes.PERSONAL_ACCESS_TOKEN)] : []),
+    ...(auth && !allowPersonalAccessToken ? [UseGuards(RefusePersonalAccessTokenGuard)] : []),
+
     ...(auth || errors?.[401]
       ? [ApiUnauthorizedResponse({
           description:
@@ -132,7 +143,7 @@ export function StandardEndpoint(options: StandardEndpointOptionsType) {
     // RBAC guards and docs
     ...(capabilities ? [UseGuards(CapabilitiesGuard)] : []),
     ...(capabilities ? [Capabilities(capabilities)] : []),
-    ...(capabilities || errors?.[403]
+    ...(capabilities || errors?.[403] || (auth && !allowPersonalAccessToken)
       ? [ApiForbiddenResponse({
           description:
             "Possible reasons: "
@@ -140,6 +151,9 @@ export function StandardEndpoint(options: StandardEndpointOptionsType) {
                 ? ['The user does not have sufficent capabilities']
                 : []
               )
+                .concat(auth && !allowPersonalAccessToken
+                  ? ['The request used a personal access token, and this endpoint requires an interactive session']
+                  : [])
                 .concat(errors?.[403] || [])
                 .join('; ') + '.',
         })]

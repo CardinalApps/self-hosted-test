@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Param, NotFoundException, BadRequestException, Logger } from '@nestjs/common'
+import { Controller, Get, Post, Delete, Body, Param, NotFoundException, BadRequestException, ConflictException, Logger } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import { MediaServerRoleNames } from '@cardinalapps/access-control/dist/cjs'
 
@@ -18,9 +18,9 @@ import { envVar } from '../../utils/env'
   404 unless CARDINAL_ENABLE_DEV_ENDPOINTS=true is set in the environment,
   matching the auth server's per-route NODE_ENV gating pattern.
 
-  Mounted under /dev/* in URL space. Not in the OpenAPI public surface — these
-  are not stable contracts; they exist to let tests cheat past expensive
-  bootstrap or seeding steps.
+  Mounted under /dev/* in URL space. They appear in the OpenAPI spec under the
+  Dev tag, but are not stable contracts; they exist to let tests cheat past
+  expensive bootstrap or seeding steps.
 */
 
 function devEndpointsEnabled(): boolean {
@@ -176,9 +176,14 @@ export class DevController {
     if (!username || !password || !role) {
       throw new BadRequestException('username, password, and role are all required')
     }
+    // A second owner leaves the server with no determinable owner, which every owner check refuses
+    if (role === 'owner' && await this.userService.getServerOwner()) {
+      throw new ConflictException('This server already has an owner')
+    }
     try {
       const user = await this.userService.createUser({
         dto: { username, password, role },
+        ...(role === 'owner' && { secure: { serverOwner: true } }),
       })
       if (!user) {
         throw new Error('createUser returned null')

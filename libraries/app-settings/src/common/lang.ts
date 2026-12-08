@@ -14,7 +14,7 @@ export const langFactory: SettingsFieldFactory = (app: SupportedCardinalApp, lan
   slug: LANG_SLUG,
   label: i18n?.['settings.language.title']?.[lang],
   type: 'select',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: langs[0].value,
   options: langs,
 })

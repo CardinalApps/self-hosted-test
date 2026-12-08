@@ -224,6 +224,27 @@
   "run.logs.event.run_no_change": {
     "en": "No change"
   },
+  "run.logs.event.scan_recovered": {
+    "en": "Scan recovered files"
+  },
+  "run.logs.event.scan_incomplete": {
+    "en": "Scan incomplete"
+  },
+  "run.logs.event.file_unsorted": {
+    "en": "Unsorted"
+  },
+  "run.logs.event.cinema_name_suspect": {
+    "en": "Name not understood"
+  },
+  "run.logs.event.cinema_name_mismatch": {
+    "en": "Name mismatch"
+  },
+  "run.logs.event.dvd_folder_not_indexed": {
+    "en": "Not indexed"
+  },
+  "run.logs.col.reason": {
+    "en": "Reason"
+  },
   "run.summary.indexed": {
     "en": "Indexed"
   },

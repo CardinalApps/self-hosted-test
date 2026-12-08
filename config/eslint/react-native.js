@@ -1,15 +1,16 @@
 import pluginReactHooks from 'eslint-plugin-react-hooks'
 import pluginReact from 'eslint-plugin-react'
 import globals from 'globals'
-import { config as baseConfig } from './base.js'
+import { config as clientConfig } from './client.js'
 
 /**
- * ESLint configuration for React Native apps.
+ * ESLint configuration for React Native apps and the libraries they are built from. A native app is
+ * a Cardinal client like the web apps, so it carries the client rules.
  *
  * @type {import("eslint").Linter.Config}
  */
 export const config = [
-  ...baseConfig,
+  ...clientConfig,
   pluginReact.configs.flat.recommended,
   {
     languageOptions: {

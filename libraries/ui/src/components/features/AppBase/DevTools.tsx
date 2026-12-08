@@ -1,14 +1,5 @@
-import { useContext, useState } from 'react'
-import { useSelector } from 'react-redux'
-import { useAppDispatch } from '../../../hooks/useAppDispatch'
+import { useContext } from 'react'
 import { motion, useDragControls } from 'framer-motion'
-
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
-import { cloudUserSelectors } from '../../../store/slices/cloudUser'
-import { globalActions } from '../../../store/constants/actions'
-import { getJwt, JWT_TYPE } from '../../../lib/auth/jwt'
-import refreshToken from '../../../store/slices/homeServerUser/thunks/refreshToken'
-import refreshCloudToken from '../../../store/slices/cloudUser/thunks/refreshToken'
 
 import Select from '../../forms/Select'
 import Button from '../../interaction/Button'
@@ -17,27 +8,28 @@ import H6 from '../../typography/H6'
 import { RouterContext } from '../../../context/router'
 
 import i18n from './i18n'
+import useDevTools, { DEV_TOOLS_ROUTES } from './useDevTools'
 
 import './AppBase.css'
 
 export default function AppLoading() {
   const { location, navigate } = useContext(RouterContext)
-  const dispatch = useAppDispatch()
   const dragControls = useDragControls()
-  const homeServerUserLoggedIn = useSelector(homeServerUserSelectors.loggedIn)
-  const cloudUserLoggedIn = useSelector(cloudUserSelectors.loggedIn)
-  const [typedAction, setTypedAction] = useState(`{ "type": "layout/setSidebarMode", "payload": "collapsed" }`)
+  const {
+    mediaServerUserLoggedIn,
+    cloudUserLoggedIn,
+    typedAction,
+    setTypedAction,
+    dispatchTypedAction,
+    copyLocalToken,
+    copyCloudToken,
+    refreshLocalToken,
+    refreshCloudToken,
+    reset,
+  } = useDevTools()
 
   function startDrag(event) {
     dragControls.start(event)
-  }
-
-  const dispatchTypedAction = () => {
-    try {
-      dispatch(JSON.parse(typedAction))
-    } catch (error) {
-      console.error(error)
-    }
   }
 
   return (
@@ -51,7 +43,7 @@ export default function AppLoading() {
       <div className="developer-tools-list">
         <p className="developer-tools-current-route">{i18n['dev-tools.current-route']['en']} <strong>{location.pathname}</strong></p>
         <ul>
-          <li>{i18n['dev-tools.home-server-user-logged-in']['en']} <strong>{homeServerUserLoggedIn?.toString()}</strong></li>
+          <li>{i18n['dev-tools.home-server-user-logged-in']['en']} <strong>{mediaServerUserLoggedIn?.toString()}</strong></li>
           <li>{i18n['dev-tools.cloud-user-logged-in']['en']} <strong>{cloudUserLoggedIn?.toString()}</strong></li>
         </ul>
         <div className="developer-tools-list">
@@ -60,13 +52,7 @@ export default function AppLoading() {
             <Select
               multi={false}
               onChange={(v) => { if (v) navigate(v) }}
-              options={{
-                '/': '/',
-                '/login': '/login',
-                '/custom-public': '/custom-public',
-                '/custom-private': '/custom-private',
-                '/invalid-url': '/invalid-url',
-              }}
+              options={Object.fromEntries(DEV_TOOLS_ROUTES.map((route) => [route, route]))}
             />
           </div>
         </div>
@@ -80,11 +66,11 @@ export default function AppLoading() {
           <p className="tolkien-warning">
             {i18n['dev-tools.tolkien.warning']['en']}
           </p>
-          <Button onClick={() => navigator.clipboard.writeText(getJwt(JWT_TYPE.HOME_SERVER_USER))}>{i18n['dev-tools.copy-local-tolkien.button']['en']}</Button>
-          <Button onClick={() => navigator.clipboard.writeText(getJwt(JWT_TYPE.CLOUD_USER))}>{i18n['dev-tools.copy-cloud-tolkien.button']['en']}</Button>
-          <Button onClick={() => dispatch(refreshToken())}>{i18n['dev-tools.refresh-tolkien.button']['en']}</Button>
-          <Button onClick={() => dispatch(refreshCloudToken())}>{i18n['dev-tools.refresh-cloud-tolkien.button']['en']}</Button>
-          <Button onClick={() => dispatch({ type: globalActions.RESET })}>{i18n['dev-tools.reset.button']['en']}</Button>
+          <Button onClick={copyLocalToken}>{i18n['dev-tools.copy-local-tolkien.button']['en']}</Button>
+          <Button onClick={copyCloudToken}>{i18n['dev-tools.copy-cloud-tolkien.button']['en']}</Button>
+          <Button onClick={refreshLocalToken}>{i18n['dev-tools.refresh-tolkien.button']['en']}</Button>
+          <Button onClick={refreshCloudToken}>{i18n['dev-tools.refresh-cloud-tolkien.button']['en']}</Button>
+          <Button onClick={reset}>{i18n['dev-tools.reset.button']['en']}</Button>
         </div>
       </div>
     </motion.div>

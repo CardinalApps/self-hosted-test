@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useSelector } from 'react-redux'
 
 import AppPage from '@cardinalapps/ui/src/components/features/AppBase/AppPage'
 import Button from '@cardinalapps/ui/src/components/interaction/Button'
@@ -12,7 +11,7 @@ import FormField from '@cardinalapps/ui/src/components/forms/FormField'
 import TextInput from '@cardinalapps/ui/src/components/forms/TextInput'
 import AddRemove from '@cardinalapps/ui/src/components/forms/AddRemove'
 
-import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
+import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 import {
   Library,
   useGetLibrariesQuery,
@@ -33,7 +32,7 @@ import { pluralize } from '@cardinalapps/ui/src/lib/formatting/text'
 import CreateLibraryDrawer from './CreateLibraryDrawer'
 import { ToolbarItem } from '@cardinalapps/ui/src/components/interaction/Toolbar/types'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 
 import i18n from './i18n.json'
 
@@ -42,9 +41,10 @@ import './styles.css'
 const TOOLBAR_NAME = 'admin-libraries'
 
 function Libraries() {
-  const { lang } = useSelector(settingsSelectors.current)
+  const t = useStrings(i18n)
   const userCanUpdateLibrary = useHasCapability('Libraries.Update')
   const userCanDeleteLibrary = useHasCapability('Libraries.Delete')
+  const userCanListFiles = useHasCapability('Files.List')
   const [selectedDirectories, setSelectedDirectories] = useState<TreeNode[]>()
   const [allUsers, setAllUsers] = useState<UserType[]>([])
   const [openLibrary, setOpenLibrary] = useState<Library>()
@@ -65,7 +65,7 @@ function Libraries() {
    */
   const fetchPublicUsers = () => {
     return new Promise((resolve) => {
-      homeServerAPI('/users?take=9999')
+      mediaServerAPI('/users?take=9999')
         .then((users) => {
           if (Array.isArray(users?.[0])) {
             resolve(users[0])
@@ -84,10 +84,17 @@ function Libraries() {
    * Load all users.
    */
   useEffect(() => {
+    let ignore = false
     fetchPublicUsers()
       .then((users: UserType[]) => {
-        setAllUsers(users)
+        if (!ignore) {
+          setAllUsers(users)
+        }
       })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   /**
@@ -107,7 +114,7 @@ function Libraries() {
             <div className="library-table-path-list">
               {library.paths?.length
                 ? library.paths.map((path) => <span key={path}>{path}</span>)
-                : <span>{i18n['libraries.no-paths'][lang]}</span>
+                : <span>{t('libraries.no-paths')}</span>
               }
             </div>
           </Table.Col>
@@ -123,9 +130,9 @@ function Libraries() {
             {/* {
               library?.users?.length
               ? library.users.length === 1
-                  ? i18n['libraries.table.user-count.singular'][lang]
-                  : i18n['libraries.table.user-count.plural'][lang].replace('{n}', library.users.length)
-                : i18n['libraries.table.user-count.none'][lang]
+                  ? t('libraries.table.user-count.singular')
+                  : t('libraries.table.user-count.plural', { n: library.users.length })
+                : t('libraries.table.user-count.none')
             } */}
           </Table.Col>
         ),
@@ -136,7 +143,7 @@ function Libraries() {
               data-library-id={library.id}
               onClick={() => setOpenLibrary(library)}
             >
-              {i18n['libraries.table.options-button'][lang]}
+              {t('libraries.table.options-button')}
             </Button>
           </Table.Col>
         ),
@@ -185,7 +192,7 @@ function Libraries() {
     <AppPage
       className={'libraries'}
       layout={PAGE_LAYOUT.files}
-      pageTitle={i18n['title'][lang]}
+      pageTitle={t('title')}
       pageDocLink="/guides/cardinal-media-server/libraries"
       capabilities={['Libraries.Read']}
       toolbar={(
@@ -203,17 +210,18 @@ function Libraries() {
       )}
     >
       <DirectoryTree
-        title={i18n['libraries.create.dirs.title'][lang]}
+        title={t('libraries.create.dirs.title')}
         multi={true}
         selectDirectory={true}
         portal={true}
-        rootDir="music"
+        mountedRoots={userCanListFiles}
+        error={userCanListFiles ? undefined : t('libraries.create.dirs.no-capability')}
         onSelect={(selected: TreeNode[]) => setSelectedDirectories(selected)}
       />
 
       {!!openLibrary &&
         <Drawer
-          title={i18n['libraries.drawer.title'][lang]}
+          title={t('libraries.drawer.title')}
           onClose={() => setOpenLibrary(null)}
         >
           <Form
@@ -225,7 +233,7 @@ function Libraries() {
                   onClick={() => {}}
                   disabled={!userCanUpdateLibrary}
                 >
-                  {i18n['libraries.edit.save'][lang]}
+                  {t('libraries.edit.save')}
                 </Button>
                 <Button
                   data-testid="library-drawer-delete"
@@ -234,13 +242,13 @@ function Libraries() {
                   onClick={() => setShowConfirmDelete(true)}
                   disabled={!userCanDeleteLibrary}
                 >
-                  {i18n['libraries.edit.delete'][lang]}
+                  {t('libraries.edit.delete')}
                 </Button>
               </>
             }
             onSubmit={handleEdit}
           >
-            <FormField label={i18n['libraries.edit.name'][lang]}>
+            <FormField label={t('libraries.edit.name')}>
               <TextInput
                 name="name"
                 type="text"
@@ -249,27 +257,27 @@ function Libraries() {
                 disabled={true}
               />
             </FormField>
-            <FormField label={i18n['libraries.edit.paths'][lang]}>
+            <FormField label={t('libraries.edit.paths')}>
               <HasCapabilities capabilities={['Libraries.Create']}>
                 <AddRemove
                   name="paths"
                   initialSelectedItems={openLibrary?.paths?.map((path) => ({ name: path, value: path } ))}
                   listOutline={false}
                   boxOutline={true}
-                  customTitle={i18n['libraries.edit.add-path'][lang]}
+                  customTitle={t('libraries.edit.add-path')}
                   allowCustom={true}
                 />
               </HasCapabilities>
             </FormField>
-            <FormField label={i18n['libraries.edit.users'][lang]}>
+            <FormField label={t('libraries.edit.users')}>
               <AddRemove
                 name="users"
                 initialSelectedItems={allUsers?.map((user) => ({
                   name: user?.designation === 'guest_account'
-                    ? i18n['libraries.edit.users.guest-has-access'][lang]
+                    ? t('libraries.edit.users.guest-has-access')
                     : user?.cachedCloudUser?.publicName
-                      ? i18n['libraries.edit.users.user-has-access'][lang].replace('{user}', user?.cachedCloudUser?.publicName)
-                      : i18n['libraries.edit.users.no-public-name'][lang].replace('{user}'),
+                      ? t('libraries.edit.users.user-has-access', { user: user?.cachedCloudUser?.publicName })
+                      : t('libraries.edit.users.no-public-name'),
                   value: user?.userId as string,
                   canDelete: false,
                   avatar: user?.designation === 'guest_account'
@@ -279,7 +287,7 @@ function Libraries() {
                       : undefined,
                 } ))}
                 listOutline={true}
-                customTitle={i18n['libraries.edit.add-path'][lang]}
+                customTitle={t('libraries.edit.add-path')}
               />
             </FormField>
           </Form>
@@ -288,8 +296,8 @@ function Libraries() {
 
       {!!showConfirmDelete && !!openLibrary &&
         <Confirm
-          title={i18n['libraries.edit.confirm-delete.title'][lang]}
-          message={<p>{i18n['libraries.edit.confirm-delete.message'][lang].replace('{{library}}', openLibrary.name)}</p>}
+          title={t('libraries.edit.confirm-delete.title')}
+          message={<p>{t('libraries.edit.confirm-delete.message', { library: openLibrary.name })}</p>}
           onClose={(confirmed) => {
             if (confirmed) {
               handleDelete()
@@ -309,7 +317,7 @@ function Libraries() {
         <CardGrid.Card
           size="xs"
           icon={<Icon fa="fas fa-book-open" />}
-          header={<H5>{i18n['libraries.create.title'][lang]}</H5>}
+          header={<H5>{t('libraries.create.title')}</H5>}
           capabilities={['Libraries.Create']}
           footer={(
             <>
@@ -318,15 +326,15 @@ function Libraries() {
                 onClick={() => setShowCreateLibraryDrawer(true)}
                 type="button"
               >
-                {i18n['libraries.create.submit'][lang]}
+                {t('libraries.create.submit')}
               </Button>
             </>
           )}
         >
           {pluralize(
             allLibraries.length,
-            i18n['libraries.summary.singular'][lang].replace('{total}', allLibraries.length),
-            i18n['libraries.summary.plural'][lang].replace('{total}', allLibraries.length),
+            t('libraries.summary.singular', { total: allLibraries.length }),
+            t('libraries.summary.plural', { total: allLibraries.length }),
           )}
         </CardGrid.Card>
       </CardGrid>
@@ -335,13 +343,13 @@ function Libraries() {
         <div className={'librariesTable'}>
           <Table
             header={[
-              i18n['libraries.table.header.name'][lang],
-              i18n['libraries.table.header.path'][lang],
-              i18n['libraries.table.header.access'][lang],
+              t('libraries.table.header.name'),
+              t('libraries.table.header.path'),
+              t('libraries.table.header.access'),
               null,
             ]}
             body={tableBody()}
-            emptyMessage={i18n['libraries.table.empty-message'][lang]}
+            emptyMessage={t('libraries.table.empty-message')}
             loading={allLibrariesLoading}
           />
         </div>

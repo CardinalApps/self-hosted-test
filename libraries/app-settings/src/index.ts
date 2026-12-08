@@ -11,7 +11,7 @@ import { commonFields } from './common'
 import { adminFields } from './admin'
 import { musicFields } from './music'
 import { photosFields } from './photos'
-//import { cinemaFields } from './cinema'
+import { cinemaFields } from './cinema'
 
 /**
  * The master map of settings and their factory functions.
@@ -21,13 +21,15 @@ export const allSettings: Record<string, SettingsFieldFactory> = {
   ...adminFields,
   ...photosFields,
   ...musicFields,
+  ...cinemaFields,
 }
 
 export type AllSettingsSlugs =
   keyof typeof commonFields |
   keyof typeof adminFields |
   keyof typeof photosFields |
-  keyof typeof musicFields
+  keyof typeof musicFields |
+  keyof typeof cinemaFields
 
 /**
  * Returns the factory function for the given settings field.
@@ -51,7 +53,7 @@ const getFieldsForApp = (app: SupportedCardinalApp): Record<string, SettingsFiel
       return { ...commonFields, ...photosFields }
 
     case 'cinema':
-      return { ...commonFields }
+      return { ...commonFields, ...cinemaFields }
 
     default:
       return { ...commonFields }
@@ -94,7 +96,7 @@ export const getStoredSlugs = (
 }
 
 /**
- * The scope a `home_server` setting is stored at. Settings that don't declare
+ * The scope a `media_server` setting is stored at. Settings that don't declare
  * one belong to the server as a whole.
  */
 export const settingScope = (field: SettingsObject): SettingScope => field.scope || 'server'
@@ -111,7 +113,7 @@ export const getScopedSlugs = (lang: SupportedLang, scope: SettingScope): string
   apps.forEach((app) => {
     Object.values(getFieldsForApp(app))
       .map((fieldFactory) => fieldFactory(app, lang))
-      .filter((field) => field.storage === 'home_server' && settingScope(field) === scope)
+      .filter((field) => field.storage === 'media_server' && settingScope(field) === scope)
       .forEach((field) => slugs.add(field.slug))
   })
 
@@ -143,3 +145,10 @@ export const settingSlug = (slug: AllSettingsSlugs): AllSettingsSlugs | false =>
     return false
   }
 }
+
+/**
+ * The Uptime durations, and the mapping the Media Server turns a chosen one
+ * into seconds with. Re-exported so consumers reach them the same way they
+ * reach the rest of this package.
+ */
+export { UPTIME_INTERVAL_OPTIONS, uptimeIntervalSeconds } from './admin/uptime_ping_interval'

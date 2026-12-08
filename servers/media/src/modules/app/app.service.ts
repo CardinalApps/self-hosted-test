@@ -1,6 +1,5 @@
 import * as fs from 'fs'
 import * as path from 'path'
-import * as worker_threads from 'worker_threads'
 import { Injectable, Logger } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
@@ -8,6 +7,7 @@ import { differenceInDays, isValid } from 'date-fns'
 import * as ms from 'ms'
 import * as semver from 'semver'
 import { v4 as uuid } from 'uuid'
+import { MediaServerRoleNames } from '@cardinalapps/access-control/dist/cjs'
 
 import { DatabaseService } from '../database/database.service'
 import { UserService } from '../user/user.service'
@@ -16,9 +16,14 @@ import { SettingsService } from '../settings/settings.service'
 import { IndexingService } from '../indexing/indexing.service'
 import { JobService } from '../job/job.service'
 import { EventService } from '../event/event.service'
+import { RBACService } from '../rbac/rbac.service'
+import { NotificationService } from '../notification/notification.service'
+import { NotificationType } from '../notification/types'
+import { CloudInvitationService } from '../invitation/cloud-invitation.service'
 
 import { User } from '../user/user.entity'
 import { RoleAssignment } from '../rbac/role-assignment.entity'
+import { CinemaMatchOverride } from '../cinema-match/cinema-match-override.entity'
 import { Setting } from '../settings/setting.entity'
 import { Library } from '../library/library.entity'
 import { Invitation } from '../invitation/invitation.entity'
@@ -32,9 +37,7 @@ import { PhotoAlbumMetadata } from '../photo-album/photo-album-metadata.entity'
 import {
   ServerInitType,
   ServerInitResultType,
-  HomeServerAge,
-  LsWorkerInput,
-  LsWorkerOutput,
+  MediaServerAge,
 } from './types'
 import { AppEvents } from './events'
 
@@ -46,6 +49,9 @@ import { ReleaseChannels } from '../../utils/releaseChannels'
 
 // TODO make this a user configurable option
 const AUTO_CHECK_FOR_UPDATES_FREQUENCY = ms('4 hours')
+
+// Only the people who can install an update are told that one is waiting
+const UPDATE_NOTIFICATION_ROLES: MediaServerRoleNames[] = ['owner', 'administrator']
 
 @Injectable()
 export class AppService {
@@ -59,6 +65,9 @@ export class AppService {
     private indexingService: IndexingService,
     private jobService: JobService,
     private eventService: EventService,
+    private rbacService: RBACService,
+    private notificationService: NotificationService,
+    private cloudInvitationService: CloudInvitationService,
   ) {}
 
   /**
@@ -113,7 +122,7 @@ export class AppService {
   /**
    * Returns the version of the Cardinal Media Server *server*.
    */
-  getHomeServerVersion(): string {
+  getMediaServerVersion(): string {
     if (process?.env?.npm_package_version) {
       return process.env.npm_package_version
     }
@@ -194,7 +203,7 @@ export class AppService {
     let accountToLogInto
 
     // The user can optionally log into a Cardinal account during first time
-    // setup - if they do, create and link their home server account.
+    // setup - if they do, create and link their Media Server account.
     if (setupData.userCardinalJWT) {
       // Sanity check
       if (await this.userService.getServerOwner()) {
@@ -289,7 +298,7 @@ export class AppService {
 
   /**
    * Deletes everything that belongs to the people who have used this server:
-   * their accounts, the libraries and queues they made, and every setting
+   * their accounts, the libraries, queues and match corrections they made, and every setting
    * saved against them or against the install as a whole.
    *
    * Rows are removed in one transaction because they reference each other. On
@@ -310,7 +319,7 @@ export class AppService {
 
     try {
       if (this.dataSource.options.type === 'postgres') {
-        const tables = [PlaybackQueueItem, PlaybackQueue, PhotoAlbumEntry, PhotoAlbumMetadata, PhotoAlbum, Rating, Invitation, Library, RoleAssignment, Setting, User]
+        const tables = [PlaybackQueueItem, PlaybackQueue, PhotoAlbumEntry, PhotoAlbumMetadata, PhotoAlbum, Rating, CinemaMatchOverride, Invitation, Library, RoleAssignment, Setting, User]
           .map((entity) => `"${this.dataSource.getMetadata(entity).tableName}"`)
           .concat(queueLibrariesTable ? [`"${queueLibrariesTable}"`] : [])
           .join(', ')
@@ -325,6 +334,7 @@ export class AppService {
         await queryRunner.manager.clear(PhotoAlbumMetadata)
         await queryRunner.manager.clear(PhotoAlbum)
         await queryRunner.manager.clear(Rating)
+        await queryRunner.manager.clear(CinemaMatchOverride)
         await queryRunner.manager.clear(Invitation)
         await queryRunner.manager.clear(Library)
         await queryRunner.manager.clear(RoleAssignment)
@@ -373,9 +383,12 @@ export class AppService {
    * first time setup waiting to run again.
    *
    * The steps run in order because each one clears rows the next one needs
-   * gone before it can delete its own.
+   * gone before it can delete its own. The invitations credential is revoked
+   * before the options step, because the cloud addresses it by the instance ID
+   * that step replaces. `cloudJwt` is the cloud token of whoever asked for the
+   * reset, which the cloud accepts for the revoke only from the server owner.
    */
-  async factoryReset(): Promise<boolean> {
+  async factoryReset(cloudJwt?: string): Promise<boolean> {
     const steps: Record<string, () => Promise<boolean>> = {
       'media data': () => this.resetMediaData(),
       'accounts and their data': () => this.deleteAllAccountData(),
@@ -383,6 +396,15 @@ export class AppService {
       'default settings': async () => {
         await this.settingsService.ensureDefaultAppSettings()
         return true
+      },
+      'invitations credential': async () => {
+        try {
+          await this.cloudInvitationService.forgetServerToken(cloudJwt)
+          return true
+        } catch (error) {
+          Logger.error(error, 'App')
+          return false
+        }
       },
       'options': () => this.resetInstallationOptions(),
     }
@@ -410,7 +432,7 @@ export class AppService {
    * 
    * @param lazy - When performing lazy checks, we ensure that we only check once per day.
    */
-  async checkForUpdates(lazy = false): Promise<HomeServerAge | null> {
+  async checkForUpdates(lazy = false): Promise<MediaServerAge | null> {
     if (lazy) {
       const lastChecked = await this.databaseService.getOption(OPTIONS.LAST_CHECKED_FOR_UPDATES_AT.name) as string
       const lastCheckedTimestamp: number | null = isValid(new Date(lastChecked))
@@ -423,7 +445,7 @@ export class AppService {
       }
     }
 
-    const age: HomeServerAge = {
+    const age: MediaServerAge = {
       latestVersion: null,
       updateIsAvailable: false,
       daysBehindLatestVersion: null,
@@ -448,15 +470,15 @@ export class AppService {
     }
 
     // Get latest version
-    const latest = await this.getLatestHomeServerRelease(envVar('RELEASE_CHANNEL', undefined))
+    const latest = await this.getLatestMediaServerRelease(envVar('RELEASE_CHANNEL', undefined))
 
     if (!latest?.version) {
       Logger.error(`Could not determine latest available version of Media Server. Got: ${latest}`, 'App')
       return null
     }
 
-    const updateIsAvailable = semver.valid(latest.version) && semver.valid(this.getHomeServerVersion())
-      ? semver.lt(this.getHomeServerVersion(), latest.version)
+    const updateIsAvailable = semver.valid(latest.version) && semver.valid(this.getMediaServerVersion())
+      ? semver.lt(this.getMediaServerVersion(), latest.version)
       : false
 
     age.latestVersion = latest.version
@@ -465,9 +487,48 @@ export class AppService {
 
     if (updateIsAvailable) {
       age.daysBehindLatestVersion = differenceInDays(new Date(), new Date(latest.releasedAt))
+      await this.notifyAboutUpdate(age)
     }
 
     return age
+  }
+
+  /**
+   * Tells the people who can install an update that one is waiting.
+   *
+   * The version is the dedup key, so each of them hears about a given release
+   * exactly once no matter how often the check runs, and dismissing it sticks.
+   * A notification that cannot be written must not fail the check itself, which
+   * answers the request that triggered it.
+   */
+  private async notifyAboutUpdate(age: MediaServerAge): Promise<void> {
+    const recipients = new Map<number, User>()
+
+    for (const role of UPDATE_NOTIFICATION_ROLES) {
+      const assignments = await this.rbacService.getRoleAssignments(role) ?? []
+
+      for (const assignment of assignments) {
+        if (assignment?.user) {
+          recipients.set(assignment.user.id, assignment.user)
+        }
+      }
+    }
+
+    for (const recipient of recipients.values()) {
+      try {
+        await this.notificationService.notify(recipient, NotificationType.UPDATE_AVAILABLE, {
+          dedupKey: age.latestVersion,
+          params: {
+            version: age.latestVersion,
+            releasedAt: age.latestVersionReleasedAt,
+            daysBehind: age.daysBehindLatestVersion,
+            channel: age.releaseChannel,
+          },
+        })
+      } catch (error) {
+        Logger.error(error, 'App')
+      }
+    }
   }
 
   /**
@@ -492,7 +553,7 @@ export class AppService {
    * Queries the website API for the latest Media Server version on the release
    * channel.
    */
-  async getLatestHomeServerRelease(channel: ReleaseChannels): Promise<LatestRelease | null> {
+  async getLatestMediaServerRelease(channel: ReleaseChannels): Promise<LatestRelease | null> {
     let latest = null
 
     try {
@@ -508,21 +569,5 @@ export class AppService {
     }
 
     return latest
-  }
-
-  /**
-   * Returns the child folders in a directory.
-   */
-  ls(options: LsWorkerInput): Promise<LsWorkerOutput> {
-    return new Promise((resolve) => {
-      const worker = new worker_threads.Worker(path.join(__dirname, 'workers', 'ls'), { workerData: options })
-      worker.on('message', (data) => {
-        resolve(data)
-      })
-      worker.on('error', (error) => {
-        Logger.error(error)
-        resolve(null)
-      })
-    })
   }
 }

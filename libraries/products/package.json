@@ -8,10 +8,11 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm build && tsc --watch",
-    "lint": "eslint src",
+    "lint": "eslint src test",
     "typecheck": "tsc --noEmit",
     "build": "tsc && pnpm copy-dist-packagejson",
-    "copy-dist-packagejson": "cp package.cjs.json dist/cjs/package.json"
+    "copy-dist-packagejson": "cp package.cjs.json dist/cjs/package.json",
+    "test:unit": "jest"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.26.9",

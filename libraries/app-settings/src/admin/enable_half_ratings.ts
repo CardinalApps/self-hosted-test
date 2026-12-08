@@ -8,6 +8,6 @@ export const enableHalfRatingsFactory: SettingsFieldFactory = (app: SupportedCar
   label: i18n?.['settings.enable-half-ratings.label']?.[lang],
   description: i18n?.['settings.enable-half-ratings.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

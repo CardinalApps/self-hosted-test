@@ -30,10 +30,20 @@ type SelectProps = {
   max?: number,
   size?: 'l' | 'm' | 's',
   layout?: 'underline',
+  noGrow?: boolean,
   onChange?: (selected) => void,
   style?: CSSProperties,
   className?: string,
 }
+
+/**
+ * The width a pinned select holds in both states. Anything not pinned reports none, leaving its
+ * width to the layout the way every unpinned select has always sized itself.
+ */
+export const pinnedWidthStyle = (
+  noGrow: boolean,
+  pinnedWidth: number | null,
+): CSSProperties | undefined => noGrow && pinnedWidth ? { width: pinnedWidth } : undefined
 
 /**
  * Helper for converting the given options to a standard internal format.
@@ -100,6 +110,7 @@ const Select = ({
   max,
   size = "l",
   layout,
+  noGrow = false,
   onChange = () => {},
   style,
   className,
@@ -113,6 +124,7 @@ const Select = ({
   const [popoutOpen, setPopoutOpen] = useState(false)
   const [canSearch, setCanSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [pinnedWidth, setPinnedWidth] = useState<number | null>(null)
 
   /**
    * Update, but only if there is a change.
@@ -193,6 +205,8 @@ const Select = ({
       return selectPlaceholder ? selectPlaceholder : i18n['custom-select.nothing-selected'][lang]
     }
   }
+
+  const triggerLabel = inputLabel()
 
   /**
    * Keyup event for options.
@@ -277,6 +291,22 @@ const Select = ({
   }, [clickedOutside])
 
   /**
+   * Hold a pinned select at the width it has while closed. Opening swaps the trigger for a search
+   * field that carries an intrinsic width of its own, which is what widens an unpinned select.
+   */
+  useEffect(() => {
+    if (!noGrow || popoutOpen) {
+      return
+    }
+
+    const measured = ref.current?.getBoundingClientRect().width
+
+    if (measured) {
+      setPinnedWidth(measured)
+    }
+  }, [noGrow, popoutOpen, triggerLabel])
+
+  /**
    * Switch between the selected items and the search bar when the options list
    * is open.
    */
@@ -334,9 +364,10 @@ const Select = ({
           `size-${size}`,
           'select',
           layout && 'layout-underline',
+          noGrow && 'no-grow',
           className,
         )}
-        style={style}
+        style={{ ...style, ...pinnedWidthStyle(noGrow, pinnedWidth) }}
         ref={ref}
         onBlur={onSelectBlur}
         data-name={name}
@@ -352,7 +383,7 @@ const Select = ({
                 onFocus={() => setPopoutOpen(true)}
                 style={upperStyles}
               >
-                <span>{labelIcon ? <Icon fa={clsx(labelIcon, 'label-icon')} /> : null}{inputLabel()}</span>
+                <span>{labelIcon ? <Icon fa={clsx(labelIcon, 'label-icon')} /> : null}{triggerLabel}</span>
               </div>
               <i className="icon down-icon fas fa-angle-down" />
             </>

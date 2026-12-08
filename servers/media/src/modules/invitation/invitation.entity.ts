@@ -10,7 +10,10 @@ import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 import { BaseEntity } from '../../entities/base.entity'
 import { User } from '../user/user.entity'
 
-export type InvitationType = 'link' | 'user'
+export enum InvitationType {
+  LINK = 'link',
+  USER = 'user',
+}
 
 @Entity()
 export class Invitation extends BaseEntity {

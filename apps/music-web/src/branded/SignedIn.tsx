@@ -1,0 +1,177 @@
+import { Suspense } from 'react'
+import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useSelector } from 'react-redux'
+import { OptionsSheetProvider } from '@cardinalapps/ui/forms/OptionsSheet'
+import { useSettingsShortcut } from '@cardinalapps/ui/forms/SettingsPage'
+import { SettingsMenuItem } from '@cardinalapps/ui/forms/SettingsTabs'
+import { PlaybackSidebar, PlayerBar, usePlaybackSidebarState } from '@cardinalapps/ui/players/audio'
+import { useSharedVisiblePlayer } from '@cardinalapps/ui/players/audio/hooks'
+import { ActivityButton, AppShell, HeaderButton, KioskNote, LibraryMenu, NotificationsButton } from '@cardinalapps/ui/shell/AppShell'
+import type { NavItem } from '@cardinalapps/ui/shell/AppShell'
+import { QueueIcon } from '@cardinalapps/ui/shell/Glyphs'
+import { PageGate } from '@cardinalapps/ui/shell/PageGate'
+import { DevCrash, PageCrashGuard, ServerUnreachable, useReachability } from '@cardinalapps/ui/shell/ScreenMessage'
+import { UserMenu } from '@cardinalapps/ui/shell/UserMenu'
+import type { UserMenuProps } from '@cardinalapps/ui/shell/UserMenu'
+import useStartPage from '@cardinalapps/ui/src/components/features/AppBase/useStartPage'
+import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
+import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
+import { useGetInstanceQuery } from '@cardinalapps/ui/src/store/apis/instance'
+import { shortcutActions } from '@cardinalapps/ui/src/store/constants/actions'
+import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
+import { SIDEBAR_MODE } from '@cardinalapps/ui/src/store/slices/layout/constants'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+
+import { version } from '../../package.json'
+import strings from './i18n'
+import { PAGES } from './pages'
+import { StreamLimits } from './settings'
+import AppearanceRow from './shell/AppearanceRow'
+import { SECTIONS, sectionAt } from './shell/navigation'
+import PageSkeleton from './shell/PageSkeleton'
+import { screenTitle } from './shell/type'
+import usePageAnnouncement from './shell/usePageAnnouncement'
+import Wordmark from './shell/Wordmark'
+
+export type SignedInProps = Omit<UserMenuProps, 'appName' | 'version' | 'children' | 'layout' | 'actions' | 'about' | 'switchUserLabel'>
+
+const Pages = () => {
+  const t = useStrings(strings)
+  const { pathname } = useLocation()
+
+  return (
+    <PageCrashGuard resetKey={pathname} appName={t('branded.app-name')} clearStore>
+      <DevCrash at="page" />
+      <Suspense fallback={<PageSkeleton />}>
+        <Routes>
+          {PAGES.map(({ path, Page, capability, what }) => (
+            <Route
+              key={path}
+              path={path}
+              element={<PageGate access={capability} what={what ? t(`branded.what.${what}`) : ''}><Page /></PageGate>}
+            />
+          ))}
+        </Routes>
+      </Suspense>
+    </PageCrashGuard>
+  )
+}
+
+/*
+  Shows and hides the playback sidebar, as the legacy header's icon did, with or without anything
+  playing. A wide player bar has its own queue button at its end, so while one shows, this steps
+  aside and that one is the only way.
+*/
+const QueueToggle = () => {
+  const t = useStrings(strings)
+  const { open, toggle } = usePlaybackSidebarState()
+  const [player] = useSharedVisiblePlayer()
+
+  return (
+    <HeaderButton
+      icon={QueueIcon}
+      label={open ? t('branded.queue.hide') : t('branded.queue.show')}
+      aria-pressed={open}
+      onClick={toggle}
+      className={player ? 'lg:hidden' : ''}
+      data-testid="playback-sidebar-toggle"
+    />
+  )
+}
+
+// The pages that asked the legacy header for its library switcher.
+const useLibrariesHere = () => {
+  const { pathname } = useLocation()
+
+  return PAGES.some(({ path, libraries }) => libraries && matchPath(path, pathname))
+}
+
+/*
+  The signed-in app: the header with the wordmark, what the server is up to, the queue and the user
+  menu; the sections down the side; the page for the address; the player bar along the bottom and
+  the playback sidebar at the end. A server that stops answering takes the whole screen until it's
+  back. The pages are remounted for each person and server, so nothing of one shows as another's.
+*/
+const SignedIn = (props: SignedInProps) => {
+  const t = useStrings(strings)
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const reach = useReachability()
+  const localUser = useSelector(mediaServerUserSelectors.current)
+  const { data: instance } = useGetInstanceQuery()
+  const sidebarMode = useSelector(layoutSelectors.sidebarMode)
+  const side = usePlaybackSidebarState()
+  const libraries = useLibrariesHere()
+  useStartPage(navigate)
+  usePageAnnouncement(t('branded.app-name'))
+  useSettingsShortcut()
+
+  const at = sectionAt(pathname)
+  const nav: NavItem[] = SECTIONS.map((section) => ({
+    id: section.id,
+    label: t(`branded.nav.${section.id}`),
+    to: section.root,
+    icon: section.icon,
+    active: at?.section.id === section.id,
+    atRoot: at?.section.id === section.id && at.atRoot,
+  }))
+
+  if (reach.unreachable) {
+    return (
+      <ServerUnreachable
+        serverName={props.serverName}
+        titleClass={screenTitle}
+        checking={reach.checking}
+        onRetry={() => { void reach.retry() }}
+        onSwitchServer={props.onSwitchServer}
+      />
+    )
+  }
+
+  return (
+    <OptionsSheetProvider>
+      <div data-testid="branded-signed-in" className="contents">
+        <AppShell
+          layout="sidebar"
+          data-testid="app-shell"
+          brand={<Wordmark />}
+          aside={(
+            <>
+              <KioskNote body={t('branded.kiosk')} />
+              {libraries && <LibraryMenu />}
+              <NotificationsButton />
+              <ActivityButton />
+              <QueueToggle />
+              <UserMenu
+                layout="quiet"
+                appName={t('branded.app-name')}
+                version={version}
+                switchUserLabel={t('branded.menu.switch-user')}
+                actions={<SettingsMenuItem />}
+                {...props}
+              >
+                <AppearanceRow />
+              </UserMenu>
+            </>
+          )}
+          nav={nav}
+          navLabel={t('branded.nav.label')}
+          navCollapsed={sidebarMode === SIDEBAR_MODE.collapsed}
+          onToggleNav={() => dispatch({ type: shortcutActions.TOGGLE_NAV_SIDEBAR })}
+          player={<PlayerBar />}
+          side={<PlaybackSidebar />}
+          sideOpen={side.open}
+          sideFloating={side.mode === 'floating'}
+          sideLabel={t('branded.queue.label')}
+        >
+          <DevCrash />
+          <Pages key={`${instance?.instanceId ?? ''}|${localUser?.userId ?? ''}`} />
+        </AppShell>
+        <StreamLimits />
+      </div>
+    </OptionsSheetProvider>
+  )
+}
+
+export default SignedIn

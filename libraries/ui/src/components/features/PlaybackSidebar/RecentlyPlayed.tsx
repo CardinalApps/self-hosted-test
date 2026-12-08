@@ -8,17 +8,12 @@ import H5 from '../../typography/H5'
 import MusicTrack from '../../interaction/MusicTrack'
 
 import { settingsSelectors } from '../../../store/slices/settings'
-import { useGetMusicHistoryQuery } from '../../../store/apis/musicHistory'
 import type { MusicTrackType } from '../../../store/apis/musicTracks'
 import chunk from '../../../lib/array/chunk'
 
+import { RECENTLY_PLAYED_PER_PAGE, useRecentlyPlayedTracks } from './hooks/useRecentlyPlayedTracks'
+
 import i18n from './i18n'
-
-const TRACKS_PER_PAGE = 4
-const MAX_PAGES = 3
-
-// History repeats a track every time it is played, so extra rows are fetched to survive the dedupe below
-const HISTORY_FETCH_SIZE = 40
 
 /**
  * The idle sidebar's Recently Played section: the latest listens, presented in the same
@@ -30,28 +25,9 @@ const RecentlyPlayed = () => {
   const [nextBtn, setNextBtn] = useState<ReactNode>()
   const { lang, enable_glass } = useSelector(settingsSelectors.current)
 
-  const { data } = useGetMusicHistoryQuery({
-    take: HISTORY_FETCH_SIZE,
-    order: 'DESC',
-  })
+  const tracks = useRecentlyPlayedTracks()
 
-  const entries = Array.isArray(data) ? data[0] : []
-
-  // Each track keeps only its most recent listen
-  const tracks: MusicTrackType[] = []
-  const seen = new Set<string>()
-  for (const entry of entries) {
-    if (!entry.track || seen.has(entry.track.musicTrackId)) {
-      continue
-    }
-    seen.add(entry.track.musicTrackId)
-    tracks.push(entry.track)
-    if (tracks.length === TRACKS_PER_PAGE * MAX_PAGES) {
-      break
-    }
-  }
-
-  const grouped = chunk(tracks, TRACKS_PER_PAGE)
+  const grouped = chunk(tracks, RECENTLY_PLAYED_PER_PAGE)
 
   if (!tracks.length) {
     return null

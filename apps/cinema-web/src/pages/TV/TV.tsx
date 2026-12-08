@@ -1,39 +1,12 @@
-import AppPage from '@cardinalapps/ui/src/components/features/AppBase/AppPage'
-import Button from '@cardinalapps/ui/src/components/interaction/Button'
-import Icon from '@cardinalapps/ui/src/components/typography/Icon'
+import { useStrings } from '@cardinalapps/ui/src/hooks/useStrings'
 
-import NoContentMessage from '../../components/NoContentMessage'
+import { Library } from '../Library'
+import strings from './i18n'
 
-import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
+const TV = () => {
+  const t = useStrings(strings)
 
-import i18n from './i18n.json'
-import './styles.css'
-
-import { HOME_SERVER_HOST } from '../../env'
-
-function TVPage() {
-  return (
-    <AppPage
-      layout={PAGE_LAYOUT.fixed}
-      pageTitle={i18n['title']['en']}
-      capabilities={['TVEpisodes.Read']}
-    >
-      <section>
-        <NoContentMessage
-          showUnavailableMessage={true}
-          icon={<Icon fa="fas fa-upload" />}
-          title={i18n['no-movies-tv-card-title']['en']}
-          button={
-            <Button href={`${HOME_SERVER_HOST}/admin/media`} target="_blank" solid={true}>
-              {i18n['no-movies-tv-button']['en']}
-            </Button>
-          }
-        >
-          <p>{i18n['no-movies-tv-card-message']['en']}</p>
-        </NoContentMessage>
-      </section>
-    </AppPage>
-  )
+  return <Library kind="tv" title={t('tv.title')} />
 }
 
-export default TVPage
+export default TV

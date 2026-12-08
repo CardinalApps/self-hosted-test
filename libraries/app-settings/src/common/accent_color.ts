@@ -20,7 +20,7 @@ export const accentColorFactory: SettingsFieldFactory = (app: SupportedCardinalA
   slug: ACCENT_COLOR_SLUG,
   label: i18n?.['settings.accent-color.title']?.[lang],
   type: 'swatches',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: '#cc4c43',
   options: { ...COLORS },

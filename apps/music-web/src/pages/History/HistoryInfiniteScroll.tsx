@@ -1,19 +1,17 @@
-import { useContext, useState } from 'react'
+import { useContext } from 'react'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { layoutSelectors } from '@cardinalapps/ui/src/store/slices/layout'
-import { MusicHistoryEntryType, useGetInfiniteMusicHistoryInfiniteQuery } from '@cardinalapps/ui/src/store/apis/musicHistory'
-import { useGetMusicTracksQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
-import { CommonOrderParams } from '@cardinalapps/ui/src/store/types/api'
-import { ITEMS_PER_RTK_PAGE } from '@cardinalapps/ui/src/store/utils/infiniteScroll'
+import { MusicHistoryEntryType } from '@cardinalapps/ui/src/store/apis/musicHistory'
+import { useHasIndexedMusic } from '@cardinalapps/ui/src/hooks/useHasIndexedMusic'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import VirtualLayout from '@cardinalapps/ui/src/components/features/AppBase/layouts/Virtual'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
 import UserTag from '@cardinalapps/ui/src/components/interaction/UserTag'
 import ProgressCircle from '@cardinalapps/ui/src/components/layout/ProgressCircle'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { RouterContext } from '@cardinalapps/ui/src/context/router'
 
 import i18n from './i18n.json'
+import { useHistoryInfiniteQuery } from './useHistoryInfiniteQuery'
 import Card from '@cardinalapps/ui/src/components/layout/Card'
 import MusicRelease from '../../../../../libraries/ui/src/components/interaction/MusicRelease'
 
@@ -29,17 +27,9 @@ function MusicHistoryInfiniteScroll({
   virtualViewName,
   toolbarName,
 }: MusicHistoryInfiniteScrollProps) {
+  const appUrl = useAppUrl()
   const { Link } = useContext(RouterContext)
   const { lang } = useAppSelector(settingsSelectors.current)
-  const { [toolbarName]: toolbarValues } = useAppSelector(layoutSelectors.toolbarValues)
-  const { [virtualViewName]: virtualViewValues } = useAppSelector(layoutSelectors.virtualViews)
-  const [initialRow] = useState(virtualViewValues?.start || 1)
-  const initialPage = Math.floor((initialRow) / ITEMS_PER_RTK_PAGE)
-  const [initialPageParam] = useState({
-    take: ITEMS_PER_RTK_PAGE,
-    skip: initialPage * ITEMS_PER_RTK_PAGE,
-  })
-
   const {
     data,
     isSuccess,
@@ -50,29 +40,14 @@ function MusicHistoryInfiniteScroll({
     fetchPreviousPage,
     isFetchingNextPage,
     isFetchingPreviousPage,
-} = useGetInfiniteMusicHistoryInfiniteQuery(
-    {
-      order: toolbarValues?.order as CommonOrderParams,
-    },
-    {
-      initialPageParam,
-      refetchOnMountOrArgChange: true,
-    },
-  )
+  } = useHistoryInfiniteQuery(virtualViewName, toolbarName)
 
   /**
    * With nothing indexed there is no way to build up any history, so the
    * history empty state would be a dead end. Fall back to the app-wide
    * "index your media" one instead.
    */
-  const {
-    data: tracksData,
-    isSuccess: tracksIsSuccess,
-  } = useGetMusicTracksQuery({
-    take: 1,
-  })
-
-  const hasIndexedMusic = !!(Array.isArray(tracksData) ? tracksData[0] : []).length
+  const { hasIndexedMusic, known: tracksIsSuccess } = useHasIndexedMusic()
 
   const getItem = (historyEntry: MusicHistoryEntryType) => {
     const musicRelease = historyEntry.track?.release
@@ -86,13 +61,13 @@ function MusicHistoryInfiniteScroll({
               hasControls={false}
               coverSize={{ width: 30, height: 30 }}
               releaseLink={musicRelease?.musicReleaseId
-                ? getAppUrl('release', { params: { ':id': musicRelease.musicReleaseId.toString() } })
+                ? appUrl('release', { params: { ':id': musicRelease.musicReleaseId.toString() } })
                 : undefined}
             />
           </div>
           <div className="track-col">
             {musicRelease?.musicReleaseId
-              ? <Link to={getAppUrl('release', { params: { ':id': musicRelease.musicReleaseId } })}>{historyEntry.track?.title}</Link>
+              ? <Link to={appUrl('release', { params: { ':id': musicRelease.musicReleaseId } })}>{historyEntry.track?.title}</Link>
               : historyEntry.track?.title}
           </div>
           <div className="date-col">

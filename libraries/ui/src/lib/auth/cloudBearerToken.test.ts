@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { getBearerToken, resetBearerTokenProvider } from '@cardinalapps/topology/src/bearerToken'
 import { fetchRemoteAccessAPI } from '@cardinalapps/topology/src/remote-access/edge/fetchRemoteAccessAPI'
 import { fetchPopularityAPI } from '@cardinalapps/topology/src/popularity/edge/fetchPopularityAPI'
-import { fetchFeedbackAPI } from '@cardinalapps/topology/src/feedback/edge/fetchFeedbackAPI'
+import { fetchIntakeAPI } from '@cardinalapps/topology/src/intake/edge/fetchIntakeAPI'
 
 import { cloudBearerTokenProvider, registerCloudBearerTokenProvider } from './cloudBearerToken'
 import { registerCloudTokenRefreshProvider } from './authAPI'
@@ -108,7 +108,7 @@ describe('registerCloudBearerTokenProvider', () => {
     await Promise.all([
       fetchRemoteAccessAPI('/admin/servers', 'GET', 'prod', { accessToken: true }),
       fetchPopularityAPI('/api/stats', 'GET', 'prod', { accessToken: true }),
-      fetchFeedbackAPI('/query', 'GET', 'prod', { accessToken: true }),
+      fetchIntakeAPI('/feedback/query', 'GET', 'prod', { accessToken: true }),
     ])
 
     expect(refresh.count).toBe(1)

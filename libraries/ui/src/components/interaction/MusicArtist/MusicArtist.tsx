@@ -1,12 +1,12 @@
-import { useContext, useState, type PropsWithChildren } from 'react'
+import { useContext, type PropsWithChildren } from 'react'
 import { useSelector } from 'react-redux'
 import clsx from 'clsx'
 
 import { RouterContext } from '../../../context/router'
-import { useAppSelector } from '../../../hooks/useAppSelector'
-import { appSelectors } from '../../../store/slices/app'
 
 import { settingsSelectors } from '../../../store/slices/settings'
+
+import { useArtistImage } from './useArtistImage'
 
 import i18n from './i18n'
 
@@ -29,15 +29,8 @@ const MusicArtist = ({
 }: PropsWithChildren<MusicArtistProps>) => {
   const { Link } = useContext(RouterContext)
   const { lang } = useSelector(settingsSelectors.current)
-  const kioskMode = useAppSelector(appSelectors.kioskMode)
-  const [randomKioskNumber] = useState(Math.floor(Math.random() * 100) + 1)
-
-  const getArtistImage = () => {
-    if (kioskMode) {
-      return `https://cardinalpublicstorage.blob.core.windows.net/demo-images/pregenerated/artists/${randomKioskNumber}.jpg`
-    }
-    return image
-  }
+  const artistImage = useArtistImage(image)
+  const getArtistImage = () => artistImage
 
   const optionalLink = (children) => {
     if (link && Link) {

@@ -1,12 +1,14 @@
 import { useSelector } from 'react-redux'
 
 import Drawer from '@cardinalapps/ui/src/components/layout/Drawer'
+import Alert from '@cardinalapps/ui/src/components/interaction/Alert'
 
 import UserInvitations from './InviteUser'
 import InvitationLinks from './InviteLink'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { formatDate, formatTimeUntil } from '@cardinalapps/ui/src/lib/formatting/time'
+import { seatsAreFull, useGetLicensingSeatsQuery } from '@cardinalapps/ui/src/store/apis/licensing'
 
 import i18n from './i18n.json'
 
@@ -22,6 +24,8 @@ export type DrawIntitationTabType = {
 
 function ManageInvitationsDrawer({ onClose }: ManageInvitationsDrawerProps) {
   const { lang } = useSelector(settingsSelectors.current)
+  const { data: seats } = useGetLicensingSeatsQuery()
+  const full = seatsAreFull(seats)
 
   const getExpiration = (expiresAt, title = false) => {
     if (new Date(expiresAt).getTime() < Date.now()) {
@@ -41,6 +45,19 @@ function ManageInvitationsDrawer({ onClose }: ManageInvitationsDrawerProps) {
       onClose={onClose}
       title={i18n['users.invite-links.manage-title'][lang]}
     >
+      {!!seats && (
+        <Drawer.Section className="invitation-seats">
+          {/* A warning, not a lock: the count can be stale, and the server refuses a create itself when it is full */}
+          <div data-testid="invitation-seats" data-used={seats.used} data-total={seats.total} data-full={full}>
+            <p>
+              {i18n['users.invite.seats'][lang]
+                .replace('{used}', () => String(seats.used))
+                .replace('{total}', () => String(seats.total))}
+            </p>
+            {full && <Alert type="warning" message={i18n['users.invite.seats.full'][lang]} />}
+          </div>
+        </Drawer.Section>
+      )}
       <Drawer.Tabs
         labels={[
           i18n['users.invite-links.tabs.by-username'][lang],

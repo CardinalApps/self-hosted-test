@@ -1,6 +1,4 @@
-import { useEffect } from 'react'
 import type { CSSProperties } from 'react'
-import { useDispatch } from 'react-redux'
 import clsx from 'clsx'
 
 import { ORDER_SLUG, DEFAULT_ORDER } from './items/Order'
@@ -9,9 +7,8 @@ import { DATE_RANGE_SLUG, DEFAULT_DATE_RANGE } from './items/DateRange'
 import { PAGINATION_SLUG, DEFAULT_PAGINATION } from './items/Pagination'
 
 import ToolbarItems from './ToolbarItems'
+import { useToolbarState } from './useToolbarState'
 import { ToolbarItems as ToolbarItemsType } from './types'
-
-import { layoutActions } from '../../../store/slices/layout'
 
 import './Toolbar.css'
 
@@ -61,8 +58,6 @@ const Toolbar = ({
   style,
   collider = '.menu-col',
 }: ToolbarProps) => {
-  const dispatch = useDispatch()
-
   /**
    * Merge the hardcoded DEFAULT_VALUES with the initial values supplied in the
    * props.
@@ -84,15 +79,7 @@ const Toolbar = ({
     return defaultInitialValues
   }
 
-  /**
-   * Save toolbar values in store on init if they haven't been set yet.
-   */
-  useEffect(() => {
-    dispatch(layoutActions.initToolbarValues({
-      name,
-      values: getDefaultValues(),
-    }))
-  }, [])
+  useToolbarState({ name, defaults: getDefaultValues() })
 
   return (
     <>

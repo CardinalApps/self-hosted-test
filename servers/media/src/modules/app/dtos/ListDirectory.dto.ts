@@ -1,18 +1,18 @@
 import { Transform } from 'class-transformer'
-import { IsString, IsBoolean, IsOptional } from 'class-validator'
+import { IsString, IsBoolean, IsOptional, IsEnum } from 'class-validator'
 
 import { MediaType } from '../../../utils/media'
 import { toBoolean } from '../../../utils/transformers'
 
 export class ListDirectoryDto {
   /**
-   * The directories whose contents can be listed.
+   * The media root to list inside. GET /ls/roots lists the ones this server has.
    */
-  @IsString()
+  @IsEnum(MediaType)
   rootDir: MediaType
 
   /**
-   * The path of the directory to list within the selected rootDir.
+   * The folder to list, relative to the root or absolute inside it. Defaults to the root.
    */
   @Transform(({ value }) => String(value))
   @IsString()

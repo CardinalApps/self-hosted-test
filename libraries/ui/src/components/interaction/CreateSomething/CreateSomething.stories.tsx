@@ -17,6 +17,21 @@ export const Default: Story = {
   },
 }
 
+/**
+ * Where the button is meant to live: the bottom corner of a page, with the
+ * form opening upwards into it.
+ */
+export function InPageCorner() {
+  return (
+    <div style={{ height: '80vh', position: 'relative' }}>
+      <p>The button opens its form above itself. Below 768px it re-parks itself above the app frame&apos;s mobile nav button.</p>
+      <div style={{ position: 'absolute', right: '30px', bottom: '30px' }}>
+        <CreateSomething onSubmit={(value) => console.log(value)} />
+      </div>
+    </div>
+  )
+}
+
 export function Clear() {
   const [clear, setClear] = useState({ isSuccess: false })
   const simulateAsync = () => {

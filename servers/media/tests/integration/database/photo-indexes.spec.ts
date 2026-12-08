@@ -8,11 +8,9 @@ let testApp: TestApp
 let dataSource: DataSource
 
 /*
-  The integration harness only ever boots SQLite, so the indexes are read back
-  through PRAGMA. The Postgres path is covered by construction rather than by
-  assertion: DatabaseService.onModuleInit calls createPartialIndexes for every
-  engine, and TypeORM's synchronize emits the entity-declared indexes for every
-  engine, so an index proven present here is created by the same call on Postgres.
+  The integration harness boots SQLite, so the indexes are read back through
+  PRAGMA. On Postgres, migrations.spec.ts proves the Postgres migrations build
+  every entity-declared index.
 */
 beforeAll(async () => {
   testApp = await createTestApp()

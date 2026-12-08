@@ -2,19 +2,25 @@
   "title": {
     "en": "Photo Albums"
   },
-  "no-albums-card-title": {
+  "empty.title": {
     "en": "No photo albums"
   },
-  "no-albums-card-message": {
-    "en": "Hit the big plus button to create a new album."
-  },
-  "no-albums-button": {
-    "en": "Import photos"
+  "empty.message": {
+    "en": "Hit the big plus button to create your first album."
   },
   "create-album.name": {
     "en": "Name your new photo album"
   },
+  "create-album.submit": {
+    "en": "Create"
+  },
+  "create-album.placeholder": {
+    "en": "Summer 2026"
+  },
   "create-album.error": {
     "en": "Could not create photo album."
+  },
+  "create-album.success": {
+    "en": "Created {name}."
   }
 }

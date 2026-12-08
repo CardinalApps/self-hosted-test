@@ -1,15 +1,20 @@
 import { useState } from 'react'
-import type { PropsWithChildren } from 'react'
+import type { KeyboardEvent, PropsWithChildren } from 'react'
 import clsx from 'clsx'
 
 import Icon from '../../typography/Icon'
+import { captureFeature, TelemetryFeature } from '../../../lib/telemetry'
 
 import './SearchBar.css'
 
 type SearchBarProps = {
   size?: 'l' | 'm',
   placeholder?: string,
+  /** Supply to control the input. Leave undefined to let the bar own the value. */
+  value?: string,
   onChange?: (e, value) => void,
+  /** Fires when the user presses Enter. */
+  onSubmit?: (value: string) => void,
 }
 
 /**
@@ -18,13 +23,24 @@ type SearchBarProps = {
 const SearchBar = ({
   size = "m",
   placeholder = 'Search',
+  value,
   onChange = () => {},
+  onSubmit,
 }: PropsWithChildren<SearchBarProps>) => {
-  const [query, setQuery] = useState('')
+  const [internalQuery, setInternalQuery] = useState('')
+  const query = value !== undefined ? value : internalQuery
 
   const handleChange = (e) => {
-    setQuery(e.target.value)
+    setInternalQuery(e.target.value)
     onChange(e, e.target.value)
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      captureFeature(TelemetryFeature.SEARCH)
+      onSubmit?.(e.currentTarget.value)
+    }
   }
 
   return (
@@ -37,6 +53,7 @@ const SearchBar = ({
           value={query}
           placeholder={placeholder}
           onChange={handleChange}
+          onKeyDown={handleKeyDown}
         />
       </label>
     </div>

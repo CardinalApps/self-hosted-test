@@ -1,7 +1,8 @@
 /**
  * @file This migration-as-a-file exists because at the time of writing it, the
- * database used synchronize:true. This can be removed once the system has moved
- * to database migrations.
+ * database used synchronize:true. Databases from those releases still reach the
+ * current schema through the cross-over in data-source-factory.ts, so this can be
+ * removed together with that cross-over.
  */
 
 import { Injectable, Logger } from '@nestjs/common'

@@ -8,6 +8,6 @@ export const audioPlaybackTimeout: SettingsFieldFactory = (app: SupportedCardina
   label: i18n?.['settings.audio-playback-timeout.label']?.[lang],
   description: i18n?.['settings.audio-playback-timeout.desc']?.[lang],
   type: 'number',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: 8000,
 })

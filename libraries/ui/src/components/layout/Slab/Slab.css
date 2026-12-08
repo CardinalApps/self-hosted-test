@@ -1,0 +1,49 @@
+.slab {
+  padding: 30px;
+  color: var(--brand-ink);
+  background: var(--brand-face);
+  box-shadow: var(--slab-extrude);
+
+  &:is(:link, :visited) {
+    color: var(--brand-ink);
+  }
+
+  &.slab-interactive {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+
+    &:hover, &:focus-visible {
+      box-shadow: var(--slab-extrude-pressed);
+      transform: translate(var(--slab-press), var(--slab-press));
+    }
+
+    &:hover .cta-link i, &:focus-visible .cta-link i {
+      transform: translateX(4px);
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    box-shadow: var(--slab-extrude-mobile);
+  }
+}
+
+:where(.slab) {
+  display: block;
+}
+
+:where(button.slab) {
+  border: 0;
+  font: inherit;
+  text-align: inherit;
+}
+
+:where(.slab-interactive) {
+  cursor: pointer;
+}
+
+.slab-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display, serif), serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.15;
+}

@@ -7,6 +7,12 @@ const i18n: StringList = {
   "list.copied": {
     "en": "Copied to Clipboard",
   },
+  "list.copy": {
+    "en": "Copy",
+  },
+  "list.revoke": {
+    "en": "Revoke",
+  },
 }
 
 export default i18n

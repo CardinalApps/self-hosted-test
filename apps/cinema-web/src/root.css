@@ -1,0 +1,90 @@
+@import "tailwindcss" source(none);
+@import "@cardinalapps/branding/styles.css";
+@import "@cardinalapps/branding/tokens.css";
+@import "@cardinalapps/branding/fonts.css";
+@source ".";
+@source "../../../libraries/ui/src/branded";
+
+/*
+  Theater's spacing and corners are set for a TV across the room. The signed-in app takes a web
+  scale of them instead, on the page and on every popup (each portal carries its own data-theme).
+  The type scale is Theater's own, which already sets running text at 18px. The login is left at
+  Theater's scale.
+*/
+:root[data-theme="theater"]:has([data-slot="app-shell"]),
+:root:has([data-slot="app-shell"]) [data-theme="theater"] {
+  --cb-space-2xs: 6px;
+  --cb-space-xs: 10px;
+  --cb-space-s: 16px;
+  --cb-space-m: 24px;
+  --cb-space-l: 32px;
+  --cb-space-xl: 48px;
+  --cb-radius-card: 12px;
+  --cb-radius-thumbnail: 8px;
+  --cb-radius-panel: 18px;
+  --cb-radius-dialog: 20px;
+}
+
+/*
+  Theater's hover is its focus, drawn for a TV: the control lifts and takes the full focus glow.
+  Under a mouse that's a lot for every button passed over, so on the web a hovered control stays
+  put under a fainter glow. Keyboard focus keeps Theater's own. The brand sets these on every element
+  of the theme, so they're overridden on every element too.
+*/
+[data-theme="theater"],
+[data-theme="theater"] * {
+  --cb-interaction-hover-translate: none;
+  --cb-interaction-hover-shadow: 0 2px 10px color-mix(in oklab, var(--cb-color-glow) 22%, transparent);
+  --cb-interaction-hover-shadow-raised: var(--cb-interaction-hover-shadow);
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-text-body type-body;
+  }
+
+  /* On a phone the app's tab bar is along the bottom; toasts rise above it rather than cover it. */
+  @media (width < 48rem) {
+    body:has([data-testid="app-nav"]) [data-slot="toaster"] {
+      translate: 0 calc(-1 * (var(--cb-space-l) + var(--cb-space-s)));
+    }
+  }
+}
+
+/*
+  A sheet is drawn over the toasts (above its scrim), and while one is open the toasts move to where
+  the sheet isn't: the top of a phone, the start side of a wider screen. A popout is drawn over them
+  too, and on a phone, where it rises from the bottom, they move to the top. Unlayered, to outrank
+  the toaster's own utilities.
+*/
+[data-slot="sheet"] {
+  z-index: 20;
+}
+
+body:has([data-slot="sheet"]) [data-slot="toaster"] {
+  align-items: flex-start;
+}
+
+@media (width < 48rem) {
+  body:has([data-slot="sheet"]) [data-slot="toaster"],
+  body:has([data-slot="options-popout"]) [data-slot="toaster"] {
+    top: 0;
+    bottom: auto;
+    translate: none;
+  }
+}
+
+/*
+  A toast rises a little and grows into place from the toaster's corner, as a popout does from the
+  control that opened it, and leaves the same way.
+*/
+[data-slot="toast"] {
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+}
+
+[data-slot="toast"][data-starting-style],
+[data-slot="toast"][data-ending-style] {
+  translate: 0 var(--cb-space-xs);
+  scale: 0.96;
+}

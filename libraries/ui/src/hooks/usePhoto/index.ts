@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 
-import homeServerAPI from '../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../lib/mediaServer/mediaServerAPI'
 import queryParams from '../../lib/net/queryParams'
 
 import { settingsSelectors } from '../../store/slices/settings'
+import { useRevokeObjectUrls } from '../useRevokeObjectUrls'
 
 import i18n from './i18n'
 
@@ -25,7 +26,7 @@ export default function usePhoto(photoId?) {
   /**
    * Related code: the digestPhoto() function in the PhotoViewer
    */
-  const fetchPhoto = (photoId) => new Promise((resolve) => {
+  const loadPhoto = async (photoId) => {
     const imageObject: ImageObject = {
       photo: '',
       photoObj: '',
@@ -33,57 +34,77 @@ export default function usePhoto(photoId?) {
       convertedFrom: '',
       convertedTo: '',
     }
+    let error: { label: string, message: string } = null
 
-    setPhotoLoading(true)
-
-    Promise.all([
+    await Promise.all([
       // Load the image binary
-      new Promise<void>((resolve) => {
-        homeServerAPI<{
-          blobUrl: string,
-          response: { headers: Headers },
-        }>(`/photo/${photoId}/blob`, 'GET', { blob: true })
-          .then(({ blobUrl, response }) => {
-            imageObject.src = blobUrl
-            imageObject.convertedFrom = response.headers.get('Cardinal-Converted-Photo-From')
-            imageObject.convertedTo = response.headers.get('Cardinal-Converted-Photo-To')
-            setPhotoError(null)
-            resolve()
-          })
-          .catch((error) => {
-            setPhotoError({
-              label: i18n['load-error'][lang as string],
-              message: error?.message,
-            })
-            resolve()
-          })
-      }),
+      mediaServerAPI<{
+        blobUrl: string,
+        response: { headers: Headers },
+      }>(`/photo/${photoId}/blob`, 'GET', { blob: true })
+        .then(({ blobUrl, response }) => {
+          imageObject.src = blobUrl
+          imageObject.convertedFrom = response.headers.get('Cardinal-Converted-Photo-From')
+          imageObject.convertedTo = response.headers.get('Cardinal-Converted-Photo-To')
+        })
+        .catch((loadError) => {
+          error = {
+            label: i18n['load-error'][lang as string],
+            message: loadError?.message,
+          }
+        }),
       // Load the image metadata
-      new Promise((resolve) => {
-        homeServerAPI(queryParams(`/photo/${photoId}`, { metadata: true, file: true, photoAlbumEntries: true }))
-          .then((data) => {
-            imageObject.entity = data as Record<string, unknown>
-            resolve(data)
-          })
-          .catch((error) => {
-            console.error(error?.message)
-          })
-      }),
+      mediaServerAPI(queryParams(`/photo/${photoId}`, { metadata: true, file: true, photoAlbumEntries: true }))
+        .then((data) => {
+          imageObject.entity = data as Record<string, unknown>
+        })
+        .catch((metadataError) => {
+          console.error(metadataError?.message)
+        }),
     ])
-      .then(() => {
-        setPhotoLoading(false)
-        resolve(imageObject)
-      })
-  })
+
+    return { imageObject, error }
+  }
+
+  /**
+   * The caller owns the returned photo's blob URL.
+   */
+  const fetchPhoto = async (photoId) => {
+    setPhotoLoading(true)
+    const { imageObject, error } = await loadPhoto(photoId)
+    setPhotoError(error)
+    setPhotoLoading(false)
+    return imageObject
+  }
 
   useEffect(() => {
-    if (photoId) {
-      fetchPhoto(photoId)
-        .then((photoObj: Record<string, unknown>) => {
-          setPhotoObj(photoObj)
-        })
+    if (!photoId) {
+      return
+    }
+
+    let stale = false
+
+    setPhotoLoading(true)
+    loadPhoto(photoId)
+      .then(({ imageObject, error }) => {
+        if (stale) {
+          if (imageObject.src) {
+            URL.revokeObjectURL(imageObject.src as string)
+          }
+          return
+        }
+
+        setPhotoError(error)
+        setPhotoObj(imageObject)
+        setPhotoLoading(false)
+      })
+
+    return () => {
+      stale = true
     }
   }, [photoId])
+
+  useRevokeObjectUrls([photoObj?.src as string])
 
   return { photoLoading, photoError, photoObj, fetchPhoto }
 }

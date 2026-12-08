@@ -1,0 +1,90 @@
+.notification-ticker {
+  /* 100% = the full header bar, so the text enters and leaves at its edges */
+  --notification-ticker-height: 100%;
+  --notification-ticker-max-width: 420px;
+  --notification-ticker-dot-size: 6px;
+  --notification-ticker-dot-gap: 4px;
+  --notification-ticker-dots-padding: 5px;
+  --notification-ticker-gap: 10px;
+  --notification-ticker-font-size: 13px;
+
+  max-width: var(--notification-ticker-max-width);
+  min-width: 0;
+  height: var(--notification-ticker-height);
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--notification-ticker-gap);
+
+  .notification-ticker-viewport {
+    height: 100%;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
+  .notification-ticker-item {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    a {
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: var(--notification-ticker-font-size);
+      white-space: nowrap;
+      color: var(--text-color-1);
+    }
+
+    /* The title identifies the notification, so the body gives up its space first */
+    .title {
+      flex-shrink: 0;
+      font-weight: 500;
+    }
+
+    .body {
+      min-width: 0;
+      overflow: hidden;
+      font-weight: 400;
+      text-overflow: ellipsis;
+      color: var(--text-color-2);
+    }
+  }
+
+  .notification-ticker-dots {
+    /* Rounded all the way, so one dot swells into a circle and several into a pill */
+    padding: var(--notification-ticker-dots-padding);
+    margin: 0 calc(var(--notification-ticker-dots-padding) * -1);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--notification-ticker-dot-gap);
+    background: none;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--bg-3);
+    }
+  }
+
+  .indicator-dot {
+    width: var(--notification-ticker-dot-size);
+    height: var(--notification-ticker-dot-size);
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--accent-color);
+  }
+
+  .dot-overflow {
+    margin-left: 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-color-2);
+  }
+}

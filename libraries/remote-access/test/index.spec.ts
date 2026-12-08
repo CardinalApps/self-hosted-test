@@ -23,6 +23,14 @@ describe('@cardinalapps/remote-access barrel exports', () => {
       'PROBE_TIMESTAMP_SKEW_SECONDS',
       'PROTOCOL_VERSION',
 
+      // Connection resolution
+      'negotiateConnection',
+      'resolveConnection',
+      'shouldRetryDirect',
+      'DIRECT_PROBE_PATH',
+      'DEFAULT_CANDIDATE_TIMEOUT_MS',
+      'DEFAULT_DIRECT_RETRY_INTERVAL_MS',
+
       // Errors
       'ServerOfflineError',
       'ServerNotFoundError',

@@ -5,12 +5,14 @@ import './NumberInput.css'
 
 type NumberInputProps = {
   name?: string,
+  id?: string,
   type?: string,
   value?: string | number,
   defaultValue?: number,
   placeholder?: string,
   min?: number,
   max?: number,
+  disabled?: boolean,
   size?: 'l' | 'm' | 's',
   className?: string,
   style?: CSSProperties,
@@ -25,12 +27,14 @@ type NumberInputProps = {
  */
 const NumberInput = ({
   name,
+  id,
   type,
   value,
   defaultValue,
   placeholder = '',
   min,
   max,
+  disabled,
   size = 'l',
   className,
   style,
@@ -54,11 +58,13 @@ const NumberInput = ({
       <input
         type="number"
         name={name}
+        id={id}
         value={value}
         defaultValue={defaultValue}
         placeholder={placeholder}
         min={min}
         max={max}
+        disabled={disabled}
         style={style}
         onFocus={(e) => onFocus(transformValue(e.target.value))}
         onBlur={(e) => onBlur(transformValue(e.target.value))}

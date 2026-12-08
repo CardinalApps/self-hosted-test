@@ -38,4 +38,12 @@ export const JOURNEYS: Journey[] = [
   { id: 'manage-jobs', name: 'Observe automatic jobs; start/cancel manually if exposed' },
   { id: 'access-control-gating', name: 'Capability-gated UI hides/disables features for under-privileged roles' },
   { id: 'change-app-settings', name: 'Change theme / language / telemetry from global settings' },
+  { id: 'view-cloud-services', name: 'View the cloud service cards and their set-up state' },
+  { id: 'restore-cloud-backup', name: 'Restore a snapshot from a Secure Backups backup' },
+  { id: 'configure-secure-backups', name: 'Set up a Secure Backups schedule and its destination' },
+  { id: 'secure-backups-status', name: 'Read a saved backup\'s status and switch the sections it covers' },
+  { id: 'secure-backups-schedule-switch', name: 'Stop and resume a saved backup\'s scheduled runs from the status drawer' },
+  { id: 'secure-backups-reset', name: 'Reset a backup, returning the server to never having had one' },
+  { id: 'uptime-card', name: 'Switch Uptime on and off, and read what its check-ins are doing' },
+  { id: 'uptime-configure', name: 'Change the Uptime check-in frequency, grace period and recovery email' },
 ]

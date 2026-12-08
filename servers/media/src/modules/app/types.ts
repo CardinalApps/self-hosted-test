@@ -1,5 +1,6 @@
 import { ReleaseChannels } from '../../utils/releaseChannels'
 import { HealthStates } from './enums'
+import { MediaType } from '../../utils/media'
 
 export type ServerAPIVersionsAndEndpointsType = {
   versions: {
@@ -10,7 +11,7 @@ export type ServerAPIVersionsAndEndpointsType = {
 
 export type ServerHealthStateType = {
   state: HealthStates,
-  update?: HomeServerAge,
+  update?: MediaServerAge,
 }
 
 export type ServerInitType = {
@@ -25,7 +26,7 @@ export type ServerInitResultType = {
   accountToLogInto: string,
 }
 
-export type HomeServerAge = {
+export type MediaServerAge = {
   latestVersion: string,
   updateIsAvailable: boolean,
   latestVersionReleasedAt: string | null,
@@ -33,28 +34,21 @@ export type HomeServerAge = {
   releaseChannel: string,
 }
 
-export type HomeServerReleaseChannels = {
+export type MediaServerReleaseChannels = {
   current: ReleaseChannels,
 }
 
-export type LsWorkerInput = {
-  // The directory to read
-  dir: string,
-
-  // How deep to read; defaults to 1
-  depth?: number,
-
-  // Optionally remove all file nodes from the list; useful for listing only
-  // directories
-  removeFileNodes?: boolean,
-
-  // Optionally add an "empty node" when a directory is empty instead of
-  // returning an empty array of children
-  addEmptyNodes?: boolean,
+export type LsNode = {
+  name: string,
+  path: string,
+  type: 'directory' | 'file',
+  children?: Array<LsNode | LsEmptyNode>,
 }
 
-export type LsWorkerOutput = {
-  [key: string]: Record<string, unknown>,
+export type MediaRoot = {
+  rootDir: MediaType,
+  name: string,
+  path: string,
 }
 
 export type LsEmptyNode = {
@@ -66,7 +60,7 @@ export type Versions = {
   openssl?: string,
   database?: string,
   release_channel?: string,
-  cardinal_home_server?: string,
+  cardinal_media_server?: string,
   cardinal_admin_web_app?: string,
   cardinal_music_web_app?: string,
   cardinal_photos_web_app?: string,

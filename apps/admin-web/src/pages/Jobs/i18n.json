@@ -35,6 +35,18 @@
   "job.generate_waveforms.name": {
     "en": "Music waveforms"
   },
+  "job.cloud_backup.name": {
+    "en": "Secure Backups upload"
+  },
+  "job.cloud_restore.name": {
+    "en": "Secure Backups restore"
+  },
+  "job.cinema_artwork_thumbnails.name": {
+    "en": "Cinema artwork thumbnails"
+  },
+  "job.video_probe.name": {
+    "en": "Video probe"
+  },
   "start-new-job": {
     "en": "Start a new job"
   },
@@ -94,6 +106,30 @@
   },
   "job.generate_waveforms.desc": {
     "en": "<p>Analyzes your music and creates the waveforms that are shown during playback, along with loudness data.</p>"
+  },
+  "job.cloud_backup.title": {
+    "en": "Secure Backups upload"
+  },
+  "job.cloud_backup.desc": {
+    "en": "<p>Uploads everything in your backup that has changed since the last run to Cardinal's cloud.</p>"
+  },
+  "job.cloud_restore.title": {
+    "en": "Secure Backups restore"
+  },
+  "job.cloud_restore.desc": {
+    "en": "<p>Downloads files from a backup snapshot and puts them back into your libraries. Files that are already on this server are skipped.</p>"
+  },
+  "job.cinema_artwork_thumbnails.title": {
+    "en": "Cinema artwork thumbnails"
+  },
+  "job.cinema_artwork_thumbnails.desc": {
+    "en": "<p>Finds the posters, backdrops and episode stills for your movies and TV, and creates thumbnails of them in various sizes.</p>"
+  },
+  "job.video_probe.title": {
+    "en": "Video probe"
+  },
+  "job.video_probe.desc": {
+    "en": "<p>Reads your video files with ffprobe to record their HDR format, bit depth, exact codecs, frame rate and chapters. Only videos that were indexed before ffprobe was available, or by an older version of this job, are read again.</p>"
   },
   "active-job": {
     "en": "Active job"

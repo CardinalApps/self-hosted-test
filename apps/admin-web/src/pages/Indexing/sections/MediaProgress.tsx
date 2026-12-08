@@ -1,19 +1,15 @@
-import { useEffect } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector } from 'react-redux'
 
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import ProgressBar from '@cardinalapps/ui/src/components/layout/ProgressBar'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
-
-import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
+import { indexingSelectors } from '@cardinalapps/ui/src/store/slices/indexing'
 
 import i18n from '../i18n.json'
 
 function Indexer() {
-  const dispatch = useDispatch()
   const { lang } = useSelector(settingsSelectors.current)
   const musicFound = useSelector(indexingSelectors.musicFound)
   const musicIndexed = useSelector(indexingSelectors.musicIndexed)
@@ -31,19 +27,6 @@ function Indexer() {
   const tvIndexed = useSelector(indexingSelectors.tvIndexed)
   const tvSkipped = useSelector(indexingSelectors.tvSkipped)
   const tvErrored = useSelector(indexingSelectors.tvErrored)
-
-  /**
-   * Fetch the current indexing state on page load.
-   */
-  useEffect(() => {
-    homeServerAPI('/index/state')
-      .then((res: SSEIndexingUpdate) => {
-        dispatch(indexingActions.setServerState(res))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
 
   return (
     <CardGrid.Card

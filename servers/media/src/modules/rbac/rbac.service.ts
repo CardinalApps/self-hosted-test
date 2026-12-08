@@ -86,41 +86,37 @@ export class RBACService {
   }
 
   /**
-   * Assigns roles. If the user already has the role, this quietly returns
-   * success.
+   * Assigns an assignable role, answering with one assignment per user. A
+   * user who already holds the role keeps their existing assignment. Throws if
+   * the role cannot be assigned or an assignment cannot be written.
    */
   async assignRole(roleName: MediaServerRoleNames, users: User[], queryRunner?: QueryRunner): Promise<RoleAssignment[]> {
-    const assignments = []
+    if (!getMediaServerRole(roleName)?.assignable) {
+      throw new Error(`The role "${roleName}" is not assignable.`)
+    }
+
+    return await this.writeAssignments(roleName, users, queryRunner)
+  }
+
+  /**
+   * Assigns the owner role, which assignRole refuses. Only the creation of the
+   * server owner may call this.
+   */
+  async assignServerOwner(user: User, queryRunner?: QueryRunner): Promise<RoleAssignment[]> {
+    return await this.writeAssignments('owner', [user], queryRunner)
+  }
+
+  private async writeAssignments(roleName: MediaServerRoleNames, users: User[], queryRunner?: QueryRunner): Promise<RoleAssignment[]> {
+    const manager = queryRunner?.manager ?? this.roleAssignmentRepository.manager
+    const assignments: RoleAssignment[] = []
 
     for (const user of users) {
-      const assignment = await this.hasRole(user, roleName)
+      const existing = await manager.findOne(RoleAssignment, {
+        where: { user: { id: user.id }, role: roleName },
+        relations: { user: true },
+      })
 
-      // Quietly use the existing assignment
-      if (assignment) {
-        assignments.push(assignment)
-        return
-      }
-
-      try {
-        let newAssignment
-
-        if (queryRunner) {
-          newAssignment = await queryRunner.manager.save(RoleAssignment, {
-            user,
-            role: roleName,
-          })
-        } else {
-          newAssignment = await this.roleAssignmentRepository.save({
-            user,
-            role: roleName,
-          })
-        }
-
-        assignments.push(newAssignment)
-      } catch (error) {
-        Logger.error(`Failed to assign role ${roleName} to user ${user.userId}`)
-        Logger.error(error)
-      }
+      assignments.push(existing ?? await manager.save(RoleAssignment, { user, role: roleName }))
     }
 
     return assignments

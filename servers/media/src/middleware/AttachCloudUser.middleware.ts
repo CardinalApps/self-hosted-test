@@ -2,7 +2,7 @@ import { Injectable, NestMiddleware, Logger } from '@nestjs/common'
 import { NextFunction } from 'express'
 
 import { AuthService } from '../modules/auth/auth.service'
-import { UserService } from '../modules/user/user.service'
+import { OwnerConflictError, UserService } from '../modules/user/user.service'
 import { CloudUserService } from '../modules/user/cloud-user.service'
 
 import { getCardinalTolkienFromHeaders } from '../utils/jwt'
@@ -46,9 +46,17 @@ export class AttachCloudUserToRequest implements NestMiddleware {
 
     // There is no local account with this JWT
     if (!linkedLocalUser) {
-      // If this server already has a server owner, disallow this unknown JWT
-      const serverOwner = await this.userService.getServerOwner()
-      if (serverOwner) {
+      // If this server already has a server owner, disallow this unknown JWT. A server whose owner cannot be determined is not unowned.
+      const claimed = await this.userService.getServerOwner().then(
+        (owner) => !!owner,
+        (error) => {
+          if (error instanceof OwnerConflictError) {
+            return true
+          }
+          throw error
+        },
+      )
+      if (claimed) {
         Logger.error('This Media Server has already been claimed by a different Cardinal account')
         return next()
       }

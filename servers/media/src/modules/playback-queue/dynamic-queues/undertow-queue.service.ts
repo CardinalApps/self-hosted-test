@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 
 import { PlaybackQueue } from '../playback-queue.entity'
 import { PlaybackQueueItem } from '../playback-queue-item.entity'
-import { DynamicQueueType } from '../dtos/CreatePlaybackQueue'
+import { DynamicQueueType } from '../dtos/CreatePlaybackQueue.dto'
 
 import { DynamicQueue } from './types'
 import { TrackSelection } from './track-selection.service'
@@ -16,7 +16,7 @@ const INIT_BATCH = 40
  */
 @Injectable()
 export class UndertowQueue implements DynamicQueue {
-  readonly dynamicType: DynamicQueueType = 'undertow'
+  readonly dynamicType: DynamicQueueType = DynamicQueueType.UNDERTOW
   readonly requiresSeed = true
 
   constructor(private readonly trackSelection: TrackSelection) {}

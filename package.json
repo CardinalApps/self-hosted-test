@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:oss": "turbo run dev --ui=tui --concurrency=25",
-    "dev:web": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/music-rn --filter=!@cardinalapps/auth-server --filter=!@cardinalapps/feedback-server --filter=!@cardinalapps/media-server",
-    "dev:wos": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/auth-server --filter=!@cardinalapps/feedback-server --filter=!@cardinalapps/media-server",
+    "dev:web": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/auth-server --filter=!@cardinalapps/intake-server --filter=!@cardinalapps/media-server",
+    "dev:wos": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/auth-server --filter=!@cardinalapps/intake-server --filter=!@cardinalapps/media-server",
     "dev:woms": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/media-server",
     "dev:woas": "turbo run dev --ui=tui --concurrency=25 --filter=!@cardinalapps/auth-server",
     "lint": "turbo run lint --continue -- --max-warnings 0",
@@ -17,10 +17,9 @@
     "build": "turbo run build",
     "build:media-server:bin": "turbo run build:bin --filter=@cardinalapps/media-server",
     "build:media-server:image": "pnpm build:media-server:bin && docker build -f Dockerfile.media-server -t cardinalapps/media-server:stable .",
-    "build:cms:image": "docker build -f ./servers/cms/Dockerfile -t cardinalapps/cms:latest .",
     "build:auth-server:image": "docker build -f Dockerfile.auth-server -t cardinalapps/auth-server:latest .",
     "build:status:image": "docker build -f Dockerfile.status-app -t cardinalapps/status:latest .",
-    "build:feedback-server:image": "docker build -f Dockerfile.feedback-server -t cardinalapps/feedback-server:latest .",
+    "build:intake-server:image": "docker build -f Dockerfile.intake-server -t cardinalapps/intake-server:latest .",
     "build:website:image": "docker build -f Dockerfile.website -t cardinalapps/website:latest .",
     "serve": "turbo run serve",
     "test:unit": "turbo run test:unit",
@@ -28,7 +27,11 @@
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "test:e2e:fts": "turbo run test:e2e:fts --concurrency=1",
     "test:e2e:ui": "turbo run test:e2e:ui",
-    "test:e2e:install": "turbo run test:e2e:install"
+    "test:e2e:install": "turbo run test:e2e:install",
+    "branding:vendor": "node scripts/branding/vendor.ts",
+    "branding:verify": "node scripts/branding/verify.ts",
+    "branding:dev": "node scripts/branding/dev.ts",
+    "branding:storybook": "node scripts/branding/storybook.ts"
   },
   "devDependencies": {
     "turbo": "^2.4.2",
@@ -43,18 +46,18 @@
       "@nestjs/core",
       "@swc/core",
       "@parcel/watcher",
-      "@strapi/strapi",
       "better-sqlite3",
       "core-js",
       "core-js-pure",
       "esbuild",
       "sharp",
-      "ffmpeg-static",
       "mongodb-memory-server",
       "unrs-resolver"
     ],
     "overrides": {
-      "@radix-ui/react-slot": "1.2.3"
+      "@radix-ui/react-slot": "1.2.3",
+      "recharts@2>react-is": "~19.3.1",
+      "jws@<3.2.3": "^3.2.3"
     }
   }
 }

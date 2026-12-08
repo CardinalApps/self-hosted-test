@@ -4,6 +4,9 @@ node_modules
 
 .env
 
+# Local development data kept on disk by dev-only services.
+.dev-data/
+
 coverage
 out
 dist
@@ -30,3 +33,16 @@ servers/media/public/music
 servers/media/public/photos
 
 .DS_Store
+
+# Effort ledgers and overnight handoffs stay local; design docs are committed
+.claude/plans/*/LEDGER.md
+.claude/plans/*/MORNING.md
+.claude/plans/MORNING.md
+
+.claude/worktrees/
+
+# The catalog server's development image store
+servers/catalog/.metadata-store/
+
+# wrangler local state
+.wrangler/

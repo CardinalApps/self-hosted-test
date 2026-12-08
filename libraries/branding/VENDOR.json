@@ -1,0 +1,525 @@
+{
+  "package": "@cardinalapps/branding",
+  "version": "0.14.0",
+  "tag": "v0.14.0",
+  "commit": "7e92a32100fb84ea0fc072e55b567a1728506f0e",
+  "dev": false,
+  "buildHash": "3350346ecbb63d686ea4e68bd5e1daf19e050b2eb2482e3ae626de9261b89b81",
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 3599,
+      "sha256": "ed0e9c048562487c1584b09b9d73cf4ac8e9bc1d21507d1365230438337aff6a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 997,
+      "sha256": "a886d39f1adf45534d88081b72fe1e1bfef8f74db22a7dc5dc42caa87a80add2"
+    },
+    {
+      "path": "fonts.css",
+      "bytes": 6446,
+      "sha256": "50d3c5b8bc3c34e7b0b355696cc7da699adaad0843b2ab2f045701690d3b2c46"
+    },
+    {
+      "path": "fonts/dm-mono/OFL.txt",
+      "bytes": 4937,
+      "sha256": "d2766c396a8534cba53340f8af2037749b6a0a1dd3587348c917a70e779d2e32"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-400-normal.woff2",
+      "bytes": 14820,
+      "sha256": "e1896b13b2b1bb112fac2f9571bd6c40e118746e77a4511edbf43fbb41bf3e1e"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-500-normal.woff2",
+      "bytes": 14988,
+      "sha256": "9964608a849396bd00c4bfd7034afe03486469dcf20b4f6b8cbdfdd310369951"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-ext-400-normal.woff2",
+      "bytes": 9552,
+      "sha256": "a52e19ebe0398c9c0f8fa28a0c5e9a6bc324f35d9f0881c9aa407d10af447175"
+    },
+    {
+      "path": "fonts/dm-mono/dm-mono-latin-ext-500-normal.woff2",
+      "bytes": 9616,
+      "sha256": "8711f938c3f04f91e35ae64ebc7f2eecd800d2ae1c3542f6c837c758a50422f5"
+    },
+    {
+      "path": "fonts/hanken-grotesk/OFL.txt",
+      "bytes": 4530,
+      "sha256": "f45f60ca871850c58d8dc9c973bd6fcad40c137e9d037172b961e8ca68c87ef7"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-400-normal.woff2",
+      "bytes": 13460,
+      "sha256": "787b3fdd0b7e6d59ae7ce14ce7a41d1a44616584b4c919b527da951972d5d87d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-500-normal.woff2",
+      "bytes": 13796,
+      "sha256": "31f666af7bff625900c46aa34a05d8620482ba2db37db7b63749b693ab0c72ec"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-600-normal.woff2",
+      "bytes": 13780,
+      "sha256": "58f23b7ae3e13b21a4dca4c05360be87b3531d60fc1cbff89732cac8fb3019ae"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-700-normal.woff2",
+      "bytes": 13844,
+      "sha256": "d85de6e272296d06f8205ad11e27140274e0ef97050232777d146eabb71c312d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-400-normal.woff2",
+      "bytes": 9048,
+      "sha256": "65303151b7cb080f02f532d1a6e611961d05a018390728b576ad40d86d9da46d"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-500-normal.woff2",
+      "bytes": 9252,
+      "sha256": "bc8e7e3f3888c9205883e28b41f508c1769df152a35033e9ac325253e65bb609"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-600-normal.woff2",
+      "bytes": 9228,
+      "sha256": "2c5fce1b83bd087cc6d36ba4db0befb97ea60a113d36a4235cb095f15901dcd5"
+    },
+    {
+      "path": "fonts/hanken-grotesk/hanken-grotesk-latin-ext-700-normal.woff2",
+      "bytes": 9152,
+      "sha256": "1bc1c12f679a3503145a4f413d7ff5e29eecbc4f9e1196e078fc6b64423c280a"
+    },
+    {
+      "path": "fonts/jost/OFL.txt",
+      "bytes": 4497,
+      "sha256": "536533cad95838e13777663c4109b802aa662ef1ef285337f0c7f51d35682fdc"
+    },
+    {
+      "path": "fonts/jost/jost-latin-500-normal.woff2",
+      "bytes": 10476,
+      "sha256": "98dce4f076fe71a123a7cd44470e6f05e969cb6d7c9b2717766ad103e3597297"
+    },
+    {
+      "path": "fonts/jost/jost-latin-ext-500-normal.woff2",
+      "bytes": 6912,
+      "sha256": "a8b3af72a02fff5a20dc96316070ca95ce4a278b93a9b3a22ef8fe36abf3b442"
+    },
+    {
+      "path": "fonts/young-serif/OFL.txt",
+      "bytes": 4396,
+      "sha256": "ea3081eef60700a513afba76c1b7130facee06be5d221b19a20b75aa52665e06"
+    },
+    {
+      "path": "fonts/young-serif/young-serif-latin-400-normal.woff2",
+      "bytes": 26992,
+      "sha256": "6ba68b9927ad2a640d32cbea050ffc2b5d0ae6cbaa785afe470da9d6bf0ef39f"
+    },
+    {
+      "path": "fonts/young-serif/young-serif-latin-ext-400-normal.woff2",
+      "bytes": 17268,
+      "sha256": "9e6eb8e5e38f9dcbab1ea58e2f30a4d6dfdb5b3bb602bfbff9305bca1d4060f6"
+    },
+    {
+      "path": "lib/alert.d.ts",
+      "bytes": 797,
+      "sha256": "718be46cdb217048a4f8de23e989747bb499fe5de6a69ecb2140b7f38a21529b"
+    },
+    {
+      "path": "lib/alert.js",
+      "bytes": 1069,
+      "sha256": "8fc88f8f0755c5faf10859f9cc827dc461a663a2ba47d0c8a73cbec8a380b4fc"
+    },
+    {
+      "path": "lib/avatar.d.ts",
+      "bytes": 543,
+      "sha256": "846fc869706af820da99fd213c34a22b7a655d694fb5f1917962840c3952df90"
+    },
+    {
+      "path": "lib/avatar.js",
+      "bytes": 1464,
+      "sha256": "6695efab94b2cca95e6f6526eea05cd77a73519bf8a3fda28d59ed6edb113b45"
+    },
+    {
+      "path": "lib/badge.d.ts",
+      "bytes": 820,
+      "sha256": "4d47f16ef8a703033d1c92c7dd387e15d9e20f1449fdd1a3a88fd09b600ce0d0"
+    },
+    {
+      "path": "lib/badge.js",
+      "bytes": 734,
+      "sha256": "bad8f7d96985ec54a3514c8e8e918e9153aa6ccc398d202175b3a281cb2231ef"
+    },
+    {
+      "path": "lib/button.d.ts",
+      "bytes": 1138,
+      "sha256": "21164ccf31fecda3a6fa54ae948399a1740239eec2374f7461c4f78a4a8d6551"
+    },
+    {
+      "path": "lib/button.js",
+      "bytes": 187,
+      "sha256": "ea787a864b6db4eb2ff72e1485c3f567028288d82bab6be820282a834c80460d"
+    },
+    {
+      "path": "lib/card.d.ts",
+      "bytes": 1205,
+      "sha256": "f3b85fff012b5497d163d61f158bbb936bdf2d4cd4fe5f9940b156567d38a55c"
+    },
+    {
+      "path": "lib/card.js",
+      "bytes": 208,
+      "sha256": "ce24e556a1971783a8d057a5851da559cb46faaa96767edf986761503f34d5a2"
+    },
+    {
+      "path": "lib/chunks/button-DuJIfngh.js",
+      "bytes": 2905,
+      "sha256": "763f4cf8024c189d7daab03900b3eb5bdc45a32e40167e0003da276a42470164"
+    },
+    {
+      "path": "lib/chunks/card-CHUTvPyY.js",
+      "bytes": 3231,
+      "sha256": "8b25df4b8fddaabf9450cf6a82ee9ac05f4cf7cc491c2c5668d61b6d8adf88af"
+    },
+    {
+      "path": "lib/chunks/cn-B2tva0Ik.js",
+      "bytes": 2421,
+      "sha256": "6482369b6429c1f09e21505f4163dad186130b8fcb32b2986153fc4c1aa29501"
+    },
+    {
+      "path": "lib/chunks/inert-tJkh-NXE.js",
+      "bytes": 579,
+      "sha256": "12072cdd6ffafbb54944cbbaf36c3bbea60e069e00fabcd5d6ba29dfde5b474a"
+    },
+    {
+      "path": "lib/chunks/input-Lkn7lKlV.js",
+      "bytes": 1658,
+      "sha256": "4506fe036a45bff4accfaa4e69b02664433ce146910567a217b804ff13282bce"
+    },
+    {
+      "path": "lib/chunks/label-Dwa5Sufb.js",
+      "bytes": 342,
+      "sha256": "6dc8d7aa518a3de0d7638b518f770ca7085d1d79daa8f28701aca311de5a57e7"
+    },
+    {
+      "path": "lib/chunks/loop-DoRwIjsm.js",
+      "bytes": 755,
+      "sha256": "a5e7ab5d34fd1f7802819111e564db2515d8e478790296fd0189d4d1e2c87f19"
+    },
+    {
+      "path": "lib/chunks/rule-D_JwpgSJ.js",
+      "bytes": 512,
+      "sha256": "a0ec28ea0ecabc27a1e9c2a7e47657686ce9aacd2b3a17b8bfe9e6345c606ff4"
+    },
+    {
+      "path": "lib/chunks/status-Df8yIFTR.js",
+      "bytes": 1505,
+      "sha256": "a07a6963da56d5a8da93ec6b260835a66fceac9e1c3e9825a801a22d115fdde3"
+    },
+    {
+      "path": "lib/chunks/text-DM0mgElD.js",
+      "bytes": 991,
+      "sha256": "efc7a8d290b5deb263990b1245586606276f335dd12df07b1e7df044513597c8"
+    },
+    {
+      "path": "lib/chunks/tooltip-P0vvu0yL.js",
+      "bytes": 2887,
+      "sha256": "caebf4c19e4ec2682bce97042322d4bf3eef5b743671d08da4ae135fa91f1183"
+    },
+    {
+      "path": "lib/combobox.d.ts",
+      "bytes": 1358,
+      "sha256": "cff8072a3ff8de3c976cbb8ca5a1ba7cbc2993698f327e0144906939350c4797"
+    },
+    {
+      "path": "lib/combobox.js",
+      "bytes": 8179,
+      "sha256": "951f5d66e94636502b4cf97772ff2cd3d71c867f21c62d944382c0bbe372b553"
+    },
+    {
+      "path": "lib/dialog.d.ts",
+      "bytes": 1162,
+      "sha256": "4889bbc82a573b9f636bd3395a937d9f8f3508f47bde711315e9c48765a00ff2"
+    },
+    {
+      "path": "lib/dialog.js",
+      "bytes": 2483,
+      "sha256": "da336f6b2d179cc77de37c49bea475f068b4c31d1928bf03e4b41fa621140d73"
+    },
+    {
+      "path": "lib/icon-button.d.ts",
+      "bytes": 718,
+      "sha256": "cbd4170e53823f4e4d363d996871197bc7b88206acaacfda6227097cb30d6001"
+    },
+    {
+      "path": "lib/icon-button.js",
+      "bytes": 1395,
+      "sha256": "0c3f1a232f96b94e30e09d2a597b8dd94856d977def40849a81e7e55c68d3fca"
+    },
+    {
+      "path": "lib/icon.d.ts",
+      "bytes": 4135,
+      "sha256": "c78be356577a90ef0eaf06fb08653afacd1856629e4127119c12fab85f0f8532"
+    },
+    {
+      "path": "lib/icon.js",
+      "bytes": 5449,
+      "sha256": "47732eb18c0022ca3900711ce6b8b33044b84e3debab00757a3d96076b35f06f"
+    },
+    {
+      "path": "lib/input.d.ts",
+      "bytes": 469,
+      "sha256": "f60760e9c997ccb9117927208f25b128963c7a8d394b138146ab05920b73f21f"
+    },
+    {
+      "path": "lib/input.js",
+      "bytes": 132,
+      "sha256": "2b35e96e4e55aa7facec7c68c2f5692179f0c07519aef2a4eb2ca4757340d53d"
+    },
+    {
+      "path": "lib/label.d.ts",
+      "bytes": 326,
+      "sha256": "b1200d62eda500f3354797c0b8fd465e6eb53fd935b3ec5398a171bdb3701906"
+    },
+    {
+      "path": "lib/label.js",
+      "bytes": 132,
+      "sha256": "ce7b930a8b0a6278fe4070e21cea798c930123727507136d1b50e00eab2fef8b"
+    },
+    {
+      "path": "lib/logo.d.ts",
+      "bytes": 636,
+      "sha256": "450457a9e47d85f7148bd3bd48274d15669cf922e7db72c644101cc9cb451f3b"
+    },
+    {
+      "path": "lib/logo.js",
+      "bytes": 8688,
+      "sha256": "2f4c68cf4752e0d090fa3afbbc4cafa16e79490e9d450712f72ae530ac402d68"
+    },
+    {
+      "path": "lib/menu.d.ts",
+      "bytes": 2406,
+      "sha256": "555c51d70d01d1018287a197ab773820760c8479803153356cefeed109961c11"
+    },
+    {
+      "path": "lib/menu.js",
+      "bytes": 3318,
+      "sha256": "e62a052beca378aaafcc8a38c3614128d52ca0b8186af6ed6dd999a6ea882eff"
+    },
+    {
+      "path": "lib/not-vendored.ts",
+      "bytes": 186,
+      "sha256": "69c0954ce7f02436b6b995938acfd9e071714397c5d0592b6e48889db8f17574"
+    },
+    {
+      "path": "lib/popover.d.ts",
+      "bytes": 1124,
+      "sha256": "1367f69d2703a9cda221223a3f3d0e227c0c0168035f24b68993e282580fcdda"
+    },
+    {
+      "path": "lib/popover.js",
+      "bytes": 2353,
+      "sha256": "a2fe0d6e5a94b165418a8352b2b33a4e45f4a11bd50ca51f8fa1882607c9cc5d"
+    },
+    {
+      "path": "lib/rule.d.ts",
+      "bytes": 697,
+      "sha256": "3720bebb7bc1a5e229618003e9b9414a58856b0e4dd6c1ccf62cceac139be845"
+    },
+    {
+      "path": "lib/rule.js",
+      "bytes": 148,
+      "sha256": "731051752d8bda08144a9ad3ce8844536588841393e66324343faa98460ce5d6"
+    },
+    {
+      "path": "lib/select.d.ts",
+      "bytes": 763,
+      "sha256": "4369abf46c5b0c1383625483f1f2f2897339528fd22970cbd9f3267191fe340b"
+    },
+    {
+      "path": "lib/select.js",
+      "bytes": 3108,
+      "sha256": "7df60061339ac213038be53e9e5d80a84765a47f2b4c888b01503108eb081940"
+    },
+    {
+      "path": "lib/sheet.d.ts",
+      "bytes": 1168,
+      "sha256": "79dcc740ec38de2f5e7c818ebc548c2914e67ce76ef07015311d58b2f3118d9f"
+    },
+    {
+      "path": "lib/sheet.js",
+      "bytes": 3058,
+      "sha256": "ad0b58904e6995f8ef32a800d335d83004ad16c74e0aa2a7e43a27bef66de0a3"
+    },
+    {
+      "path": "lib/sign-in.d.ts",
+      "bytes": 2954,
+      "sha256": "2d9bf0dd402b1c0f758235c55788c7a1b6e80273f13ddca209e87aaba2f097c2"
+    },
+    {
+      "path": "lib/sign-in.js",
+      "bytes": 8276,
+      "sha256": "678ed7a0bad9c613ae8f2d35fcb45e82fba45f5205c0f81e30d01eef1a952773"
+    },
+    {
+      "path": "lib/skeleton.d.ts",
+      "bytes": 273,
+      "sha256": "6dda3a674763906d0c49135d5ceeac12536ee3a358131cf11541bba18cba0b7f"
+    },
+    {
+      "path": "lib/skeleton.js",
+      "bytes": 497,
+      "sha256": "b1edacf59db3b688803cdec5a5cc326c9b10ab0806f3c5fc3a55986bc029e7e3"
+    },
+    {
+      "path": "lib/spinner.d.ts",
+      "bytes": 322,
+      "sha256": "761534e4d82b3d5f8752ae46d07d4a0b7bb3b9f208ca4b3c6acfcf842f15ac0c"
+    },
+    {
+      "path": "lib/spinner.js",
+      "bytes": 853,
+      "sha256": "ee4aa0b57cbce96bc0791e64acafadd2471219e636dab8c763df069f52d386d3"
+    },
+    {
+      "path": "lib/status.d.ts",
+      "bytes": 894,
+      "sha256": "db1c161b37628c491728b703a863825b7b7f7181c69ed25d519468bf639b5f23"
+    },
+    {
+      "path": "lib/status.js",
+      "bytes": 154,
+      "sha256": "d33ae18d97bc40cf23dcbd8e0eededba2e9434ef5be91f00569eb5a184bc3899"
+    },
+    {
+      "path": "lib/tabs.d.ts",
+      "bytes": 963,
+      "sha256": "57e14c975f91412d03c488b76007721822d72a36b6c0743b3f1113d0763b7de5"
+    },
+    {
+      "path": "lib/tabs.js",
+      "bytes": 1917,
+      "sha256": "e6dda3ec4c4d5bc5b2e8bae7c130c2261e2a73978c22351aa8616fd4d149d272"
+    },
+    {
+      "path": "lib/text.d.ts",
+      "bytes": 5079,
+      "sha256": "80a26e895d6c55437d082051b8aa2118274d7914c88ee81e26c952165b63e8ea"
+    },
+    {
+      "path": "lib/text.js",
+      "bytes": 148,
+      "sha256": "76acacd432399fbc7950ac78dddb67e325ee12bb48d7d5f254f705e9a11a66cb"
+    },
+    {
+      "path": "lib/tile.d.ts",
+      "bytes": 1201,
+      "sha256": "a9e8e02a6c84aa251404ad482c6d8265bef71f53ce762a12d82ed4f75e923e04"
+    },
+    {
+      "path": "lib/tile.js",
+      "bytes": 2836,
+      "sha256": "17d8562d0fc227c5d6e533b7d86218dfa7b96be10179a40318fdf1fcd40f486c"
+    },
+    {
+      "path": "lib/toast.d.ts",
+      "bytes": 1383,
+      "sha256": "4160f78f50742b5c765e66b7eb51074b75cdebacd0f4a005e6aefc4ef3deca44"
+    },
+    {
+      "path": "lib/toast.js",
+      "bytes": 3634,
+      "sha256": "c5781862e5dddde729fe4fd23135069eb95d9e091788996f6b93b43490b5f117"
+    },
+    {
+      "path": "lib/tooltip.d.ts",
+      "bytes": 885,
+      "sha256": "073b559919e6b5e92db07a9cdb4e2cfac275439ea6028a1a9c2241233f75ac09"
+    },
+    {
+      "path": "lib/tooltip.js",
+      "bytes": 197,
+      "sha256": "d83bfbc98936049392082ff268782508221b54df0134c9e4d279d13d3049d556"
+    },
+    {
+      "path": "logos/cardinal-badge.svg",
+      "bytes": 6133,
+      "sha256": "da9d5fde5af810ea2398c3ffd3bc54e631fbea0f80e8c0095fdf8652d06a6538"
+    },
+    {
+      "path": "logos/cinema/apple-touch-icon.png",
+      "bytes": 11568,
+      "sha256": "73ba3945f34ea2ddebbe68b4d036f90888c519f4b8730eeb4e5f3b1a0f550648"
+    },
+    {
+      "path": "logos/cinema/favicon-16.png",
+      "bytes": 719,
+      "sha256": "ea6f6a392d1c86bfdb6794f420369d061e72e4465a249217c7ddd3be04d6e579"
+    },
+    {
+      "path": "logos/cinema/favicon-32.png",
+      "bytes": 1706,
+      "sha256": "7a92063b6b4ff82dbab592c3cd78d5e2a3360a4163f90b60f21a97fa258d7e6c"
+    },
+    {
+      "path": "logos/cinema/favicon-48.png",
+      "bytes": 3050,
+      "sha256": "3b5a75f697ca428cc6a05c939c8314219e8ae8a33746ae28392c70e415374579"
+    },
+    {
+      "path": "logos/cinema/favicon.ico",
+      "bytes": 5529,
+      "sha256": "1db58908b947254a97fc5880dc24e324e188391510af684192203e9db5b5a359"
+    },
+    {
+      "path": "logos/cinema/icon-192.png",
+      "bytes": 12566,
+      "sha256": "dc0cb93af42edc7de29fc852da053dc6310c49c2bdf3c35f385db0d2ed985913"
+    },
+    {
+      "path": "logos/cinema/icon-512-maskable.png",
+      "bytes": 26671,
+      "sha256": "b4b1f7a3c630abf4fbf129fe53fbff8fbee782a4a1aa7c6a1b98688607641606"
+    },
+    {
+      "path": "logos/cinema/icon-512.png",
+      "bytes": 36883,
+      "sha256": "016833fccb2ce2c1a7a36e406738746a3adcd71636db0b5f5544efd6238b7473"
+    },
+    {
+      "path": "logos/cinema/icon.svg",
+      "bytes": 21552,
+      "sha256": "4a8b8e424b8a1299b0c298c0b259d932ba02b2095f2610e80a16a3ce80fed98c"
+    },
+    {
+      "path": "logos/cinema/mini.svg",
+      "bytes": 6265,
+      "sha256": "4629af01ba1d433f32f336a7780f0b65bcfc9ae19fb5b13c4a0ef61ffec0e409"
+    },
+    {
+      "path": "logos/cinema/wordmark.svg",
+      "bytes": 15308,
+      "sha256": "4a95bdc0855350cdafd79b344519037b15dc39706acadb21ea27b818d9c70281"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3302,
+      "sha256": "cfb1c831185a927e1fde6a98aeb8d4681d08ae57e9eab7242db61630fbfb7a93"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 154,
+      "sha256": "3c8bd9b55a76d1ae4220cef95d071009011c2a347bb4871d2f61721a4c97f466"
+    },
+    {
+      "path": "theme.css",
+      "bytes": 15772,
+      "sha256": "8d0c8a1a9624d6ed4af59c637602495239f2014c1d0ada85c853131e213a92de"
+    },
+    {
+      "path": "tokens.css",
+      "bytes": 21047,
+      "sha256": "4a07507f36c1523977ea6f2a911ed99ac714ee5ee51897ba9ceabc38b1790041"
+    }
+  ]
+}

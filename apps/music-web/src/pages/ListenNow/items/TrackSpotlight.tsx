@@ -4,25 +4,18 @@ import Spotlight from '@cardinalapps/ui/src/components/interaction/Spotlight'
 import MusicTrack from '@cardinalapps/ui/src/components/interaction/MusicTrack'
 import H3 from '@cardinalapps/ui/src/components/typography/H3'
 import { useAppSelector } from '@cardinalapps/ui/src/hooks/useAppSelector'
-import { useReleaseCovers } from '@cardinalapps/ui/src/hooks/useReleaseCovers'
-import { getAppUrl } from '@cardinalapps/ui/src/lib/net/router'
+import useAppUrl from '@cardinalapps/ui/src/hooks/useAppUrl'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { useGetMusicTrackQuery } from '@cardinalapps/ui/src/store/apis/musicTracks'
-import {
-  MusicTrackSpotlightType,
-  useGetMusicTrackSpotlightQuery,
-} from '@cardinalapps/ui/src/store/apis/recommendations'
+import { MusicTrackSpotlightType } from '@cardinalapps/ui/src/store/apis/recommendations'
 
 import { formatShortDate } from '../../../utils/date'
+import { reasonKind, TRACK_REASONS, useTrackSpotlight } from './useSpotlights'
 
 import i18n from '../i18n.json'
 
 // Renders the reason the server picked the track as one friendly sentence
 const reasonSentence = (spotlight: MusicTrackSpotlightType, lang: string): string => {
-  const { kind } = spotlight.reason
-
-  // Kinds newer than this build fall back to the generic sentence instead of crashing the block
-  return (i18n[`track-spotlight.reason.${kind}`] ?? i18n['track-spotlight.reason.library_pick'])[lang]
+  return i18n[`track-spotlight.reason.${reasonKind(spotlight.reason, TRACK_REASONS)}`][lang]
 }
 
 type TrackSpotlightProps = {
@@ -32,25 +25,10 @@ type TrackSpotlightProps = {
 
 // The spotlighted track of the day, with the reason it was picked
 function TrackSpotlight({ position = 0 }: TrackSpotlightProps) {
+  const appUrl = useAppUrl()
   const { lang } = useAppSelector(settingsSelectors.current)
 
-  const {
-    data,
-    isLoading,
-  } = useGetMusicTrackSpotlightQuery({ position })
-
-  const spotlight = data?.spotlight
-
-  // The spotlight payload carries no rating, so the row gets it from the track itself
-  const { data: track } = useGetMusicTrackQuery(
-    { id: spotlight?.musicTrackId ?? '' },
-    { skip: !spotlight },
-  )
-
-  // A track has no art of its own, so the hero is the cover of the release it sits on
-  const heroReleaseIds = spotlight?.musicReleaseId ? [spotlight.musicReleaseId] : []
-  const covers = useReleaseCovers(heroReleaseIds, 'medium_nocrop')
-  const cover = heroReleaseIds.length ? covers[heroReleaseIds[0]] : undefined
+  const { isLoading, spotlight, cover, rating } = useTrackSpotlight(position)
 
   if (isLoading) {
     return <Shimmer />
@@ -75,7 +53,7 @@ function TrackSpotlight({ position = 0 }: TrackSpotlightProps) {
       date={formatShortDate(new Date(), lang)}
       title={spotlight.title}
       titleLink={spotlight.musicReleaseId
-        ? getAppUrl('release', {
+        ? appUrl('release', {
           params: {
             ':id': spotlight.musicReleaseId,
           },
@@ -91,7 +69,7 @@ function TrackSpotlight({ position = 0 }: TrackSpotlightProps) {
           trackTitle={spotlight.title}
           releaseTitle={spotlight.releaseTitle ?? undefined}
           artistName={spotlight.artistName ?? undefined}
-          rating={(track?.rating ?? null) as number | null}
+          rating={rating}
           hasArtwork={false}
         />
       }

@@ -8,7 +8,7 @@ Phase 1 ships:
 - Header names, message-type strings, default ports, WSS close codes, protocol version.
 - Error classes thrown by Remote Access consumers.
 
-Runtime helpers (HMAC sign/verify, binary frame codec, the `negotiateConnection()` function) land in later tickets.
+Runtime helpers: HMAC probe sign/verify, the binary frame codec, `negotiateConnection()` (asks the matchmaker how a Media Server can be reached), and `resolveConnection()` (dials that plan's candidates in order and reports the one that answers, falling back to the relay).
 
 ## Consuming the package
 
@@ -22,5 +22,5 @@ import { HEADERS, ServerOfflineError } from '@cardinalapps/remote-access/dist/cj
 
 - `pnpm build` — compile TypeScript to `dist/cjs/` and drop the CJS-flavoured `package.json` so Node treats the output as CommonJS.
 - `pnpm typecheck` — type-check only.
-- `pnpm test` — Jest unit tests.
+- `pnpm test:unit` — Jest unit tests.
 - `pnpm lint` — ESLint.

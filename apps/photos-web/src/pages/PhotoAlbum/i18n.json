@@ -1,20 +1,128 @@
 {
   "title": {
-    "en": "Photo Album"
+    "en": "Albums"
   },
-  "delete-album.button": {
+  "meta.num-photos.singular": {
+    "en": "{count} photo"
+  },
+  "meta.num-photos.plural": {
+    "en": "{count} photos"
+  },
+  "meta.size": {
+    "en": "Size"
+  },
+  "meta.created": {
+    "en": "Created"
+  },
+  "meta.updated": {
+    "en": "Updated"
+  },
+  "meta.count": {
+    "en": "Photos"
+  },
+  "hero.artwork-alt": {
+    "en": "Album cover"
+  },
+  "actions.add-photos": {
+    "en": "Add photos"
+  },
+  "actions.rename": {
+    "en": "Rename album"
+  },
+  "actions.rename-save": {
+    "en": "Save"
+  },
+  "actions.rename-cancel": {
+    "en": "Cancel"
+  },
+  "actions.delete": {
     "en": "Delete album"
   },
-  "delete-album.error": {
-    "en": "Could not delete photo album."
+  "actions.remove-selected": {
+    "en": "Remove from album"
   },
-  "no-content-message.title": {
-    "en": "Empty album"
+  "actions.set-featured": {
+    "en": "Make album cover"
   },
-  "no-content-message.desc": {
-    "en": "You can add photos to this album through the photo archive."
+  "actions.clear-selection": {
+    "en": "Clear selection"
   },
-  "no-content-message.button": {
-    "en": "Go to archive"
+  "tile.featured": {
+    "en": "Album cover"
+  },
+  "rename.success": {
+    "en": "Renamed to {name}."
+  },
+  "rename.error": {
+    "en": "Could not rename the album."
+  },
+  "delete.confirm-title": {
+    "en": "Delete this album?"
+  },
+  "delete.confirm-message": {
+    "en": "{name} will be deleted. The photos in it stay in your library."
+  },
+  "delete.success": {
+    "en": "Deleted {name}."
+  },
+  "delete.error": {
+    "en": "Could not delete the album."
+  },
+  "add.drawer-title": {
+    "en": "Add photos"
+  },
+  "add.drawer-subtitle": {
+    "en": "Pick photos to put in this album."
+  },
+  "add.submit": {
+    "en": "Add {count} to album"
+  },
+  "add.submit-empty": {
+    "en": "Add to album"
+  },
+  "add.success": {
+    "en": "Added {count} to the album."
+  },
+  "add.success-skipped": {
+    "en": "Added {count}. {skipped} were already in the album."
+  },
+  "add.none-added": {
+    "en": "Those photos are already in the album."
+  },
+  "add.error": {
+    "en": "Could not add the photos."
+  },
+  "add.empty-title": {
+    "en": "No photos yet"
+  },
+  "add.empty-message": {
+    "en": "Index a photo folder and your photos will show up here."
+  },
+  "remove.success.singular": {
+    "en": "Removed {count} photo from the album."
+  },
+  "remove.success.plural": {
+    "en": "Removed {count} photos from the album."
+  },
+  "remove.error": {
+    "en": "Could not remove the photos."
+  },
+  "featured.success": {
+    "en": "Album cover updated."
+  },
+  "featured.error": {
+    "en": "Could not set the album cover."
+  },
+  "empty.title": {
+    "en": "This album is empty"
+  },
+  "empty.message": {
+    "en": "Add some photos to get it started."
+  },
+  "item-name.singular": {
+    "en": "photo"
+  },
+  "item-name.plural": {
+    "en": "photos"
   }
 }

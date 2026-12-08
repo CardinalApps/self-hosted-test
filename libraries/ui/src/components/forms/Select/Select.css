@@ -27,8 +27,18 @@
     }
   }
 
+  /* Pinned to its closed width, so the search field that replaces the trigger has to fit rather
+     than set the width. A flex item will not shrink under its intrinsic size without this. */
+  &.no-grow {
+    flex: none;
+
+    .typing-area .upper {
+      min-width: 0;
+    }
+  }
+
   .custom-select-label {
-    margin-bottom: 10px; 
+    margin-bottom: 10px;
     color: var(--text-color-2);
     font-size: 15px;
     font-weight: 500;

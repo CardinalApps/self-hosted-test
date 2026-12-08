@@ -43,6 +43,9 @@ export default function useRemoteAccessConnection(
     inFlight.set(instanceId, controller)
     ownController.current = controller
 
+    /* negotiateConnection owns the matchmaker URL and takes an injected fetch; the matchmaker
+       admits unauthenticated callers, so there is no token for a topology fetcher to carry. */
+    // eslint-disable-next-line no-restricted-globals
     const fetchWithSignal = ((input, init) => fetch(input, { ...init, signal: controller.signal })) as typeof fetch
 
     dispatch(remoteAccessActions.connectionRequested({ instanceId }))

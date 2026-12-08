@@ -32,6 +32,9 @@
   "libraries.create.dirs.title": {
     "en": "Select Folders"
   },
+  "libraries.create.dirs.no-capability": {
+    "en": "Browsing the server's folders requires the Files.List capability, which the Owner and Administrator roles have."
+  },
   "libraries.table.header.name": {
     "en": "Name"
   },
@@ -84,7 +87,7 @@
     "en": "Delete library"
   },
   "libraries.edit.confirm-delete.message": {
-    "en": "Are you sure you want to delete the library \"{{library}}\"?"
+    "en": "Are you sure you want to delete the library \"{library}\"?"
   },
   "libraries.table.user-count.none": {
     "en": "Not shared with anyone."

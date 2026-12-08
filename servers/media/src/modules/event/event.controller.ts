@@ -30,6 +30,9 @@ import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 @Controller()
 @ApiTags('Events')
 export class EventController {
+  // Idle proxies and load balancers drop silent connections, commonly after 30-60 seconds.
+  keepAliveIntervalMs = 25_000
+
   constructor(
     private readonly eventService: EventService,
   ) {}
@@ -88,7 +91,12 @@ the deprecated \`authorization\` query param instead.`,
     const clientId = uuid()
     this.eventService.saveConnectedSSEClient(user.userId, clientId, subject, () => { response.end() })
 
+    const keepAlive = setInterval(() => {
+      response.write(': keep-alive\n\n')
+    }, this.keepAliveIntervalMs)
+
     response.on('close', () => {
+      clearInterval(keepAlive)
       this.eventService.removeConnectedSSEClient(user.userId, clientId)
       response.end()
     })

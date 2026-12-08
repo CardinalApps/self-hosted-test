@@ -1,46 +1,32 @@
-import { useSelector } from 'react-redux'
-
-import { settingsSelectors } from '../../../../store/slices/settings'
-import { homeServerUserSelectors } from '../../../../store/slices/homeServerUser'
-import { cloudUserSelectors } from '../../../../store/slices/cloudUser'
+import { useStrings } from '../../../../hooks/useStrings'
 import MenuButton from '../../../interaction/MenuButton'
 import Icon from '../../../typography/Icon'
 
+import ConnectionPath, { useConnectionPath } from './ConnectionPath'
+import useConnectionStatus, { STATUS_DOTS } from './useConnectionStatus'
+import type { ConnectionStatus } from './useConnectionStatus'
+
 import i18n from '../i18n'
 
-const STATUS_DOTS = {
-  connected: 'connected',
-  loading: 'loading',
-  not_connected: 'not-connected',
-} as const
+import './CloudStatusIcon.css'
 
 const CloudStatusIcon = () => {
-  const mediaServerStatusLoading = useSelector(homeServerUserSelectors.loading)
-  const mediaServerStatusConnected = useSelector(homeServerUserSelectors.loggedIn)
-  const currentMediaServerUser = useSelector(homeServerUserSelectors.current)
-  const cloudUserLoading = useSelector(cloudUserSelectors.loading)
-  const cloudServicesConnected = useSelector(cloudUserSelectors.loggedIn)
-  const { lang } = useSelector(settingsSelectors.current)
+  const t = useStrings(i18n)
+  const { path } = useConnectionPath()
+  const { mediaServer, cloud, guest } = useConnectionStatus()
 
-  const getMediaServerStatus = () => {
-    if (mediaServerStatusConnected) {
-      return STATUS_DOTS.connected
-    }
-    if (mediaServerStatusLoading) {
-      return STATUS_DOTS.loading
-    }
-    return STATUS_DOTS.not_connected
-  }
+  const getMediaServerStatus = () => mediaServer
 
-  const getCloudStatus = () => {
-    if (cloudServicesConnected) {
-      return STATUS_DOTS.connected
-    }
-    if (cloudUserLoading) {
-      return STATUS_DOTS.loading
-    }
-    return STATUS_DOTS.not_connected
-  }
+  const getCloudStatus = () => cloud
+
+  // Both status getters return a STATUS_DOTS value, so every key they compose is one the list declares
+  const dotLabel = (status: ConnectionStatus) => t(`cloud-status-icon.dots.${status}`)
+
+  const cloudLabel = () => (
+    guest
+      ? t('cloud-status-icon.guest-account')
+      : dotLabel(getCloudStatus())
+  )
 
   return (
     <MenuButton
@@ -48,62 +34,48 @@ const CloudStatusIcon = () => {
       solid={false}
       size="m"
       align={'right'}
-      title={i18n['cloud-status-icon.title']['en']}
+      title={t('cloud-status-icon.title')}
       icon={
         <div className="status-dots">
           <div
             className="status-dot"
-            title={`${i18n['cloud-status-icon.media-server.title'][lang]}: ${i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}`}
-            data-status={getMediaServerStatus()}
+            title={`${t('cloud-status-icon.cloud-services.title')}: ${cloudLabel()}`}
+            data-status={getCloudStatus()}
           />
           <div
             className="status-dot"
-            title={`${i18n['cloud-status-icon.cloud-services.title'][lang]}: ${currentMediaServerUser?.designation === 'guest_account' ? i18n['cloud-status-icon.guest-account'][lang] : i18n[`cloud-status-icon.dots.${getCloudStatus()}`][lang]}`}
-            data-status={getCloudStatus()}
+            title={`${t('cloud-status-icon.media-server.title')}: ${dotLabel(getMediaServerStatus())}`}
+            data-status={getMediaServerStatus()}
           />
         </div>
       }
     >
       <MenuButton.Section className="current-status">
-        <div className="server">
-          <p className="server-name">
-            <Icon fa="fas fa-home" />
-            {i18n['cloud-status-icon.media-server.title'][lang]}
-          </p>
-          <p className="realtime">
-            {i18n[`cloud-status-icon.dots.${getMediaServerStatus()}`][lang]}
-            {getMediaServerStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
-          </p>
-        </div>
-        <div className="server">
+        <div className="server" data-service="cloud">
           <p className="server-name">
             <Icon fa="fas fa-cloud" />
-            {i18n['cloud-status-icon.cloud-services.title'][lang]}
+            {t('cloud-status-icon.cloud-services.title')}
           </p>
           <p className="realtime">
-            {currentMediaServerUser?.designation === 'guest_account' ? i18n['cloud-status-icon.guest-account'][lang] : i18n[`cloud-status-icon.dots.${getCloudStatus()}`][lang]}
+            {cloudLabel()}
             {getCloudStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
           </p>
         </div>
-      </MenuButton.Section>
-      <MenuButton.Section
-        className="status-overview"
-        title={i18n['cloud-status-icon.dots.legend'][lang]}
-      >
-        <ul className="dot-legend">
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.connected} />
-            <span>{i18n['cloud-status-icon.dots.connected'][lang]}</span>
-          </li>
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.loading} />
-            <span>{i18n['cloud-status-icon.dots.loading'][lang]}</span>
-          </li>
-          <li>
-            <div className="status-dot" data-status={STATUS_DOTS.not_connected} />
-            <span>{i18n['cloud-status-icon.dots.not-connected'][lang]}</span>
-          </li>
-        </ul>
+        <div className="server" data-service="media-server">
+          <p className="server-name">
+            <Icon fa="fas fa-home" />
+            {t('cloud-status-icon.media-server.title')}
+          </p>
+          {/* A known path says more than "connected" does; the plain line stands in where there is none */}
+          {path
+            ? <ConnectionPath />
+            : (
+              <p className="realtime">
+                {dotLabel(getMediaServerStatus())}
+                {getMediaServerStatus() === STATUS_DOTS.connected && <Icon fa="fas fa-check success-check" />}
+              </p>
+            )}
+        </div>
       </MenuButton.Section>
     </MenuButton>
   )

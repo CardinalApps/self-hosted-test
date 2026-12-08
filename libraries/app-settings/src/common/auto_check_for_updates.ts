@@ -8,6 +8,6 @@ export const autoCheckForUpdateFactory: SettingsFieldFactory = (app: SupportedCa
   label: i18n?.['settings.updates.auto-check-label']?.[lang],
   description: i18n?.['settings.updates.auto-check-desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: true,
 })

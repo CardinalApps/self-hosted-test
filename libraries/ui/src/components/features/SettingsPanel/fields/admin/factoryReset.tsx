@@ -7,13 +7,13 @@ import Confirm from '../../../../interaction/Confirm'
 import { RouterContext } from '../../../../../context/router'
 import { useAppDispatch } from '../../../../../hooks/useAppDispatch'
 import { useHasCapability } from '../../../../../hooks/useHasCapability'
-import homeServerAPI from '../../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../../lib/mediaServer/mediaServerAPI'
 import { AdminRoutes } from '../../../../../lib/net/router'
 import { globalActions } from '../../../../../store/constants/actions'
 import { layoutActions } from '../../../../../store/slices/layout'
 import { settingsSelectors } from '../../../../../store/slices/settings'
 import { toastActions } from '../../../../../store/slices/toast'
-import healthCheck from '../../../../../store/slices/homeServer/thunks/healthCheck'
+import healthCheck from '../../../../../store/slices/mediaServer/thunks/healthCheck'
 
 import i18n from '../../i18n'
 
@@ -38,7 +38,7 @@ const FactoryResetButton = () => {
     setResetting(true)
 
     try {
-      await homeServerAPI('/reset', 'POST', {
+      await mediaServerAPI('/reset', 'POST', {
         body: {
           type: 'factory',
           validationString: VALIDATION_PHRASE,

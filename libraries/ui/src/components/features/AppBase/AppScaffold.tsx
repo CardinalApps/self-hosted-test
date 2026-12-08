@@ -40,6 +40,7 @@ function AppScaffold({
   const pageScrollRef = useRef(null)
   const mobileNavIsOpen = useAppSelector(layoutSelectors.mobileNavIsOpen)
   const layout = useAppSelector(layoutSelectors.current)
+  const fullBleed = useAppSelector(layoutSelectors.fullBleed)
   const mobileFileBrowserIsOpen = useAppSelector(layoutSelectors.mobileFileBrowserIsOpen)
   const playbackSidebarOpen = useAppSelector(layoutSelectors.playbackSidebarOpen)
   const { floating_playback_sidebar } = useAppSelector(settingsSelectors.current)
@@ -55,6 +56,7 @@ function AppScaffold({
     <motion.div
       className={clsx('scaffold')}
       data-layout={layout}
+      data-full-bleed={fullBleed || undefined}
       data-playback-sidebar={playbackSidebarOpen && playbackSidebar ? (floating_playback_sidebar ? 'floating' : 'docked') : 'closed'}
       initial={false}
       animate={{ '--docked-progress': dockedPlaybackSidebar ? 1 : 0 } as TargetAndTransition}

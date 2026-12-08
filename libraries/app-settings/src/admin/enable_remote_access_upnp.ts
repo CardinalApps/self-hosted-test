@@ -13,6 +13,6 @@ export const enableRemoteAccessUpnpFactory: SettingsFieldFactory = (app: Support
   label: i18n?.['settings.enable-remote-access-upnp.label']?.[lang],
   description: i18n?.['settings.enable-remote-access-upnp.desc']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   defaultValue: false,
 })

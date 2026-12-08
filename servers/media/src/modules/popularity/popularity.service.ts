@@ -149,6 +149,7 @@ export class PopularityService {
       .filter((play): play is { recordingId: string, playedAt: string } => !!play.recordingId)
 
     if (plays.length === 0) {
+      this.logContribution(0, entries.length)
       return
     }
 
@@ -159,7 +160,20 @@ export class PopularityService {
 
     await this.recordContribution(plays.length)
 
-    Logger.log(`Sent ${plays.length} plays to the Popularity Data Pool.`, 'Popularity')
+    this.logContribution(plays.length, entries.length)
+  }
+
+  /* One line per send attempt, so a library with few MusicBrainz tags explains
+     itself: a batch that contributed nothing is still visible in the log. An
+     idle window has nothing to explain, so it stays at Debug. */
+  private logContribution(sent: number, collected: number): void {
+    const message = `Contributed ${sent} of ${collected} recently played tracks to the Popularity Data Pool`
+
+    if (collected === 0) {
+      Logger.debug(message, 'Popularity')
+    } else {
+      Logger.log(message, 'Popularity')
+    }
   }
 
   // Adds successfully sent plays to the lifetime counter

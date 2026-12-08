@@ -30,10 +30,10 @@ export type InputValue =
 export type StorageLocation =
   // TODO implement storing state on the client side
   'client' |
-  'home_server'
+  'media_server'
 
 /**
- * Who a `home_server` setting belongs to.
+ * Who a `media_server` setting belongs to.
  *
  * `server` settings are one value for the whole Media Server, shared by every
  * user (eg. the server name). `user` settings are stored per account, so they
@@ -48,7 +48,7 @@ export type SettingsObject = {
   label: string
   type: InputType
   storage: StorageLocation
-  // Only meaningful when storage is `home_server`. Defaults to `server`.
+  // Only meaningful when storage is `media_server`. Defaults to `server`.
   scope?: SettingScope
   options?: Record<string | number | symbol, unknown> | unknown[] | string
   defaultValue?: string | number | unknown[] | object | null | undefined | boolean

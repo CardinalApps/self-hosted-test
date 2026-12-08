@@ -24,6 +24,20 @@ export function isCloudTokenRequired(error: unknown): boolean {
  * its dependencies, so 401 is the only answer that ends a session. The status is read from `code`
  * as well because RTK serializes thunk rejections down to name/message/stack/code.
  */
+/*
+ * Whether a failed refresh means the session is over. On top of a refused credential, the refresh
+ * endpoint answers 403 to an origin that may not hold a refresh cookie at all, which no retry fixes.
+ */
+export function isRefreshRefusal(error: unknown): boolean {
+  if (isCredentialRejection(error)) {
+    return true
+  }
+
+  const { status, code } = (error ?? {}) as { status?: unknown, code?: unknown }
+
+  return status === 403 || code === 403
+}
+
 export function isCredentialRejection(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
     return false

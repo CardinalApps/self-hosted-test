@@ -1,6 +1,7 @@
 import queryParams from '../../lib/net/queryParams'
+import { isServiceAccessRefusal } from '../../lib/auth/serviceAccess'
 
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 
 /* Mirrors the Media Server's connect SDK. `not_approved` and `suspended` are the cloud's access
    gates: the server keeps retrying on its own, so neither is a dead end the user has to clear. */
@@ -19,6 +20,17 @@ export type HttpsListenerStatus = {
   lastError: string | null,
 }
 
+/* `none` is Remote Access being off, or a server that has not registered yet. A server on a build
+   from before this field existed sends no certificate at all, which is not the same as `none`. */
+export type CertificateState = 'none' | 'pending' | 'live' | 'failed'
+
+export type CertificateStatus = {
+  state: CertificateState,
+  reason: string | null,
+  retryAt: string | null,
+  expiresAt: string | null,
+}
+
 export type ConnectStatus = {
   enabled: boolean,
   state: ConnectionState,
@@ -30,6 +42,17 @@ export type ConnectStatus = {
   directUrl: string | null,
   relayUrl: string | null,
   https: HttpsListenerStatus,
+  // Absent on a Media Server that predates the field; `connectDisplay` reads the listener instead
+  certificate?: CertificateStatus,
+}
+
+export type ConnectDisplayState = 'connected' | 'relay_only' | 'disconnected'
+
+export type ConnectDisplay = {
+  state: ConnectDisplayState,
+  certificate: CertificateState,
+  reason: string | null,
+  retryAt: string | null,
 }
 
 export type PortMapperState = 'disabled' | 'not_attempted' | 'active' | 'failed'
@@ -121,6 +144,57 @@ export function parseVanityError(error: unknown): VanityError {
   return { status: httpStatus, code: 'unknown' }
 }
 
+// A running listener is an older server's only proof of a certificate, and a stopped one its only wait
+function certificateState(status: ConnectStatus): CertificateState {
+  if (status.certificate) {
+    return status.certificate.state
+  }
+
+  return status.https.state === 'running' ? 'live' : 'pending'
+}
+
+/*
+ * What the connection is actually worth to an app. A connected control channel is not the whole
+ * answer: without a live certificate nothing can dial the server directly, so it is reachable only
+ * through the relay and has no direct URL to offer. The certificate's own reason and retry time ride
+ * along, because relay-only is the one state a user is owed an explanation for.
+ */
+/* The Media Server passes Cardinal Cloud's refusals of an enable or disable through with a message
+   meant for the owner. A refusal for want of access is the queue entry, which is a wait and has
+   nothing to say. */
+export function connectRefusalMessage(error: unknown): string | null {
+  if (isServiceAccessRefusal(error)) {
+    return null
+  }
+
+  const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message
+
+  return typeof message === 'string' && message ? message : null
+}
+
+export function connectDisplay(status: ConnectStatus | undefined): ConnectDisplay {
+  if (!status) {
+    return { state: 'disconnected', certificate: 'none', reason: null, retryAt: null }
+  }
+
+  const certificate = certificateState(status)
+  const carried = {
+    certificate,
+    reason: status.certificate?.reason ?? null,
+    retryAt: status.certificate?.retryAt ?? null,
+  }
+
+  if (status.state !== 'connected') {
+    return { state: 'disconnected', ...carried }
+  }
+
+  if (certificate === 'pending' || certificate === 'failed') {
+    return { state: 'relay_only', ...carried }
+  }
+
+  return { state: certificate === 'live' ? 'connected' : 'disconnected', ...carried }
+}
+
 /*
  * The two names a server answers to, as URLs. Both are rebuilt from `directUrl` rather than from
  * the hostnames alone: it is the only field carrying the port the cloud actually reached this
@@ -157,7 +231,7 @@ function withHostname(url: string, hostname: string | null): string | null {
   }
 }
 
-export const remoteAccessApi = baseHomeServerApi
+export const remoteAccessApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['RemoteAccess.Status', 'RemoteAccess.PortMapper', 'RemoteAccess.CorsOrigins', 'RemoteAccess.Vanity'],
   })

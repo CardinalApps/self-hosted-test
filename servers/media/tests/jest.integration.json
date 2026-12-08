@@ -2,12 +2,14 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": "../",
   "testRegex": "tests/integration/.*\\.spec\\.ts$",
-  "testEnvironment": "node",
+  "testEnvironment": "<rootDir>/tests/helpers/isolated-app-dir-environment.ts",
   "silent": true,
   "verbose": true,
   "transform": {
+    "^.+/node_modules/jose/.+\\.js$": ["babel-jest", { "babelrc": false, "configFile": false, "plugins": ["@babel/plugin-transform-modules-commonjs"] }],
     "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "./tsconfig.test.json" }]
   },
+  "transformIgnorePatterns": ["/node_modules/(?!jose/)"],
   "testTimeout": 60000,
   "detectOpenHandles": true,
   "forceExit": true

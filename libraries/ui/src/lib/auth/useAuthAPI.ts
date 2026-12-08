@@ -1,5 +1,8 @@
-import { authorizedFetchHeaders } from './jwt'
+import { fetchAuthAPI } from '@cardinalapps/topology/src/auth/edge/fetchAuthAPI'
+import type { Endpoint, HTTPMethod } from '@cardinalapps/topology/src/cloudEdge'
 
+import { authorizedFetchHeaders } from './jwt'
+import { getMode } from '../env/mode'
 import { CLOUD_AUTH_HOST } from '../../../env'
 
 const defaults = {
@@ -22,18 +25,12 @@ export default function useAuthAPI() {
     if (sendJWT) {
       options.headers = { ...authorizedFetchHeaders() }
     }
-    if (method === 'POST' || method === 'DELETE' || method === 'PUT' || method === 'PATCH') {
-      options.headers = {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      }
-    }
 
-    fetch(`${CLOUD_AUTH_HOST}${endpoint}`, {
-      method: method,
+    fetchAuthAPI<Response>(endpoint as Endpoint, method as HTTPMethod, getMode(), {
+      baseUrl: CLOUD_AUTH_HOST,
       headers: options.headers,
-      body: options?.body && Object.keys(options.body).length ? JSON.stringify(options.body) : undefined,
+      body: options?.body,
+      returnRawResponse: true,
     })
       .then((res) => {
         if (res.ok) {

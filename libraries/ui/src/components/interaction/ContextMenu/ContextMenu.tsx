@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
 import type { PropsWithChildren } from 'react'
 
 import type { MenuItemGroup } from './ContextMenuDOMLayer'
+
+import { useControlHeld } from './useRightClickMenu'
 
 import './ContextMenu.css'
 
@@ -27,7 +28,7 @@ const ContextMenu = ({
   x,
   y,
 }: PropsWithChildren<ContextMenuProps>) => {
-  const [showGroupLabels, setShowGroupLabels] = useState(false)
+  const showGroupLabels = useControlHeld()
 
   if (!Array.isArray(items)) {
     items = [items]
@@ -38,30 +39,6 @@ const ContextMenu = ({
       menuItem.onClick()
     }
   }
-
-  /**
-   * Show the group labels while the control key is held down.
-   */
-  useEffect(() => {
-    const onCmdOrCtrlDown = (e) => {
-      if (e.key === 'Control') {
-        setShowGroupLabels(true)
-      }
-    }
-    const onCmdOrCtrlUp = (e) => {
-      if (e.key === 'Control') {
-        setShowGroupLabels(false)
-      }
-    }
-
-    window.addEventListener('keydown', onCmdOrCtrlDown)
-    window.addEventListener('keyup', onCmdOrCtrlUp)
-
-    return () => {
-      window.removeEventListener('keydown', onCmdOrCtrlDown)
-      window.removeEventListener('keyup', onCmdOrCtrlUp)
-    }
-  }, [])
 
   return (
     <div className="context-menu" style={{ top: y, left: x }}>

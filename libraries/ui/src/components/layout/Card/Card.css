@@ -133,6 +133,10 @@
 
     &.padding-none > .card-content { padding: 0 !important; }
 
+    &.padding-thick > .card-header,
+    &.padding-regular > .card-header { padding: 20px 20px 0 20px; min-height: 0; }
+    &.padding-thin > .card-header { padding: 10px 24px 0 24px; min-height: 0; }
+
     > .card-header { padding: 20px 20px 0 20px; }
     > .card-content { padding: 30px; }
     > .card-footer { padding: 10px 10px 10px 20px; }

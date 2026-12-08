@@ -7,8 +7,8 @@ import Confirm from '@cardinalapps/ui/src/components/interaction/Confirm'
 import { useAppDispatch } from '@cardinalapps/ui/src/hooks/useAppDispatch'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { UserType } from '@cardinalapps/ui/src/types/user'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
-import { useUpdateUserMutation } from '@cardinalapps/ui/src/store/apis/homeServerUsers'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
+import { useUpdateUserMutation } from '@cardinalapps/ui/src/store/apis/mediaServerUsers'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 
 import i18n from './i18n.json'
@@ -21,7 +21,7 @@ type EnableDisableUserProps = {
 function EnableDisableUser({ user }: EnableDisableUserProps) {
   const dispatch = useAppDispatch()
   const { lang } = useSelector(settingsSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
+  const currentUser = useSelector(mediaServerUserSelectors.current)
   const [updateUser, updateUserResult] = useUpdateUserMutation()
   const [showConfirmDisableUser, setShowConfirmDisableUser] = useState<boolean>(false)
   const [showConfirmEnableUser, setShowConfirmEnableUser] = useState<boolean>(false)

@@ -3,6 +3,12 @@ export enum RunType {
   FULL = 'full',
 }
 
+export enum StateChangeAction {
+  PAUSE = 'pause',
+  RESUME = 'resume',
+  STOP = 'stop',
+}
+
 export enum RunStates {
   NOT_STARTED = 'not_started',
   STARTED = 'started',
@@ -38,4 +44,8 @@ export enum RunLogEvent {
   RUN_NO_CHANGE = 'run_no_change',
   SCAN_RECOVERED = 'scan_recovered',
   SCAN_INCOMPLETE = 'scan_incomplete',
+  FILE_UNSORTED = 'file_unsorted',
+  CINEMA_NAME_SUSPECT = 'cinema_name_suspect',
+  CINEMA_NAME_MISMATCH = 'cinema_name_mismatch',
+  DVD_FOLDER_NOT_INDEXED = 'dvd_folder_not_indexed',
 }

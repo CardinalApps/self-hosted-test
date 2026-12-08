@@ -11,14 +11,22 @@ import { AlbumArtThumbnailsJobService } from './jobs/album-art-thumbnails.servic
 import { PhotoThumbnailsJobService } from './jobs/photo-thumbnails.service'
 import { PhotoVariationsJobService } from './jobs/photo-variations.service'
 import { GenerateWaveformsJobService } from './jobs/generate-waveforms.service'
+import { CloudBackupJobService } from './jobs/cloud-backup.service'
+import { CloudRestoreJobService } from './jobs/cloud-restore.service'
+import { CinemaArtworkThumbnailsJobService } from './jobs/cinema-artwork-thumbnails.service'
+import { CinemaProviderArtworkJobService } from './jobs/cinema-provider-artwork.service'
+import { VideoProbeJobService } from './jobs/video-probe.service'
 
 import { EventService } from '../event/event.service'
 import { JobEvents } from './events'
 import { JobStatus, JobTaskStatus, JobType } from './enums'
 
 import { JobService } from './job.service'
+import { JobProcessor } from './types'
+import { getTaskConcurrency, jobTypeDefaults } from './job-type-registry'
 
 import { log, LogModule, LogLevel } from '../../utils/logging'
+import { describeError } from '../../utils/outbound'
 
 import { QueueService } from '../../utils/queue'
 
@@ -38,18 +46,18 @@ export class JobTaskQueueService implements QueueService {
     this.eventService.subscribePrivate(this, JobEvents.PAUSE, this.pause.bind(this))
     this.eventService.subscribePrivate(this, JobEvents.RESUME, this.resume.bind(this))
     this.eventService.subscribePrivate(this, JobEvents.CANCEL, this.cancel.bind(this))
-
-    this.queue = new Queue(this.tick.bind(this))
-    this.queue.on('task_finish', this.onTickSuccess.bind(this))
-    this.queue.on('task_failed', this.onTickFailed.bind(this))
-    this.queue.on('drain', this.finalize.bind(this))
   }
 
-  queue: Queue
+  // Built on the first push rather than here, because how many tasks it may run at once is a
+  // property of the job type, which only start() knows
+  queue: Queue = null
 
   // The number of tasks that will be inserted into each job's queue at a time.
   // Once the queue is depleted, another batch of this size will begin.
   private taskBatchSize = 1000
+
+  // Resolved from the job type in start(); the default is what every unregistered type gets
+  private taskConcurrency = jobTypeDefaults.taskConcurrency
 
   private jobTaskCountsLastCachedAt = 0
   private listeners: { [event: string]: (() => void)[] } = {}
@@ -76,6 +84,10 @@ export class JobTaskQueueService implements QueueService {
     | PhotoThumbnailsJobService
     | PhotoVariationsJobService
     | GenerateWaveformsJobService
+    | CloudBackupJobService
+    | CloudRestoreJobService
+    | CinemaArtworkThumbnailsJobService
+    | VideoProbeJobService
     | undefined
 
   /**
@@ -84,6 +96,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async start(job: Job): Promise<void> {
     this.job = job
+    this.taskConcurrency = getTaskConcurrency(job.type)
 
     log(LogModule.JOBS, LogLevel.INFO, `Starting job ${this.job.id} (${this.job.type})`)
 
@@ -108,10 +121,44 @@ export class JobTaskQueueService implements QueueService {
       case JobType.GENERATE_WAVEFORMS:
         this.jobWorkerService = await this.moduleRef.resolve(GenerateWaveformsJobService)
         break
+
+      case JobType.CLOUD_BACKUP:
+        this.jobWorkerService = await this.moduleRef.resolve(CloudBackupJobService)
+        break
+
+      case JobType.CLOUD_RESTORE:
+        this.jobWorkerService = await this.moduleRef.resolve(CloudRestoreJobService)
+        break
+
+      case JobType.CINEMA_ARTWORK_THUMBNAILS:
+        this.jobWorkerService = await this.moduleRef.resolve(CinemaArtworkThumbnailsJobService)
+        break
+
+      case JobType.CINEMA_PROVIDER_ARTWORK:
+        this.jobWorkerService = await this.moduleRef.resolve(CinemaProviderArtworkJobService)
+        break
+
+      case JobType.VIDEO_PROBE:
+        this.jobWorkerService = await this.moduleRef.resolve(VideoProbeJobService)
+        break
     }
 
     if (!this.jobWorkerService) {
       throw new Error('Could not initialize job worker service')
+    }
+
+    const worker = this.jobWorkerService as JobProcessor
+
+    // A worker the cloud refuses has no work to describe, so the job ends here rather than
+    // reading as a job with nothing to do
+    if (worker.cloudNegotiate) {
+      try {
+        await worker.cloudNegotiate(this.job)
+      } catch (error) {
+        await this.failJob(error.message)
+        this.trigger('done')
+        return
+      }
     }
 
     await this.updateCachedTaskCounts(true)
@@ -229,10 +276,12 @@ export class JobTaskQueueService implements QueueService {
       const toDispatch = nextBatch.filter((id) => !this.dispatchedTargets.has(String(id)))
 
       if (toDispatch.length) {
+        const queue = this.ensureQueue()
+
         toDispatch.forEach((id) => {
           this.dispatchedTargets.add(String(id))
           this.tasksInFlight++
-          this.queue.push(id)
+          queue.push(id)
         })
 
         return
@@ -246,6 +295,21 @@ export class JobTaskQueueService implements QueueService {
     this.noMoreWork = true
 
     await this.finalize()
+  }
+
+  /**
+   * Build the queue the first time there is something to put in it, by which point the job
+   * type that decides its concurrency is known.
+   */
+  private ensureQueue(): Queue {
+    if (!this.queue) {
+      this.queue = new Queue(this.tick.bind(this), { concurrent: this.taskConcurrency })
+      this.queue.on('task_finish', this.onTickSuccess.bind(this))
+      this.queue.on('task_failed', this.onTickFailed.bind(this))
+      this.queue.on('drain', this.finalize.bind(this))
+    }
+
+    return this.queue
   }
 
   /**
@@ -399,10 +463,29 @@ export class JobTaskQueueService implements QueueService {
     // however many of the tasks it did hand out came back completed
     const succeeded = !unfinished && !this.batchError
 
+    // Whatever the worker has to do once, after everything else, and only if there is a whole
+    // run to close out. A run that lost tasks has nothing complete to finalize.
+    let finalizeError: string = null
+    const worker = this.jobWorkerService as JobProcessor
+
+    if (succeeded && worker.finalizeRun) {
+      try {
+        await worker.finalizeRun(this.job)
+      } catch (error) {
+        // `error.message` alone is undici's `fetch failed`, which names neither the hop nor the cause
+        finalizeError = describeError(error)
+
+        Logger.error(`Could not finalize job ${this.job.id} (${this.job.type}): ${finalizeError}`, 'Jobs')
+        Logger.error(error)
+      }
+    }
+
+    const completedCleanly = succeeded && !finalizeError
+
     const updated = await this.jobService.updateJob(this.job.id, {
-      status: succeeded ? JobStatus.COMPLETED : JobStatus.ERRORED,
+      status: completedCleanly ? JobStatus.COMPLETED : JobStatus.ERRORED,
       completedAt: new Date(),
-      errorMessage: succeeded ? null : await this.buildErrorSummary(unfinished, attempted),
+      errorMessage: completedCleanly ? null : finalizeError ?? await this.buildErrorSummary(unfinished, attempted),
     })
 
     this.eventService.emitAll(JobEvents.COMPLETED, { updated })
@@ -412,6 +495,24 @@ export class JobTaskQueueService implements QueueService {
     } else {
       log(LogModule.JOBS, LogLevel.INFO, `Completed job ${this.job.id} (${this.job.type})`)
     }
+  }
+
+  /**
+   * End a job that never got as far as having tasks.
+   */
+  private async failJob(errorMessage: string): Promise<void> {
+    this.noMoreWork = true
+    this.finished = true
+
+    Logger.error(`Job ${this.job.id} (${this.job.type}) could not start: ${errorMessage}`, 'Jobs')
+
+    const updated = await this.jobService.updateJob(this.job.id, {
+      status: JobStatus.ERRORED,
+      completedAt: new Date(),
+      errorMessage,
+    })
+
+    this.eventService.emitAll(JobEvents.COMPLETED, { updated })
   }
 
   /**
@@ -452,7 +553,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async pause(jobToPause): Promise<void> {
     if (this.job?.id == jobToPause.id) {
-      this.queue.pause()
+      this.queue?.pause()
       log(LogModule.JOBS, LogLevel.INFO, `Paused job ${this.job.id} (${this.job.type})`)
     }
   }
@@ -462,7 +563,7 @@ export class JobTaskQueueService implements QueueService {
    */
   async resume(jobToResume): Promise<void> {
     if (this.job?.id == jobToResume.id) {
-      this.queue.resume()
+      this.queue?.resume()
       log(LogModule.JOBS, LogLevel.INFO, `Resumed job ${this.job.id} (${this.job.type})`)
     }
   }
@@ -477,8 +578,8 @@ export class JobTaskQueueService implements QueueService {
       this.noMoreWork = true
       this.finished = true
 
-      this.queue.pause()
-      this.queue.destroy(() => undefined)
+      this.queue?.pause()
+      this.queue?.destroy(() => undefined)
       this.trigger('cancel')
       log(LogModule.JOBS, LogLevel.INFO, `Canceled job ${this.job.id} (${this.job.type})`)
     }

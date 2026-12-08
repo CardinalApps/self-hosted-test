@@ -98,6 +98,37 @@ export const BigContent = () => {
   )
 }
 
+export const Sections = () => {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div>
+      <DrawerLayer />
+      <div style={{ display: 'flex', gap: 15 }}>
+        <Button onClick={() => setIsOpen(true)}>
+          Open drawer
+        </Button>
+      </div>
+      {isOpen &&
+        <Drawer
+          title="Some Drawer"
+          onClose={() => setIsOpen(false)}
+        >
+          <Drawer.Section title="Some Section">
+            <WrittenText>
+              <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas egestas dictum commodo. Cras egestas massa in convallis tincidunt. Interdum et malesuada fames ac ante ipsum primis in faucibus.</p>
+            </WrittenText>
+            <Drawer.Subsection>
+              <Button onClick={() => setIsOpen(false)}>Do something</Button>
+              <Button onClick={() => setIsOpen(false)}>Close drawer</Button>
+            </Drawer.Subsection>
+          </Drawer.Section>
+        </Drawer>
+      }
+    </div>
+  )
+}
+
 export const Loading = () => {
   const [isOpen, setIsOpen] = useState(false)
 

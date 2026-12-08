@@ -21,6 +21,7 @@ import { MusicArtist } from '../music-artist/music-artist.entity'
 import { MusicGenre } from '../music-genres/music-genre.entity'
 import { sortableString } from '../../utils/string'
 import { isRowId } from '../../utils/identifiers'
+import { andWhereContains } from '../../utils/search'
 
 import { ALBUM_ART_FILE_NAME, ALBUM_ART_FILE_EXTENSION } from './types'
 import { LibraryService } from '../library/library.service'
@@ -70,6 +71,9 @@ export class MusicReleaseService {
         relations: {
           ...relations,
         },
+        // Artists, genres, thumbnails and the tracks' own metadata and artists all
+        // multiply together when they are joined into one query. See MusicArtistService.get.
+        relationLoadStrategy: 'query',
       })
 
       if (!musicRelease.length) {
@@ -171,6 +175,7 @@ export class MusicReleaseService {
       metadata,
       libraries,
       favorites,
+      search,
     } = getMusicReleasesDto
 
     // Ordering by a computed figure requires computing it, and favorites are per-user
@@ -182,18 +187,21 @@ export class MusicReleaseService {
     const qb = this.musicReleaseRepository.createQueryBuilder('musicRelease')
 
     if (artists) qb.leftJoinAndSelect('musicRelease.artist', 'artist')
-    if (artists) qb.leftJoinAndSelect('musicRelease.artists', 'artists')
-    if (genres) qb.leftJoinAndSelect('musicRelease.genres', 'genres')
-    if (tracks) qb.leftJoinAndSelect('musicRelease.tracks', 'tracks')
-    if (thumbnails) qb.leftJoinAndSelect('musicRelease.thumbnails', 'thumbnails')
-    if (metadata) qb.leftJoinAndSelect('musicRelease.metadata', 'metadata')
 
-    // When filtering by library, join tracks and files
-    if (libraries && libraries.length) {
-      const libraryEntities = await this.libraryService.getLibraries(libraries)
-      if (!tracks) qb.leftJoin('musicRelease.tracks', 'tracks')
+    // Each to-many relation is loaded in its own statement; joined together they multiply. See getTracksByOwner.
+    qb.setFindOptions({
+      relations: { artists, genres, thumbnails, metadata },
+      relationLoadStrategy: 'query',
+    })
+
+    const libraryEntities = libraries?.length ? await this.libraryService.getLibraries(libraries) : undefined
+
+    if (libraryEntities) {
+      qb.innerJoin('musicRelease.tracks', 'tracks')
       qb.innerJoin('tracks.file', ...this.libraryService.createJoinArgs(libraryEntities))
     }
+
+    andWhereContains(qb, 'musicRelease.title', search)
 
     /*
       One aggregated row per release that contains favorites, so the join cannot
@@ -231,7 +239,18 @@ export class MusicReleaseService {
       .take(take)
       .skip(skip)
 
-    return await qb.getManyAndCount()
+    const [releases, count] = await qb.getManyAndCount()
+
+    if (tracks) {
+      const tracksByRelease = await this.musicTrackService.getTracksByOwner(
+        'release',
+        releases.map((release) => release.id),
+        libraryEntities,
+      )
+      releases.forEach((release) => { release.tracks = tracksByRelease.get(release.id) })
+    }
+
+    return [releases, count]
   }
 
   /**

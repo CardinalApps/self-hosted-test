@@ -10,6 +10,9 @@ import {
   Patch,
   UnauthorizedException,
   InternalServerErrorException,
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
   Logger,
 } from '@nestjs/common'
 import {
@@ -18,7 +21,8 @@ import {
 } from '@nestjs/swagger'
 
 import { UserService } from './user.service'
-import { CloudUserService } from './cloud-user.service'
+import { CloudUserLookupError, CloudUserService, UnusableCloudAccountError } from './cloud-user.service'
+import { NoSeatsAvailableError, SeatsService } from './seats.service'
 import { User } from './user.entity'
 import { CreateUser } from './dtos/CreateUser.dto'
 import { UpdateUserDto } from './dtos/UpdateUser.dto'
@@ -26,7 +30,7 @@ import { GetUserResponse } from './dtos/GetUserResponse.dto'
 import { CurrentUser } from '../../decorators/CurrentUser.decorator'
 import { StandardEndpoint } from '../../decorators/StandardEndpoint.decorator'
 
-import { getJWTFromHeaders, getCardinalTolkienFromHeaders } from '../../utils/jwt'
+import { getCardinalTolkienFromHeaders } from '../../utils/jwt'
 import { GetUsersDto } from './dtos/GetUsers.dto'
 import { UpdateUserService } from './update-user.service'
 
@@ -37,6 +41,7 @@ export class UserController {
     private readonly userService: UserService,
     private readonly updateUserService: UpdateUserService,
     private readonly cloudUserService: CloudUserService,
+    private readonly seatsService: SeatsService,
   ) {}
 
   /**
@@ -51,11 +56,8 @@ export class UserController {
     capabilities: ['CurrentUser.Read'],
     cloudUserHeader: true,
   })
-  async getCurrentUser(@Headers() headers): Promise<GetUserResponse> {
-    const localUserJWT = getJWTFromHeaders(headers)
+  async getCurrentUser(@CurrentUser() localUser: User, @Headers() headers): Promise<GetUserResponse> {
     const cloudUserJWT = getCardinalTolkienFromHeaders(headers)
-
-    const localUser = await this.userService.getUserByLocalJWT(localUserJWT)
 
     // It's an offline account
     if (!localUser?.cardinalId) {
@@ -64,10 +66,9 @@ export class UserController {
       }
     }
 
-    // TODO return a 400 if the cloud token is missing for a cloud user
-
-    // Database cache is sufficient
-    if (!await this.cloudUserService.localUserNeedsRefresh(localUser.userId)) {
+    // Database cache is sufficient. Requests that carry no cloud token (e.g.
+    // personal access tokens) can never refresh, so they always use the cache.
+    if (!cloudUserJWT || !await this.cloudUserService.localUserNeedsRefresh(localUser.userId)) {
       return {
         localUser: this.userService.cleanseUserObject(localUser),
         cardinalUser: localUser?.cachedCloudUser,
@@ -173,9 +174,37 @@ export class UserController {
   @StandardEndpoint({
     summary: 'Create a new local Media Server user.',
     capabilities: ['Users.Create'],
+    errors: {
+      400: ['The role is not one that can be assigned', 'The Cardinal account cannot be verified or cannot use a server'],
+      403: ['A user linked to a Cardinal account needs a free seat, and none is left'],
+    },
   })
   async createLocalUser(@Body() createUserDto: CreateUser): Promise<User> {
-    return await this.userService.createUser({ dto: createUserDto })
+    const create = () => this.userService.createUser({ dto: createUserDto })
+
+    try {
+      // A Cardinal-linked user takes a seat, the same as one joining through a sign-in
+      return createUserDto.cardinalJWT
+        ? await this.seatsService.whileHoldingSeats(create)
+        : await create()
+    } catch (error) {
+      if (error instanceof NoSeatsAvailableError) {
+        throw new ForbiddenException(error.message)
+      }
+
+      if (error instanceof UnusableCloudAccountError) {
+        throw new BadRequestException(error.message)
+      }
+
+      if (error instanceof CloudUserLookupError) {
+        throw error.cloudAnswered
+          ? new BadRequestException(error.message)
+          : new ServiceUnavailableException(error.message)
+      }
+
+      Logger.error(`Could not create a user: ${error?.stack ?? error}`, 'User')
+      throw new InternalServerErrorException('The user could not be created.')
+    }
   }
 
   // TODO can this be deleted? I cannot find any usages of it on the client

@@ -11,6 +11,7 @@ import { BaseEntity } from '../../entities/base.entity'
 import { UuidColumn } from '../../decorators/UuidColumn.decorator'
 import { PhotoAlbumEntry } from  './photo-album-entry.entity'
 import { PhotoAlbumMetadata } from './photo-album-metadata.entity'
+import { PhotoAlbumSampleThumbnail } from './types'
 import { User } from '../user/user.entity'
 
 @Entity()
@@ -37,4 +38,9 @@ export class PhotoAlbum extends BaseEntity {
 
 export class PhotoAlbumComputed extends PhotoAlbum {
   numEntries?: number
+
+  // The total byte size of the album's photos, summed off File.size.
+  size?: number
+
+  thumbnails?: PhotoAlbumSampleThumbnail[]
 }

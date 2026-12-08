@@ -1,0 +1,1 @@
+export { PauseAfterChip } from './PauseAfterChip'

@@ -2,7 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
 import { globalActions, shortcutActions } from '../../constants/actions'
 
-import { STORE_KEY, SIDEBAR_MODE, PAGE_LAYOUT } from './constants'
+import { STORE_KEY, SIDEBAR_MODE, PAGE_LAYOUT, resolvePageBehavior } from './constants'
 
 export type ActionButton = {
   gradientAnimation?: string,
@@ -19,6 +19,8 @@ export type VirtualView = {
 
 export type LayoutSliceState = {
   current: PAGE_LAYOUT,
+  // Whether the current page runs under the sidebar rail, whatever its layout; see resolvePageBehavior
+  fullBleed: boolean,
   pageTitle: string,
   mobileNavIsOpen: boolean,
   mobileFileBrowserIsOpen: boolean,
@@ -50,6 +52,7 @@ export type LayoutSliceState = {
 
 const initialState: LayoutSliceState = {
   current: PAGE_LAYOUT.standard,
+  fullBleed: false,
   pageTitle: '',
   mobileNavIsOpen: false,
   mobileFileBrowserIsOpen: false,
@@ -79,6 +82,9 @@ const layoutSlice = createSlice({
       } else {
         state.current = PAGE_LAYOUT.standard
       }
+    },
+    setFullBleed: (state, action: PayloadAction<boolean>) => {
+      state.fullBleed = action.payload
     },
     setPageTitle: (state, action: PayloadAction<string>) => {
       state.pageTitle = action.payload
@@ -202,6 +208,8 @@ const layoutSlice = createSlice({
   },
   selectors: {
     current: (state) => state.current,
+    fullBleed: (state) => state.fullBleed,
+    behavior: (state) => resolvePageBehavior(state.current, state.fullBleed),
     pageTitle: (state) => state.pageTitle,
     pageDocLink: (state) => state.pageDocLink,
     actionButtons: (state) => state.actionButtons,

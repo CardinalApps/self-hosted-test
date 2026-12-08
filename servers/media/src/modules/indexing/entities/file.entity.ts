@@ -9,10 +9,11 @@ import {
 } from 'typeorm'
 import { IsOptional } from 'class-validator'
 
-import { BaseEntity } from '../../../entities/base.entity'
+import { ACTIVE_ROWS, BaseEntity } from '../../../entities/base.entity'
 import { User } from '../../user/user.entity'
 import { MusicTrack } from '../../music-track/music-track.entity'
 import { Photo } from '../../photo/photo.entity'
+import { Video } from '../../video/video.entity'
 
 import { Run } from './run.entity'
 import { JobTask } from '../../job/job-task.entity'
@@ -23,6 +24,7 @@ import { JobTask } from '../../job/job-task.entity'
  * directories or the Media Server have moved.
  */
 @Entity()
+@Index('idx_file_active_absolute_path', ['absolutePath'], { where: ACTIVE_ROWS })
 export class File extends BaseEntity {
   @ManyToOne(() => User)
   @JoinColumn()
@@ -39,6 +41,10 @@ export class File extends BaseEntity {
   @OneToOne(() => Photo, (photo) => photo.file, { onDelete: 'CASCADE' })
   @JoinColumn()
   photo?: Photo
+
+  // Inverse side only: Video owns the join column (see Video.file)
+  @OneToOne(() => Video, (video) => video.file)
+  video?: Video
 
   @Column({ unique: true })
   fileId: string
@@ -76,6 +82,17 @@ export class File extends BaseEntity {
   @Column({ nullable: true })
   @IsOptional()
   mtime?: Date
+
+  // sha256 of the file's bytes, lowercase hex. Filled in lazily, and cleared whenever the bytes
+  // behind it change. Indexed because restoring resolves every manifest entry by hash.
+  @Index()
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  @IsOptional()
+  contentHash?: string
+
+  @Column({ nullable: true })
+  @IsOptional()
+  hashedAt?: Date
 
   @Column()
   lastSeen: Date

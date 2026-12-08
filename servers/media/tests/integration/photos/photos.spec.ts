@@ -728,6 +728,29 @@ describe('GET /api/v1/photo/:id/thumbnail', () => {
       .expect(404)
   })
 
+  it('answers 404 without leaking the server path when the thumbnail file is missing', async () => {
+    const missingRelativeSrc = path.join(OutputCacheDirectories.PHOTO_THUMBNAILS, `missing-${uuid()}__medium_nocrop.jpeg`)
+    await photoThumbnailRepository.save({
+      thumbnailId: uuid(),
+      absolutePath: getAppDir(missingRelativeSrc),
+      relativeSrc: missingRelativeSrc,
+      size: 'medium_nocrop',
+      format: 'jpeg',
+      width: 64,
+      height: 48,
+      bytes: 1,
+      photo: gpsPhoto,
+    })
+
+    const res = await request(testApp.app.getHttpServer())
+      .get(`/api/v1/photo/${gpsPhoto.photoId}/thumbnail?size=medium_nocrop`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(404)
+
+    expect(res.headers['content-type']).toMatch(/application\/json/)
+    expect(JSON.stringify(res.body)).not.toContain(getAppDir())
+  })
+
   it('returns 401 without auth', () => {
     return request(testApp.app.getHttpServer())
       .get(`/api/v1/photo/${gpsPhoto.photoId}/thumbnail`)

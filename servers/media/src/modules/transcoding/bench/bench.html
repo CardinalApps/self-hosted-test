@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcoding bench · Cardinal Media Server</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
+<style>
+  :root { color-scheme: dark; --bg: #111214; --panel: #1b1d21; --line: #2c2f35; --text: #e7e8ea; --dim: #9aa0a8; --accent: #e5484d; --ok: #46a758; --warn: #f5a524; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; }
+  header .dim { color: var(--dim); font-size: 13px; }
+  main { display: grid; grid-template-columns: 420px 1fr; gap: 0; height: calc(100vh - 49px); }
+  #library { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #library input { margin: 10px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; }
+  #files { overflow: auto; flex: 1; }
+  .file { padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .file:hover { background: #1f2227; }
+  .file.selected { background: #2a1d1f; box-shadow: inset 3px 0 var(--accent); }
+  .file .name { word-break: break-all; }
+  .file .facts { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  #stage { overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+  .controls select, .controls input { padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; }
+  .modes { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .modes button { background: var(--panel); color: var(--text); border: 0; padding: 7px 12px; cursor: pointer; border-right: 1px solid var(--line); }
+  .modes button:last-child { border-right: 0; }
+  .modes button.on { background: var(--accent); color: white; }
+  button.primary, button.secondary { padding: 8px 16px; border-radius: 6px; border: 0; cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--accent); color: white; }
+  button.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+  #selected { color: var(--dim); }
+  video { width: 100%; max-height: 52vh; background: black; border-radius: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+  .stat .v { font-size: 18px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .s { font-size: 12px; color: var(--dim); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 0; white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+  h2 { font-size: 13px; margin: 6px 0 0; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .bad { color: var(--accent); }
+  .good { color: var(--ok); }
+  .warn { color: var(--warn); }
+  textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; font: 12px ui-monospace, monospace; padding: 8px; }
+  #answer { font-size: 15px; color: var(--text); }
+  #log div { font-family: ui-monospace, monospace; font-size: 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Transcoding bench</h1>
+  <span class="dim" id="who">Signing in…</span>
+  <span class="dim">POST /cinema/videos/:id/playback → direct play or on-the-fly HLS (fMP4, demuxed)</span>
+</header>
+<main>
+  <section id="library">
+    <input id="filter" placeholder="Filter the library (path, codec, hdr, dts…)">
+    <div id="files"></div>
+  </section>
+  <section id="stage">
+    <div id="selected">Pick a file on the left.</div>
+    <div class="controls">
+      <label>Device <select id="device">
+        <option value="browser">This browser (canPlayType + MSE)</option>
+        <option value="roku">Roku (the dev TV, as Lane 3 builds it)</option>
+        <option value="roku-sdr">Roku on an SDR display</option>
+        <option value="firefox">Firefox-like (no MKV, no HEVC)</option>
+        <option value="custom">Custom (edit below)</option>
+      </select></label>
+      <label>Bitrate cap <select id="maxBitrate">
+        <option value="">None</option><option>40</option><option>20</option><option>12</option><option>8</option><option>5</option><option>4</option><option>2</option><option>1.5</option><option>1</option><option>0.5</option>
+      </select></label>
+      <label>Method
+        <div class="modes" id="modes">
+          <button data-mode="" class="on">Decide</button>
+          <button data-mode="direct">Direct</button>
+          <button data-mode="remux">Remux</button>
+          <button data-mode="audio">Audio-only</button>
+          <button data-mode="full">Full</button>
+        </div>
+      </label>
+      <label>Audio track <select id="audioTrack"></select></label>
+      <label>Start at (s or h:mm:ss) <input id="start" value="0" size="9"></label>
+      <button class="secondary" id="preview">Preview</button>
+      <button class="primary" id="play">Play</button>
+      <button class="secondary" id="stop">Stop</button>
+    </div>
+    <div id="answer" class="dim"></div>
+    <video id="video" controls playsinline></video>
+    <div class="grid" id="stats"></div>
+    <h2>The answer</h2>
+    <pre id="decision">–</pre>
+    <h2>HLS URL for a Roku Video node (streamFormat "hls", no headers needed)</h2>
+    <pre id="roku">Start a session to get one.</pre>
+    <h2>Device profile sent</h2>
+    <textarea id="profile" rows="12" spellcheck="false"></textarea>
+    <h2>FFmpeg command</h2>
+    <pre id="command">–</pre>
+    <h2>Session events</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const API = '/api/v1'
+  const $ = (id) => document.getElementById(id)
+  const state = { jwt: null, login: null, files: [], file: null, lanOrigin: '', mode: '', answer: null, hls: null, pollTimer: null, playClickedAt: 0, firstFrameMs: null, fragLoads: [], playerLog: [], serverEvents: [] }
+  const playerId = 'bench-' + Math.random().toString(36).slice(2, 10)
+
+  const fmtTime = (s) => {
+    if (s == null || !isFinite(s)) return '–'
+    s = Math.max(0, s)
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60)
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0')
+  }
+  const fmtBytes = (b) => b == null ? '–' : b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB'
+  const fmtRate = (b) => b == null ? '–' : (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' Mb/s'
+  const parseStart = (text) => {
+    const parts = String(text).trim().split(':').map(Number)
+    if (parts.some((p) => !isFinite(p))) return 0
+    return parts.reduce((acc, p) => acc * 60 + p, 0)
+  }
+
+  // --- Device profiles ---
+
+  const ROKU = {
+    client: 'roku',
+    containers: ['mkv', 'mp4', 'mov', 'webm'],
+    video: [
+      { codec: 'h264', profiles: ['baseline', 'main', 'high'], maxLevel: 5.1 },
+      { codec: 'hevc', profiles: ['main', 'main 10'], maxLevel: 5.1, maxBitDepth: 10, hdr: ['hdr10', 'hlg'] },
+    ],
+    audio: [{ codec: 'aac' }, { codec: 'ac3' }, { codec: 'eac3' }, { codec: 'mp3' }, { codec: 'flac' }, { codec: 'pcm' }],
+    // The Video node's HLS buffer needs two segments to fit in about 45 MiB
+    hls: { maxSegmentBytes: 20000000 },
+  }
+
+  const FIREFOX = {
+    client: 'web',
+    containers: ['mp4', 'webm'],
+    video: [{ codec: 'h264' }, { codec: 'vp9' }, { codec: 'av1' }],
+    audio: [{ codec: 'aac' }, { codec: 'mp3' }, { codec: 'opus' }, { codec: 'flac' }, { codec: 'vorbis' }],
+  }
+
+  const isChromium = () => /Chrome|Chromium|Edg\//.test(navigator.userAgent)
+
+  // What Cinema web would send: the <video> element for direct play, MSE for HLS
+  function browserProfile() {
+    const element = document.createElement('video')
+    const can = (type) => element.canPlayType(type) !== ''
+    const mse = (type) => !!window.MediaSource && MediaSource.isTypeSupported(type)
+    const videoProbes = [
+      ['h264', 'baseline', 'avc1.42E01E', 8], ['h264', 'main', 'avc1.4D401F', 8], ['h264', 'high', 'avc1.640033', 8], ['h264', 'high10', 'avc1.6E0033', 10],
+      ['hevc', 'main', 'hvc1.1.6.L153.B0', 8], ['hevc', 'main10', 'hvc1.2.4.L153.B0', 10],
+      ['vp9', '0', 'vp09.00.51.08', 8], ['vp9', '2', 'vp09.02.51.10', 10],
+      ['av1', 'main', 'av01.0.13M.08', 8], ['av1', 'main', 'av01.0.13M.10', 10],
+    ]
+    const audioProbes = [
+      ['aac', 'audio/mp4; codecs="mp4a.40.2"'], ['mp3', 'audio/mpeg'], ['ac3', 'audio/mp4; codecs="ac-3"'], ['eac3', 'audio/mp4; codecs="ec-3"'],
+      ['opus', 'audio/webm; codecs="opus"'], ['flac', 'audio/mp4; codecs="flac"'], ['vorbis', 'audio/webm; codecs="vorbis"'],
+      ['dts', 'audio/mp4; codecs="dtsc"'], ['truehd', 'audio/mp4; codecs="mlpa"'],
+    ]
+    const hdr = matchMedia('(dynamic-range: high)').matches ? ['hdr10', 'hlg'] : []
+    const videoList = (test) => {
+      const entries = {}
+      for (const [codec, profile, string, depth] of videoProbes) {
+        const container = codec === 'vp9' || codec === 'av1' ? 'webm' : 'mp4'
+        if (test('video/' + container + '; codecs="' + string + '"') || test('video/mp4; codecs="' + string + '"')) {
+          const entry = entries[codec] || (entries[codec] = { codec, profiles: [], maxBitDepth: 8, hdr })
+          if (!entry.profiles.includes(profile)) entry.profiles.push(profile)
+          entry.maxBitDepth = Math.max(entry.maxBitDepth, depth)
+        }
+      }
+      return Object.values(entries)
+    }
+    const audioList = (test) => audioProbes.filter(([, type]) => test(type)).map(([codec]) => ({ codec }))
+    const containers = ['mp4', ...(can('video/webm') ? ['webm'] : []), ...(can('video/x-matroska') || isChromium() ? ['mkv'] : []), ...(can('video/quicktime') ? ['mov'] : [])]
+
+    return {
+      client: 'web',
+      containers,
+      video: videoList(can),
+      audio: audioList(can),
+      hls: { video: videoList(mse), audio: audioList((type) => mse(type.replace('audio/mpeg', 'audio/mp4; codecs="mp4a.40.34"').replace('audio/webm', 'audio/mp4'))) },
+    }
+  }
+
+  function profileFor(name) {
+    if (name === 'roku') return ROKU
+    if (name === 'roku-sdr') return { ...ROKU, video: ROKU.video.map((entry) => ({ ...entry, hdr: [] })) }
+    if (name === 'firefox') return FIREFOX
+    return browserProfile()
+  }
+
+  function showProfile() {
+    if ($('device').value !== 'custom') $('profile').value = JSON.stringify(profileFor($('device').value), null, 2)
+  }
+
+  // --- Server ---
+
+  async function login() {
+    const users = await (await fetch(API + '/users/public')).json()
+    const guest = users.find((u) => u.designation === 'guest_account')
+    if (!guest) throw new Error('No Guest Account on this server; the bench signs in as Guest.')
+    state.login = { userId: guest.userId }
+    const res = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'cardinal-app': 'cinema' }, body: JSON.stringify(state.login) })
+    if (!res.ok) throw new Error('Guest sign-in failed: ' + res.status)
+    state.jwt = (await res.json()).JWT
+    $('who').textContent = 'Signed in as Guest on ' + location.host
+  }
+
+  async function api(path, options = {}, retry = true) {
+    const res = await fetch(API + path, { ...options, headers: { 'content-type': 'application/json', 'cardinal-app': 'cinema', authorization: 'Bearer ' + state.jwt, ...(options.headers || {}) } })
+    if (res.status === 401 && retry) { await login(); return api(path, options, false) }
+    if (!res.ok) throw new Error(path + ' answered ' + res.status + ': ' + (await res.text()).slice(0, 300))
+    return res.status === 204 ? null : res.json()
+  }
+
+  function describe(file) {
+    const v = file.video || {}
+    const a = (file.audio || []).map((t) => t.codec + ' ' + (t.channels || '?') + 'ch').join(', ')
+    const res = v.height ? (v.height >= 2000 ? '4K' : v.height + 'p') : ''
+    const subs = (file.subtitles || []).length ? (file.subtitles.length + ' subs') : ''
+    return [v.codec, res, v.bitDepth === 10 ? '10-bit' : '', v.hdr || '', a, subs, fmtTime(file.durationSeconds), fmtBytes(file.sizeBytes)].filter(Boolean).join(' · ')
+  }
+
+  function renderFiles() {
+    const q = $('filter').value.trim().toLowerCase()
+    const list = $('files')
+    list.innerHTML = ''
+    state.files.filter((f) => !q || (f.path + ' ' + describe(f)).toLowerCase().includes(q)).forEach((file) => {
+      const row = document.createElement('div')
+      row.className = 'file' + (state.file && state.file.videoId === file.videoId ? ' selected' : '')
+      row.innerHTML = '<div class="name"></div><div class="facts"></div>'
+      row.querySelector('.name').textContent = file.path.replace(/^\//, '')
+      row.querySelector('.facts').textContent = describe(file)
+      row.onclick = () => { state.file = file; renderFiles(); renderSelection() }
+      list.appendChild(row)
+    })
+  }
+
+  function renderSelection() {
+    const file = state.file
+    if (!file) return
+    $('selected').textContent = file.path + ' — ' + describe(file)
+    const select = $('audioTrack')
+    select.innerHTML = '<option value="">Server picks</option>'
+    file.audio.forEach((t) => {
+      const option = document.createElement('option')
+      option.value = t.streamIndex
+      option.textContent = '#' + t.streamIndex + ' ' + t.codec + ' ' + (t.channels || '?') + 'ch ' + (t.language || '') + (t.title ? ' "' + t.title + '"' : '') + (t.isDefault ? ' (default)' : '')
+      select.appendChild(option)
+    })
+  }
+
+  function setMode(mode) {
+    state.mode = mode
+    document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode))
+  }
+
+  function stat(k, v, s, cls) {
+    return '<div class="stat"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'
+  }
+
+  function playerStats() {
+    const video = $('video')
+    let ahead = 0
+    for (let i = 0; i < video.buffered.length; i++) {
+      if (video.buffered.start(i) <= video.currentTime + 0.5 && video.buffered.end(i) > video.currentTime) ahead = video.buffered.end(i) - video.currentTime
+    }
+    const quality = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null
+    const loads = state.fragLoads.slice(-10)
+    const avgLoad = loads.length ? loads.reduce((a, b) => a + b, 0) / loads.length : null
+    return { ahead, quality, avgLoad }
+  }
+
+  function codecSupport(master) {
+    if (!master || !window.MediaSource) return ''
+    const mark = (type, string) => {
+      const ok = MediaSource.isTypeSupported(type + '; codecs="' + string + '"')
+      return '<span class="' + (ok ? 'good' : 'bad') + '">' + string + (ok ? ' ✓' : ' ✗') + '</span>'
+    }
+    return [mark('video/mp4', master.videoCodecString), ...master.audio.map((a) => mark('audio/mp4', a.codecString))].join(' · ')
+  }
+
+  async function poll() {
+    const p = playerStats()
+    const video = $('video')
+    const answer = state.answer
+    let html = stat('Player', fmtTime(video.currentTime) + ' / ' + fmtTime(state.file && state.file.durationSeconds), 'buffered ahead ' + p.ahead.toFixed(1) + ' s' + (p.quality ? ' · dropped ' + p.quality.droppedVideoFrames + '/' + p.quality.totalVideoFrames : ''))
+    html += stat('First frame', state.firstFrameMs != null ? (state.firstFrameMs / 1000).toFixed(2) + ' s' : '–', 'from pressing Play')
+    if (state.hls && state.hls.audioTracks.length) {
+      const track = state.hls.audioTracks[state.hls.audioTrack]
+      html += stat('Audio rendition', track ? track.name : '–', state.hls.audioTracks.length + ' offered')
+    }
+
+    try {
+      const status = await (await fetch(API + '/transcode/bench/status')).json()
+      html += stat('Server limits', status.sessions.full + '/' + status.limits.maxFull + ' full · ' + status.sessions.light + '/' + status.limits.maxLight + ' light', fmtBytes(status.diskBytes) + ' of ' + fmtBytes(status.limits.diskBudgetBytes) + ' disk')
+    } catch (error) { /* older server */ }
+
+    if (!answer || !answer.session) {
+      $('stats').innerHTML = html + stat('Session', answer ? answer.method : '–', answer && answer.method === 'direct' ? 'no FFmpeg: the file as it is on disk' : '')
+      return
+    }
+
+    try {
+      const s = await (await fetch(API + '/transcode/bench/sessions/' + answer.session.id)).json()
+      if (!s.sessionTag) throw new Error(s.message || 'no stats')
+      const cpu = s.cpu || {}
+      const machine = (v) => v == null ? '–' : (v / cpu.cores).toFixed(0) + '% of ' + cpu.cores + ' threads'
+      const speed = s.speed != null ? s.speed.toFixed(2) + '×' : '–'
+      const kf = s.planning.keyframes
+      const disk = Object.entries(s.segmentsOnDisk).map(([k, v]) => k + ' ' + v).join(' · ')
+      html += stat('Session', s.state, s.method + ' · ' + s.plan.segments + ' segments of ~' + s.plan.targetDuration + ' s · ' + s.sessionTag)
+      html += stat('Time to first segment', s.timeToFirstSegmentMs != null ? (s.timeToFirstSegmentMs / 1000).toFixed(2) + ' s' : '…', 'planning ' + s.planning.planningMs + ' ms' + (kf ? ' (keyframes ' + kf.elapsedMs + ' ms from ' + kf.source + ')' : ''))
+      html += stat('FFmpeg speed', speed, 'media seconds per second while running · FFmpeg says ' + (s.ffmpegSpeed || '–'), s.speed != null && s.speed < 1.1 ? 'bad' : '')
+      html += stat('FFmpeg CPU', cpu.percentOfOneCore != null ? cpu.percentOfOneCore.toFixed(0) + '%' : '–', 'of one thread now · avg ' + (cpu.averageWhileBusy != null ? cpu.averageWhileBusy.toFixed(0) + '%' : '–') + ' · peak ' + (cpu.peakPercentOfOneCore || 0).toFixed(0) + '% (' + machine(cpu.peakPercentOfOneCore) + ')')
+      html += stat('Produced to', fmtTime(s.heads.videoSecondsProduced), 'segment ' + s.heads.video + ' (player asked up to ' + s.heads.highestRequested + ')')
+      html += stat('On disk', fmtBytes(s.diskBytes), disk + ' · ' + fmtBytes(s.bytesWritten) + ' written')
+      html += stat('Restarts', String(Math.max(0, s.runs.length ? s.runs[s.runs.length - 1].runId : 0)), s.runs.length ? 'last: ' + s.runs[s.runs.length - 1].reason : '')
+      html += stat('Segment fetch', p.avgLoad != null ? p.avgLoad.toFixed(0) + ' ms' : '–', 'average of the last 10 the player loaded')
+      html += stat('This browser decodes', codecSupport(s.planning.master), (s.planning.master.supplementalCodecs ? 'DV: ' + s.planning.master.supplementalCodecs + ' · ' : '') + s.planning.master.videoRange)
+      $('stats').innerHTML = html
+      $('command').textContent = s.command || '–'
+      state.serverEvents = s.events
+      renderLog()
+    } catch (error) {
+      $('stats').innerHTML = html + stat('Session', '<span class="bad">gone</span>', String(error.message || error))
+    }
+  }
+
+  function renderLog() {
+    const lines = state.serverEvents.map((e) => ({ ...e, cls: '' })).concat(state.playerLog).sort((a, b) => b.at - a.at)
+    $('log').innerHTML = lines.map((e) => '<div class="' + e.cls + '">' + new Date(e.at).toLocaleTimeString() + '  ' + e.text.replace(/</g, '&lt;') + '</div>').join('')
+  }
+
+  function teardown() {
+    if (state.hls) { state.hls.destroy(); state.hls = null }
+    const video = $('video')
+    video.querySelectorAll('track').forEach((track) => track.remove())
+    video.removeAttribute('src')
+    video.load()
+    if (state.answer && state.answer.session) {
+      fetch(API + state.answer.session.path, { method: 'DELETE', keepalive: true }).catch(() => {})
+    }
+    state.answer = null
+    state.firstFrameMs = null
+    state.fragLoads = []
+    state.playerLog = []
+    state.serverEvents = []
+  }
+
+  function requestBody(preview) {
+    let device
+    try { device = JSON.parse($('profile').value) } catch (error) { throw new Error('The device profile is not valid JSON') }
+    const cap = $('maxBitrate').value
+    const track = $('audioTrack').value
+    return {
+      playerId,
+      startSeconds: parseStart($('start').value),
+      ...(track !== '' ? { audioStreamIndex: Number(track) } : {}),
+      ...(cap ? { maxBitrate: Math.round(Number(cap) * 1e6) } : {}),
+      ...(state.mode ? { force: state.mode } : {}),
+      ...(preview ? { preview: true } : {}),
+      device,
+    }
+  }
+
+  function showAnswer(answer) {
+    const cls = answer.method === 'none' ? 'bad' : answer.method === 'direct' ? 'good' : 'warn'
+    $('answer').innerHTML = '<b class="' + cls + '">' + answer.method + '</b> · ' + answer.reason.replace(/</g, '&lt;') + (answer.bitrate ? ' · ' + fmtRate(answer.bitrate) : '')
+    $('decision').textContent = JSON.stringify(answer, null, 2)
+  }
+
+  async function preview() {
+    if (!state.file) return alert('Pick a file first.')
+    try {
+      showAnswer(await api('/cinema/videos/' + state.file.videoId + '/playback', { method: 'POST', body: JSON.stringify(requestBody(true)) }))
+    } catch (error) {
+      $('answer').innerHTML = '<span class="bad">' + error.message + '</span>'
+    }
+  }
+
+  async function play() {
+    if (!state.file) return alert('Pick a file first.')
+    teardown()
+    const video = $('video')
+    state.playClickedAt = performance.now()
+    video.addEventListener('playing', function once() { state.firstFrameMs = performance.now() - state.playClickedAt; video.removeEventListener('playing', once) })
+
+    let answer
+    try {
+      answer = await api('/cinema/videos/' + state.file.videoId + '/playback', { method: 'POST', body: JSON.stringify(requestBody(false)) })
+    } catch (error) {
+      $('answer').innerHTML = '<span class="bad">' + error.message + '</span>'
+      return
+    }
+
+    state.answer = answer
+    showAnswer(answer)
+
+    for (const subtitle of answer.subtitles || []) {
+      const track = document.createElement('track')
+      track.kind = 'subtitles'
+      track.label = '#' + subtitle.streamIndex + ' ' + (subtitle.language || '') + (subtitle.title ? ' ' + subtitle.title : '')
+      track.srclang = subtitle.language || ''
+      track.src = API + subtitle.path + '?token=' + encodeURIComponent(state.jwt)
+      video.appendChild(track)
+    }
+
+    if (answer.method === 'none') return
+
+    if (answer.method === 'direct') {
+      $('roku').textContent = location.origin + API + answer.path + ' (direct play: the access token in an Authorization header)'
+      $('command').textContent = '– (no FFmpeg)'
+      video.src = API + answer.path + '?token=' + encodeURIComponent(state.jwt)
+      video.currentTime = answer.startSeconds
+      video.play().catch(() => {})
+      return
+    }
+
+    const master = API + answer.path
+    $('roku').textContent = state.lanOrigin + master + '\n\nThe session id in the path is the credential: no Authorization header.\nStarted at ' + answer.startSeconds + ' s: give the Roku the same position (content.PlayStart).'
+
+    if (video.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
+      video.src = master
+      video.currentTime = answer.startSeconds
+      video.play().catch(() => {})
+      return
+    }
+
+    const hls = new Hls({ startPosition: answer.startSeconds, maxBufferLength: 30, enableWorker: true })
+    state.hls = hls
+    hls.on(Hls.Events.FRAG_LOADED, (_, data) => {
+      const t = data.frag.stats && data.frag.stats.loading
+      if (t && t.end && t.start) state.fragLoads.push(t.end - t.start)
+    })
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      const text = 'hls.js ' + (data.fatal ? 'FATAL ' : '') + data.type + ' / ' + data.details + (data.reason ? ': ' + data.reason : '') + (data.error ? ' ' + data.error.message : '')
+      state.playerLog.push({ at: Date.now(), text, cls: data.fatal ? 'bad' : 'warn' })
+      renderLog()
+      if (data.fatal && data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
+    })
+    hls.loadSource(master)
+    hls.attachMedia(video)
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}))
+  }
+
+  document.querySelectorAll('#modes button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode) })
+  $('filter').oninput = renderFiles
+  $('device').onchange = showProfile
+  $('profile').oninput = () => { $('device').value = 'custom' }
+  $('preview').onclick = preview
+  $('play').onclick = play
+  $('stop').onclick = teardown
+  window.addEventListener('pagehide', teardown)
+  window.bench = state
+
+  showProfile()
+  login()
+    .then(() => api('/transcode/bench/videos'))
+    .then(({ videos, lanOrigin }) => {
+      state.files = videos
+      state.lanOrigin = lanOrigin
+      const params = new URLSearchParams(location.search)
+      if (params.get('videoId')) { state.file = videos.find((f) => f.videoId === params.get('videoId')) || null; renderSelection() }
+      if (params.get('mode')) setMode(params.get('mode'))
+      if (params.get('device')) { $('device').value = params.get('device'); showProfile() }
+      if (params.get('maxBitrate')) $('maxBitrate').value = params.get('maxBitrate')
+      if (params.get('start')) $('start').value = params.get('start')
+      renderFiles()
+    })
+    .catch((error) => { $('who').innerHTML = '<span class="bad">' + error.message + '</span>' })
+  state.pollTimer = setInterval(poll, 1000)
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+.photo-album-card {
+  width: 200px;
+
+  /* The look of one photo lying on the table. Sizes and placement are
+     scatter.ts's job; everything cosmetic is here. */
+  --photo-tile-border: 3px;
+  --photo-tile-radius: 2px;
+  --photo-tile-shadow: 0 2px 5px rgb(0 0 0 / 28%);
+  --photo-tile-paper: #fff;
+  --photo-pile-hover-lift: 1.03;
+
+  &:hover {
+
+    .photo-album-card-stage {
+      transform: scale(var(--photo-pile-hover-lift));
+    }
+
+    .photo-album-card-name {
+      color: var(--accent-color);
+    }
+  }
+
+  .photo-album-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  /* The table the photos are laid on. Square, so that scatter.ts's relative
+     coordinates land the same way on both axes. */
+  .photo-album-card-stage {
+    width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+    transition: transform 120ms ease-out;
+  }
+
+  .photo-album-card-tile {
+    aspect-ratio: 1;
+    padding: var(--photo-tile-border);
+    background-color: var(--photo-tile-paper);
+    border-radius: var(--photo-tile-radius);
+    box-shadow: var(--photo-tile-shadow);
+    position: absolute;
+  }
+
+  .photo-album-card-photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    background-color: var(--bg-3);
+  }
+
+  /* An album with no photos gets a single blank sheet instead of a pile. */
+  &.no-covers {
+
+    .photo-album-card-stage:before {
+      width: 82%;
+      aspect-ratio: 1;
+      content: '';
+      display: block;
+      background-color: var(--bg-2);
+      border: 1px solid var(--bg-4);
+      border-radius: var(--border-radius);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-2deg);
+    }
+  }
+
+  .photo-album-card-meta {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .photo-album-card-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--text-color-1);
+    transition: color 100ms;
+  }
+
+  .photo-album-card-facts {
+    display: flex;
+    gap: 8px;
+    font-size: 0.85em;
+    color: var(--text-color-4);
+
+    span + span:before {
+      content: '·';
+      margin-right: 8px;
+    }
+  }
+
+  .photo-album-card-people {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85em;
+    color: var(--text-color-4);
+  }
+}

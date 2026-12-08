@@ -7,8 +7,22 @@ const i18n: StringList = {
   "orderby.createdAt": {
     "en": "Date Indexed",
   },
+  "orderby.modifiedAt": {
+    "en": "Date Modified",
+  },
+  "orderby.takenAt": {
+    "en": "Date Taken",
+  },
+  // Photo albums are created by the user, so their createdAt is a real
+  // creation date rather than the "date indexed" it means to a media library.
+  "orderby.photo-albums.createdAt": {
+    "en": "Date Created",
+  },
   "orderby.title": {
     "en": "Title",
+  },
+  "orderby.year": {
+    "en": "Year",
   },
   "orderby.name": {
     "en": "Name",

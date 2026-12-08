@@ -41,6 +41,35 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+
+  .personal-access-token-history {
+    margin-top: 20px;
+
+    .pat-history-title {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-color-2);
+    }
+
+    .item-list-item-label {
+      span:last-of-type {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--text-color-2);
+      }
+    }
+  }
+
+  .revealed-personal-access-token {
+    margin-top: 20px;
+
+    input {
+      font-size: 13px;
+      letter-spacing: -0.2px;
+    }
+  }
 }
 
 .manage-invitations {
@@ -51,6 +80,149 @@
     text-align: center;
   }
 
+  .invitation-seats {
+
+    p {
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+  }
+
+  .invitation-role-hint {
+    padding-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    opacity: 0.8;
+
+    .invitation-role-warning {
+      color: var(--warning-bg);
+    }
+  }
+
+  .invitation-refusal {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .invitation-server-address {
+    margin-top: 15px;
+
+    > p {
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+  }
+
+  .past-invitations-toggle {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .item-list + .item-list {
+    margin-top: 10px;
+  }
+
+  .invite-cardinal-user {
+
+    > p {
+      margin-bottom: 20px;
+    }
+
+    .invite-user-search-anchor {
+      position: relative;
+    }
+
+    .public-profile-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 100%);
+      z-index: 100;
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color-1);
+      border-radius: 4px;
+      box-shadow: var(--box-shadow-2);
+      background-color: var(--bg-1);
+    }
+
+    .public-profile-empty {
+      padding: 8px;
+      font-size: 13px;
+      text-align: center;
+      opacity: 0.6;
+    }
+
+    .public-profile-result {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--hover-color, rgba(127, 127, 127, 0.15));
+      }
+    }
+
+    .public-profile-name {
+      font-weight: 600;
+    }
+
+    .public-profile-id {
+      margin-left: auto;
+      opacity: 0.6;
+      font-family: monospace;
+    }
+
+    .invite-user-target {
+
+      .public-profile-result {
+        cursor: default;
+      }
+    }
+
+    .invite-user-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-top: 15px;
+
+      .form-field {
+        margin-bottom: 0;
+      }
+
+      .invitation-role-field {
+        width: 100%;
+      }
+    }
+
+    .invite-user-sent {
+      margin-top: 20px;
+
+      p {
+        margin-bottom: 6px;
+        font-size: 13px;
+      }
+    }
+  }
+
   .create-invitiation-link {
 
     p {
@@ -59,11 +231,16 @@
 
     form {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: flex-end;
 
       .form-field {
         margin-bottom: 0;
+      }
+
+      .invitation-role-field {
+        width: 100%;
       }
     }
   }

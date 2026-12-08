@@ -11,9 +11,7 @@ import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
 import { toastActions } from '@cardinalapps/ui/src/store/slices/toast'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
-
-import { indexingSelectors, indexingActions, SSEIndexingUpdate } from '@cardinalapps/ui/src/store/slices/indexing'
+import { indexingSelectors, indexingActions } from '@cardinalapps/ui/src/store/slices/indexing'
 
 import { useCreateRunMutation, useUpdateCurrentRunStateMutation } from '@cardinalapps/ui/src/store/apis/runs'
 
@@ -48,19 +46,6 @@ function Indexer() {
       updateCurrentRunState({ action: 'resume' })
     }
   }
-
-  /**
-   * Fetch the current indexing state on page load.
-   */
-  useEffect(() => {
-    homeServerAPI('/index/state')
-      .then((res: SSEIndexingUpdate) => {
-        dispatch(indexingActions.setServerState(res))
-      })
-      .catch(() => {
-        console.error('Could not fetch indexing state')
-      })
-  }, [])
 
   /**
    * Handle the createRun query.
@@ -152,24 +137,24 @@ function Indexer() {
             />
           </span>
         </div>
-        <div className={'indexingRow'} title="Coming soon">
+        <div className={'indexingRow'}>
           <strong>{i18n['options.index-movies'][lang]}</strong>
           <span className="run-control">
             <ToggleSwitch
               name="index_movies"
               value={indexMovies}
-              disabled={true}
+              disabled={indexingServiceState === 'indexing' || indexingServiceState === 'paused'}
               onChange={(val) => dispatch(indexingActions.setRunOptions({ indexMovies: val }))}
             />
           </span>
         </div>
-        <div className={'indexingRow'} title="Coming soon">
+        <div className={'indexingRow'}>
           <strong>{i18n['options.index-tv'][lang]}</strong>
           <span className="run-control">
             <ToggleSwitch
               name="index_tv"
               value={indexTV}
-              disabled={true}
+              disabled={indexingServiceState === 'indexing' || indexingServiceState === 'paused'}
               onChange={(val) => dispatch(indexingActions.setRunOptions({ indexTV: val }))}
             />
           </span>

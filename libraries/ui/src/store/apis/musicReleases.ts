@@ -3,7 +3,7 @@ import queryParams from '../../lib/net/queryParams'
 
 import { CommonOrderParams, PaginationParams } from '../types/api'
 import { getNextPageParam, getPreviousPageParam, ITEMS_PER_RTK_PAGE } from '../utils/infiniteScroll'
-import { baseHomeServerApi } from './baseHomeServerApi'
+import { baseMediaServerApi } from './baseMediaServerApi'
 //import { Library } from './libraries'
 
 export type MusicReleasesOrderBy = Extract<ToolbarOrderByType,
@@ -41,7 +41,7 @@ export type MusicReleaseType = {
   [key: string]: unknown,
 }
 
-export const musicReleasesApi = baseHomeServerApi
+export const musicReleasesApi = baseMediaServerApi
   .enhanceEndpoints({
     addTagTypes: ['list', 'MusicRelease', 'MusicTracks'],
   })

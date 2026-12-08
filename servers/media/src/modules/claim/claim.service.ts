@@ -5,9 +5,13 @@ import { UserService } from '../user/user.service'
 import { DatabaseService } from '../database/database.service'
 import { OPTIONS } from '../../utils/options'
 import { authAPI } from '../../utils/cloud'
+import { CLAIM_NEEDS_SERVER_SIGN_IN, INSTANCE_MISMATCH } from '../../utils/cloudRefusal'
 import { SettingsService } from '../settings/settings.service'
 import { CardinalApp } from '../../utils/apps'
 import { CreateOwnerEventPayload, UserEvents } from '../user/events'
+
+// Bounds the memory of refused tokens; clearing it only costs each one a single repeat refusal.
+const MAX_REFUSED_CLAIM_TOKENS = 100
 
 type ClaimRes = {
   claimId: string,
@@ -32,7 +36,7 @@ export type ClaimAttemptResult = {
   // sending the POST. `entered` is set the moment the handler runs at all,
   // so a missing entry in the diagnostic endpoint means the handler was
   // never invoked.
-  skipReason?: 'no-owner' | 'already-claimed' | 'no-jwt' | 'unknown',
+  skipReason?: 'no-owner' | 'already-claimed' | 'no-jwt' | 'refused-sign-in' | 'unknown',
   enteredAt?: number,
 }
 
@@ -41,6 +45,10 @@ export class ClaimService {
   // null until the first attempt. Reset on factoryReset is unnecessary —
   // the value is just diagnostic.
   public lastClaimAttempt: ClaimAttemptResult | null = null
+
+  /* Tokens the cloud will never claim with, because they are not a sign-in to this server (a
+     mobile app's, say). Every request that carries one would otherwise send it again. */
+  private readonly refusedClaimTokens = new Set<string>()
 
   constructor(
     private readonly databaseService: DatabaseService,
@@ -67,6 +75,11 @@ export class ClaimService {
 
     if (!options?.jwt) {
       this.lastClaimAttempt = { ...this.lastClaimAttempt, skipReason: 'no-jwt' }
+      return
+    }
+
+    if (this.refusedClaimTokens.has(options.jwt)) {
+      this.lastClaimAttempt = { ...this.lastClaimAttempt, skipReason: 'refused-sign-in' }
       return
     }
 
@@ -136,6 +149,16 @@ export class ClaimService {
           instanceId: instanceId as string,
           error: { kind, value: err },
         }
+
+        if (err?.code === INSTANCE_MISMATCH) {
+          if (this.refusedClaimTokens.size >= MAX_REFUSED_CLAIM_TOKENS) {
+            this.refusedClaimTokens.clear()
+          }
+          this.refusedClaimTokens.add(options.jwt)
+          Logger.warn(CLAIM_NEEDS_SERVER_SIGN_IN, 'Claim')
+          return
+        }
+
         Logger.warn(`Failed to claim ownership of this server with Cardinal Cloud: ${detail}`, 'Claim')
       })
   }
@@ -157,7 +180,7 @@ export class ClaimService {
     try {
       await this.databaseService.saveOption(OPTIONS.CLAIM_ID.name, res.claimId)
       await this.databaseService.saveOption(OPTIONS.CLAIMED_AT.name, res.claimedAt)
-      Logger.log('Successfully claimed this Media Server instance with Cardinal cloud; see your claims at account.cardinalapps.io/account/claims', 'Claim')
+      Logger.log('Successfully claimed this Media Server instance with Cardinal cloud; see your claims at account.cardinalapps.cloud/account/claims', 'Claim')
     } catch (err) {
       Logger.log(err, 'Claim')
     }

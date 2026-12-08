@@ -1,4 +1,5 @@
-import { IndexingStates, RunType } from './enums'
+import { IndexingStates, RunLogEvent, RunType } from './enums'
+import { RunLogDiff } from './entities/run-log.entity'
 import { MediaType } from '../../utils/media'
 import { User } from '../user/user.entity'
 import { Run } from './entities/run.entity'
@@ -40,12 +41,17 @@ export type InMemoryRun = {
 }
 
 /**
+ * The run options clients see: the user who started the run stays on the server.
+ */
+export type PublicRunOptions = Omit<NewRunOptions, 'user'>
+
+/**
  * The public shape of an active run, as returned to clients.
  */
 export type InMemoryRunPublic = {
   runId: string,
   startedAt: number,
-  options: NewRunOptions,
+  options: PublicRunOptions,
   music: {
     found: number,
     indexed: number,
@@ -110,4 +116,50 @@ export type MusicFileSystemStructureMetadata = {
 export type MetadataNumberOf = {
   no: number,
   of: number,
+}
+
+/**
+ * One thing the cinema grammar wants the run log to say about a file. The
+ * indexing service writes these rows after the file's transaction commits.
+ */
+export type CinemaIndexNote = {
+  event: RunLogEvent,
+  reason: string,
+}
+
+/**
+ * What the cinema indexer reports back about one file.
+ */
+export type CinemaIndexResult = {
+  changed: boolean,
+  notes: CinemaIndexNote[],
+  diff?: RunLogDiff,
+}
+
+/**
+ * All of the things that can be derived from a cinema file's folder structure.
+ * Strings are used for easy SQLite compatability, exactly as music does.
+ */
+export type CinemaFileSystemStructureMetadata = {
+  role?: string,
+  title?: string,
+  year?: number,
+  edition?: string,
+  partNumber?: number,
+  versionLabel?: string,
+  extraType?: string,
+  extraTitle?: string,
+  showTitle?: string,
+  showYear?: number,
+  showYearHint?: number,
+  seasonNumber?: number,
+  episodeNumber?: number,
+  episodeEndNumber?: number,
+  episodeTitle?: string,
+  imdbId?: string,
+  tmdbId?: string,
+  tvdbId?: string,
+  itemFolder?: string,
+  seasonFolder?: string,
+  showFolder?: string,
 }

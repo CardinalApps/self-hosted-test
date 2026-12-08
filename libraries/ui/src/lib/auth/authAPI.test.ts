@@ -113,3 +113,16 @@ describe('authAPI errors', () => {
     await expect(authAPI('/user', 'GET', { sendJWT: false })).rejects.toMatchObject({ status: 503 })
   })
 })
+
+describe('authAPI form bodies', () => {
+  it('sends a form body as given, with the form content type', async () => {
+    const fetchMock = vi.fn(async () => okResponse())
+    vi.stubGlobal('fetch', fetchMock)
+
+    await authAPI('/oauth/authorization-requests', 'POST', { sendJWT: false, formBody: 'client_id=a&scope=openid' })
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.body).toBe('client_id=a&scope=openid')
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/x-www-form-urlencoded')
+  })
+})

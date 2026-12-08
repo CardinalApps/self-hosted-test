@@ -2,10 +2,16 @@ import { StringList } from "../../../types/i18n"
 
 const i18n: StringList = {
   "ra-status.negotiating": {
-    "en": "Connecting…",
+    "en": "Connecting...",
   },
   "ra-status.direct": {
     "en": "Direct",
+  },
+  "ra-status.lan": {
+    "en": "LAN",
+  },
+  "ra-status.wan": {
+    "en": "Direct (WAN)",
   },
   "ra-status.relay": {
     "en": "Relay",

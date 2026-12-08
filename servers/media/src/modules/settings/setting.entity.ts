@@ -2,8 +2,14 @@ import { Entity, Column, PrimaryGeneratedColumn, Unique } from 'typeorm'
 
 import { parseSettingValue, serializeSettingValue } from './value'
 
+/*
+ * synchronize matches constraints by name and never looks at their columns, so changing which
+ * columns a constraint covers has to come with a new name. Reusing a name leaves the old
+ * constraint in place on every database that already has it, and only fresh installs get the
+ * change. UNIQUE_SETTING_PER_APP was the two-column (app, name) version.
+ */
 export enum DatabaseConstraint {
-  UNIQUE_SETTING_PER_APP = 'UNIQUE_SETTING_PER_APP',
+  UNIQUE_SETTING_PER_APP_USER = 'UNIQUE_SETTING_PER_APP_USER',
 }
 
 /**
@@ -17,7 +23,7 @@ export enum DatabaseConstraint {
  * upserts from ever matching.
  */
 @Entity()
-@Unique(DatabaseConstraint.UNIQUE_SETTING_PER_APP, ['app', 'name', 'userId'])
+@Unique(DatabaseConstraint.UNIQUE_SETTING_PER_APP_USER, ['app', 'name', 'userId'])
 export class Setting {
   @PrimaryGeneratedColumn()
   id: number

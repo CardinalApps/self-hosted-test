@@ -72,7 +72,7 @@ test(
       await submitSetup(page)
 
       // After Finish: the wizard's effect navigates away from /admin/setup
-      // once homeServerUserLoggedIn && firstTimeSetupComplete both flip.
+      // once mediaServerUserLoggedIn && firstTimeSetupComplete both flip.
       await page.waitForURL((url) => !url.pathname.includes('/admin/setup'), { timeout: 15_000 })
 
       // Side effect 1: claim row exists on the auth server. The ClaimService

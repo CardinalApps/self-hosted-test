@@ -9,6 +9,7 @@ import {
 
 import { useAppDispatch } from './useAppDispatch'
 import { settingsSelectors } from '../store/slices/settings'
+import { captureFeature, TelemetryFeature } from '../lib/telemetry'
 
 /**
  * Listens for the user's keyboard shortcuts and dispatches the action each one is bound to.
@@ -47,6 +48,7 @@ const useKeyboardShortcuts = () => {
 
       if (pressed) {
         dispatch({ type: pressed.action })
+        captureFeature(TelemetryFeature.KEYBOARD_SHORTCUT_USED)
       }
     },
     // Browsers claim some of these combinations themselves, so the page takes them first

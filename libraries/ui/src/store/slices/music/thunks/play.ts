@@ -7,7 +7,7 @@ import { QueueItem, ServerQueue } from '..'
 import { AppDispatch, RootState } from '../../../'
 
 import { PLAYBACK_STATE, STORE_KEY } from '../constants'
-import homeServerAPI from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI from '../../../../lib/mediaServer/mediaServerAPI'
 import { DynamicQueueType, QueueSeedMediaType, QueueType } from '../../../apis/playbackQueues'
 
 export type PlayArgs = {
@@ -112,7 +112,7 @@ const play = createAsyncThunk<
     // Maybe create a queue
     if (queueType) {
       const currentLibraries = state.library.current
-      const serverQueue = await homeServerAPI<ServerQueue>('/playback-queues', 'POST', {
+      const serverQueue = await mediaServerAPI<ServerQueue>('/playback-queues', 'POST', {
         body: {
           type: queueType,
           ...(dynamicQueueType ? { dynamicType: dynamicQueueType } : {}),

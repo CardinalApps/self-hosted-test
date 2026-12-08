@@ -1,17 +1,19 @@
-import healthCheck from '../../../../store/slices/homeServer/thunks/healthCheck'
+import healthCheck from '../../../../store/slices/mediaServer/thunks/healthCheck'
 import { toastActions } from '../../../../store/slices/toast'
-import refreshToken from '../../../../store/slices/homeServerUser/thunks/refreshToken'
+import refreshToken from '../../../../store/slices/mediaServerUser/thunks/refreshToken'
 
 import { globalActions } from '../../../../store/constants/actions'
 
 import { deleteJwt, getJWT, JWT_TYPE } from '../../../../lib/auth/jwt'
+import { runTokenRefresh } from '../../../../lib/mediaServer/mediaServerAPI'
 import { cloudLogout, isCloudTokenRequired } from '../../../../lib/auth/cloudSession'
+import { clearPendingInvitationCode } from '../../../../lib/auth/invitationPickup'
 
 import i18n from '../i18n'
 
-// Prevents concurrent 401 responses from triggering multiple simultaneous
-// refresh attempts
-let isRefreshing = false
+// The refresh a burst of 401s rides on, teardown included: a session is lost once, not once per
+// refusal in the burst
+let refreshInFlight: Promise<void> | null = null
 
 /* Tear down whatever session state is left and send the user back to the login screen. Only the
    Media Server's own tolkien goes: the Cardinal account is shared with every other Cardinal app in
@@ -20,20 +22,46 @@ let isRefreshing = false
    refresh 401s too, and telling them they are "unauthorized" for never having logged in is noise,
    not information. */
 export function fullLogout(dispatch, lang, serverErrorMessage) {
-  const hadSession = Boolean(getJWT(JWT_TYPE.HOME_SERVER_USER))
+  const hadSession = Boolean(getJWT(JWT_TYPE.MEDIA_SERVER_USER))
 
-  deleteJwt(JWT_TYPE.HOME_SERVER_USER)
+  deleteJwt(JWT_TYPE.MEDIA_SERVER_USER)
   dispatch({ type: globalActions.RESET })
 
+  /* A held invitation code goes with a session that ended, but not with the logged-out bootstrap:
+     that is the visitor who just arrived with an invitation link, and the code is theirs. */
   if (hadSession) {
+    clearPendingInvitationCode()
     dispatch(toastActions.addToQueue({
       type: 'danger',
       title: i18n['login.error.401.title'][lang],
-      body: serverErrorMessage ? `<p>${serverErrorMessage}</p>` : i18n['login.error.401.body'][lang],
+      body: serverErrorMessage || i18n['login.error.401.body'][lang],
     }))
   }
 
   dispatch(healthCheck())
+}
+
+/* Renews the session once for however many refusals arrive together, sharing the mutex the RTK
+   base query and the event stream refresh through. Failure is the end of the session, so it is
+   handled inside the shared promise and never surfaces to the callers waiting on it. */
+function refreshSessionOnce(dispatch, lang, serverErrorMessage): Promise<void> {
+  if (!refreshInFlight) {
+    refreshInFlight = (runTokenRefresh() ?? dispatch(refreshToken()).unwrap())
+      .then(() => undefined)
+      .catch((error) => {
+        // A refused cloud credential takes the Cardinal sign-in down too; a local-only failure leaves it
+        if (isCloudTokenRequired(error)) {
+          cloudLogout(dispatch)
+        }
+
+        fullLogout(dispatch, lang, serverErrorMessage)
+      })
+      .finally(() => {
+        refreshInFlight = null
+      })
+  }
+
+  return refreshInFlight
 }
 
 // Reads the refusal's code without spending the body, which the caller still has to read
@@ -77,23 +105,7 @@ export default async function handle401(res, endpoint, method, body, dispatch, l
     return
   }
 
-  if (isRefreshing) return
-
-  isRefreshing = true
-
-  try {
-    await dispatch(refreshToken()).unwrap()
-    // Refresh succeeded — new access token is now in storage.
-    // The in-flight request that got the 401 has already failed; the next
-    // request from the UI will use the fresh token automatically.
-  } catch (error) {
-    // A refused cloud credential takes the Cardinal sign-in down too; a local-only failure leaves it
-    if (isCloudTokenRequired(error)) {
-      cloudLogout(dispatch)
-    }
-
-    fullLogout(dispatch, lang, serverErrorMessage)
-  } finally {
-    isRefreshing = false
-  }
+  /* The in-flight request that got the 401 has already failed; the next request from the UI picks
+     up whatever this leaves in storage, so waiting here is what keeps that one authorized. */
+  await refreshSessionOnce(dispatch, lang, serverErrorMessage)
 }

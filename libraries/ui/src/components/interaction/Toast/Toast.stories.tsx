@@ -81,7 +81,7 @@ export const DoAToast = () => {
           <Button
             onClick={() => dispatch(toastActions.addToQueue({
               title: 'Library scan complete',
-              body: '<p>147 new tracks were found.</p>',
+              trustedHtmlBody: '<p>147 new tracks were found.</p>',
               ttl: 3000,
             }))}>
             Success, 3s

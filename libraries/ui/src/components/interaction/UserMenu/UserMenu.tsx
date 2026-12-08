@@ -19,9 +19,10 @@ import { layoutActions } from '../../../store/slices/layout'
 import { useAppDispatch } from '../../../hooks/useAppDispatch'
 import set from '../../../store/slices/settings/thunks/set'
 import UserTag from '../UserTag'
-import { homeServerUserSelectors } from '../../../store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '../../../store/slices/mediaServerUser'
 import Select from '../../forms/Select'
 import ToggleSwitch from '../../forms/ToggleSwitch'
+import { useCloudGate } from '../../features/CloudGate/context'
 
 import i18n from './i18n'
 
@@ -43,11 +44,12 @@ const UserMenu = ({
 }: PropsWithChildren<UserMenuProps>) => {
   const dispatch = useAppDispatch()
   const app = useSelector(appSelectors.app)
-  const currentHomeServerUser = useSelector(homeServerUserSelectors.current)
+  const currentMediaServerUser = useSelector(mediaServerUserSelectors.current)
   const currentCloudUser = useSelector(cloudUserSelectors.current)
   const { lang, theme, enable_glass, custom_themes } = useSelector(settingsSelectors.current)
   const customThemes = asCustomThemes(custom_themes)
   const [menuIsOpen, setMenuIsOpen] = useState(false)
+  const cloudGate = useCloudGate()
 
   const handleSettingsClick = () => {
     setMenuIsOpen(false)
@@ -84,6 +86,11 @@ const UserMenu = ({
   //     onLogoutClick()
   //   }
   // }
+
+  const handleSwitchServerClick = () => {
+    setMenuIsOpen(false)
+    cloudGate?.switchServer()
+  }
 
   const handleSwitchAccountClick = () => {
     if (onSwitchAccountClick && typeof onSwitchAccountClick === 'function') {
@@ -134,9 +141,9 @@ const UserMenu = ({
   }, [])
 
   return (
-    <div className={clsx(`user-menu`, menuIsOpen && 'open', currentHomeServerUser?.cardinalId && 'cloud-user-logged-in')}>
+    <div className={clsx(`user-menu`, menuIsOpen && 'open', currentMediaServerUser?.cardinalId && 'cloud-user-logged-in')}>
       <button data-testid="user-menu-avatar" className="avatar-btn" onClick={() => setMenuIsOpen(!menuIsOpen)}>
-        <UserTag user={currentHomeServerUser} showName={false} size="s" />
+        <UserTag user={currentMediaServerUser} showName={false} size="s" />
       </button>
       <div className="user-dropdown-under">
         <div className="user-dropdown-inner">
@@ -150,9 +157,9 @@ const UserMenu = ({
                   >
                     <div className="user-meta">
                       <p className="public-name">
-                        {currentHomeServerUser?.cardinalId
+                        {currentMediaServerUser?.cardinalId
                           ? currentCloudUser?.publicName || i18n['user-menu.logged-in.public-name.fallback']['en']
-                          : currentHomeServerUser?.username || i18n['user-menu.logged-in.public-name.fallback']['en']
+                          : currentMediaServerUser?.username || i18n['user-menu.logged-in.public-name.fallback']['en']
                         }
                       </p>
                       <div>
@@ -228,6 +235,13 @@ const UserMenu = ({
                                   {i18n['user-menu.switch-account']['en']}
                                 </Button>
                               </li>
+                              {!!cloudGate && (
+                                <li>
+                                  <Button data-testid="user-menu-switch-server" onClick={handleSwitchServerClick} icon="fas fa-server">
+                                    {i18n['user-menu.switch-server']['en']}
+                                  </Button>
+                                </li>
+                              )}
                               <li>
                                 <Button href="https://help.cardinalapps.io" target="_blank" icon="fas fa-info-circle">
                                   {i18n['user-menu.help']['en']}
@@ -254,12 +268,12 @@ const UserMenu = ({
                             // Cloud
                           }
                           <H3 className="user-dropdown-section-title">{i18n['user-menu.cloud']['en']}</H3>
-                          {currentHomeServerUser?.cardinalId
+                          {currentMediaServerUser?.cardinalId
                             ? (
                               <div className="user-dropdown-button-group">
                                 <ul >
                                   <li>
-                                    <Button href="https://account.cardinalapps.io" target="_blank" icon="fas fa-user-circle">
+                                    <Button href="https://account.cardinalapps.cloud" target="_blank" icon="fas fa-user-circle">
                                       {i18n['user-menu.my-account']['en']}
                                     </Button>
                                   </li>
@@ -296,7 +310,7 @@ const UserMenu = ({
                         : <div className="logged-out-items">
                             <ul>
                               <li className="accent">
-                                <a href="https://account.cardinalapps.io" className="accent-button" target="_blank">
+                                <a href="https://account.cardinalapps.cloud" className="accent-button" target="_blank">
                                   <span>{i18n['user-menu.create-account-c2a']['en']}</span>
                                 </a>
                               </li>

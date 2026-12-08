@@ -1,9 +1,10 @@
 import * as path from 'path'
-import { Injectable, Scope } from '@nestjs/common'
+import { Injectable, Logger, Scope } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
 import { v4 as uuid } from 'uuid'
 
+import { Job } from '../job.entity'
 import { JobTask } from '../job-task.entity'
 
 import { ThumbnailService } from '../../thumbnail/thumbnail.service'
@@ -16,6 +17,7 @@ import { JobTaskStatus, JobTaskType } from '../enums'
 import { JobProcessor } from '../types'
 
 import { readEmbeddedMusicMetadata } from '../../../utils/file'
+import { log, LogModule, LogLevel } from '../../../utils/logging'
 
 /**
  * The album_art_thumbnails job creates and manages thumbnails for album art.
@@ -36,6 +38,14 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
     medium_nocrop: [null, 640],
   }
 
+  /*
+   * Releases this run has already established own no artwork. Whether a release has any art at
+   * all is a question about the file system that no query can answer, so it is asked once per
+   * release per run and remembered: without this the run keeps counting them as remaining work
+   * and hands them out again, because they never do gain the thumbnails that would settle them.
+   */
+  private readonly releasesWithoutArtwork = new Set<number>()
+
   /**
    * A release needs work if it's missing a thumbnail for any of `this.sizes`, so
    * this counts existing thumbnails rather than checking for none at all - otherwise
@@ -49,8 +59,10 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
       .groupBy('release.id')
       .having('COUNT(thumbnail.id) < :expectedSizeCount', { expectedSizeCount: Object.keys(this.sizes).length })
 
-    if (exclude.length) {
-      qb.where('release.id NOT IN (:...exclude)', { exclude })
+    const skip = [...new Set([...exclude, ...this.releasesWithoutArtwork])]
+
+    if (skip.length) {
+      qb.where('release.id NOT IN (:...skip)', { skip })
     }
 
     return qb
@@ -118,6 +130,12 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
      * unorganized library may get inconsistent results.
      */
     const absolutePath = release?.tracks?.[0]?.file?.absolutePath
+
+    // A release whose tracks are all gone from the index has nothing to read artwork out of
+    if (!absolutePath) {
+      return await this._noArtwork(task, musicReleaseId, 'The release has no indexed track file to read artwork from.')
+    }
+
     const releasePath = absolutePath.split(path.sep).slice(1, -1).join(path.sep)
     const fileSystemArtwork = await this.musicReleaseService.getFileSystemArtwork(releasePath)
     let primaryArtwork
@@ -125,18 +143,14 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
     if (fileSystemArtwork.length) {
       primaryArtwork = fileSystemArtwork[0]
     } else {
-      const embeddedMetadata = await readEmbeddedMusicMetadata(release?.tracks?.[0]?.file?.absolutePath)
+      const embeddedMetadata = await readEmbeddedMusicMetadata(absolutePath)
       if ('picture' in embeddedMetadata.common && Array.isArray(embeddedMetadata.common.picture) && embeddedMetadata.common.picture.length) {
         primaryArtwork = embeddedMetadata.common.picture[0]?.data
       }
     }
 
     if (!primaryArtwork) {
-      return await this._taskEnd(task, JobTaskStatus.ERRORED, {
-        results: {
-          message: 'No artwork was found.',
-        },
-      })
+      return await this._noArtwork(task, musicReleaseId, 'No artwork was found.')
     }
 
     let result: CreatedThumbnails
@@ -150,14 +164,14 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
     } else {
       result = await this.thumbnailService.createThumbnails({
         buffer: primaryArtwork,
-        fileName: `${release.title.replace(' ', '-')}_${uuid()}.jpeg`,
+        fileName: `${this._artworkFileNameStem(release.title)}_${uuid()}.jpeg`,
         fileExtension: 'jpeg',
         sizes: sizesToCreate,
       } as CreateThumbnailsOptions)
     }
 
     if (result.status !== 'success' || !Object.keys(result?.files)?.length) {
-      this._taskEnd(task, JobTaskStatus.ERRORED, {
+      return await this._taskEnd(task, JobTaskStatus.ERRORED, {
         errorMessage: 'Error while creating thumbnail.',
       })
     }
@@ -183,6 +197,50 @@ export class AlbumArtThumbnailsJobService implements JobProcessor {
     await this.musicReleaseService.createReleaseThumbnails(toCreate)
 
     return await this._taskEnd(task, JobTaskStatus.COMPLETED)
+  }
+
+  /*
+   * A release with no artwork is not a failed task, it is a release with no artwork, and the
+   * distinction is what makes this job re-runnable: recorded as a failure it left the job
+   * permanently errored, and the releases that genuinely were missing a size were never
+   * revisited because nothing ever ran the job again.
+   */
+  private async _noArtwork(task: JobTask, releaseId: number, message: string): Promise<JobTask> {
+    this.releasesWithoutArtwork.add(releaseId)
+
+    log(LogModule.JOBS, LogLevel.DEBUG, `No album artwork for release ${releaseId}: ${message}`)
+
+    return await this._taskEnd(task, JobTaskStatus.COMPLETED, {
+      results: {
+        message,
+      },
+    })
+  }
+
+  /*
+   * Release titles are free text and end up in the generated file's name, so a title like
+   * "Speakerboxxx/The Love Below" otherwise names a directory that isn't there and the
+   * thumbnail silently fails to be written.
+   */
+  private _artworkFileNameStem(title?: string): string {
+    return (title ?? 'release')
+      .replace(/[^\p{L}\p{N}._-]+/gu, '-')
+      .replace(/^[-.]+/, '')
+      .slice(0, 64) || 'release'
+  }
+
+  /**
+   * Report the releases this run could find no artwork for at all.
+   */
+  async finalizeRun(job: Job): Promise<void> {
+    if (!this.releasesWithoutArtwork.size) {
+      return
+    }
+
+    const ids = [...this.releasesWithoutArtwork]
+
+    Logger.warn(`Job ${job.id} found no album artwork for ${ids.length} release(s); they will have no cover until artwork is added to the library`, 'Jobs')
+    log(LogModule.JOBS, LogLevel.INFO, `Releases without album artwork: ${ids.join(', ')}`)
   }
 
   /**

@@ -14,7 +14,7 @@ import i18n from './i18n'
 
 import './List.css'
 
-export type ListItemControls = 'add' | 'remove' | 'delete' | 'copy' | 'view'
+export type ListItemControls = 'add' | 'remove' | 'delete' | 'revoke' | 'copy' | 'view'
 export type ListItem = {
   label: string | ReactNode,
   value?: string | ReactNode,
@@ -36,6 +36,7 @@ export type ListItem = {
   onAdd?: (item: ListItem) => void,
   onRemove?: (item: ListItem) => void,
   onDelete?: (item: ListItem) => void,
+  onRevoke?: (item: ListItem) => void,
 }
 
 type ListProps = {
@@ -117,6 +118,12 @@ const List = ({
     }
   }
 
+  const handleOnRevoke = (item) => {
+    if (typeof item?.onRevoke === 'function') {
+      item.onRevoke(item)
+    }
+  }
+
   const handleCopy = (copyable) => {
     if (!copyable) {
       return console.warn('Missing "copyable" prop on List')
@@ -166,11 +173,12 @@ const List = ({
                   </span>
                   {!!controlsToUse?.length && (
                     <span className="item-list-item-controls">
-                      {!!controlsToUse.includes('view') && <Icon fa="fas fa-eye" onClick={() => handleOnView(item)} />}
-                      {!!controlsToUse.includes('add') && <Icon fa="fas fa-plus" onClick={() => handleOnAdd(item)} />}
-                      {!!controlsToUse.includes('copy') && <Icon fa="fas fa-copy" onClick={() => handleCopy(item?.copyable)} />}
-                      {!!controlsToUse.includes('remove') && <Icon fa="fas fa-minus" onClick={() => handleOnRemove(item)} />}
-                      {!!controlsToUse.includes('delete') && <Icon fa="fas fa-trash-alt" onClick={() => handleOnDelete(item)} />}
+                      {!!controlsToUse.includes('view') && <Icon className="list-control-view" fa="fas fa-eye" onClick={() => handleOnView(item)} />}
+                      {!!controlsToUse.includes('add') && <Icon className="list-control-add" fa="fas fa-plus" onClick={() => handleOnAdd(item)} />}
+                      {!!controlsToUse.includes('copy') && <Icon className="list-control-copy" fa="fas fa-copy" title={i18n['list.copy'][lang]} onClick={() => handleCopy(item?.copyable)} />}
+                      {!!controlsToUse.includes('remove') && <Icon className="list-control-remove" fa="fas fa-minus" onClick={() => handleOnRemove(item)} />}
+                      {!!controlsToUse.includes('delete') && <Icon className="list-control-delete" fa="fas fa-trash-alt" onClick={() => handleOnDelete(item)} />}
+                      {!!controlsToUse.includes('revoke') && <Icon className="list-control-revoke" fa="fas fa-ban" title={i18n['list.revoke'][lang]} onClick={() => handleOnRevoke(item)} />}
                     </span>
                   )}
                 </li>

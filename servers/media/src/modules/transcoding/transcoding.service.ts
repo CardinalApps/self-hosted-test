@@ -2,15 +2,16 @@ import { spawn } from 'child_process'
 import { PassThrough } from 'stream'
 import { Injectable, Logger } from '@nestjs/common'
 
-import { envVar } from '../../utils/env'
+import { resolveFfmpegBinary } from '../../utils/ffmpeg'
 import { log, LogModule, LogLevel } from '../../utils/logging'
 
-// FFMPEG_PATH lets the user point at any ffmpeg build. Otherwise fall back to
-// `ffmpeg-static`, which in the bundled binary resolves via FFMPEG_BIN (set in
-// the Dockerfile to the ffmpeg copy shipped next to the executable, since
-// yao-pkg's virtual snapshot can't be spawn()'d directly).
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ffmpegPath: string = (envVar('FFMPEG_PATH', null) as string) || require('ffmpeg-static')
+// MPEG-1 Layer III CBR bitrates in kbps. LAME encodes any other request at the nearest of these.
+const MP3_BITRATES = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+
+// The bitrate LAME will really encode at, which is what any byte-to-time arithmetic has to use
+export const nearestMp3Bitrate = (kbps: number): number => MP3_BITRATES.reduce((nearest, candidate) => (
+  Math.abs(candidate - kbps) < Math.abs(nearest - kbps) ? candidate : nearest
+))
 
 @Injectable()
 export class TranscodingService {
@@ -39,7 +40,7 @@ export class TranscodingService {
       'pipe:1',
     )
 
-    const ffmpeg = spawn(ffmpegPath, args)
+    const ffmpeg = spawn(resolveFfmpegBinary('ffmpeg'), args)
 
     ffmpeg.stdout.pipe(output)
 

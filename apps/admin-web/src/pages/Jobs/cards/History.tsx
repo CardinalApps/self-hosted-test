@@ -7,8 +7,8 @@ import Table from '@cardinalapps/ui/src/components/interaction/Table'
 import List from '@cardinalapps/ui/src/components/interaction/List'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { homeServerSelectors } from '@cardinalapps/ui/src/store/slices/homeServer'
-import homeServerAPI from '@cardinalapps/ui/src/lib/homeserver/homeServerAPI'
+import { mediaServerSelectors } from '@cardinalapps/ui/src/store/slices/mediaServer'
+import mediaServerAPI from '@cardinalapps/ui/src/lib/mediaServer/mediaServerAPI'
 import { ListItem } from '@cardinalapps/ui/src/components/interaction/List/List'
 
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
@@ -30,7 +30,7 @@ function History() {
   const initialTake = 6
   const [take, setTake] = useState(initialTake)
   const { lang } = useSelector(settingsSelectors.current)
-  const latestEvent = useSelector(homeServerSelectors.latestEvent)
+  const latestEvent = useSelector(mediaServerSelectors.latestEvent)
   const [detailsId, setDetailsId] = useState<number>()
   const [jobDetails, setJobDetails] = useState<Job>()
   const [jobDetailsLoading, setJobDetailsLoading] = useState(false)
@@ -100,7 +100,6 @@ function History() {
   useEffect(() => {
     switch (latestEvent?.type) {
       case 'sse/job.preparing':
-      case 'sse/job.prepared':
       case 'sse/job.started':
         refetchActiveJobs()
         break
@@ -116,17 +115,27 @@ function History() {
    * Fetch job on open.
    */
   useEffect(() => {
-    if (detailsId) {
-      setJobDetailsLoading(true)
-      homeServerAPI(`/job/${detailsId}`)
-        .then((res: Job) => {
-          setJobDetails(res)
-          setJobDetailsLoading(false)
-          fetchJobTasks({ jobId: res.id, take: JOB_TASKS_PER_PAGE, skip: 0 })
-        })
-        .catch((error) => {
-          console.error(error)
-        })
+    if (!detailsId) {
+      return
+    }
+
+    let ignore = false
+    setJobDetailsLoading(true)
+    mediaServerAPI(`/job/${detailsId}`)
+      .then((res: Job) => {
+        if (ignore) {
+          return
+        }
+        setJobDetails(res)
+        setJobDetailsLoading(false)
+        fetchJobTasks({ jobId: res.id, take: JOB_TASKS_PER_PAGE, skip: 0 })
+      })
+      .catch((error) => {
+        console.error(error)
+      })
+
+    return () => {
+      ignore = true
     }
   }, [detailsId])
 

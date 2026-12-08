@@ -77,15 +77,9 @@ export const log = (module: LogModule, level: LogLevel, message: string) => {
     ? Logger.debug(message, module)
     : Logger.log(message, module)
 
-  // Filters logs depending on the severity levels set in the env vars
-  if (levelSetByEnvironment !== LogLevel.SILENT) {
-    // Lowest rung on the severity ladder
-    if (levelSetByEnvironment >= LogLevel.INFO && levelSetByEnvironment < LogLevel.DEBUG) {
-      print(message, module)
-    }
-    // Second rung
-    else if (levelSetByEnvironment >= LogLevel.DEBUG) {
-      print(message, module)
-    }
+  /* A module prints the rungs at or below the level it was set to, so Silent
+     prints nothing, Info prints info, and only Debug prints debug. */
+  if (levelSetByEnvironment !== LogLevel.SILENT && level <= levelSetByEnvironment) {
+    print(message, module)
   }
 }

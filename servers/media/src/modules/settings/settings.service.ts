@@ -27,7 +27,7 @@ export class SettingsService {
     private readonly eventService: EventService,
   ) {}
 
-  // The server only persists home_server settings; client-stored settings live
+  // The server only persists media_server settings; client-stored settings live
   // in the browser and never round-trip through the database. User-scoped
   // settings are excluded too: they belong to an account, so there is nothing
   // sensible to seed them with before anyone has signed in.
@@ -38,10 +38,10 @@ export class SettingsService {
     [CardinalApp.CINEMA]: this.serverDefaults(CardinalApp.CINEMA),
   }
 
-  // The app's home_server defaults, minus anything stored per account
+  // The app's media_server defaults, minus anything stored per account
   private serverDefaults(app: CardinalApp): Record<string, unknown> {
     return Object.fromEntries(
-      Object.entries(getDefaultSettings(app, 'en', 'home_server'))
+      Object.entries(getDefaultSettings(app, 'en', 'media_server'))
         .filter(([name]) => !userScopedSlugs.includes(name)),
     )
   }
@@ -154,6 +154,17 @@ export class SettingsService {
     }
 
     return found?.value ?? null
+  }
+
+  /**
+   * Get a server-wide setting for a decision that must not rest on a guess. A
+   * read that fails throws instead of looking like an unset setting, and only
+   * a setting that was never stored falls back to its default.
+   */
+  async getStrict(app: CardinalApp, name: SettingName): Promise<SettingValue> {
+    const found = await this.settingRepository.findOneBy({ app, name, userId: SERVER_USER_ID })
+
+    return found ? found.value : this.defaultSettings[app]?.[name] as SettingValue
   }
 
   /**

@@ -21,6 +21,7 @@ import { MusicRoutes } from '../../../../../libraries/ui/src/lib/net/router'
 
 import ReleaseMeta from './ReleaseMeta'
 import ReleasePlayActions from './ReleasePlayActions'
+import { discQueue, tracksByDisc } from './releaseDiscs'
 
 import i18n from './i18n.json'
 
@@ -43,26 +44,7 @@ function ReleasePage() {
   const [coverSrc] = useReleaseCover(hasArtwork ? releaseId : null, 'medium_nocrop')
   const coverColors = useCoverColors(coverSrc)
 
-  /**
-   * Order tracks by disc then number.
-   */
-  const tracksbyDiscInOrder = useMemo(() => {
-    if (!data?.tracks || !Array.isArray(data.tracks)) {
-      return []
-    }
-
-    const groupedByDisc = []
-
-    for (const track of data.tracks as MusicTrackType[]) {
-      const discIndex = track?.discNumber - 1 || 0
-      if (!groupedByDisc[discIndex]) {
-        groupedByDisc[discIndex] = []
-      }
-      groupedByDisc[discIndex].push(track)
-    }
-
-    return groupedByDisc.map((disc) => disc.sort((a: MusicTrackType, b: MusicTrackType) => a.trackNumber - b.trackNumber))
-  }, [data?.tracks])
+  const tracksbyDiscInOrder = useMemo(() => tracksByDisc(data?.tracks as MusicTrackType[]), [data?.tracks])
 
   const orderedTracks = useMemo(() => tracksbyDiscInOrder.flat(), [tracksbyDiscInOrder])
 
@@ -122,11 +104,7 @@ function ReleasePage() {
                 <div key={`disc-${i}`} className="release-disc-tracks">
                   <p className="release-disc-number">{i18n['music-release.disc-number']['en'].replace('{num}', `${i + 1}`)}</p>
                   {disc.map((musicTrack: MusicTrackType, trackIndex: number) => {
-                    // Upcoming tracks on this disc, then every remaining disc in full.
-                    const musicTrackIds = [
-                      ...disc.slice(trackIndex),
-                      ...tracksbyDiscInOrder.slice(i + 1).flat(),
-                    ].map((track: MusicTrackType) => track.musicTrackId)
+                    const musicTrackIds = discQueue(tracksbyDiscInOrder, i, trackIndex)
 
                     return (
                       <MusicTrack

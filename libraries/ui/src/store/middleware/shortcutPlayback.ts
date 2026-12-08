@@ -7,11 +7,54 @@ import play from '../slices/music/thunks/play'
 import next from '../slices/music/thunks/next'
 import previous from '../slices/music/thunks/previous'
 import { getHowl } from '../../hooks/useHowler'
+import { videoActions, videoSelectors } from '../slices/video'
+import { VIDEO_STATUS } from '../slices/video/constants'
+import type { VideoSliceState } from '../slices/video'
 
 const shortcutPlaybackMiddleware = createListenerMiddleware()
 
 // How much one press of the volume shortcuts moves the volume, out of a range of 0 to 1
 const VOLUME_STEP = 0.1
+
+// The same shortcuts, for the focused video player of an app that plays video instead of music
+const videoShortcut = (type: string, state: { video?: VideoSliceState }, dispatch: (action: unknown) => unknown) => {
+  if (!state.video) {
+    return
+  }
+
+  const playerId = videoSelectors.focusedPlayerId(state as { video: VideoSliceState })
+  const player = playerId ? state.video.players[playerId] : undefined
+
+  if (!playerId || !player) {
+    return
+  }
+
+  switch (type) {
+    case shortcutActions.PLAY_PAUSE:
+      dispatch(player.status === VIDEO_STATUS.PLAYING ? videoActions.pause({ playerId }) : videoActions.play({ playerId }))
+      break
+
+    case shortcutActions.PREVIOUS_TRACK:
+      dispatch(videoActions.previous({ playerId }))
+      break
+
+    case shortcutActions.NEXT_TRACK:
+      dispatch(videoActions.next({ playerId }))
+      break
+
+    case shortcutActions.MUTE:
+      dispatch(videoActions.setMuted({ playerId, muted: !player.muted }))
+      break
+
+    case shortcutActions.VOLUME_UP:
+      dispatch(videoActions.setVolume({ playerId, volume: player.volume + VOLUME_STEP }))
+      break
+
+    case shortcutActions.VOLUME_DOWN:
+      dispatch(videoActions.setVolume({ playerId, volume: player.volume - VOLUME_STEP }))
+      break
+  }
+}
 
 const playbackShortcuts = [
   shortcutActions.PLAY_PAUSE,
@@ -25,15 +68,18 @@ const playbackShortcuts = [
 /**
  * Carries out the playback shortcuts, which need to pick a player and can end up asking the
  * server for the next track - neither of which a reducer can do. Every app dispatches these,
- * including the ones that never load music, so having no player at all is the normal case.
+ * including the ones that never load music, so having no player at all is the normal case. An app
+ * with no music player playing hands them to its focused video player instead.
  */
 shortcutPlaybackMiddleware.startListening({
   predicate: (action) => playbackShortcuts.includes(action.type),
   effect: async (action, listenerApi) => {
-    const state = listenerApi.getState() as { audio: { players: Record<string, never> } }
+    const state = listenerApi.getState() as { audio: { players: Record<string, never> }, video?: VideoSliceState }
     const playerId = activePlayerId(state.audio?.players)
 
     if (!playerId) {
+      videoShortcut(action.type, state, listenerApi.dispatch)
+
       return
     }
 

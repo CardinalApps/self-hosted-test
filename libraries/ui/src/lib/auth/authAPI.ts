@@ -1,5 +1,8 @@
-import { JWT_TYPE, getJWT, authorizedFetchHeaders, shouldRenewJwt } from './jwt'
+import { fetchAuthAPI } from '@cardinalapps/topology/src/auth/edge/fetchAuthAPI'
+import type { Endpoint, HTTPMethod } from '@cardinalapps/topology/src/cloudEdge'
 
+import { JWT_TYPE, getJWT, authorizedFetchHeaders, shouldRenewJwt } from './jwt'
+import { getMode } from '../env/mode'
 import { CLOUD_AUTH_HOST } from '../../../env'
 
 export type Method = 'GET' | 'POST' | 'HEAD' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'PUT'
@@ -67,6 +70,8 @@ export type AuthAPIProps = {
   warnIfNoJWT?: boolean,
   returnRawResponse?: boolean,
   skipMiddleware?: boolean,
+  // An already-encoded form body, sent as is in place of `body`
+  formBody?: string,
 }
 
 const defaults: AuthAPIProps = {
@@ -109,7 +114,7 @@ const authAPI = async <T>(
   if (method === 'POST' || method === 'DELETE' || method === 'PUT' || method === 'PATCH') {
     options.headers = {
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      'Content-Type': options.formBody === undefined ? 'application/json' : 'application/x-www-form-urlencoded',
       ...options.headers,
     }
   }
@@ -120,15 +125,18 @@ const authAPI = async <T>(
     }
   }
 
-  const body = options?.body && Object.keys(options.body).length
-    ? JSON.stringify(options.body)
-    : undefined
+  const body = options.formBody !== undefined
+    ? options.formBody
+    : options?.body && Object.keys(options.body).length
+      ? JSON.stringify(options.body)
+      : undefined
 
-  const res = await fetch(`${CLOUD_AUTH_HOST}${endpoint}`, {
-    method,
+  const res = await fetchAuthAPI<Response>(endpoint as Endpoint, method as HTTPMethod, getMode(), {
+    baseUrl: CLOUD_AUTH_HOST,
     headers: options.headers as HeadersInit,
-    credentials: 'include',
-    body,
+    body: options.body,
+    formBody: options.formBody,
+    returnRawResponse: true,
   })
 
   if (!options.skipMiddleware) {

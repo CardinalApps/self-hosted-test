@@ -133,6 +133,15 @@
       margin-bottom: 0;
     }
 
+    /* A card in a drawer must let popover content (like an open select) escape its bounds */
+    .card {
+      overflow: visible;
+
+      .card-content {
+        overflow: visible;
+      }
+    }
+
     .access-error {
       
       .error-information {
@@ -146,14 +155,24 @@
     }
 
     form {
-      
-      footer {
+
+      /* A Card brings its own footer; this rule is for a form's bare footer element and must
+         not out-specify the Card's padding */
+      footer:not(.card-footer) {
         width: 100%;
         display: flex;
         justify-content: flex-end;
         padding: 20px 0;
       }
     }
+  }
+
+  .drawer-subsection {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 12px;
   }
 
   .drawer-close {

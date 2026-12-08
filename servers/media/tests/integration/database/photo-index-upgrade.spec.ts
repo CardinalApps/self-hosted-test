@@ -46,13 +46,14 @@ function dropUniqueIndexOn(db: Database.Database, table: string, column: string)
 }
 
 /*
-  The public UUID columns are unique in the entities, so synchronize adds a
-  UNIQUE index to databases that already hold photos, albums and album entries.
-  That statement fails on duplicate values, and a failing boot is a crash loop,
-  so this guards the upgrade.
+  The public UUID columns are unique in the entities, so the cross-over's final
+  synchronize adds a UNIQUE index to sync-era databases that already hold photos,
+  albums and album entries. That statement fails on duplicate values, and a
+  failing boot is a crash loop, so this guards the upgrade.
 
   The old schema is produced by booting the current one and dropping the indexes
-  again, rather than by hand-writing a legacy CREATE TABLE that would drift.
+  and the migrations table again, rather than by hand-writing a legacy CREATE
+  TABLE that would drift.
 */
 beforeAll(async () => {
   const dbPath = path.join(os.tmpdir(), `cardinal-photo-index-upgrade-${process.pid}-${Date.now()}.sqlite3`)
@@ -76,6 +77,7 @@ beforeAll(async () => {
   dropUniqueIndexOn(db, 'photo', 'photo_id')
   dropUniqueIndexOn(db, 'photo_album', 'photo_album_id')
   dropUniqueIndexOn(db, 'photo_album_entry', 'photo_album_entry_id')
+  db.exec(`DROP TABLE "migrations"`)
   db.close()
 
   testApp = await createTestApp(dbPath)
@@ -89,7 +91,7 @@ afterAll(async () => {
 })
 
 describe('booting against a database whose photo table predates the unique photo_id index', () => {
-  it('adds the unique index during schema sync', async () => {
+  it('adds the unique index during the cross-over', async () => {
     const index = findIndexOn(await readIndexes(dataSource, 'photo'), ['photo_id'])
 
     expect(index).toBeDefined()
@@ -106,7 +108,7 @@ describe('booting against a database whose photo table predates the unique photo
 })
 
 describe('booting against a database whose photo_album table predates the unique photo_album_id index', () => {
-  it('adds the unique index during schema sync', async () => {
+  it('adds the unique index during the cross-over', async () => {
     const index = findIndexOn(await readIndexes(dataSource, 'photo_album'), ['photo_album_id'])
 
     expect(index).toBeDefined()
@@ -123,7 +125,7 @@ describe('booting against a database whose photo_album table predates the unique
 })
 
 describe('booting against a database whose photo_album_entry table predates the unique photo_album_entry_id index', () => {
-  it('adds the unique index during schema sync', async () => {
+  it('adds the unique index during the cross-over', async () => {
     const index = findIndexOn(await readIndexes(dataSource, 'photo_album_entry'), ['photo_album_entry_id'])
 
     expect(index).toBeDefined()

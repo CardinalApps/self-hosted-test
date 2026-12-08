@@ -192,17 +192,5 @@ export function buildGroupColors(blocks: DiskMapBlock[], palette: string[]): Map
   return colors
 }
 
-/**
- * Formats a byte count the way a file manager would.
- */
-export function formatBytes(bytes: number): string {
-  if (!bytes || bytes < 0) {
-    return '0 MB'
-  }
-
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  const magnitude = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
-  const value = bytes / Math.pow(1024, magnitude)
-
-  return `${value >= 100 || magnitude === 0 ? Math.round(value) : value.toFixed(1)} ${units[magnitude]}`
-}
+// Kept exported here for the components that already import it off this module
+export { formatBytes } from '../../../lib/formatting/number'

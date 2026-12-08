@@ -12,6 +12,8 @@ type AppSliceState = {
   version: string | null,
   cardinalAppId: string | null,
   kioskMode: boolean | false,
+  // Whether this bundle is the one Cardinal hosts. Set once at boot; never flips within a session.
+  cloudHosted: boolean,
   resetAt: number | null,
   basePath: string,
   cloudStatus: {
@@ -27,6 +29,7 @@ const initialState: AppSliceState = {
   version: null,
   cardinalAppId: null,
   kioskMode: false,
+  cloudHosted: false,
   resetAt: null,
   basePath: '',
   cloudStatus: {
@@ -54,6 +57,9 @@ const appSlice = createSlice({
     setKioskMode: (state, action: PayloadAction<boolean>) => {
       state.kioskMode = action.payload
     },
+    setCloudHosted: (state, action: PayloadAction<boolean>) => {
+      state.cloudHosted = action.payload
+    },
     setBasePath: (state, action: PayloadAction<string>) => {
       state.basePath = action.payload
     },
@@ -74,6 +80,7 @@ const appSlice = createSlice({
     cardinalAppId: (state) => state.cardinalAppId,
     version: (state) => state.version,
     kioskMode: (state) => state.kioskMode,
+    cloudHosted: (state) => state.cloudHosted,
     basePath: (state) => state.basePath,
     name: (state) => state.name,
   },

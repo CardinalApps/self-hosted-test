@@ -4,7 +4,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import Loading from '@cardinalapps/ui/src/components/layout/Loading'
 
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { homeServerSelectors } from '@cardinalapps/ui/src/store/slices/homeServer'
+import { mediaServerSelectors } from '@cardinalapps/ui/src/store/slices/mediaServer'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 
@@ -21,7 +21,7 @@ export type JobStatus = 'in_queue' | 'preparing' | 'running' | 'paused' | 'cance
 function ActiveJobs() {
   const dispatch = useDispatch()
   const { lang } = useSelector(settingsSelectors.current)
-  const latestEvent = useSelector(homeServerSelectors.latestEvent)
+  const latestEvent = useSelector(mediaServerSelectors.latestEvent)
 
   const {
     data: activeJobsResponse,
@@ -47,7 +47,6 @@ function ActiveJobs() {
   useEffect(() => {
     switch (latestEvent?.type) {
       case 'sse/job.preparing':
-      case 'sse/job.prepared':
       case 'sse/job.started':
         refetchActiveJobs()
         break

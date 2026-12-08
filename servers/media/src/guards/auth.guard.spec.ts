@@ -1,7 +1,7 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common'
 
 import { AuthGuard } from './auth.guard'
-import { AUTH_ERROR_CODE } from '../modules/auth/types'
+import { AUTH_ERROR_CODE, SESSION_ORIGIN } from '../modules/auth/types'
 
 // Builds the slice of the execution context that the guard reads
 function contextFor(request: unknown): ExecutionContext {
@@ -42,6 +42,13 @@ describe('AuthGuard', () => {
   it('lets a cloud-linked account through on the cache when the cloud token was rejected', async () => {
     // A rejected token leaves cardinalUser unattached, exactly as a missing one does
     const request = { user: { ...linkedUser, cachedCloudUser }, cardinalUser: undefined }
+
+    await expect(guard.canActivate(contextFor(request))).resolves.toBe(true)
+  })
+
+  // The cloud vouched for the account when the session began, with a token that verifies offline
+  it('lets a cloud-linked account through on a session that began with a cloud token exchange', async () => {
+    const request = { user: linkedUser, sessionOrigin: SESSION_ORIGIN.CLOUD_TOKEN_EXCHANGE }
 
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true)
   })

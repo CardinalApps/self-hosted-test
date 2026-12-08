@@ -9,7 +9,16 @@
     gap: 4px;
   }
 
-  .remote-access-status {
+  .card-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .remote-access-status,
+  .secure-backups-status,
+  .uptime-status {
     .status-value {
       display: inline-flex;
       align-items: center;
@@ -21,10 +30,23 @@
       }
     }
   }
+
+  /* The failure's own words, under the sentence that dates it */
+  .uptime-status .status-value {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+
+    .status-detail {
+      color: var(--text-color-3);
+      font-size: 12px;
+    }
+  }
 }
 
 .cloud-service-card,
-.configure-remote-access-drawer {
+.configure-remote-access-drawer,
+.configure-secure-backups-drawer {
   .access-note {
     display: flex;
     align-items: center;
@@ -46,13 +68,20 @@
   }
 }
 
-.configure-remote-access-drawer {
-  .item-list-item-label {
-    word-break: break-all;
-  }
-
+.configure-remote-access-drawer,
+.configure-secure-backups-drawer,
+.configure-uptime-drawer,
+.backup-status-drawer {
   .alert {
     margin-top: 10px;
+  }
+
+  .field-note {
+    margin-top: 0;
+    margin-bottom: 12px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
   }
 
   .drawer-section-heading {
@@ -71,6 +100,48 @@
       font-size: 13px;
       color: var(--text-color-2);
     }
+  }
+}
+
+.backup-status-drawer {
+  /* Three actions are one more than the drawer's width fits on a line, and the destructive one is
+     the right one to fall to its own row */
+  .drawer-subsection {
+    flex-wrap: wrap;
+  }
+
+  .reset-error {
+    margin-top: 12px;
+  }
+}
+
+/* The reset dialogue and the notice that follows it, both of which live in the modal layer rather
+   than inside the drawer they were opened from */
+.reset-warning {
+  p {
+    margin-bottom: 10px;
+    line-height: 1.5em;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.reset-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+
+  p {
+    line-height: 1.5em;
+  }
+}
+
+.configure-remote-access-drawer {
+  .item-list-item-label {
+    word-break: break-all;
   }
 
   .cors-origins,
@@ -112,4 +183,151 @@
       }
     }
   }
+}
+
+.configure-secure-backups-drawer {
+  .field-note {
+    margin-top: 6px;
+    margin-bottom: 12px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .schedule-sentence {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .schedule-text:empty {
+      display: none;
+    }
+
+    .custom-select {
+      min-width: 110px;
+    }
+  }
+
+  .auto-time {
+    margin-bottom: 16px;
+  }
+
+  .own-storage-providers {
+    overflow: hidden;
+
+    /* The providers read as a list under the switch that revealed them, not as peers of it */
+    .toggle-switch-box.box {
+      margin-left: 16px;
+    }
+  }
+
+  .library-switcher {
+    width: 100%;
+  }
+
+  .toggle-switch-box.box {
+    margin-bottom: 16px;
+  }
+
+  .encryption {
+    margin-bottom: 16px;
+  }
+
+  .recovery-kit {
+    .recovery-kit-material {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 4px;
+      background: var(--bg-color-2);
+      color: var(--text-color-2);
+      font-size: 12px;
+      line-height: 1.5em;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+
+.restore-secure-backups-drawer {
+  .field-note {
+    margin-top: 6px;
+    margin-bottom: 12px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .field-error {
+    margin-top: 6px;
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.4em;
+  }
+
+  .access-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0 4px;
+    margin-bottom: 10px;
+    color: var(--text-color-2);
+    font-size: 13px;
+    line-height: 1.4em;
+
+    i {
+      font-size: 13px;
+      color: var(--text-color-3);
+    }
+  }
+
+  .snapshot-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .snapshot-facts {
+      color: var(--text-color-2);
+      font-size: 12px;
+    }
+  }
+
+  .restore-progress {
+    margin-bottom: 12px;
+
+    .progress-bar-box {
+      margin: 10px 0;
+    }
+  }
+
+  .restore-error {
+    margin-bottom: 12px;
+
+    &.coverage {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+  }
+}
+
+.online-artwork__provider {
+  margin-top: var(--spacing-m, 12px);
+}
+
+.online-artwork__key {
+  display: flex;
+  gap: var(--spacing-s, 8px);
+  align-items: center;
+  flex-wrap: wrap;
 }

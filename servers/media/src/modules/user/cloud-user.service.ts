@@ -19,6 +19,14 @@ export class CloudUserLookupError extends Error {
   }
 }
 
+// A cloud account the cloud vouches for, but that may not use a server
+export class UnusableCloudAccountError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UnusableCloudAccountError'
+  }
+}
+
 // Statuses that mean the cloud is having a bad day rather than refusing this particular token
 const UNAVAILABLE_STATUSES = [408, 429]
 
@@ -49,13 +57,13 @@ export class CloudUserService {
    */
   throwIfInvalidCardinalAccount(userObj: Record<string, unknown>): void {
     if (!userObj) {
-      throw new Error('Account cannot be verified.')
+      throw new UnusableCloudAccountError('Account cannot be verified.')
     }
     if (userObj?.role === 'banned') {
-      throw new Error('This user cannot be used.')
+      throw new UnusableCloudAccountError('This user cannot be used.')
     }
     if (!userObj?.confirmedEmail) {
-      throw new Error("This account's email address must be confirmed before it can log into a server.")
+      throw new UnusableCloudAccountError("This account's email address must be confirmed before it can log into a server.")
     }
   }
 
@@ -149,6 +157,18 @@ export class CloudUserService {
       Logger.error('Could not update cloud user with refreshed data.', 'User')
       return user
     }
+  }
+
+  /**
+   * Stores a cloud profile that was just fetched with the account's own token
+   * as the local user's cached copy.
+   */
+  async cacheCloudUser(user: User, cloudUser: Record<string, unknown>): Promise<User> {
+    const cachedCloudUserAt = new Date()
+
+    await this.userRepository.update({ userId: user.userId }, { cachedCloudUser: cloudUser, cachedCloudUserAt })
+
+    return Object.assign(user, { cachedCloudUser: cloudUser, cachedCloudUserAt })
   }
 
   /**

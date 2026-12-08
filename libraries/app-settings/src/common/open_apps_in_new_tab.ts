@@ -7,7 +7,7 @@ export const openAppsInNewTabFactory: SettingsFieldFactory = (app: SupportedCard
   slug: OPEN_APPS_IN_NEW_TAB_SLUG,
   label: i18n?.['settings.open-apps-in-new-tab.label']?.[lang],
   type: 'toggle',
-  storage: 'home_server',
+  storage: 'media_server',
   scope: 'user',
   defaultValue: true,
 })

@@ -2,14 +2,9 @@
  * @file For client side routing.
  */
 
-import { slug } from "./slugify"
+import { CardinalApp } from "../env/cardinal"
 
-export enum BasePaths {
-  admin = '/admin',
-  music = '/music',
-  photos = '/photos',
-  cinema = '/cinema',
-}
+import { slug } from "./slugify"
 
 export enum AdminRoutes {
   root                        = '/',
@@ -28,6 +23,7 @@ export enum MusicRoutes {
   root                        = '/',
   login                       = '/login',
   settings                    = '/settings',
+  settings_tab                = '/settings/:tab',
   artists                     = '/artists',
   artist                      = '/artists/:id',
   releases                    = '/releases',
@@ -52,18 +48,24 @@ export enum CinemaRoutes {
   root                        = '/',
   login                       = '/login',
   settings                    = '/settings',
+  settings_tab                = '/settings/:tab',
   movies                      = '/movies',
+  movie                       = '/movies/:id',
   tv                          = '/tv',
+  show                        = '/tv/:id',
   channels                    = '/channels',
   playlists                   = '/playlists',
   libraries                   = '/libraries',
   history                     = '/history',
+  episode                     = '/episodes/:id',
+  open                        = '/open',
 }
 
 /**
- * Returns a URL for any Cardinal app. If no app is sepcified in the options,
- * the current app will be used.
- * 
+ * Returns the in-app path of a route, for the app whose route table it belongs to. Components
+ * should reach this through the useAppUrl hook, which knows which app is running; a link that
+ * leaves the app is not a path at all and goes through useContextAwareLink instead.
+ *
  * Params are set like...
  * 
  *     {
@@ -81,40 +83,26 @@ export enum CinemaRoutes {
 export const getAppUrl = (
   route: keyof typeof AdminRoutes | keyof typeof MusicRoutes | keyof typeof PhotoRoutes | keyof typeof CinemaRoutes,
   options?: {
-    app?: keyof typeof BasePaths,
+    app?: CardinalApp,
     params?: Record<string, string>,
   },
 ): string => {
-  let path = ''
-  let app = options?.app
+  let url = ''
 
-  // Get app based on current URL
-  if (!app) {
-    const currentUrlBase = window?.location?.pathname?.split('/')?.[1]
-    if (currentUrlBase in BasePaths) {
-      app = currentUrlBase as keyof typeof BasePaths
-    }
-  }
-
-  switch (app) {
-    case 'admin':
-      path = AdminRoutes[route]
+  switch (options?.app) {
+    case CardinalApp.ADMIN:
+      url = AdminRoutes[route]
       break
-    case 'music':
-      path = MusicRoutes[route]
+    case CardinalApp.MUSIC:
+      url = MusicRoutes[route]
       break
-    case 'photos':
-      path = PhotoRoutes[route]
+    case CardinalApp.PHOTOS:
+      url = PhotoRoutes[route]
       break
-    case 'cinema':
-      path = CinemaRoutes[route]
+    case CardinalApp.CINEMA:
+      url = CinemaRoutes[route]
       break
   }
-
-  // Only add the app prefix if the app is explicitly given in the options
-  let url = options?.app
-    ? `${BasePaths[options?.app]}/${path}`
-    : `${path}`
 
   if (options?.params) {
     for (const [key, value] of Object.entries(options.params)) {

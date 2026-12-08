@@ -11,18 +11,17 @@ import UserTag from '@cardinalapps/ui/src/components/interaction/UserTag'
 
 import useHasCapability from '@cardinalapps/ui/src/hooks/useHasCapability'
 import { settingsSelectors } from '@cardinalapps/ui/src/store/slices/settings'
-import { useGetUsersQuery } from '@cardinalapps/ui/src/store/apis/homeServerUsers'
+import { useGetUsersQuery } from '@cardinalapps/ui/src/store/apis/mediaServerUsers'
 import { UserType } from '@cardinalapps/ui/src/types/user'
 import { formatDate, formatTimeAgo } from '@cardinalapps/ui/src/lib/formatting/time'
-import { homeServerUserSelectors } from '@cardinalapps/ui/src/store/slices/homeServerUser'
+import { mediaServerUserSelectors } from '@cardinalapps/ui/src/store/slices/mediaServerUser'
 import CardGrid from '@cardinalapps/ui/src/components/layout/CardGrid'
 import H5 from '@cardinalapps/ui/src/components/typography/H5'
 import { pluralize } from '@cardinalapps/ui/src/lib/formatting/text'
 import { ToolbarItem } from '@cardinalapps/ui/src/components/interaction/Toolbar/types'
 
 import { PAGE_LAYOUT } from '@cardinalapps/ui/src/store/slices/layout/constants'
-// TODO enable with remote access
-// import { useGetInvitationsQuery } from '@cardinalapps/ui/src/store/apis/invitations'
+import { activeInvitationCount, useGetInvitationsQuery } from '@cardinalapps/ui/src/store/apis/invitations'
 import { useGetLicensingSeatsQuery } from '@cardinalapps/ui/src/store/apis/licensing'
 import { useGetActiveUsersQuery } from '@cardinalapps/ui/src/store/apis/activeUsers'
 
@@ -38,9 +37,9 @@ const TOOLBAR_NAME = 'admin-users'
 
 function Users() {
   const { lang } = useSelector(settingsSelectors.current)
-  const currentUser = useSelector(homeServerUserSelectors.current)
-  // TODO enable with remote access
-  // const canUserCreateInvitiations = useHasCapability('Invitations.Create')
+  const currentUser = useSelector(mediaServerUserSelectors.current)
+  const canUserCreateInvitiations = useHasCapability('Invitations.Create')
+  const canUserReadInvitations = useHasCapability('Invitations.Read')
   const canUserCreateUsers = useHasCapability('Users.Create')
   const [configuringUser, setConfiguringUser] = useState<UserType>()
   const [showManageInvitationsDrawer, setShowManageInvitationsDrawer] = useState<boolean>(false)
@@ -53,12 +52,15 @@ function Users() {
   const users = usersRes?.data ? usersRes.data?.[0] : []
   const serverIsClaimed = !!serverOwner
 
-  const licensingSeatsRes = useGetLicensingSeatsQuery({})
+  const licensingSeatsRes = useGetLicensingSeatsQuery()
   const licensingSeats = licensingSeatsRes?.data
+  const seatCount = (count?: number) => typeof count === 'number' ? count.toString() : i18n['users.server.capacity.unknown'][lang]
 
-  // TODO enable with remote access
-  // const activeInvitationsRes = useGetInvitationsQuery({ isExpired: false })
-  // const activeIntiations = activeInvitationsRes?.data?.[0] || []
+  /* The full history, not a status-filtered slice: the card's count covers both of the statuses an
+     outstanding invitation can hold, and the drawer's history list reads the same cache entry. The
+     endpoint is quiet, so a cloud outage does not toast on every visit to this page. */
+  const invitationsRes = useGetInvitationsQuery({}, { skip: !canUserReadInvitations })
+  const totalActiveInvitations = activeInvitationCount(invitationsRes?.data?.[0])
 
   const totalLocalUsers = users.filter((user) => !user.cardinalId).length
 
@@ -243,8 +245,8 @@ function Users() {
         >
           {
             i18n['users.server.capacity.cloud'][lang]
-              .replace('{used}', !isNaN(licensingSeats?.used) ? licensingSeats.used : 'Unknown')
-              .replace('{total}', licensingSeats?.total || 'Unknown')
+              .replace('{used}', () => seatCount(licensingSeats?.used))
+              .replace('{total}', () => seatCount(licensingSeats?.total))
           }
         </CardGrid.Card>
         {
@@ -278,19 +280,20 @@ function Users() {
         {
         /*
          * User invitations card.
-         * TODO enable with remote access
          */
         }
-        {/* <CardGrid.Card
+        <CardGrid.Card
           size="s"
           icon={<Icon fa="fas fa-envelope" />}
           header={<H5>{i18n['users.invite-user'][lang]}</H5>}
           footer={(
             <>
               <Button
+                data-testid="invitations-manage-button"
                 onClick={() => setShowManageInvitationsDrawer(true)}
                 type="button"
                 disabled={!canUserCreateInvitiations}
+                title={canUserCreateInvitiations ? undefined : i18n['users.invite-links.manage-button.owner-only'][lang]}
               >
                 {i18n['users.invite-links.manage-button'][lang]}
               </Button>
@@ -299,13 +302,15 @@ function Users() {
           bottomAlignContent={true}
           capabilities={['Invitations.Read']}
         >
-          {activeIntiations.length
-            ? activeIntiations.length === 1
-              ? i18n['users.invite.some-active-links.singular'][lang]
-              : i18n['users.invite.some-active-links.plural'][lang].replace('{num}', activeIntiations.length)
-            : i18n['users.invite.no-active-links'][lang]
-          }
-        </CardGrid.Card> */}
+          <span data-testid="invitations-active-count" data-count={totalActiveInvitations}>
+            {totalActiveInvitations
+              ? totalActiveInvitations === 1
+                ? i18n['users.invite.some-pending.singular'][lang]
+                : i18n['users.invite.some-pending.plural'][lang].replace('{num}', totalActiveInvitations.toString())
+              : i18n['users.invite.no-pending'][lang]
+            }
+          </span>
+        </CardGrid.Card>
         {/* <CardGrid.Card
           icon={<Icon fa="fas fa-info-circle" />}
           header={<H5>{i18n['users.new-users'][lang]}</H5>}

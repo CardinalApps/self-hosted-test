@@ -62,6 +62,12 @@
   "ra.reload": {
     "en": "Reload Remote Access state"
   },
+  "ra.enable.error": {
+    "en": "Remote Access could not be turned on."
+  },
+  "ra.disable.warning.title": {
+    "en": "Remote Access is off on this server, but Cardinal Cloud may not know it yet."
+  },
   "ra.confirm-disable.title": {
     "en": "Disable Remote Access?"
   },
@@ -155,6 +161,36 @@
   "ra.https.error": {
     "en": "Error"
   },
+  "ra.status.relay-only": {
+    "en": "Relay only"
+  },
+  "ra.cert.label": {
+    "en": "Certificate"
+  },
+  "ra.cert.state.none": {
+    "en": "None"
+  },
+  "ra.cert.state.pending": {
+    "en": "Being issued"
+  },
+  "ra.cert.state.live": {
+    "en": "Active"
+  },
+  "ra.cert.state.failed": {
+    "en": "Couldn't be issued"
+  },
+  "ra.cert.pending.desc": {
+    "en": "Apps reach this server through the relay while Cardinal issues its certificate. The direct URL appears once the certificate is live."
+  },
+  "ra.cert.failed.desc": {
+    "en": "Cardinal could not issue a certificate for this server's address, so apps reach it through the relay. The server keeps retrying on its own."
+  },
+  "ra.cert.failed.reason": {
+    "en": "Reason: {reason}"
+  },
+  "ra.cert.retry": {
+    "en": "Retries in {wait}."
+  },
   "ra.vanity.title": {
     "en": "Custom address"
   },
@@ -232,5 +268,548 @@
   },
   "ra.cors.confirm-delete.desc": {
     "en": "Apps served from this origin will lose remote access to this media server."
+  },
+  "cb.title": {
+    "en": "Secure Backups"
+  },
+  "cb.desc": {
+    "en": "Backup some or all of your files to Cardinal's secure cloud storage, with optional end-to-end encyption."
+  },
+  "cb.reload": {
+    "en": "Reload Secure Backups state"
+  },
+  "cb.create-schedule": {
+    "en": "Create schedule"
+  },
+  "cb.configure": {
+    "en": "Configure"
+  },
+  "cb.restore": {
+    "en": "Restore"
+  },
+  "cb.request-access.title": {
+    "en": "Request beta access"
+  },
+  "cb.request-access.desc-p1": {
+    "en": "Secure Backups is in Closed Beta. Once enabled, you will remain in a queue until there is room for your media server."
+  },
+  "cb.queued.desc": {
+    "en": "This server is queued for Secure Backups."
+  },
+  "cb.unavailable.desc": {
+    "en": "This server is not approved for Secure Backups yet."
+  },
+  "cb.declined.desc": {
+    "en": "Cardinal declined Secure Backups for this account."
+  },
+  "cb.unknown.desc": {
+    "en": "Cardinal Cloud cannot be reached."
+  },
+  "cb.confirm-disable.title": {
+    "en": "Disable Secure Backups?"
+  },
+  "cb.confirm-disable.desc": {
+    "en": "Scheduled backups will stop running. Everything already in the cloud is kept, and restoring stays available."
+  },
+  "cb.card.status.label": {
+    "en": "Backups"
+  },
+  "cb.card.status.disabled": {
+    "en": "Disabled"
+  },
+  "cb.card.status.not-set-up": {
+    "en": "Not set up"
+  },
+  "cb.card.status.ready": {
+    "en": "Scheduled"
+  },
+  "cb.card.status.no-schedule": {
+    "en": "No schedule"
+  },
+  "cb.card.status.running": {
+    "en": "Backing up…"
+  },
+  "cb.card.last-backup.label": {
+    "en": "Last backup"
+  },
+  "cb.card.last-backup.never": {
+    "en": "Never"
+  },
+  "cb.drawer.title": {
+    "en": "Configure Secure Backups"
+  },
+  "cb.create-schedule.title": {
+    "en": "Create Backup Schedule"
+  },
+  "cb.setup.submit": {
+    "en": "Set up backup"
+  },
+  "cb.schedule.label": {
+    "en": "Schedule"
+  },
+  "cb.schedule.sentence": {
+    "en": "Run every {every} {unit}"
+  },
+  "cb.schedule.unit.hour.one": {
+    "en": "hour"
+  },
+  "cb.schedule.unit.hour.other": {
+    "en": "hours"
+  },
+  "cb.schedule.unit.day.one": {
+    "en": "day"
+  },
+  "cb.schedule.unit.day.other": {
+    "en": "days"
+  },
+  "cb.schedule.unit.week.one": {
+    "en": "week"
+  },
+  "cb.schedule.unit.week.other": {
+    "en": "weeks"
+  },
+  "cb.schedule.unit.month.one": {
+    "en": "month"
+  },
+  "cb.schedule.unit.month.other": {
+    "en": "months"
+  },
+  "cb.schedule.auto-time.title": {
+    "en": "Automatic backup time"
+  },
+  "cb.schedule.auto-time.desc": {
+    "en": "Runs around {time}, give or take a few minutes."
+  },
+  "cb.schedule.time.label": {
+    "en": "Backup time"
+  },
+  "cb.schedule.time.invalid": {
+    "en": "Enter a time of day, such as 21:10."
+  },
+  "cb.libraries.label": {
+    "en": "Libraries"
+  },
+  "cb.libraries.placeholder": {
+    "en": "All libraries"
+  },
+  "cb.target.cardinal": {
+    "en": "Cardinal Secure Backups"
+  },
+  "cb.destination.label": {
+    "en": "Destination"
+  },
+  "cb.destination.byo.title": {
+    "en": "Bring my own storage"
+  },
+  "cb.destination.backblaze": {
+    "en": "Backblaze"
+  },
+  "cb.lts.title": {
+    "en": "Long term storage"
+  },
+  "cb.lts.desc": {
+    "en": "Enabling long term storage reduces the cost of your data at rest, but increases the cost of restoring it. <a class=\"link\" href=\"https://help.cardinalapps.io/guides/cloud-services/backups/restoring#restore-coverage\" target=\"_blank\" rel=\"noreferrer\">Read more about data recovery allowance</a>"
+  },
+  "cb.encryption.title": {
+    "en": "End-to-end encryption"
+  },
+  "cb.encryption.desc": {
+    "en": "Files are encrypted on this server with a key derived from your passphrase. Cardinal stores the result and never sees the passphrase or the key."
+  },
+  "cb.encryption.warning": {
+    "en": "If you lose your passphrase, not even Cardinal Apps Inc. will be able to help you recover your backup."
+  },
+  "cb.encryption.set": {
+    "en": "Passphrase set."
+  },
+  "cb.encryption.save": {
+    "en": "Set passphrase"
+  },
+  "cb.encryption.passphrase.label": {
+    "en": "Passphrase"
+  },
+  "cb.encryption.confirm.label": {
+    "en": "Confirm passphrase"
+  },
+  "cb.encryption.missing": {
+    "en": "Enter a passphrase to encrypt this backup."
+  },
+  "cb.encryption.mismatch": {
+    "en": "The two passphrases do not match."
+  },
+  "cb.kit.title": {
+    "en": "Recovery kit"
+  },
+  "cb.kit.desc": {
+    "en": "This is the only time your recovery kit can be shown. Download it now and keep it somewhere safe — it is the way back into this backup if the passphrase is ever forgotten."
+  },
+  "cb.kit.download": {
+    "en": "Download recovery kit"
+  },
+  "cb.kit.downloaded": {
+    "en": "Recovery kit downloaded. Store it somewhere other than this server."
+  },
+  "cb.kit.finish": {
+    "en": "Finish"
+  },
+  "cb.kit.filename": {
+    "en": "cardinal-secure-backups-recovery-kit.txt"
+  },
+  "cb.summary.schedule": {
+    "en": "Schedule"
+  },
+  "cb.summary.target": {
+    "en": "Storage"
+  },
+  "cb.summary.storage-class": {
+    "en": "Long-term storage"
+  },
+  "cb.summary.encryption": {
+    "en": "End-to-end encryption"
+  },
+  "cb.summary.schedule-at": {
+    "en": "{sentence}, around {time}"
+  },
+  "cb.summary.schedule-off": {
+    "en": "Off ({sentence})"
+  },
+  "cb.value.on": {
+    "en": "On"
+  },
+  "cb.value.off": {
+    "en": "Off"
+  },
+  "cb.music.title": {
+    "en": "Music"
+  },
+  "cb.photos.title": {
+    "en": "Photos"
+  },
+  "cb.upload-limit.title": {
+    "en": "Upload speed limit"
+  },
+  "cb.upload-limit.desc": {
+    "en": "Caps how fast backup uploads use this server's internet connection, so that a run does not slow down everything else on your network. The limit covers a whole backup run, not each file it uploads. Restores are never limited."
+  },
+  "cb.upload-limit.field.label": {
+    "en": "Maximum upload speed (MB/s)"
+  },
+  "cb.section.status.label": {
+    "en": "Status"
+  },
+  "cb.enabled": {
+    "en": "Enabled"
+  },
+  "cb.disabled": {
+    "en": "Disabled"
+  },
+  "cb.status.drawer.title": {
+    "en": "Backup Status"
+  },
+  "cb.status.title": {
+    "en": "Status"
+  },
+  "cb.status.last-snapshot": {
+    "en": "Last snapshot"
+  },
+  "cb.status.last-snapshot.never": {
+    "en": "Never"
+  },
+  "cb.status.next-run": {
+    "en": "Next scheduled run"
+  },
+  "cb.status.next-run.never": {
+    "en": "Never"
+  },
+  "cb.status.backed-up": {
+    "en": "Backed up"
+  },
+  "cb.status.backed-up.none": {
+    "en": "None"
+  },
+  "cb.status.file-count": {
+    "en": "Files"
+  },
+  "cb.status.file-count.none": {
+    "en": "0 files"
+  },
+  "cb.status.in-progress": {
+    "en": "Backing up"
+  },
+  "cb.status.progress": {
+    "en": "{done} of {total} files"
+  },
+  "cb.back-up-now": {
+    "en": "Back up now"
+  },
+  "cb.disable-schedule": {
+    "en": "Disable backups"
+  },
+  "cb.resume-schedule": {
+    "en": "Resume backups"
+  },
+  "cb.reset": {
+    "en": "Reset"
+  },
+  "cb.reset.confirm.title": {
+    "en": "Reset Backup Schedule"
+  },
+  "cb.reset.confirm.local": {
+    "en": "Reset this server's backup schedule to create a new one."
+  },
+  "cb.reset.confirm.scheduled": {
+    "en": "Your backups will be kept on the cloud for another 30 days."
+  },
+  "cb.reset.confirm.encrypted": {
+    "en": "This backup is end-to-end encrypted, and resetting it deletes the key this server holds. Restoring the data still in the cloud will need the recovery kit you saved when you set the backup up. Without that kit the data cannot be read by anyone."
+  },
+  "cb.reset.confirm.immediate": {
+    "en": "This backup has never finished a run, so nothing has ever been stored in the cloud. Everything is removed straight away, with nothing kept and nothing to restore later."
+  },
+  "cb.reset.done.title": {
+    "en": "Backup reset"
+  },
+  "cb.reset.done.scheduled": {
+    "en": "The backup setup has been deleted from this server. The data still stored in the cloud is scheduled to be deleted on {date}, and you can delete it sooner from the Account Portal."
+  },
+  "cb.reset.done.portal": {
+    "en": "Open the Account Portal"
+  },
+  "cb.reset.done.close": {
+    "en": "Done"
+  },
+  "cb.reset.error.cloud_unreachable": {
+    "en": "Cardinal Cloud cannot be reached, so nothing was deleted. This backup is exactly as it was — try again in a moment."
+  },
+  "cb.reset.error.suspended": {
+    "en": "Secure Backups is suspended for this account, so the stored data could not be released. Nothing was deleted."
+  },
+  "cb.reset.error.unknown": {
+    "en": "This backup could not be reset, so nothing was deleted. Try again in a moment."
+  },
+  "cb.error.account_suspended": {
+    "en": "This Cardinal account is suspended, so no backup can be set up right now."
+  },
+  "cb.error.suspended": {
+    "en": "Secure Backups is suspended for this account."
+  },
+  "cb.error.server_slots_exhausted": {
+    "en": "This Cardinal account has no room for another media server during the beta."
+  },
+  "cb.error.instance_mismatch": {
+    "en": "Cardinal Cloud needs you to sign in to this server again. Sign out and sign back in with Cardinal to continue."
+  },
+  "cb.error.access_denied": {
+    "en": "Cardinal refused this server's backup credential."
+  },
+  "cb.error.over_quota": {
+    "en": "This account is out of backup storage."
+  },
+  "cb.error.tier_excluded": {
+    "en": "This Cardinal plan does not include Secure Backups."
+  },
+  "cb.error.no_coverage": {
+    "en": "This account has no restore allowance left."
+  },
+  "cb.error.quota_unavailable": {
+    "en": "Cardinal could not read this account's backup storage. Try again in a moment."
+  },
+  "cb.error.wrong_passphrase": {
+    "en": "That passphrase does not match this backup."
+  },
+  "cb.error.cloud_unreachable": {
+    "en": "Setting up a backup needs Cardinal Cloud, which cannot be reached right now."
+  },
+  "cb.error.unknown": {
+    "en": "This backup could not be set up. Try again in a moment."
+  },
+  "cb.restore.drawer.title": {
+    "en": "Restore from Secure Backups"
+  },
+  "cb.restore.desc": {
+    "en": "Pick a snapshot to put back onto this server. Files that are already here and unchanged are left alone."
+  },
+  "cb.restore.snapshots.title": {
+    "en": "Snapshots"
+  },
+  "cb.restore.snapshots.empty": {
+    "en": "This backup has not committed a snapshot yet."
+  },
+  "cb.restore.snapshots.loading": {
+    "en": "Reading this backup's snapshots."
+  },
+  "cb.restore.snapshot.facts": {
+    "en": "{size}, {files} files"
+  },
+  "cb.restore.action": {
+    "en": "Restore"
+  },
+  "cb.restore.status.snapshot-count": {
+    "en": "Snapshots"
+  },
+  "cb.restore.confirm.title": {
+    "en": "Restore this snapshot?"
+  },
+  "cb.restore.confirm.desc": {
+    "en": "A restore runs until it finishes and cannot be called back. It spends this account's Restoration Bandwidth."
+  },
+  "cb.restore.passphrase.desc": {
+    "en": "This backup is encrypted and this server does not hold its key, so its passphrase is needed to open it. It is used for this restore and never stored."
+  },
+  "cb.restore.running.desc": {
+    "en": "A restore is running. Closing this drawer does not stop it."
+  },
+  "cb.restore.running.jobs-link": {
+    "en": "Watch it on the Jobs page"
+  },
+  "cb.restore.no-coverage.action": {
+    "en": "Add Restoration Bandwidth"
+  },
+  "cb.restore.error.no_coverage": {
+    "en": "This account does not have enough Restoration Bandwidth left to restore this snapshot."
+  },
+  "cb.restore.error.wrong_passphrase": {
+    "en": "That passphrase does not open this backup."
+  },
+  "cb.restore.error.unknown": {
+    "en": "This snapshot could not be restored. Try again in a moment."
+  },
+  "up.title": {
+    "en": "Uptime"
+  },
+  "up.desc": {
+    "en": "Monitor your server's uptime and get an email alert if it becomes unreachable."
+  },
+  "up.configure": {
+    "en": "Configure"
+  },
+  "up.check-in.button": {
+    "en": "Check in now"
+  },
+  "up.check-in.error": {
+    "en": "The check-in could not be sent. Try again in a moment."
+  },
+  "up.footer.off": {
+    "en": "Nothing is watching this media server."
+  },
+  "up.queued.desc": {
+    "en": "This server is queued for Uptime."
+  },
+  "up.declined.desc": {
+    "en": "Cardinal declined Uptime for this account."
+  },
+  "up.enable.error": {
+    "en": "Uptime could not be turned on. Try again in a moment."
+  },
+  "up.disable.error": {
+    "en": "Uptime could not be turned off. Try again in a moment."
+  },
+  "up.disable.warnings.title": {
+    "en": "Uptime is off on this server, but Cardinal may not know it yet."
+  },
+  "up.card.status.label": {
+    "en": "Status"
+  },
+  "up.card.status.off": {
+    "en": "Disabled"
+  },
+  "up.card.status.ok": {
+    "en": "Checking in"
+  },
+  "up.card.status.pending": {
+    "en": "Waiting for the first check-in"
+  },
+  "up.card.status.awaiting-access": {
+    "en": "Waiting for access to Uptime"
+  },
+  "up.card.status.error": {
+    "en": "Unable to reach Cardinal Cloud since {date}"
+  },
+  "up.card.last-seen.label": {
+    "en": "Last check-in"
+  },
+  "up.card.last-seen.never": {
+    "en": "Never"
+  },
+  "up.drawer.title": {
+    "en": "Configure Uptime"
+  },
+  "up.drawer.interval.title": {
+    "en": "Check-in frequency"
+  },
+  "up.drawer.interval.desc": {
+    "en": "How often this media server tells Cardinal that it is still running."
+  },
+  "up.drawer.grace.title": {
+    "en": "Grace period"
+  },
+  "up.drawer.grace.desc": {
+    "en": "How long Cardinal waits after a missed check-in before emailing you. A longer grace period means fewer emails about brief blips."
+  },
+  "up.drawer.recovery.title": {
+    "en": "Email me when it comes back"
+  },
+  "up.drawer.recovery.desc": {
+    "en": "Send a second email once this media server starts checking in again."
+  },
+  "oa.title": {
+    "en": "Online artwork"
+  },
+  "oa.desc-1": {
+    "en": "Fill in the posters, backdrops and logos your movies and TV shows don't have, from online providers like fanart.tv. Artwork files in your folders always come first."
+  },
+  "oa.desc-2": {
+    "en": "While this is on, this server sends Cardinal Cloud the TMDB, IMDb and TVDB ids of titles that are missing artwork. Nothing else about your library is sent."
+  },
+  "oa.status": {
+    "en": "Status"
+  },
+  "oa.status.off": {
+    "en": "Off"
+  },
+  "oa.status.on": {
+    "en": "On"
+  },
+  "oa.status.disconnected": {
+    "en": "On, but this server has no Catalog credential. Turn it off and on again."
+  },
+  "oa.status.unreachable": {
+    "en": "On, but Cardinal Cloud can't be reached right now"
+  },
+  "oa.key.set": {
+    "en": "Your personal key ending in {last4} is in use, so new artwork appears sooner."
+  },
+  "oa.key.unset": {
+    "en": "Add your own personal API key and new artwork appears days sooner."
+  },
+  "oa.key.get": {
+    "en": "Get a free personal key"
+  },
+  "oa.key.placeholder": {
+    "en": "Personal API key"
+  },
+  "oa.key.save": {
+    "en": "Save key"
+  },
+  "oa.key.remove": {
+    "en": "Remove key"
+  },
+  "oa.key.error": {
+    "en": "The key could not be saved"
+  },
+  "oa.enable.error": {
+    "en": "Online artwork could not be turned on"
+  },
+  "oa.disable.error": {
+    "en": "Online artwork could not be turned off"
+  },
+  "oa.disable.warnings": {
+    "en": "Online artwork is off, but Cardinal Cloud could not be told"
+  },
+  "oa.confirm-disable.title": {
+    "en": "Turn off online artwork?"
+  },
+  "oa.confirm-disable.desc": {
+    "en": "Artwork already downloaded stays. Titles added later won't get online artwork, and artwork can't be picked in Cardinal Cinema until this is on again."
   }
 }

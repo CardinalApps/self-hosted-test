@@ -26,6 +26,13 @@ export const OPTIONS = {
     name: 'first_time_setup_done',
     default: false,
   },
+  // Marks the one-shot backfill of photo dates that the timezone offset bug
+  // skewed. Set once the backfill has finished, and never cleared, so the scan
+  // costs one pass over the photo table across the life of the install
+  PHOTO_TAKEN_AT_TIMEZONE_REPAIR_DONE: <Option>{
+    name: 'photo_taken_at_timezone_repair_done',
+    default: false,
+  },
   // This assumes the user is running the stable release
   CURRENT_CONTAINER_VERSION: <Option>{
     name: 'current_container_released_at',
@@ -41,6 +48,12 @@ export const OPTIONS = {
   },
   INSTANCE_ID: <Option>{
     name: 'instance_id',
+    default: undefined,
+  },
+  // The UTC day (YYYY-MM-DD) the telemetry census was last attempted, so a
+  // restart cannot turn one census a day into one per boot
+  TELEMETRY_CENSUS_SENT_ON: <Option>{
+    name: 'telemetry_census_sent_on',
     default: undefined,
   },
   CLAIMED_AT: <Option>{
@@ -112,6 +125,40 @@ export const OPTIONS = {
     name: 'connect_vanity_hostname',
     default: undefined,
   },
+  // Where certificate issuance for the Cardinal-assigned hostname stands, as JSON:
+  // { state, reason, retryAt, expiresAt }. The Remote Access Server narrates it over the control
+  // channel, because that channel being up says nothing about whether a certificate ever arrived
+  CONNECT_CERT_STATE: <Option>{
+    name: 'connect_cert_state',
+    default: undefined,
+  },
+  // Long-lived credential for the backup service, held separately from the
+  // Remote Access one: a scheduled run has no signed-in user to borrow a token
+  // from, and the two features are enabled and disabled independently
+  BACKUP_SERVER_TOKEN: <Option>{
+    name: 'backup_server_token',
+    default: undefined,
+  },
+  // base64 of the unwrapped 32-byte data root key, written only for encrypted
+  // backups. It protects the cloud copy; the files behind it are already in the
+  // clear on this machine, so storing it here concedes nothing the disk has not
+  BACKUP_DATA_ROOT_KEY: <Option>{
+    name: 'backup_data_root_key',
+    default: undefined,
+  },
+  // Long-lived credential for this server's cloud invitations, minted the first
+  // time an invitation is created and held separately from the Remote Access and
+  // backup credentials so each can be revoked without touching the others
+  INVITATIONS_SERVER_TOKEN: <Option>{
+    name: 'invitations_server_token',
+    default: undefined,
+  },
+  // The cloud OAuth issuer's signing keys (JWKS) as last fetched, as JSON, so a
+  // server that restarts with no internet still verifies the tokens apps redeem
+  CLOUD_OAUTH_KEY_SET: <Option>{
+    name: 'cloud_oauth_key_set',
+    default: undefined,
+  },
   // UPnP/NAT-PMP automatic port mapping. Opt-in via the Admin app; only works
   // with host networking
   PORT_MAPPING_ENABLED: <Option>{
@@ -122,6 +169,37 @@ export const OPTIONS = {
   // PortMapper maps). Unset means DEFAULT_MEDIA_SERVER_PORT
   CONNECT_HTTPS_PORT: <Option>{
     name: 'connect_https_port',
+    default: undefined,
+  },
+  // Long-lived credential for Uptime, held apart from the other cloud
+  // credentials so each service can be revoked without touching the others
+  UPTIME_SERVER_TOKEN: <Option>{
+    name: 'uptime_server_token',
+    default: undefined,
+  },
+  // ISO timestamp of the last ping the intake server acknowledged
+  UPTIME_LAST_ACK_AT: <Option>{
+    name: 'uptime_last_ack_at',
+    default: undefined,
+  },
+  // The last ping failure, as JSON: { at: ISO string, message: string }
+  UPTIME_LAST_ERROR: <Option>{
+    name: 'uptime_last_error',
+    default: undefined,
+  },
+  // Long-lived credential for the Catalog API, minted with the `catalog` purpose
+  CATALOG_SERVER_TOKEN: <Option>{
+    name: 'catalog_server_token',
+    default: undefined,
+  },
+  // Whether the owner turned online artwork on
+  CATALOG_ENABLED: <Option>{
+    name: 'catalog_enabled',
+    default: false,
+  },
+  // The owner's personal provider keys, as JSON: { [providerId]: key }. Never returned by any endpoint.
+  CATALOG_PROVIDER_KEYS: <Option>{
+    name: 'catalog_provider_keys',
     default: undefined,
   },
 }

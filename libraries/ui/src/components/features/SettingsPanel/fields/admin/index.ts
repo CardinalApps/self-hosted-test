@@ -4,6 +4,7 @@ import telemetry from './telemetry'
 import maxRating from './maxRating'
 import enableHalfRatings from './enableHalfRatings'
 import inactiveSessionTimeout from './inactiveSessionTimeout'
+import cloudAccountsCanJoin from './cloudAccountsCanJoin'
 import factoryReset from './factoryReset'
 
 export default {
@@ -13,5 +14,6 @@ export default {
   maxRating,
   enableHalfRatings,
   inactiveSessionTimeout,
+  cloudAccountsCanJoin,
   factoryReset,
 }

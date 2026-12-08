@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 
-import homeServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/homeserver/homeServerAPI'
+import mediaServerAPI, { CARDINAL_APP_HEADER } from '../../../../lib/mediaServer/mediaServerAPI'
 import { toastActions } from '../../toast'
 
 import i18n from '../i18n'
@@ -10,7 +10,9 @@ import { AppDispatch, RootState } from '../../../'
 import { Settings, SettingsUpdate } from '..'
 
 /**
- * Send settings state to remote endpoint.
+ * Send settings state to remote endpoint. The store takes the settings only once the server has
+ * them, so after a failed save it still holds what was saved. The failure is toasted here, and
+ * rejected without a value so the HTTP error middleware doesn't toast it a second time.
  */
 const set = createAsyncThunk<
   Settings,
@@ -34,7 +36,7 @@ const set = createAsyncThunk<
   }))
 
   try {
-    await homeServerAPI(`/settings`, 'PATCH', {
+    await mediaServerAPI(`/settings`, 'PATCH', {
       headers: {
         [CARDINAL_APP_HEADER]: store?.app?.app,
       },
@@ -45,6 +47,7 @@ const set = createAsyncThunk<
     })
   } catch (error) {
     onError()
+    throw error
   }
 
   return settings

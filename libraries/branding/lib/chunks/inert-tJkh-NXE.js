@@ -1,0 +1,2 @@
+/*! @cardinalapps/branding 0.14.0 | Freehold License | (c) Cardinal Apps Inc. */
+import{useLayoutEffect as e}from"react";function t(t,n){e(()=>{let e=t?.closest(`[data-base-ui-portal]`);if(!n||!e)return;let r=new Set;for(let t of[e,...e.ownerDocument.querySelectorAll(`[aria-live]`)])for(let e=t;e&&!r.has(e);e=e.parentElement)r.add(e);let i=[],a=t=>{for(let n of t.children)n!==e&&n.tagName!==`SCRIPT`&&(r.has(n)?a(n):n.hasAttribute(`inert`)||(n.setAttribute(`inert`,``),i.push(n)))};return a(e.ownerDocument.body),()=>i.forEach(e=>e.removeAttribute(`inert`))},[t,n])}export{t};

@@ -10,6 +10,17 @@ export const AUTH_ERROR_CODE = {
   CLOUD_UNAVAILABLE: 'cloud_unavailable',
 } as const
 
+/*
+ * How a session began, carried in its access tokens. A session begun at /auth/login carries none.
+ * One begun by redeeming a cloud OAuth access token at /auth/token has the cloud's word for the
+ * account without a Cardinal sign-in token to send, so it answers to this marker instead.
+ */
+export const SESSION_ORIGIN = {
+  CLOUD_TOKEN_EXCHANGE: 'cloud_token_exchange',
+} as const
+
+export type SessionOrigin = typeof SESSION_ORIGIN[keyof typeof SESSION_ORIGIN]
+
 /**
  * Each app and their associated login capability.
  */

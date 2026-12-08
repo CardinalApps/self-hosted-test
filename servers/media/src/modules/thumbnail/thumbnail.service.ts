@@ -1,8 +1,10 @@
+import * as fs from 'fs'
 import * as path from 'path'
 import * as worker_threads from 'worker_threads'
 import { Injectable, Logger } from '@nestjs/common'
 import { v4 as uuid } from 'uuid'
 import * as fsExtra from 'fs-extra'
+import * as fileType from 'file-type'
 
 import { PhotoService } from '../photo/photo.service'
 
@@ -15,8 +17,60 @@ import {
 } from './types'
 
 import { touchAppDir, getAppDir } from '../../utils/env'
-import { SupportedPhotoFileExtensions, AllSupportedFileExtensions, canonicalExtension, SupportedCinemaFileExtensions, SupportedMusicFileExtensions } from '../../utils/media'
+import { SupportedPhotoFileExtensions, canonicalExtension } from '../../utils/media'
 import { log, LogModule, LogLevel } from '../../utils/logging'
+
+/**
+ * The file types sharp can be handed directly. Music and video files reach this service as
+ * artwork read out of them, never as the source file itself, so their extensions do not belong
+ * here: a container that gets this far fails inside the worker thread instead of at the door.
+ */
+export const ThumbnailSourceExtensions: readonly string[] = Object.freeze([
+  ...Object.values(SupportedPhotoFileExtensions),
+  'webp',
+])
+
+/**
+ * Whether a thumbnail can be rendered from a file of this type.
+ */
+export function isThumbnailSourceExtension(extension: string): boolean {
+  return ThumbnailSourceExtensions.includes((extension ?? '').toLowerCase().replace(/^\./, ''))
+}
+
+// file-type's names for the formats the bundled sharp build decodes
+const DecodableImageTypes = new Set(['jpg', 'png', 'webp', 'gif', 'tif', 'avif'])
+
+/**
+ * Why sharp could not render an image, read from its bytes, or null when it can. A file named
+ * `.jpg` can still be a web page, an empty download, or a format sharp has no decoder for.
+ */
+export async function unrenderableImageReason(input: string | Buffer): Promise<string | null> {
+  let detected: fileType.FileTypeResult | undefined
+
+  try {
+    if (typeof input === 'string') {
+      if (!(await fs.promises.stat(input)).size) {
+        return 'empty file'
+      }
+
+      detected = await fileType.fromFile(input)
+    } else {
+      if (!input?.length) {
+        return 'empty file'
+      }
+
+      detected = await fileType.fromBuffer(input)
+    }
+  } catch (error) {
+    return 'unreadable file'
+  }
+
+  if (!detected?.mime.startsWith('image/')) {
+    return 'not an image'
+  }
+
+  return DecodableImageTypes.has(detected.ext) ? null : `unsupported image format (${detected.ext.toUpperCase()})`
+}
 
 @Injectable()
 export class ThumbnailService {
@@ -37,8 +91,8 @@ export class ThumbnailService {
    * image.
    * 
    * The input image can be any of the file formats supported by the home
-   * server, but the output image will always be .jpeg with optimizations for
-   * thumbnails. All output files will be saved in the same directory with a
+   * server. The output image is .jpeg with optimizations for
+   * thumbnails, or .webp when `outputFormat` asks for it. All output files will be saved in the same directory with a
    * random part in their filename for uniqueness.
    * 
    * This only creates the thumbnail files in the file system. It does not
@@ -63,7 +117,7 @@ export class ThumbnailService {
         files: {},
       }
 
-      if (!AllSupportedFileExtensions.includes(sourceFileExtensionLowercase as SupportedPhotoFileExtensions | SupportedCinemaFileExtensions | SupportedMusicFileExtensions)) {
+      if (!isThumbnailSourceExtension(sourceFileExtensionLowercase)) {
         Logger.error(`Unsupported file type ${sourceFileExtension}, ${options?.absoluteFilePath ? options.absoluteFilePath : options?.fileName}`, 'Thumbnails')
         createdThumbnails.status = 'error'
         return allThumbnailsResolve(createdThumbnails)
@@ -80,7 +134,7 @@ export class ThumbnailService {
         const thumbnail: CreatedThumbnail = await new Promise(async (thumbnailResolve) => {
           const fileNameWidth = width ? width : 'auto'
           const fileNameHeight = height ? height : 'auto'
-          const outputFileName = `${sourceFileNameWithoutExtension}__${groupUuid}__${size}__${fileNameWidth}x${fileNameHeight}.jpeg`
+          const outputFileName = `${sourceFileNameWithoutExtension}__${groupUuid}__${size}__${fileNameWidth}x${fileNameHeight}.${options.outputFormat === 'webp' ? 'webp' : 'jpeg'}`
           const outputPath = getAppDir(OutputCacheDirectories.PHOTO_THUMBNAILS, outputFileName)
 
           let sharpInput: string | Buffer = options?.absoluteFilePath
@@ -111,6 +165,9 @@ export class ThumbnailService {
             outputFileName,
             fit: options.fit,
             position: options.position,
+            withoutEnlargement: options.withoutEnlargement,
+            outputFormat: options.outputFormat,
+            quality: options.quality,
           })
 
           thumbnailResolve(createdThumbnail)

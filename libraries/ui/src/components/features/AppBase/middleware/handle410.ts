@@ -1,4 +1,4 @@
-import healthCheck from '../../../../store/slices/homeServer/thunks/healthCheck'
+import healthCheck from '../../../../store/slices/mediaServer/thunks/healthCheck'
 import { toastActions } from '../../../../store/slices/toast'
 
 import { globalActions } from '../../../../store/constants/actions'
@@ -32,7 +32,7 @@ export function resetForGoneUser(dispatch, lang) {
   dispatch(toastActions.addToQueue({
     type: 'danger',
     title: i18n['login.error.410.title'][lang],
-    body: i18n['login.error.410.body'][lang],
+    trustedHtmlBody: i18n['login.error.410.body'][lang],
   }))
 
   // Perform a health check after resetting the app instead of waiting for the

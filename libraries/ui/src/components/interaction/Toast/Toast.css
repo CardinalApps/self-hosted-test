@@ -23,6 +23,7 @@
     }
 
     .toast-content {
+      max-width: 300px;
       display: flex;
       flex: 1;
       align-items: flex-start;

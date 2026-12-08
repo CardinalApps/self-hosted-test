@@ -1,12 +1,18 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { v4 as uuid } from 'uuid'
 
+import { globalActions } from '../../constants/actions'
+
 import { STORE_KEY } from './constants'
 
 export type Toast = {
   toastId: string,
   title: string,
+  // Rendered as text
   body?: string,
+  /* Rendered as markup, so only ever the app's own copy with every interpolated value escaped
+     (escapeHtml). Ignored when `body` is set. */
+  trustedHtmlBody?: string,
   ttl?: number,
   type?: 'danger' | 'warning' | 'success',
   showClose?: boolean,
@@ -33,23 +39,16 @@ const toastSlice = createSlice({
     flushQueue: (state) => {
       state.queue = []
     },
-    shiftQueue: (state) => {
-      const newQueue = [...state.queue]
-      newQueue.shift()
-      state.queue = newQueue
-    },
   },
   extraReducers: (builder) => {
     builder
-      .addCase('RESET_APP', () => {
+      .addCase(globalActions.RESET, () => {
         return { ...initialState }
       })
   },
   selectors: {
     queue: (state) => state.queue,
     numInQueue: (state) => state.queue.length,
-    nextInQueue: (state) => state.queue[0],
-    lastInQueue: (state) => state.queue[state.queue.length - 1],
   },
 })
 

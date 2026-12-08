@@ -5,8 +5,18 @@
   "globalEnv": ["NODE_ENV", "TZ"],
   "globalPassThroughEnv": [
     "APP_ENCRYPTION_KEY",
+    "AZURE_TENANT_ID",
+    "CARDINAL_MCP_TOKEN",
+    "CARDINAL_MCP_URL",
+    "CARDINAL_MEDIA_SERVER_ORIGIN",
     "CARDINAL_POSTGRES",
+    "DISABLE_PROBES",
     "DISABLE_RATE_LIMIT",
+    "FFMPEG_DOWNLOAD_CACHE",
+    "FRAMES",
+    "FRAMES_DIR",
+    "INTAKE_SERVER_HTTP_PORT",
+    "JWT_SECRET",
     "LETSENCRYPT_ACCOUNT_KEY",
     "LETSENCRYPT_STAGING_TEST",
     "LOG_LEVEL",
@@ -14,12 +24,36 @@
     "MONGODB_URI",
     "MONGODB_DB_NAME",
     "NUM_PROXIES",
-    "POPULARITY_SERVER_HTTP_PORT",
+    "OAUTH_ENABLED",
+    "OAUTH_EXTRA_SEEDED_CLIENT_IDS",
+    "OAUTH_INTROSPECTION_OBJECT_IDS",
+    "OAUTH_NEXT_SIGNING_KEY",
+    "OAUTH_PREVIOUS_SIGNING_KEY",
+    "OAUTH_REFRESH_TOKEN_TTL",
+    "OAUTH_SIGNING_KEY",
+    "OAUTH_THIRD_PARTY_ENABLED",
+    "PLAYWRIGHT_BASE_URL",
+    "CATALOG_SERVER_HTTP_PORT",
+    "POSTMARK_API_TOKEN",
     "RA_CONNECT_DNS_CAA_RECORDS",
     "RA_STAGING_TEST_SUFFIX",
     "RATE_LIMIT_IP_WHITELIST",
+    "SHOTS",
+    "SHOTS_DIR",
+    "SIGNING_SECRET",
     "TRENDS_REFRESH_INTERVAL_MINUTES",
     "TRUST_PROXY",
+    "UPTIME_API_BYPASS_KEY",
+    "UPTIME_FAILURE_THRESHOLD",
+    "UPTIME_LOOKUP_AUDIENCE",
+    "UPTIME_LOOKUP_OBJECT_IDS",
+    "UPTIME_MAINTENANCE_IDS",
+    "UPTIME_PROBE_INTERVAL_SECONDS",
+    "UPTIME_PROBE_TIMEOUT_MS",
+    "UPTIME_RATE_LIMIT_BYPASS_KEY",
+    "UPTIME_RAW_RETENTION_DAYS",
+    "UPTIME_SERVER_HTTP_PORT",
+    "XDG_CACHE_HOME",
     "npm_package_version"
   ],
   "tasks": {
@@ -29,11 +63,32 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/config/typescript/*.json"],
       "outputs": ["build/**", "dist/**", ".next/**", "!.next/cache/**"]
     },
+    "build:branded": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/config/typescript/*.json"],
+      "outputs": ["dist/branded/**"]
+    },
     "build:storybook": {
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]
     },
     "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:cloud": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:branded": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "dev:cloud:branded": {
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
