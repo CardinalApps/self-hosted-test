@@ -11214,6 +11214,18 @@
               "$ref": "#/components/schemas/PlaybackQueue"
             }
           },
+          "mediaTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "music",
+                "photos",
+                "movies",
+                "tv"
+              ]
+            }
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
